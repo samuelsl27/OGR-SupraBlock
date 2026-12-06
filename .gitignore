@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+
+# Test caches
+.pytest_cache/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+
+# Matplotlib cache (created if MPLCONFIGDIR is not set)
+matplotlib-*/
+
+# Claude Code: personal settings (the project skills in .claude/skills are versioned)
+.claude/settings.local.json
+
+# Rust (if a native engine is ever added, ADR-0001 of OGR-CoreBlock)
+target/
+
+# VTK / pyvista caches
+.pyvista/

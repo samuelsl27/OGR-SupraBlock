@@ -1,0 +1,21 @@
+{
+  "$comment": [
+    "Copy to .claude/settings.local.json (not committed) and adjust the paths",
+    "if OGR_Suite is not in C:/Desarrollo. additionalDirectories gives the agent",
+    "the whole Block folder; it grants reading AND editing, so every folder this",
+    "repository must not change gets a deny rule on Edit (which also covers",
+    "Write). In deny rules, //c/... is C:\\... on Windows."
+  ],
+  "permissions": {
+    "additionalDirectories": [
+      "C:/Desarrollo/OGR_Suite/Block"
+    ],
+    "deny": [
+      "Edit(//c/Desarrollo/OGR_Suite/Block/CoreBlock/OGR-CoreBlock/**)",
+      "Edit(//c/Desarrollo/OGR_Suite/Block/InfraBlock/OGR-InfraBlock/**)",
+      "Edit(//c/Desarrollo/OGR_Suite/Block/CoreBlock/Referencias/**)",
+      "Edit(//c/Desarrollo/OGR_Suite/Block/InfraBlock/Referencias/**)",
+      "Edit(//c/Desarrollo/OGR_Suite/Block/_herramientas/**)"
+    ]
+  }
+}
