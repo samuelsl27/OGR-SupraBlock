@@ -48,7 +48,7 @@ Esqueleto y reglas:
 Proyecto y fichero:
 
 - **RF-5** (evento): CUANDO el usuario cree un proyecto nuevo o arranque el programa, EL SISTEMA abrirá el «proyecto por defecto» ya calculado: talud 65/185 de 15 m de altura y 25 m de longitud, cara superior 0/185 con berma de 7,5 m, inclinación general de la base 36°, sin grieta, peso específico 26 kN/m³, una familia con las orientaciones 45/125, 70/225, 30/185 y 60/5 y una propiedad de junta Mohr-Coulomb (c = 0, φ = 35°), que forma una cuña, un bloque plano y un vuelco (captura 001).
-- **RF-6** (ubicuo): EL SISTEMA guardará el proyecto en un fichero JSON legible, con la versión del formato, la versión del programa, la etiqueta de OGR-CoreBlock usada y la unidad de visualización, con extensión `.ogrsb` [NECESITA ACLARACIÓN: extensión].
+- **RF-6** (ubicuo): EL SISTEMA guardará el proyecto en un fichero JSON legible, con la versión del formato, la versión del programa, la etiqueta de OGR-CoreBlock usada y la unidad de visualización, con extensión `.ogrsb`, y con los resultados del análisis (spec 001, decisión del 2026-12-06).
 - **RF-7** (evento): CUANDO el usuario abra un fichero de una versión anterior del formato, EL SISTEMA lo convertirá a la actual sin perder datos y lo dirá en la barra de estado.
 - **RF-8** (no deseado): SI el fichero no es válido (JSON roto, versión futura, campo fuera de rango), ENTONCES EL SISTEMA no abrirá nada y dirá qué campo falla y por qué, sin cerrar los documentos abiertos.
 - **RF-9** (evento): CUANDO el usuario abra un fichero teniendo otro abierto, EL SISTEMA lo abrirá como otro documento en la misma ventana (pestaña), sin lanzar otra instancia del programa.
@@ -136,8 +136,8 @@ Proceso largo (hilo, Cancelar de verdad); Texto (corto, verbo en el botón).
 
 ## Dudas abiertas
 
-- [NECESITA ACLARACIÓN: extensión del fichero: `.ogrsb` (propuesta) u otra; ¿se guardan los resultados calculados en el fichero (abre más rápido) o solo el modelo (fichero más pequeño, siempre coherente)?]
-- [NECESITA ACLARACIÓN: atajo del buscador de órdenes: el programa de referencia usa Ctrl+Q, que en Windows suele ser «Salir»; ¿Ctrl+K, Ctrl+Shift+P u otro común a la suite?]
+- [DECIDIDO 2026-12-06, propietaria: extensión `.ogrsb`. Los resultados del análisis se guardan en el fichero junto al modelo, con la versión del programa y de OGR-CoreBlock que los calculó; al abrir, si el modelo o esas versiones no coinciden, se marcan como desfasados y se recalculan.]
+- [DECIDIDO 2026-12-06, propietaria: el buscador de órdenes va en **Ctrl+K** (libre en OGR Slip2D y OGR FEM2D, y habitual para buscar órdenes); Ctrl+Q sigue siendo «Salir», como en el resto de la suite. Decisión delegada en el desarrollo por la propietaria.]
 - [NECESITA ACLARACIÓN: ¿barra de menús clásica (como OGR Slip2D) o cinta? La propuesta es menús + barra de herramientas, por la apariencia de OGR-GUI.]
 - [NECESITA ACLARACIÓN: ¿se quiere importar modelos de los programas anteriores del fabricante de referencia? Exigiría leer formatos propios sin nombrarlos.]
 - [NECESITA ACLARACIÓN: el proyecto por defecto copia el de la referencia para poder contrastarlo; ¿se acepta o se prefiere uno propio con los mismos tres modos de rotura?]

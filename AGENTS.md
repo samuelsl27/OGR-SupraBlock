@@ -28,7 +28,7 @@ AGPL-3.0-or-later.
 - **Numérico**: NumPy, SciPy.
 - **Agentes**: servidor MCP con el SDK `mcp` (extra `[mcp]`).
 - **Tests**: runner propio `tests/_runner.py` (spec 001), sin pytest.
-- **Formato de proyecto**: JSON puro (extensión propuesta `.ogrsb`, spec 001).
+- **Formato de proyecto**: JSON puro, extensión `.ogrsb`, con los resultados del análisis (spec 001).
 
 ## Comandos
 
@@ -167,6 +167,12 @@ la interfaz, los datos, los tests, las specs ni la documentación. Sus manuales
 se **leen** en `../Referencias/`, **no se citan**: las fórmulas se citan por su
 fuente científica original. Donde haga falta, «el programa de referencia». Lo
 comprobará un test sobre todo archivo versionado (spec 001).
+
+Las palabras ordinarias de la geotecnia que coinciden con el nombre de un
+programa («dip», «dips», «slide», «sliding»…) están permitidas en cualquier
+forma (decisión de la propietaria del 2026-12-06): la regla prohíbe los
+nombres de la empresa y de sus programas como nombres propios y sus
+extensiones de fichero.
 
 ---
 

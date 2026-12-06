@@ -135,7 +135,7 @@ gráfico (leyenda de modos), Texto.
 
 ## Dudas abiertas
 
-- [NECESITA ACLARACIÓN 1: el encargo atribuye el vuelco por flexión a Aydan y Kawamoto (1992); la ayuda y el artículo descargado de la referencia usan el método de vuelco de bloques con flexión de Amini, Majdi y Veshadi (2012), que toma de Aydan y Kawamoto (1992) el punto de aplicación entre columnas. Se propone citar los dos así; ¿se quiere además el modelo de vuelco flexural puro de Aydan y Kawamoto?]
+- [DECIDIDO 2026-12-06, propietaria: el vuelco por flexión sigue a Amini, Majdi y Veshadi (2012), la fuente que usa la teoría del programa de referencia; Aydan y Kawamoto (1992) se cita solo para el punto de aplicación entre columnas.]
 - [NECESITA ACLARACIÓN 2: la referencia limita el FS del vuelco a [0,1; 25]. ¿Se conserva, se cambia por «< 0,1» y «> 25» explícitos o se busca sin límite?]
 - [NECESITA ACLARACIÓN 3: cuando un bloque desliza, la referencia sube la línea de empuje del bloque inferior a la altura del escalón y a un tercio de la junta; está en su manual de teoría pero no en Goodman y Bray (1976). ¿Se acepta sin fuente científica o se busca una?]
 - [NECESITA ACLARACIÓN 4: valores por defecto de la resistencia de la roca intacta en flexión.]

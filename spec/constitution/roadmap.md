@@ -3,28 +3,33 @@
 > Borrador (2026-12-06). Las specs están en «borrador»: cada una necesita la
 > aprobación de la propietaria antes de su plan.
 
-Orden por dependencias. La última columna es la versión del programa en que
-entra; OGR-CoreBlock necesario: 0.1.0 para las specs 004 y 005; 0.2.0 para 006–010; 0.3.0 para 011–014.
+> El orden por fases de los tres repositorios, y qué necesita cada spec de los
+> otros, está en el roadmap de Block (`../../00_ROADMAP.md` desde la carpeta del
+> repositorio; no se versiona). Este es el mismo orden visto desde aquí.
 
-| Spec | Qué | Depende de | Estado | Versión |
+Las fases y las versiones de OGR-CoreBlock: fase 2 → `v0.1.0`; fase 3 →
+`v0.2.0`; fase 6 → `v0.3.0`. La columna «OGR-CoreBlock» da solo lo que la spec
+necesita para construirse (dependencia dura).
+
+| Spec | Qué | OGR-CoreBlock | Fase | Estado |
 |---|---|---|---|---|
-| 001 | Ventana, proyecto y esqueleto | — | borrador | 0.1 |
-| 002 | Geometría del talud | 001 | borrador | 0.1 |
-| 003 | Familias de juntas | 001 | borrador | 0.1 |
-| 004 | Rotura en cuña | 002, 003 | borrador | 0.1 |
-| 005 | Rotura plana | 002, 003 | borrador | 0.1 |
-| 010 | Vistas y resultados | 004, 005 | borrador | 0.1 |
-| 006 | Rotura por vuelco | 002, 003 | borrador | 0.2 |
-| 007 | Agua | 004–006 | borrador | 0.2 |
-| 008 | Cargas | 004–006 | borrador | 0.2 |
-| 009 | Sostenimiento del talud | 004–006 | borrador | 0.2 |
-| 015 | Filtro de modos y escala | 004, 005 | borrador | 0.2 |
-| 016 | Informe y exportación | 010 | borrador | 0.2 |
-| 011 | Análisis de sensibilidad | 010 | borrador | 0.3 |
-| 012 | Análisis probabilístico | 010 | borrador | 0.3 |
-| 013 | Persistencia y diseño de banco | 012 | borrador | 0.3 |
-| 014 | Gráficas | 011, 012 | borrador | 0.3 |
-| 017 | API, MCP y lotes | 001 | borrador | 0.3 |
+| 001 | Ventana, proyecto `.ogrsb` y esqueleto | C-001, C-012 | 1 | borrador |
+| 002 | Geometría del talud | C-002, C-012 | 2 | borrador |
+| 003 | Familias de juntas | C-002, C-005, C-016a | 3 | borrador |
+| 004 | Rotura en cuña | C-004, C-005, C-006 | 3 | borrador |
+| 005 | Rotura plana | C-005, C-006 | 3 | borrador |
+| 010 | Vistas y resultados | C-003, C-014, C-015 | 3 | borrador |
+| 006 | Rotura por vuelco | C-005 | 4 | borrador |
+| 007 | Agua | C-005, C-006, C-007 | 4 | borrador |
+| 008 | Cargas | C-006 | 4 | borrador |
+| 009 | Sostenimiento del talud | C-006, C-008, C-016b | 4 | borrador |
+| 015 | Filtro de modos y escala | C-006, C-013 | 4 | borrador |
+| 016 | Informe y exportación | — | 5 | borrador |
+| 011 | Análisis de sensibilidad | — | 5 | borrador |
+| 012 | Análisis probabilístico | C-010, C-016c | 6 | borrador |
+| 013 | Persistencia y diseño de banco | — | 6 | borrador |
+| 014 | Gráficas | C-010 | 6 | borrador |
+| 017 | API, MCP y lotes | — | 7 | borrador |
 
 ## Hecho
 
