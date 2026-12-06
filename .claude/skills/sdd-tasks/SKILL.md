@@ -6,6 +6,10 @@ argument-hint: "<NNN de la spec>"
 
 # Tareas
 
+**Paso 0 — dependencias (regla 10 de `AGENTS.md`).** Comprueba otra vez cada
+dependencia **dura** de la sección «Dependencias»: si alguna ya no está hecha
+o ha cambiado desde la última reevaluación, **para** y avisa.
+
 Requisito: spec y plan **aprobados**.
 
 Escribe `spec/features/<NNN>-*/tasks.md` con la plantilla de

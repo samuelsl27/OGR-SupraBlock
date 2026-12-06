@@ -2,6 +2,33 @@
 
 > Estado: borrador (2026-12-06), pendiente de aprobación de la propietaria.
 
+## Dependencias
+
+> **Se comprueban antes de empezar cualquier fase de esta spec** (clarificación,
+> plan, tareas, implementación), como dice la regla 10 de `AGENTS.md`. Si una
+> dependencia **dura** no está hecha, no se empieza: se avisa a la propietaria
+> con la lista de lo que falta. Una **blanda** no bloquea: la spec se hace sin
+> ella y la conecta cuando llega (el plan dice cómo). Antes del plan, además, la
+> spec se **reevalúa** contra el estado actual del código y de las specs de las
+> que depende (`/sdd-clarify`): el software avanza y lo escrito hoy puede haber
+> quedado atrás.
+
+Fase 3 del roadmap de Block (`../../00_ROADMAP.md` desde la carpeta del
+repositorio; no se versiona).
+
+| Dependencia | Dónde | Tipo | Hecha cuando |
+|---|---|---|---|
+| C-002 Orientaciones y planos | OGR-CoreBlock | **dura** | hecha en OGR-CoreBlock (roadmap «Hecho») **y** la etiqueta de OGR-CoreBlock que fija este repositorio es `v0.1.0` o posterior |
+| C-005 Resistencia de juntas | OGR-CoreBlock | **dura** | hecha en OGR-CoreBlock (roadmap «Hecho») **y** la etiqueta de OGR-CoreBlock que fija este repositorio es `v0.1.0` o posterior |
+| C-016a Editores comunes (parte a: orientaciones y propiedades de junta) | OGR-CoreBlock | **dura** | hecha en OGR-CoreBlock (su parte a: orientaciones y propiedades de junta) (roadmap «Hecho») **y** la etiqueta de OGR-CoreBlock que fija este repositorio es `v0.2.0` o posterior |
+| S-001 Ventana, proyecto y esqueleto | este repositorio | **dura** | `001-ventana-proyecto-y-esqueleto` está en `spec/completed/` y marcada en el roadmap («Hecho») |
+| C-011 Importación de juntas | OGR-CoreBlock | blanda | hecha en OGR-CoreBlock (roadmap «Hecho») **y** la etiqueta de OGR-CoreBlock que fija este repositorio es `v0.3.0` o posterior |
+
+La necesitan (dependencia dura): S-004, S-005, S-006.
+
+Última reevaluación: ninguna todavía (se hace con `/sdd-clarify` antes del plan,
+y otra vez si cambia alguna dependencia).
+
 ## Contexto y objetivo
 
 Las juntas se dan una sola vez y cada rotura toma de ellas lo que necesita: la cuña, pares de

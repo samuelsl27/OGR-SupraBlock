@@ -2,6 +2,23 @@
 
 > Estado: borrador | en clarificación | aprobada (AAAA-MM-DD) | hecha
 
+## Dependencias
+
+> **Se comprueban antes de empezar cualquier fase de esta spec** (regla 10 de
+> `AGENTS.md`). Si una dependencia **dura** no está hecha, no se empieza: se
+> avisa a la propietaria. Una **blanda** no bloquea. Antes del plan, la spec se
+> reevalúa contra el estado actual (`/sdd-clarify`).
+
+Fase N del roadmap de Block (`../../00_ROADMAP.md`).
+
+| Dependencia | Dónde | Tipo | Hecha cuando |
+|---|---|---|---|
+| X-NNN <título> | este repositorio / OGR-CoreBlock / … | **dura** o blanda | <cómo se comprueba> |
+
+La necesitan (dependencia dura): …
+
+Última reevaluación: ninguna todavía (fecha y estado de sus dependencias ese día).
+
 ## Contexto y objetivo
 
 Qué problema resuelve y por qué merece la pena (un párrafo). Referencias:

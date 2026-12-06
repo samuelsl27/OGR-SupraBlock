@@ -6,6 +6,11 @@ argument-hint: "<NNN> <Tn>"
 
 # Implementar una tarea
 
+**Paso 0 — dependencias (regla 10 de `AGENTS.md`).** Antes de la primera
+tarea de una spec, y antes de cualquiera si ha cambiado algo de lo que depende,
+comprueba cada dependencia **dura** de su sección «Dependencias». Si falta
+alguna, **para** y avisa con la lista de lo que falta.
+
 1. Lee `AGENTS.md`, la spec, el plan y `tasks.md`. Si la tarea no existe,
    no está aprobada o depende de una sin hacer, para y dilo.
 2. Implementa **solo** esa tarea. Si descubres que hace falta algo que no

@@ -6,8 +6,18 @@ argument-hint: "<NNN de la spec>"
 
 # Clarificación
 
+**Paso 0 — dependencias y reevaluación (regla 10 de `AGENTS.md`).** Lee la
+sección «Dependencias» de la spec y comprueba cada dependencia **dura** como
+dice la regla 10. Si falta alguna, **para** y avisa a la propietaria con la
+lista de lo que falta; no sigas sin su decisión expresa. Si están todas,
+**reevalúa** la spec contra el estado de hoy: lee el código y las specs de las
+que depende (las terminadas, como quedaron) y añade un quinto bloque,
+**«Desfasado»**, con lo que la spec da por supuesto y ya no es así (nombres,
+unidades, interfaces, decisiones posteriores, dependencias que faltan en la
+tabla). Al cerrar la clarificación, apunta la fecha en «Última reevaluación».
+
 Lee `AGENTS.md`, `spec/constitution/` y `spec/features/<NNN>-*/spec.md` (las terminadas, en `spec/completed/`).
-No reescribas la spec. Devuelve cuatro bloques numerados:
+No reescribas la spec. Devuelve cuatro bloques numerados (y el quinto, «Desfasado», del paso 0):
 
 1. **Ambigüedades**: requisitos con más de una lectura, adjetivos sin
    medida, términos sin definir (¿qué unidad?, ¿qué tensión?).

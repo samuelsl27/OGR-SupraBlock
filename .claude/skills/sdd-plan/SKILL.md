@@ -6,6 +6,13 @@ argument-hint: "<NNN de la spec>"
 
 # Plan (cómo)
 
+**Paso 0 — dependencias (regla 10 de `AGENTS.md`).** Comprueba cada
+dependencia **dura** de la sección «Dependencias». Si falta alguna, **para** y
+avisa con la lista de lo que falta. Si «Última reevaluación» está vacía, o
+alguna dependencia ha cambiado después de esa fecha, para y pide pasar antes
+por `/sdd-clarify`. Las **blandas** que falten: el plan dice cómo se conectan
+cuando lleguen.
+
 Requisito: la spec está **aprobada** (si no, para y dilo).
 
 1. Lee `AGENTS.md`, `spec/constitution/`, la spec y el código de las capas

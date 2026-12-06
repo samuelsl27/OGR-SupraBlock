@@ -6,6 +6,12 @@ argument-hint: "<idea o número de spec a cambiar>"
 
 # Spec (qué y por qué)
 
+**Paso 0 — dependencias (regla 10 de `AGENTS.md`).** En una spec nueva,
+rellena su sección «Dependencias» (cada spec que necesita, dura o blanda, y
+cuándo cuenta como hecha) y añade la spec a «La necesitan» de las suyas. En un
+cambio (fase 7), comprueba si cambian sus dependencias o las specs que la
+necesitan, y dilo en el diff.
+
 La spec es el contrato: si algo no está en ella, no se implementa.
 
 ## Proceso

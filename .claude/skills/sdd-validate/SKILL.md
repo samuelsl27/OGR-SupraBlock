@@ -6,6 +6,12 @@ argument-hint: "<NNN de la spec>"
 
 # Validación
 
+**Paso 0 — dependencias (regla 10 de `AGENTS.md`).** Una spec no se da por
+completa si alguna de sus dependencias **duras** no lo está: compruébalas como
+dice la regla 10 (en un programa, contra la etiqueta de OGR-CoreBlock que fija
+`pyproject.toml`, no contra `--dev-core`). Si falta alguna, el veredicto es
+**incompleta** y se dice por qué.
+
 1. Ejecuta la suite entera y apunta el resultado.
 2. Recorre la spec RF a RF y devuelve una tabla:
 
