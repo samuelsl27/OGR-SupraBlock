@@ -1,20 +1,22 @@
 [build-system]
-requires = ["setuptools>=68"]
+# 77: the licence as an SPDX expression (the table form is deprecated, unsupported from 2027-02-18)
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "ogr-suprablock"
-version = "0.0.0"
+# Written once, in ogr_suprablock/__init__.py (spec 001).
+dynamic = ["version"]
 description = "OGR SupraBlock: rock slope stability against planar, wedge and toppling failure, computed together on one slope and joint-set model, with water, loads, seismic, rock support, sensitivity, probabilistic, persistence and bench-design analyses"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "AGPL-3.0-or-later" }
+license = "AGPL-3.0-or-later"
 authors = [{ name = "Samuel Sáez López" }]
 keywords = ["rock slope", "wedge failure", "planar failure", "toppling", "limit equilibrium", "bench design"]
 dependencies = [
     # The shared rock-block core, with its widgets (PySide6, OGR-GUI, VTK).
-    # Pinned to a tag once OGR-CoreBlock releases one (AGENTS.md): until then
-    # the program has nothing to run.
+    # Pinned to a tag (AGENTS.md). Until v0.1.0 exists the program is installed
+    # with --no-deps and runs against the core's tree (--dev-core; spec 001).
     "ogr-coreblock[gui] @ git+https://github.com/samuelsl27/OGR-CoreBlock@v0.1.0",
     "numpy>=1.26",
     "scipy>=1.11",
@@ -30,6 +32,9 @@ mcp = ["mcp>=2.1,<3"]
 
 [project.scripts]
 ogr-suprablock = "ogr_suprablock.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "ogr_suprablock.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["ogr_suprablock*"]

@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The few questions the window asks and waits for (spec 001, RF-10, RF-11, RF-15, RF-16).
+
+They are modal: a test cannot answer them (AGENTS.md, no modal dialogs in tested code; the suite's
+runner makes them fail). So the window asks through these functions only, and a test puts its
+answer in their place and gives the originals back after (rule 5). B9: only what cannot be undone
+is asked — losing unsaved changes, overwriting a file changed by someone else.
+"""
+
+from __future__ import annotations
+
+from PySide6.QtCore import QUrl
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QMessageBox, QWidget
+
+from ogr_ui import file_folders
+from ogr_ui.i18n import tr
+
+SAVE, DISCARD, CANCEL, OVERWRITE, SAVE_AS = "save", "discard", "cancel", "overwrite", "save_as"
+
+
+def _filters() -> str:
+    return tr("OGR SupraBlock projects (*.ogrsb)")
+
+
+def ask_unsaved(parent: QWidget, name: str) -> str:
+    """RF-15: SAVE, DISCARD or CANCEL for a project with unsaved changes."""
+
+    box = QMessageBox(QMessageBox.Icon.Warning, tr("Unsaved changes"),
+                      tr("«{name}» has changes that are not saved.").format(name=name),
+                      QMessageBox.StandardButton.NoButton, parent)
+    save = box.addButton(tr("Save"), QMessageBox.ButtonRole.AcceptRole)
+    discard = box.addButton(tr("Don't Save"), QMessageBox.ButtonRole.DestructiveRole)
+    box.addButton(tr("Cancel"), QMessageBox.ButtonRole.RejectRole)
+    box.setDefaultButton(save)
+    box.exec()
+    clicked = box.clickedButton()
+    return SAVE if clicked is save else DISCARD if clicked is discard else CANCEL
+
+
+def ask_changed_on_disk(parent: QWidget, name: str) -> str:
+    """RF-11: OVERWRITE, SAVE_AS or CANCEL when the file changed on disk since it was read."""
+
+    box = QMessageBox(QMessageBox.Icon.Warning, tr("File changed on disk"),
+                      tr("«{name}» has changed on disk since it was opened or saved. Saving now would "
+                         "replace those changes.").format(name=name),
+                      QMessageBox.StandardButton.NoButton, parent)
+    save_as = box.addButton(tr("Save As…"), QMessageBox.ButtonRole.AcceptRole)
+    overwrite = box.addButton(tr("Overwrite"), QMessageBox.ButtonRole.DestructiveRole)
+    box.addButton(tr("Cancel"), QMessageBox.ButtonRole.RejectRole)
+    box.setDefaultButton(save_as)
+    box.exec()
+    clicked = box.clickedButton()
+    return OVERWRITE if clicked is overwrite else SAVE_AS if clicked is save_as else CANCEL
+
+
+def tell_error(parent: QWidget, title: str, text: str) -> None:
+    """A file that cannot be read or written: what and why (RF-9, RF-10)."""
+
+    QMessageBox.warning(parent, title, text)
+
+
+def open_path(window) -> str:
+    """The file chosen to open, or ''."""
+
+    path, _ = file_folders.get_open_file_name(window, tr("Open Project"), _filters())
+    return path
+
+
+def save_path(window, name: str) -> str:
+    """The file chosen to save in, or ''; with the extension when the user left it out."""
+
+    path, _ = file_folders.get_save_file_name(window, tr("Save Project As"), _filters(), name)
+    if path and not path.lower().endswith(".ogrsb"):
+        path += ".ogrsb"
+    return path
+
+
+def reveal(folder) -> None:
+    """«Open File Location»: the folder in the system's file explorer (RF-17)."""
+
+    QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))

@@ -90,6 +90,11 @@ Cálculo y resultados:
 - **RF-14** (estado): MIENTRAS la cuña tenga cohesión, sostenimiento pasivo u otra fuerza solo favorable, EL SISTEMA lo señalará en el detalle del resultado (B11).
 - **RF-15** (ubicuo): EL SISTEMA calculará el mismo bloque y el mismo FS que la API y el servidor MCP (spec 017) con los mismos datos.
 
+Ajustes que trae esta spec (llegan de la spec 001, decisión 15 de su reevaluación del 2026-12-07):
+
+- **RF-16** (ubicuo): EL SISTEMA tendrá en «Ajustes del proyecto > Análisis» el «Design factor of safety» / «FS de diseño» (por defecto 1), que usan la presión necesaria (RF-12) y, cuando lleguen, la optimización del sostenimiento (spec 009) y la probabilidad de rotura (spec 012); SI no es un número finito mayor que 0, ENTONCES EL SISTEMA lo marcará en el campo con el motivo y no aceptará el diálogo.
+- **RF-17** (ubicuo): EL SISTEMA tendrá en «Ajustes del proyecto» la página «Design standard» / «Norma de diseño» con las normas de OGR-CoreBlock 009 («Ninguna», por defecto, y las del Eurocódigo 7 DA1-C1, DA1-C2, DA2 y DA3, de solo lectura) y las de usuario con el editor de OGR-CoreBlock 016c; guardará la norma del proyecto por su nombre y sus quince coeficientes, y MIENTRAS la norma no sea «Ninguna» dirá junto a cada FS y en la barra de estado que es un factor de sobredimensionamiento (OGR-CoreBlock 009, RF-14).
+
 ## Requisitos no funcionales
 
 Validación numérica (tolerancias propuestas: ±0,005 en FS y ±0,5 % en volumen y fuerzas frente a
@@ -161,5 +166,6 @@ Lista de OGR-GUI que aplica: Diálogo, Texto.
 
 - [NECESITA ACLARACIÓN 1: posición de la grieta en las cuñas con junta basal: la ayuda de la referencia remite a otro documento que no está descargado.]
 - [DECIDIDO 2026-12-06, propietaria: la presión necesaria es la presión uniforme normal a cada polígono de la cara expuesta (resultante Σ pᵢ aᵢ n̂ᵢ hacia la roca) que, aplicada como sostenimiento **pasivo** (método B: sus componentes suman a la resistencia y sus normales a la de las juntas, sin cambiar la dirección de deslizamiento), da exactamente el FS de diseño. Comprobado el 2026-12-06 en el programa de referencia de túneles: Tutorial 01 con FS de diseño 1,5, cuña inferior izquierda [6] → 0,042 MPa (pasivo calculado a mano 0,0424; activo daría 0,0324); techo [8] → 0,048 MPa = 1,5 × 0,032. Con FS de diseño 1 activo y pasivo coinciden ((R+P)/D = 1 ⇔ R/(D−P) = 1), por eso los 0,44 kPa del proyecto por defecto de taludes no los distinguen. Evidencia en el análisis privado (`../Referencias/`, capturas 120–121).]
+- [DECIDIDO 2026-12-07, propietaria, al aprobar la reevaluación de la spec 001 (decisión 15): el FS de diseño y la página «Norma de diseño» pasan de la 001 a esta spec, la primera que los usa (RF-16, RF-17). La norma se guarda por su nombre y sus quince coeficientes (aviso de OGR-CoreBlock sobre C-009, `../../Promps/2026_12_07_coreblock_avisa_suprablock_normas.md`); el tutorial de diseño con el Eurocódigo 7 del programa de referencia de cuñas ya sale en el núcleo a ±0,0001 (0,9886; 1,0110; 0,8072 con DA1-C2) y es caso de validación de esta spec.]
 - [NECESITA ACLARACIÓN 3: ¿qué formas de cuña con junta basal entran en la primera versión? El manual de tipos describe el tetraedro de tres juntas, tres pentaédricas y once con grieta.]
 - [NECESITA ACLARACIÓN 4: ¿«retroexcavación» (backbreak) de una cuña es la distancia horizontal máxima detrás de la cresta? Se usa también en el diseño de banco (spec 013).]

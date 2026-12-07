@@ -1,0 +1,238 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The project file, ``.ogrsb`` (spec 001, RF-6 to RF-11; plan, «Fichero» and «Guardado atómico»).
+
+Strict JSON (RFC 8259: no ``NaN`` nor ``Infinity``), UTF-8 written as is, indented by 2, keys in the
+fixed order the code writes them, a final newline: opening and saving an unchanged file gives the
+same bytes. The envelope::
+
+    {"format": "ogrsb", "format_version": 1,
+     "written_by": {"program": …, "ogr_coreblock": …},
+     "units": "metric_kpa",
+     "model": {<one key per registered section, in their order>},
+     "results": {<analysis>: {"model_fingerprint", "program", "ogr_coreblock", "data"}}}
+
+The values of the model are internal units. In the results, a value that is not finite is written as
+the text ``"inf"``, ``"-inf"`` or ``"nan"`` and read back as the number (RF-7; as OGR-Core writes
+the arguments of its messages); in the model it is an error. A field this version does not know, or
+one that is missing, is refused by its path (decision 26), and so is a later format version.
+
+Each spec that adds a section raises :data:`CURRENT_VERSION` and registers in :data:`MIGRATIONS` the
+step from the previous version (the missing section takes its defaults), with its sample file in
+``tests/data/`` (RF-8; decision 33).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable, Collection, Mapping
+
+from ogr_suprablock.core.messages import TYPE_NAMES, FieldError, ProjectError, Term, say
+from ogr_suprablock.core.project.compute import ANALYSES, Result
+from ogr_suprablock.core.project.model import Project
+from ogr_suprablock.core.project.sections import (
+    SECTIONS,
+    NonFinite,
+    expect_object,
+    expect_text,
+)
+
+FORMAT = "ogrsb"
+SUFFIX = ".ogrsb"
+#: the version this program writes
+CURRENT_VERSION = 1
+#: version n → the step that turns a file of version n into one of version n + 1
+MIGRATIONS: dict[int, Callable[[dict], dict]] = {}
+
+_ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
+_RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")
+_NON_FINITE = {"inf": math.inf, "-inf": -math.inf, "nan": math.nan}
+
+
+@dataclass(frozen=True)
+class Loaded:
+    """What a file gave: the project, its stored results, the version it was converted from (None
+    when it was current) and who wrote it."""
+
+    project: Project
+    results: Mapping[str, Result]
+    converted_from: int | None
+    written_by: Mapping[str, str]
+
+
+# ------------------------------------------------------------ writing (RF-6, RF-7)
+
+
+def _encode(value: Any) -> Any:
+    if isinstance(value, float) and not math.isfinite(value):
+        return "nan" if math.isnan(value) else ("inf" if value > 0 else "-inf")
+    if isinstance(value, Mapping):
+        return {k: _encode(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_encode(v) for v in value]
+    return value
+
+
+def to_bytes(project: Project, results: Mapping[str, Result], program: str, core: str) -> bytes:
+    """The file of ``project`` and its results (only those computed without error)."""
+
+    document = {
+        "format": FORMAT,
+        "format_version": CURRENT_VERSION,
+        "written_by": {"program": program, "ogr_coreblock": core},
+        "units": project.units,
+        "model": {key: SECTIONS[key].write(value) for key, value in project.sections.items()},
+        "results": {key: {"model_fingerprint": r.model_fingerprint, "program": r.program,
+                          "ogr_coreblock": r.ogr_coreblock, "data": _encode(dict(r.data))}
+                    for key, r in results.items() if r.data is not None and r.error is None},
+    }
+    text = json.dumps(document, indent=2, ensure_ascii=False, allow_nan=False)
+    return (text + "\n").encode("utf-8")
+
+
+# ------------------------------------------------------------ reading (RF-8, RF-9)
+
+
+def _decode(value: Any, path: str) -> Any:
+    if isinstance(value, NonFinite):
+        raise FieldError("field.not_finite", path, found=value.literal)
+    if isinstance(value, str) and value in _NON_FINITE:
+        return _NON_FINITE[value]
+    if isinstance(value, dict):
+        return {k: _decode(v, f"{path}.{k}") for k, v in value.items()}
+    if isinstance(value, list):
+        return [_decode(v, f"{path}[{i}]") for i, v in enumerate(value)]
+    return value
+
+
+def parse(data: bytes) -> Any:
+    """The JSON of a file, with ``NaN`` and ``Infinity`` kept as :class:`NonFinite` so that the
+    field that holds one is named (RF-9)."""
+
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ProjectError(say("file.not_text")) from exc
+    try:
+        return json.loads(text, parse_constant=NonFinite)
+    except json.JSONDecodeError as exc:
+        raise ProjectError(say("file.not_json", detail=f"line {exc.lineno}, column {exc.colno}: {exc.msg}")) from exc
+
+
+def _upgrade(document: dict) -> tuple[dict, int | None]:
+    version = document.get("format_version")
+    if isinstance(version, bool) or not isinstance(version, int) or version < 0:
+        raise FieldError("field.version", "format_version", found=json.dumps(version, default=str))
+    if version > CURRENT_VERSION:
+        raise ProjectError(say("file.newer", found=version, current=CURRENT_VERSION))
+    if version == CURRENT_VERSION:
+        return document, None
+    start = version
+    while version < CURRENT_VERSION:
+        step = MIGRATIONS.get(version)
+        if step is None:
+            raise ProjectError(say("file.no_conversion", found=version))
+        document = step(dict(document))
+        version += 1
+        document["format_version"] = version
+    return document, start
+
+
+def from_document(document: Any, unit_keys: Collection[str]) -> Loaded:
+    """The project of a parsed file. ``unit_keys``: the keys of the unit systems of OGR-CoreBlock
+    012, which the API gives (this layer does not import the units: RF-4)."""
+
+    if not isinstance(document, dict) or document.get("format") != FORMAT:
+        raise ProjectError(say("file.not_project"))
+    document, converted_from = _upgrade(document)
+    # the envelope: its fields have no parent, so their path is their name
+    for key in document:
+        if key not in _ENVELOPE:
+            raise FieldError("field.unknown", key)
+    for key in _ENVELOPE:
+        if key not in document:
+            raise FieldError("field.missing", key)
+    written = expect_object(document["written_by"], "written_by", ("program", "ogr_coreblock"))
+    written_by = {k: expect_text(written[k], f"written_by.{k}") for k in ("program", "ogr_coreblock")}
+    units = expect_text(document["units"], "units")
+    if units not in unit_keys:
+        raise FieldError("field.choice", "units", found=units, allowed=", ".join(unit_keys))
+    model = expect_object(document["model"], "model", tuple(SECTIONS))
+    sections = {key: section.read(model[key], f"model.{key}") for key, section in SECTIONS.items()}
+    stored = expect_object(document["results"], "results", (), tuple(ANALYSES))
+    results = {}
+    for key, value in stored.items():
+        path = f"results.{key}"
+        value = expect_object(value, path, _RESULT)
+        stamp = [expect_text(value[k], f"{path}.{k}") for k in _RESULT[:3]]
+        data = _decode(value["data"], f"{path}.data")
+        if not isinstance(data, dict):
+            raise FieldError("field.type", f"{path}.data", expected=Term(TYPE_NAMES[dict]), found=Term(TYPE_NAMES.get(type(data), type(data).__name__)))
+        results[key] = Result(*stamp, data=data)
+    return Loaded(Project(units, sections), results, converted_from, written_by)
+
+
+def from_bytes(data: bytes, unit_keys: Collection[str]) -> Loaded:
+    return from_document(parse(data), unit_keys)
+
+
+# ------------------------------------------------------------ the disk (RF-10, RF-11)
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def read_file(path: Path) -> bytes:
+    try:
+        return Path(path).read_bytes()
+    except OSError as exc:
+        raise ProjectError(say("file.cannot_read", name=Path(path).name, reason=exc.strerror or str(exc))) from exc
+
+
+def on_disk_digest(path: Path) -> str | None:
+    """The SHA-256 of what is on disk now, or None when there is nothing there."""
+
+    try:
+        return digest(Path(path).read_bytes())
+    except OSError:
+        return None
+
+
+def changed_on_disk(path: Path, remembered: str | None) -> bool:
+    """RF-11: the file is there and is not what was read or written last (by content: a copy or a
+    synchronised folder can change its date without changing it)."""
+
+    now = on_disk_digest(path)
+    return now is not None and remembered is not None and now != remembered
+
+
+def write_file(path: Path, data: bytes) -> str:
+    """RF-10: write a temporary file in the same folder and replace the old one with it, so a
+    failure leaves the old file as it was. Returns the digest of what was written."""
+
+    path = Path(path)
+    handle, temporary = None, None
+    try:
+        handle, temporary = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+        with os.fdopen(handle, "wb") as out:
+            handle = None
+            out.write(data)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(temporary, path)
+        temporary = None
+    except OSError as exc:
+        raise ProjectError(say("file.cannot_write", name=path.name, reason=exc.strerror or str(exc))) from exc
+    finally:
+        if handle is not None:
+            os.close(handle)
+        if temporary is not None and os.path.exists(temporary):
+            os.remove(temporary)
+    return digest(data)

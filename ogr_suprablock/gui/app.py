@@ -1,0 +1,256 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The controller of the program: its windows, its preferences and its look (spec 001, RF-5, RF-13,
+RF-16, RF-17, RF-20, RF-26, RF-33; plan, «Una ventana por proyecto dentro de un proceso»).
+
+One workspace of the API holds every open project; one window shows each. The documents live in the
+workspace, not in the windows, so the windows can be rebuilt in another language with the same
+projects, histories and results (RF-33, as OGR Data does).
+
+The preferences that outlive a session (language, theme, automatic computation, recent files, the
+user's default settings) are kept by ``ogr_ui.Preferences``, which the tests point at a folder of
+their own (``OGR_SETTINGS_DIR``, rule 5).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import ogr_coreblock
+import ogr_ui
+from ogr_ui import qt_catalog, themes
+from ogr_ui.dialogs.preferences_dialog import PreferencesDialog
+from ogr_ui.i18n import current_language, set_language, tr
+from ogr_ui.user_prefs import Preferences
+
+import ogr_suprablock
+from ogr_suprablock.api.ops import call
+from ogr_suprablock.api.workspace import Workspace
+from ogr_suprablock.core.messages import ProjectError, say
+from ogr_suprablock.gui import questions
+from ogr_suprablock.gui.main_window import MainWindow, text_of
+
+APPLICATION = "OGR SupraBlock"
+FILE_STEM = "ogr-suprablock"
+RECENT_KEY, RECENT_MAX = "recent_files", 8
+AUTO_COMPUTE_KEY = "auto_compute"
+DEFAULTS_KEY = "project_defaults"
+
+
+def preferences() -> Preferences:
+    return Preferences(APPLICATION, FILE_STEM)
+
+
+class SupraBlockApp:
+    def __init__(self, qapp, prefs: Preferences | None = None) -> None:
+        self.qapp = qapp
+        self.prefs = prefs or preferences()
+        # the window decides when to compute (quick here, long in the background: RF-22)
+        self.workspace = Workspace(auto_compute=False)
+        self._windows: list[MainWindow] = []
+        self._preferences_dialog = None
+
+    # -------------------------------------------------------- preferences (RF-17, RF-20, RF-26)
+
+    def _get(self, key: str, default=None):
+        return self.prefs.settings().value(key, default)
+
+    def _set(self, key: str, value) -> None:
+        settings = self.prefs.settings()
+        if value is None:
+            settings.remove(key)
+        else:
+            settings.setValue(key, value)
+        settings.sync()
+
+    @property
+    def auto_compute(self) -> bool:
+        return str(self._get(AUTO_COMPUTE_KEY, "true")).lower() != "false"
+
+    def set_auto_compute(self, on: bool) -> None:
+        self._set(AUTO_COMPUTE_KEY, "true" if on else "false")
+        for window in self.windows():
+            if on:
+                window.recompute()  # what became out of date while it was off (RF-20)
+            else:
+                window.refresh()
+
+    def recent_files(self) -> list[str]:
+        value = self._get(RECENT_KEY, [])
+        if isinstance(value, str):
+            value = [value] if value else []
+        return [str(v) for v in value][:RECENT_MAX]
+
+    def add_recent(self, path) -> None:
+        path = str(Path(path).resolve())
+        recent = [p for p in self.recent_files() if Path(p) != Path(path)]
+        self._set(RECENT_KEY, [path, *recent][:RECENT_MAX])
+
+    def remove_recent(self, path) -> None:
+        self._set(RECENT_KEY, [p for p in self.recent_files() if p != str(path)])
+
+    def user_defaults(self) -> dict | None:
+        text = self._get(DEFAULTS_KEY)
+        try:
+            value = json.loads(text) if text else None
+        except (TypeError, ValueError):
+            return None
+        return value if isinstance(value, dict) else None
+
+    def save_user_defaults(self, values: dict) -> None:
+        """«Make current settings the default» with the values of the dialog (RF-26)."""
+
+        stored = {"units": values["units"], "settings": {"analyses": dict(values.get("analyses", {}))}}
+        self._set(DEFAULTS_KEY, json.dumps(stored))
+
+    def forget_user_defaults(self) -> None:
+        self._set(DEFAULTS_KEY, None)
+
+    # -------------------------------------------------------- projects (RF-5, RF-13, RF-16)
+
+    def windows(self) -> list[MainWindow]:
+        return list(self._windows)
+
+    def _show(self, project_id: str) -> MainWindow:
+        window = MainWindow(self, project_id)
+        self._windows.append(window)
+        window.show()
+        return window
+
+    def new_project(self) -> MainWindow:
+        summary = call(self.workspace, "project_new", defaults=self.user_defaults(), compute=False)
+        window = self._show(summary["project_id"])
+        window.changed()
+        return window
+
+    def open_paths(self, paths, parent=None) -> list[MainWindow]:
+        """RF-8, RF-9, RF-13: each file in its window; one already open is brought to the front; one
+        that cannot be read says why and leaves the open projects as they were."""
+
+        shown = []
+        for path in paths:
+            try:
+                summary = call(self.workspace, "project_open", path=str(path), compute=False)
+            except ProjectError as error:
+                questions.tell_error(parent, tr("Open"), text_of(error.said))
+                continue
+            if summary["already_open"]:
+                window = self.window_of(summary["project_id"])
+                self.activate(window)
+            else:
+                window = self._show(summary["project_id"])
+                if "converted" in summary:
+                    converted = say("file.converted", **summary["converted"]["fields"])
+                    window.statusBar().showMessage(text_of(converted), 15000)
+                window.changed()
+            self.add_recent(path)
+            shown.append(window)
+        return shown
+
+    def open_recent(self, path: str, parent: MainWindow) -> None:
+        if not Path(path).is_file():
+            self.remove_recent(path)
+            parent.statusBar().showMessage(
+                tr("«{name}» is no longer there: taken off the list").format(name=Path(path).name), 10000)
+            return
+        self.open_paths([path], parent)
+
+    def window_of(self, project_id: str) -> MainWindow:
+        return next(w for w in self._windows if w.project_id == project_id)
+
+    def activate(self, window: MainWindow) -> None:
+        window.show()
+        window.raise_()
+        window.activateWindow()
+
+    def may_close(self, window: MainWindow) -> bool:
+        """RF-15: a project with unsaved changes asks once: save, don't save, or cancel."""
+
+        if not window.document.modified:
+            return True
+        answer = questions.ask_unsaved(window, window.project_name())
+        if answer == questions.SAVE:
+            return window.save(as_new=False)
+        return answer == questions.DISCARD
+
+    def forget(self, window: MainWindow) -> None:
+        """A window has closed: its project too, unless the window is being rebuilt."""
+
+        if window in self._windows:
+            self._windows.remove(window)
+        if not getattr(window, "rebuilding", False) and window.project_id in self.workspace.documents:
+            call(self.workspace, "project_close", project_id=window.project_id, discard=True)
+
+    def exit(self) -> bool:
+        """RF-16: ask project by project; Cancel in any stops the exit and closes nothing."""
+
+        for window in self.windows():
+            if not self.may_close(window):
+                return False
+        for window in self.windows():
+            window.closing_quietly = True
+            window.close()
+        return True
+
+    # -------------------------------------------------------- look (RF-33)
+
+    def show_preferences(self, parent: MainWindow) -> None:
+        dialog = PreferencesDialog(parent, active_theme=themes.current_theme(self.qapp))
+        dialog.language_changed.connect(self.change_language)
+        dialog.theme_changed.connect(self.change_theme)
+        self._preferences_dialog = dialog
+        dialog.open()
+
+    def change_theme(self, name: str) -> None:
+        themes.apply_theme(self.qapp, name)
+        self.prefs.save_theme(name)
+
+    def change_language(self, code: str) -> None:
+        """The new language at once: every window is built again with the same project, history,
+        results, size and place (RF-33; as OGR Data, without retranslating widget by widget)."""
+
+        set_language(code)
+        qt_catalog.switch_qt_translator(self.qapp, code)
+        self.prefs.save_language(code)
+        self.rebuild_windows()
+
+    def rebuild_windows(self) -> None:
+        active = self.qapp.activeWindow()
+        for old in self.windows():
+            new = MainWindow(self, old.project_id)
+            new.restoreGeometry(old.saveGeometry())
+            new.toolbar.setVisible(old.toolbar.isVisible())
+            new.actions_by_key["show_toolbar"].setChecked(old.toolbar.isVisible())
+            new.statusBar().setVisible(old.statusBar().isVisible())
+            new.actions_by_key["show_status_bar"].setChecked(old.statusBar().isVisible())
+            self._windows[self._windows.index(old)] = new
+            if old.isVisible():
+                new.show()
+                if not old.isMaximized():  # restoreGeometry keeps a window inside the screen it guesses
+                    new.resize(old.size())
+                    new.move(old.pos())
+            old.rebuilding = True
+            old.closing_quietly = True
+            old.close()
+            old.deleteLater()
+            if old is active:
+                self.activate(new)
+
+    def about_text(self) -> str:
+        return tr("OGR SupraBlock {program}\nOGR-CoreBlock {core}\nOGR-GUI {gui}\n\n"
+                  "Rock slope stability against planar, wedge and toppling failure.\n"
+                  "© 2026 Samuel Sáez López (UPCT). AGPL-3.0-or-later.").format(
+            program=ogr_suprablock.__version__, core=ogr_coreblock.__version__, gui=ogr_ui.__version__)
+
+
+def apply_saved_look(qapp, prefs: Preferences) -> None:
+    """The language and the theme of the last session, before any window is built."""
+
+    language = prefs.saved_language()
+    if language and language != current_language():
+        set_language(language)
+    qt_catalog.switch_qt_translator(qapp, current_language())
+    theme = prefs.saved_theme()
+    if theme:
+        themes.apply_theme(qapp, theme)
