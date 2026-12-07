@@ -37,16 +37,29 @@ Todo con el intérprete del `.venv` del repositorio (`.venv\Scripts\python`).
 ```bash
 python -m pip install -e ".[mcp]"                     # instalar en editable, una vez
 QT_QPA_PLATFORM=offscreen python tests/_runner.py     # toda la suite (la puerta de cada tarea)
-python -m ogr_suprablock                                  # abrir la aplicación
+python -m ogr_suprablock [fichero.ogrsb…]                 # abrir la aplicación
 ```
 
 En PowerShell: `$env:QT_QPA_PLATFORM='offscreen'; .venv\Scripts\python tests\_runner.py`.
-Hasta que la spec 001 cree el runner, no hay suite.
 
-Contra un OGR-CoreBlock que se está cambiando, sin instalar nada:
-`PYTHONPATH=../../CoreBlock/OGR-CoreBlock python tests/_runner.py --dev-core`
-(el runner lo dice antes y después de sus totales: no vale como evidencia de
-una versión).
+**Mientras no exista la `v0.1.0` de OGR-CoreBlock** (decisión de la
+propietaria del 2026-12-07, spec 001), el programa se instala sin
+dependencias y el núcleo entra por el árbol:
+
+```bash
+python -m pip install --no-deps -e .                  # el resto de dependencias, a mano (plan 001, «Entorno»)
+PYTHONPATH=../../CoreBlock/OGR-CoreBlock QT_QPA_PLATFORM=offscreen python tests/_runner.py --dev-core
+```
+
+En PowerShell: `$env:QT_QPA_PLATFORM='offscreen'; $env:PYTHONPATH='..\..\CoreBlock\OGR-CoreBlock'; .venv\Scripts\python tests\_runner.py --dev-core`.
+
+El runner es el de OGR-CoreBlock: `tests/_runner.py` es un envoltorio que usa
+`ogr_coreblock.testing` cuando el núcleo fijado lo tenga (petición del
+2026-12-07) y, hasta entonces y solo con `--dev-core`, el `tests/_runner.py`
+del árbol del núcleo. Una corrida con `--dev-core` lo dice antes y después de
+sus totales: no vale como evidencia de una versión. Admite `--serial`,
+`--parallel` y `-j N`; los tests de tiempos (`TIMED` en su archivo) van al
+final y solos.
 
 ## Estructura
 
@@ -59,7 +72,7 @@ una versión).
 | `ogr_suprablock/core/toppling/` | Vuelco de bloques y por flexión (spec 006) |
 | `ogr_suprablock/core/water/, core/loads/, core/support/` | Agua, cargas y sostenimiento del talud (specs 007–009) |
 | `ogr_suprablock/core/probabilistic/` | Sensibilidad, probabilístico, persistencia y banco (specs 011–013) |
-| `ogr_suprablock/core/project/` | Modelo, fichero, deshacer (spec 001) |
+| `ogr_suprablock/core/project/` | Modelo por secciones, fichero `.ogrsb`, huellas, historial y anfitrión del cálculo (`compute.py`) (spec 001) |
 | `ogr_suprablock/api/` | Operaciones con nombre sin ventana. No importa PySide6, `gui` ni `mcp` |
 | `ogr_suprablock/mcp_server/` | Servidor MCP: una herramienta por operación de la API |
 | `ogr_suprablock/i18n/` | Diccionarios `es_*.py` y traductor, sin Qt |
@@ -140,7 +153,15 @@ menú contextual son atajos. Lo deshabilitado dice por qué.
 
 ### 4. Cabecera de licencia
 
-`# SPDX-License-Identifier: AGPL-3.0-or-later` en todo archivo de código.
+```python
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+```
+
+como las dos primeras líneas de todo archivo Python y de todo YAML de la
+integración continua, como en OGR-CoreBlock, OGR-GUI, OGR Slip2D y OGR FEM2D
+(decisión de la propietaria del 2026-12-07, spec 001). Lo comprueba un test
+(spec 001, RF-3).
 
 ### 5. Los tests no filtran estado
 

@@ -13,7 +13,7 @@ necesita para construirse (dependencia dura).
 
 | Spec | Qué | OGR-CoreBlock | Fase | Estado |
 |---|---|---|---|---|
-| 001 | Ventana, proyecto `.ogrsb` y esqueleto | C-001, C-012 | 1 | borrador |
+| 001 | Ventana, proyecto `.ogrsb` y esqueleto | C-001, C-012; `ogr_coreblock.testing` (petición) | 1 | en curso: T1–T28 hechas (2026-12-07); faltan la demostración (T29) y lo que espera a OGR-CoreBlock y OGR-GUI (T30–T32) |
 | 002 | Geometría del talud | C-002, C-012 | 2 | borrador |
 | 003 | Familias de juntas | C-002, C-005, C-016a | 3 | borrador |
 | 004 | Rotura en cuña | C-004, C-005, C-006 | 3 | borrador |

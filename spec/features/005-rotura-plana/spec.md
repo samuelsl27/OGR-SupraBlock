@@ -108,8 +108,10 @@ que da la propia comparación):
 ## UX
 
 Reglas: B2, B5, B6 (por qué una junta no da bloque plano), B10, B11. La opción de buzamiento real o
-aparente vive en «Ajustes del proyecto > Análisis» (spec 001) y su efecto se dice en el título de la
-vista plana («2D equivalente» cuando es aparente). Las vistas y la tabla son de la spec 010.
+aparente («Orientation definition» / «Definición de orientación», por defecto buzamiento real) vive en
+«Ajustes del proyecto > Análisis» y la trae esta spec, la primera que la usa (decisión 15 de la
+reevaluación de la spec 001, 2026-12-07); su efecto se dice en el título de la vista plana («2D
+equivalente» cuando es aparente). Las vistas y la tabla son de la spec 010.
 
 Lista por pieza (Block):
 - [ ] La acción está en un menú y en el buscador de órdenes.
