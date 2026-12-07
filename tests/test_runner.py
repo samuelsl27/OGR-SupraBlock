@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""Spec 001, RF-1: the test runner is OGR-CoreBlock's, through a thin wrapper.
+"""Spec 001, RF-1: the test runner is OGR-CoreBlock's (``ogr_coreblock.testing.runner``), through
+a thin wrapper that says what this repository is.
 
-The wrapper is run in a process of its own on a folder with one passing test,
-so the suite does not run itself."""
+The wrapper is run in a process of its own on a folder with one passing test (the runner's hidden
+``--tests``), so the suite does not run itself."""
 
 from __future__ import annotations
 
@@ -14,22 +15,15 @@ import sys
 import tempfile
 from pathlib import Path
 
+import ogr_coreblock
+
 WRAPPER = Path(__file__).resolve().parent / "_runner.py"
 
 
-def _core_tree() -> Path | None:
-    """The OGR-CoreBlock tree this process uses, if it is a tree (``--dev-core``)."""
-
-    import ogr_coreblock
-
-    tree = Path(ogr_coreblock.__file__).resolve().parent.parent
-    return tree if (tree / "tests" / "_runner.py").is_file() else None
-
-
-def _run(args: list[str], pythonpath: str | None) -> subprocess.CompletedProcess:
-    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
-    if pythonpath is not None:
-        env["PYTHONPATH"] = pythonpath
+def _run(args: list[str], *, dev_core_env: bool = False) -> subprocess.CompletedProcess:
+    env = dict(os.environ)
+    if not dev_core_env:  # a run inside a --dev-core run inherits it (RF-38 of C-001): undo that here
+        env.pop("OGR_COREBLOCK_DEV_CORE", None)
     env["PYTHONIOENCODING"] = "utf-8"
     return subprocess.run([sys.executable, str(WRAPPER), *args], capture_output=True, text=True,
                           encoding="utf-8", env=env, timeout=120)
@@ -41,40 +35,55 @@ def _one_test_folder() -> Path:
     return folder
 
 
-def test_without_a_runner_it_fails_and_says_how_to_go_on():
-    # Without PYTHONPATH the program sees only the installed core: none until v0.1.0 (installed with
-    # --no-deps), or one without ogr_coreblock.testing. The wrapper must not pass in silence.
-    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
-    has_it = subprocess.run([sys.executable, "-c", "import ogr_coreblock.testing.runner"],
-                            capture_output=True, env=env, timeout=60).returncode == 0
-    if has_it:
-        import unittest
+def _from_a_tree() -> bool:
+    """Whether this process runs against a tree of the core whose version is not the pinned one,
+    that is, inside a ``--dev-core`` run."""
 
-        raise unittest.SkipTest("the installed core already has ogr_coreblock.testing (task T30)")
-    folder = _one_test_folder()
-    try:
-        done = _run(["--tests", str(folder)], pythonpath=None)
-    finally:
-        shutil.rmtree(folder, ignore_errors=True)
-    assert done.returncode == 1, done.stdout + done.stderr
-    assert "--dev-core" in done.stderr
+    from ogr_coreblock.testing import runner
+
+    pinned = runner.pinned_from_pyproject(WRAPPER.parent.parent / "pyproject.toml", "ogr-coreblock")
+    return ogr_coreblock.__version__ != pinned
 
 
 def test_with_dev_core_it_runs_and_says_so_before_and_after_the_totals():
-    tree = _core_tree()
-    if tree is None:
-        import unittest
-
-        raise unittest.SkipTest("not run against an OGR-CoreBlock tree (--dev-core)")
     folder = _one_test_folder()
     try:
-        done = _run(["--dev-core", "--serial", "--tests", str(folder)], pythonpath=str(tree))
+        done = _run(["--dev-core", "--serial", "--tests", str(folder)])
     finally:
         shutil.rmtree(folder, ignore_errors=True)
     assert done.returncode == 0, done.stdout + done.stderr
     lines = done.stdout.splitlines()
-    notes = [i for i, line in enumerate(lines) if line.startswith("--dev-core:")]
+    notes = [i for i, line in enumerate(lines) if line.startswith("DEV CORE")]
     totals = [i for i, line in enumerate(lines) if "Passed: 1" in line]
     assert len(notes) == 2 and totals, done.stdout
     assert notes[0] < totals[0] < notes[1], done.stdout
-    assert "no evidence" in lines[notes[0]]
+    assert "not evidence of a version" in lines[notes[0]]
+    assert lines[0].startswith("tree: ") and any(line.startswith("shared: ogr_coreblock") for line in lines)
+
+
+def test_without_dev_core_a_core_that_is_not_the_pinned_one_is_refused():
+    # The version pinned in pyproject.toml is what this repository says it supports: a run against
+    # any other must not pass as one of it (RF-37 of C-001; AGENTS.md, rule 10).
+    if not _from_a_tree():
+        import unittest
+
+        raise unittest.SkipTest("the core in use is the pinned one (task T32 done)")
+    folder = _one_test_folder()
+    try:
+        done = _run(["--serial", "--tests", str(folder)])
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+    assert done.returncode == 2, done.stdout + done.stderr
+    assert "Not run" in done.stdout and "Passed" not in done.stdout, done.stdout
+    assert "--dev-core" in done.stdout
+
+
+def test_the_wrapper_only_says_what_this_repository_is():
+    import importlib.util
+
+    loaded = importlib.util.spec_from_file_location("_suprablock_runner", WRAPPER)
+    module = importlib.util.module_from_spec(loaded)
+    loaded.loader.exec_module(module)
+    assert module.CONFIG["own"] == ("ogr_suprablock",) and module.CONFIG["shared"] == ("ogr_coreblock",)
+    assert module.CONFIG["label"] == "ogr-suprablock"
+    assert module.CONFIG["pinned"] == {"ogr_coreblock": "0.1.0"}, module.CONFIG["pinned"]

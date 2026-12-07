@@ -53,13 +53,16 @@ PYTHONPATH=../../CoreBlock/OGR-CoreBlock QT_QPA_PLATFORM=offscreen python tests/
 
 En PowerShell: `$env:QT_QPA_PLATFORM='offscreen'; $env:PYTHONPATH='..\..\CoreBlock\OGR-CoreBlock'; .venv\Scripts\python tests\_runner.py --dev-core`.
 
-El runner es el de OGR-CoreBlock: `tests/_runner.py` es un envoltorio que usa
-`ogr_coreblock.testing` cuando el núcleo fijado lo tenga (petición del
-2026-12-07) y, hasta entonces y solo con `--dev-core`, el `tests/_runner.py`
-del árbol del núcleo. Una corrida con `--dev-core` lo dice antes y después de
-sus totales: no vale como evidencia de una versión. Admite `--serial`,
-`--parallel` y `-j N`; los tests de tiempos (`TIMED` en su archivo) van al
-final y solos.
+El runner es el de OGR-CoreBlock (`ogr_coreblock.testing.runner`):
+`tests/_runner.py` es un envoltorio fino que llama a `runner.cli` y solo dice
+qué es este repositorio (sus paquetes, la versión del núcleo que fija
+`pyproject.toml` y el nombre de su registro, `ogr-suprablock`). Cada corrida
+empieza con las líneas `tree:` y `shared:`; si el núcleo no es la versión
+fijada, no corre nada (código 2) salvo con `--dev-core`, que lo dice con
+`DEV CORE` antes y después de los totales: no vale como evidencia de una
+versión. Admite `--serial`, `--parallel` y `-j N`; los tests de tiempos
+(`TIMED` en su archivo) van al final y solos. Las reglas 4 y 9 se comprueban
+con `ogr_coreblock.testing.header` y `ogr_coreblock.testing.rule9`.
 
 ## Estructura
 
