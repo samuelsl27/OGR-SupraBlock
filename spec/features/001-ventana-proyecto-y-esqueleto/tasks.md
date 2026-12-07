@@ -6,7 +6,7 @@ En orden de dependencia. Cada tarea ≤ 30 min, tests primero, y se marca
 Mientras no exista la `v0.1.0` de OGR-CoreBlock, la suite se corre con el núcleo del árbol
 (`--dev-core`; decisión de la propietaria del 2026-12-07). En PowerShell:
 `$env:QT_QPA_PLATFORM='offscreen'; $env:PYTHONPATH='..\..\CoreBlock\OGR-CoreBlock'; .venv\Scripts\python tests\_runner.py --dev-core`.
-Las tareas T30–T32 esperan a las piezas pedidas y a la etiqueta (sección «Dependencias» de la spec).
+Las tareas T31 y T32 esperan a las piezas pedidas y a la etiqueta (sección «Dependencias» de la spec).
 
 ## Esqueleto y reglas
 
@@ -283,19 +283,27 @@ Las tareas T30–T32 esperan a las piezas pedidas y a la etiqueta (sección «De
     - `README.md` y `README.es.md`: cómo arrancar.
   - Hecho cuando: los comandos de `AGENTS.md` funcionan tal como están escritos y la suite está en verde.
 
-- [ ] **T29** Demostración manual — RF-5, RF-13–RF-18, RF-33
+- [x] **T29** Demostración manual — RF-5, RF-13–RF-18, RF-33
   - Hace: recorrer nuevo → ajustes → guardar → abrir otro → deshacer, y abrir un fichero desde el explorador con el programa abierto, en los dos idiomas y los dos temas, a 1366×768, con capturas para la propietaria.
   - Hecho cuando: las capturas están en el informe de la tarea y la propietaria las ha visto.
   - 2026-12-07: capturas de la ventana, el menú Archivo, los ajustes del proyecto y el historial en
     inglés y español, tema claro y oscuro, a 1366×728, hechas sin pantalla (fuera del repositorio,
-    en la carpeta temporal de la sesión). Falta que la propietaria las vea y pruebe el programa en su
-    escritorio, también abrir un `.ogrsb` desde el explorador con el programa abierto.
+    en la carpeta temporal de la sesión), y el programa abierto en el escritorio con un segundo
+    lanzamiento que le pasó un `.ogrsb` al proceso abierto (RF-14) en 0,5 s.
+  - 2026-12-07, propietaria: probó los menús y la interfaz en su escritorio («funciona bien») y dio
+    por buenas las capturas.
 
 ## Esperan a las piezas pedidas y a la etiqueta
 
-- [ ] **T30** Runner y regla 9 desde `ogr_coreblock.testing` — RF-1, RF-2
+- [x] **T30** Runner y regla 9 desde `ogr_coreblock.testing` — RF-1, RF-2
   - Hace: cuando OGR-CoreBlock responda a la petición, `tests/_runner.py` y `test_rules.py` usan el paquete y se quita la carga desde el árbol.
   - Hecho cuando: la suite está en verde sin leer nada de `tests/` de OGR-CoreBlock.
+  - Hecho el 2026-12-07, con la respuesta de OGR-CoreBlock (C-001, RF-32 a RF-45, rama `spec-001-testing`):
+    - `tests/_runner.py` llama a `runner.cli` con `own`, `shared`, `pinned` (leído de `pyproject.toml`) y `label="ogr-suprablock"`; el aviso propio de `--dev-core` se quita, porque lo da el runner común (`DEV CORE`);
+    - `_shared.rule9()` importa `ogr_coreblock.testing.rule9` sin vía de reserva, y la cabecera sale de `ogr_coreblock.testing.header`;
+    - tests: con `--dev-core` corre y dice `DEV CORE` antes y después de los totales; sin él, un núcleo que no es el fijado no corre (código 2);
+    - suite con `--dev-core`: 88 pasados, 0 fallos, en serie y en paralelo; el registro de la serie es ahora `ogr-suprablock-serial-run.json`.
+  - Contra el árbol del núcleo, no la etiqueta: RF-1 y RF-2 no cuentan como hechos hasta T32.
 
 - [ ] **T31** Buscador de órdenes — RF-28, RF-29
   - Hace: cuando llegue de OGR-GUI por el `[gui]` de OGR-CoreBlock:
