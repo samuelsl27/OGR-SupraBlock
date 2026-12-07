@@ -6,8 +6,13 @@ el análisis de estabilidad de **taludes rocosos** frente a rotura **plana**, en
 Se apoya en **OGR CoreBlock** (núcleo compartido de bloques de roca) y en
 **OGR GUI** (interfaz común de la suite).
 
-> **Estado:** especificación. No hay nada implementado; el trabajo está
-> definido en `spec/` y se hace spec a spec, con cada una aprobada.
+> **Estado:** en desarrollo. La spec 001 (ventana, fichero de proyecto y
+> esqueleto) está implementada; las roturas llegan con las specs 004–006. El
+> trabajo está definido en `spec/` y se hace spec a spec, con cada una aprobada.
+
+Para abrirlo: `python -m ogr_suprablock [proyecto.ogrsb …]`. Hasta que OGR
+CoreBlock publique la v0.1.0, contra el árbol del núcleo: los comandos están en
+[`AGENTS.md`](AGENTS.md).
 
 El contrato de trabajo está en [`AGENTS.md`](AGENTS.md) y la constitución en
 [`spec/constitution/`](spec/constitution/).

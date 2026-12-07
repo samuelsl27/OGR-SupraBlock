@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""What the tests of the window share (spec 001).
+
+A program with its preferences emptied before and after (the runner already points them at a folder
+of the process: ``OGR_SETTINGS_DIR``; rule 5), the questions of ``gui.questions`` answered by the
+test and given back after, and the language and theme put back as they were found.
+"""
+
+from __future__ import annotations
+
+import shutil
+import tempfile
+from contextlib import contextmanager
+from pathlib import Path
+
+from PySide6.QtWidgets import QApplication
+
+from ogr_suprablock.gui import questions
+
+
+def qapp() -> QApplication:
+    return QApplication.instance() or QApplication([])
+
+
+@contextmanager
+def program():
+    """A controller with empty preferences; every window closed after, without questions."""
+
+    from ogr_ui import qt_catalog, themes
+    from ogr_ui.i18n import current_language, set_language
+
+    from ogr_suprablock.gui.app import SupraBlockApp, preferences
+    from ogr_suprablock.i18n import install
+
+    application = qapp()
+    install()
+    language, sheet = current_language(), application.styleSheet()
+    prefs = preferences()
+    prefs.settings().clear()
+    controller = SupraBlockApp(application, prefs)
+    try:
+        yield controller
+    finally:
+        for window in controller.windows():
+            window.closing_quietly = True
+            window.close()
+        application.processEvents()
+        prefs.settings().clear()
+        prefs.settings().sync()
+        set_language(language)
+        qt_catalog.reset_qt_translator(application)
+        if application.styleSheet() != sheet:
+            themes.apply_theme(application, "light")  # the light palette back
+            application.setStyleSheet(sheet)
+
+
+@contextmanager
+def answers(**replacements):
+    """The functions of ``gui.questions`` the test answers, put back after."""
+
+    before = {name: getattr(questions, name) for name in replacements}
+    for name, value in replacements.items():
+        setattr(questions, name, value)
+    try:
+        yield
+    finally:
+        for name, value in before.items():
+            setattr(questions, name, value)
+
+
+@contextmanager
+def folder():
+    path = Path(tempfile.mkdtemp(prefix="ogr-suprablock-gui-"))
+    try:
+        yield path
+    finally:
+        shutil.rmtree(path, ignore_errors=True)
+
+
+def recorder():
+    """A stand-in for ``questions.tell_error`` that keeps what it was told."""
+
+    told = []
+
+    def tell(parent, title, text):
+        told.append(text)
+
+    tell.told = told
+    return tell

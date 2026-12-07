@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The Spanish of OGR SupraBlock (spec 001, RF-3, RF-33; rule 2).
+
+The key of every text is its English (``ogr_ui.i18n``: English is the reference). The dictionaries
+are split by where the texts are used: the messages of the core (``es_messages``), the window
+(``es_window``) and the project and its settings (``es_project``). :func:`install` gives them to
+``ogr_ui.i18n`` at start; a key OGR-GUI already translates keeps OGR-GUI's translation (the list of
+keys it would change must be empty: a test says so).
+"""
+
+from __future__ import annotations
+
+from ogr_suprablock.i18n.es_messages import ES as _MESSAGES
+from ogr_suprablock.i18n.es_project import ES as _PROJECT
+from ogr_suprablock.i18n.es_window import ES as _WINDOW
+
+
+def spanish() -> dict[str, str]:
+    """Every Spanish text of the program, by its English key."""
+
+    return {**_MESSAGES, **_WINDOW, **_PROJECT}
+
+
+def install() -> list[str]:
+    """Register the Spanish with ``ogr_ui.i18n``; the keys of OGR-GUI it would change (none)."""
+
+    from ogr_ui.i18n import add_translations, package_translations
+
+    package = package_translations("es")
+    changed = sorted(k for k, v in spanish().items() if k in package and package[k] != v)
+    add_translations("es", {k: v for k, v in spanish().items() if k not in package})
+    return changed

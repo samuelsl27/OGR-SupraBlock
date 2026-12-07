@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The operations of the API, one module per area (spec 001, RF-35).
+
+Every operation takes the workspace first and named arguments, and returns a dict that a person or
+an agent can read (English messages, internal units, the unit system named). :data:`OPERATIONS` is
+their table: the window uses them (its inventory says which one each action uses) and the MCP server
+of spec 017 exposes them.
+"""
+
+from __future__ import annotations
+
+from typing import Callable
+
+from ogr_suprablock.api.ops.compute import compute
+from ogr_suprablock.api.ops.history import history, history_go_to, redo, undo
+from ogr_suprablock.api.ops.project import (
+    project_close,
+    project_new,
+    project_open,
+    project_save,
+    project_summary,
+    project_validate,
+)
+from ogr_suprablock.api.ops.settings import settings_get, settings_set
+from ogr_suprablock.api.workspace import ApiError
+from ogr_suprablock.core.messages import say
+
+OPERATIONS: dict[str, Callable] = {
+    "project_new": project_new,
+    "project_open": project_open,
+    "project_save": project_save,
+    "project_close": project_close,
+    "project_validate": project_validate,
+    "project_summary": project_summary,
+    "settings_get": settings_get,
+    "settings_set": settings_set,
+    "compute": compute,
+    "history": history,
+    "history_go_to": history_go_to,
+    "undo": undo,
+    "redo": redo,
+}
+
+
+def call(workspace, name: str, **arguments):
+    """Run the operation ``name``: what the MCP server and the window's inventory go through."""
+
+    try:
+        operation = OPERATIONS[name]
+    except KeyError:
+        raise ApiError(say("api.unknown_operation", name=name)) from None
+    return operation(workspace, **arguments)

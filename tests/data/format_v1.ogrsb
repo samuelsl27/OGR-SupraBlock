@@ -1,0 +1,15 @@
+{
+  "format": "ogrsb",
+  "format_version": 1,
+  "written_by": {
+    "program": "0.0.0",
+    "ogr_coreblock": "0.0.0"
+  },
+  "units": "metric_kpa",
+  "model": {
+    "settings": {
+      "analyses": {}
+    }
+  },
+  "results": {}
+}

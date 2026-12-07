@@ -1,0 +1,393 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The main window of one project (spec 001, RF-9 to RF-11, RF-15 to RF-22, RF-29 to RF-32,
+RF-34).
+
+One window per project, all in one process (RF-13; the controller is ``gui.app``). The window holds
+no model: it shows the document the API keeps and edits it through the operations of the API
+(RF-35), so a window can be rebuilt (a change of language, RF-33) without losing anything.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtWidgets import QLabel, QMainWindow, QMenu, QMessageBox, QToolButton
+
+from ogr_ui import disabled_reasons
+from ogr_ui.background import TaskCancelled, run_task
+from ogr_ui.i18n import tr
+from ogr_ui.widgets.status_bar import ElidingStatusBar
+from ogr_suprablock.api.ops import call
+from ogr_suprablock.core.messages import ProjectError, Said, Term, say
+from ogr_suprablock.core.project.compute import ANALYSES
+from ogr_suprablock.core.project.document import State
+from ogr_suprablock.gui import questions
+from ogr_suprablock.gui.actions import ACTIONS, gate, menus_in_use
+from ogr_suprablock.gui.history_dialog import HistoryDialog, step_names
+from ogr_suprablock.gui.project_settings import ProjectSettingsDialog
+
+
+def text_of(said: Said) -> str:
+    """A message of the core in the language of the interface."""
+
+    return said.render(tr)
+
+
+class MainWindow(QMainWindow):
+    def __init__(self, app, project_id: str) -> None:
+        super().__init__()
+        self.app = app
+        self.project_id = project_id
+        #: True while the controller closes this window itself (exit, a new language): no question
+        self.closing_quietly = False
+        self.actions_by_key: dict[str, QAction] = {}
+        self.menus: dict[str, QMenu] = {}
+        self.history_dialog: HistoryDialog | None = None
+        self._build_actions()
+        self._build_menus()
+        self._build_toolbar()
+        self._build_status_bar()
+        self.reasons = disabled_reasons.install(self)
+        self.resize(1100, 700)
+        self.refresh()
+
+    # -------------------------------------------------------- what it shows
+
+    @property
+    def document(self):
+        return self.app.workspace.get(self.project_id)
+
+    def project_name(self) -> str:
+        document = self.document
+        if document.path is not None:
+            return document.path.name
+        return tr("Project {number}").format(number=self.project_id.lstrip("p"))
+
+    # -------------------------------------------------------- building
+
+    def _build_actions(self) -> None:
+        for spec in ACTIONS:
+            action = QAction(tr(spec.text), self)
+            if spec.shortcut:
+                action.setShortcut(QKeySequence(spec.shortcut))
+                # the window's shortcut: it answers wherever the focus is in the window (B7, RF-34)
+                action.setShortcutContext(Qt.ShortcutContext.WindowShortcut)
+            if spec.tip:
+                action.setStatusTip(tr(spec.tip))
+                action.setProperty("tip", tr(spec.tip))
+            action.setCheckable(spec.checkable)
+            action.setData(spec.key)
+            action.triggered.connect(getattr(self, f"do_{spec.key}"))
+            self.addAction(action)  # shortcuts work even with the menu bar hidden
+            self.actions_by_key[spec.key] = action
+
+    def _build_menus(self) -> None:
+        bar = self.menuBar()
+        for key, title in menus_in_use():
+            menu = bar.addMenu(tr(title))
+            menu.setObjectName(f"menu_{key}")
+            self.menus[key] = menu
+        for spec in ACTIONS:
+            menu = self.menus[spec.menu]
+            if spec.separator_before:
+                menu.addSeparator()
+            menu.addAction(self.actions_by_key[spec.key])
+            if spec.key == "open":
+                self.recent_menu = menu.addMenu(tr("Open Recent"))
+                self.recent_menu.aboutToShow.connect(self._fill_recent)
+                self._fill_recent()
+        self.menus["window"].aboutToShow.connect(self._fill_window_menu)
+        self._fill_window_menu()
+
+    def _build_toolbar(self) -> None:
+        self.toolbar = self.addToolBar(tr("Main"))
+        self.toolbar.setObjectName("main_toolbar")
+        self.toolbar.setMovable(False)
+        for spec in ACTIONS:
+            if spec.toolbar:
+                self.toolbar.addAction(self.actions_by_key[spec.key])
+        # the history of the model as the drop down of Undo (RF-18)
+        self.undo_menu = QMenu(self)
+        self.undo_menu.aboutToShow.connect(self._fill_undo_menu)
+        button = self.toolbar.widgetForAction(self.actions_by_key["undo"])
+        if isinstance(button, QToolButton):
+            button.setMenu(self.undo_menu)
+            button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
+        self.actions_by_key["show_toolbar"].setChecked(True)
+
+    def _build_status_bar(self) -> None:
+        bar = ElidingStatusBar(self)
+        self.setStatusBar(bar)
+        #: the state of the calculation (RF-32)
+        self.calc_label = QLabel()
+        self.calc_label.setObjectName("calc_state")
+        #: what each analysis says when it is disabled or failed (RF-21, RF-27)
+        self.notes_label = QLabel()
+        self.notes_label.setObjectName("analysis_notes")
+        bar.addPermanentWidget(self.notes_label)
+        bar.addPermanentWidget(self.calc_label)
+        #: the places other specs fill (FS of each failure, block viewed, filter, coordinates: spec 010)
+        self.status_slots: dict[str, QLabel] = {}
+        self.actions_by_key["show_status_bar"].setChecked(True)
+
+    def status_slot(self, key: str) -> QLabel:
+        """A permanent place of the status bar, made the first time a spec asks for it (RF-32)."""
+
+        if key not in self.status_slots:
+            label = QLabel()
+            label.setObjectName(f"slot_{key}")
+            self.statusBar().insertPermanentWidget(0, label)
+            self.status_slots[key] = label
+        return self.status_slots[key]
+
+    # -------------------------------------------------------- refreshing (RF-15, RF-18, RF-29, RF-32)
+
+    def refresh(self) -> None:
+        document = self.document
+        self.setWindowTitle(tr("{name}[*] — OGR SupraBlock").format(name=self.project_name()))
+        self.setWindowModified(document.modified)
+        history = document.history
+        undo, redo = self.actions_by_key["undo"], self.actions_by_key["redo"]
+        gate(undo, history.can_undo(), tr("There is nothing to undo"))
+        undo.setText(tr("Undo: {step}").format(step=tr(history.undo_name())) if history.can_undo() else tr("Undo"))
+        gate(redo, history.can_redo(), tr("There is nothing to redo"))
+        redo.setText(tr("Redo: {step}").format(step=tr(history.redo_name())) if history.can_redo() else tr("Redo"))
+        for action, short in ((undo, tr("Undo")), (redo, tr("Redo"))):
+            action.setIconText(short)  # the tool bar keeps its short name; the step is in its tip
+            action.setToolTip(action.text())
+        gate(self.actions_by_key["history"], bool(history.steps()), tr("The model has not been changed yet"))
+        gate(self.actions_by_key["open_location"], document.path is not None,
+             tr("The project has never been saved: it has no folder yet"))
+        if not ANALYSES:
+            gate(self.actions_by_key["compute"], False, tr("There is no analysis to compute yet"))
+        else:
+            gate(self.actions_by_key["compute"], bool(document.out_of_date()),
+                 tr("The results already belong to the model"))
+        self.actions_by_key["auto_compute"].setChecked(self.app.auto_compute)
+        self._show_calculation()
+        if self.history_dialog is not None:
+            self.history_dialog.refresh()
+
+    def _show_calculation(self, computing: bool = False) -> None:
+        document = self.document
+        states = document.states()
+        if computing:
+            state = tr("Computing…")
+        elif any(s in (State.STALE, State.MISSING) for s in states.values()):
+            state = tr("Results not computed")
+        else:
+            state = tr("Ready")
+        self.calc_label.setText(state)
+        notes = []
+        for key, s in states.items():
+            if s is State.DISABLED:
+                notes.append(text_of(say("compute.disabled", analysis=Term(ANALYSES[key].name))))
+            elif s is State.FAILED:
+                notes.append(text_of(document.results[key].error))
+        self.notes_label.setText(" · ".join(notes))
+        self.notes_label.setVisible(bool(notes))
+
+    # -------------------------------------------------------- the API, and what follows a change
+
+    def run(self, name: str, **arguments):
+        """An operation of the API on this project; its error is said, and None returned."""
+
+        try:
+            return call(self.app.workspace, name, project_id=self.project_id, **arguments)
+        except ProjectError as error:
+            self.statusBar().showMessage(text_of(error.said), 10000)
+            return None
+
+    def changed(self) -> None:
+        """After every change of the model: compute what is out of date if the user wants it
+        (RF-19, RF-20), then show it."""
+
+        if self.app.auto_compute:
+            self.recompute()
+        else:
+            self.refresh()
+
+    def recompute(self) -> None:
+        """RF-19, RF-22: the quick analyses here, the long ones in the background with Cancel."""
+
+        out = self.document.out_of_date()
+        long = [k for k in out if ANALYSES[k].may_be_long]
+        quick = [k for k in out if k not in long]
+        self._show_calculation(computing=True)
+        if quick:
+            self.run("compute", analyses=quick)
+        if long:
+            try:
+                run_task(self, lambda progress: call(self.app.workspace, "compute", project_id=self.project_id,
+                                                     analyses=long, progress=progress), tr("Computing"))
+            except TaskCancelled:
+                self.statusBar().showMessage(text_of(say("compute.cancelled")), 10000)
+        self.refresh()
+
+    # -------------------------------------------------------- File (RF-9 to RF-11, RF-17)
+
+    def do_new(self) -> None:
+        self.app.new_project()
+
+    def do_open(self) -> None:
+        path = questions.open_path(self)
+        if path:
+            self.app.open_paths([path], self)
+
+    def do_open_location(self) -> None:
+        if self.document.path is not None:
+            questions.reveal(self.document.path.parent)
+
+    def do_save(self) -> bool:
+        return self.save(as_new=False)
+
+    def do_save_as(self) -> bool:
+        return self.save(as_new=True)
+
+    def save(self, as_new: bool) -> bool:
+        """RF-10, RF-11: save, asking where when there is no file yet; a file changed on disk asks
+        before it is replaced; a file that cannot be written says why and offers another."""
+
+        document = self.document
+        path = None
+        if as_new or document.path is None:
+            path = questions.save_path(self, document.path.name if document.path else self.project_name())
+            if not path:
+                return False
+        error = self._save_to(path, overwrite=False)
+        if error is not None and error.code == "file.changed_on_disk":
+            answer = questions.ask_changed_on_disk(self, document.path.name)
+            if answer == questions.SAVE_AS:
+                return self.save(as_new=True)
+            if answer != questions.OVERWRITE:
+                return False
+            error = self._save_to(None, overwrite=True)
+        if error is not None:
+            questions.tell_error(self, tr("Save"), text_of(error))
+            return False if as_new else self.save(as_new=True)
+        self.app.add_recent(self.document.path)
+        self.statusBar().showMessage(tr("Saved {name}").format(name=self.document.path.name), 5000)
+        self.refresh()
+        return True
+
+    def _save_to(self, path, overwrite: bool) -> Said | None:
+        try:
+            call(self.app.workspace, "project_save", project_id=self.project_id, path=path, overwrite=overwrite)
+        except ProjectError as error:
+            return error.said
+        return None
+
+    def do_close(self) -> None:
+        self.close()
+
+    def do_preferences(self) -> None:
+        self.app.show_preferences(self)
+
+    def do_exit(self) -> None:
+        self.app.exit()
+
+    def _fill_recent(self) -> None:
+        self.recent_menu.clear()
+        recent = self.app.recent_files()
+        if not recent:
+            empty = self.recent_menu.addAction(tr("No recent files"))
+            gate(empty, False, tr("No project has been opened or saved yet"))
+            return
+        for path in recent:
+            action = self.recent_menu.addAction(Path(path).name)
+            action.setStatusTip(path)
+            action.setData(path)
+            action.triggered.connect(lambda _=False, p=path: self.app.open_recent(p, self))
+
+    # -------------------------------------------------------- Edit (RF-18)
+
+    def do_undo(self) -> None:
+        if self.run("undo", compute=False) is not None:
+            self.changed()
+
+    def do_redo(self) -> None:
+        if self.run("redo", compute=False) is not None:
+            self.changed()
+
+    def go_to_step(self, index: int) -> None:
+        if self.run("history_go_to", index=index, compute=False) is not None:
+            self.changed()
+
+    def do_history(self) -> None:
+        if self.history_dialog is None:
+            self.history_dialog = HistoryDialog(self)
+            self.history_dialog.destroyed.connect(lambda *_: setattr(self, "history_dialog", None))
+        self.history_dialog.show()
+        self.history_dialog.raise_()
+
+    def _fill_undo_menu(self) -> None:
+        self.undo_menu.clear()
+        history = self.document.history
+        names = step_names(history)
+        for index in range(len(names) - 1, -1, -1):  # the newest first
+            action = self.undo_menu.addAction(names[index])
+            action.setCheckable(True)
+            action.setChecked(index == history.index)
+            action.triggered.connect(lambda _=False, i=index: self.go_to_step(i))
+
+    # -------------------------------------------------------- View
+
+    def do_show_toolbar(self, shown: bool) -> None:
+        self.toolbar.setVisible(shown)
+
+    def do_show_status_bar(self, shown: bool) -> None:
+        self.statusBar().setVisible(shown)
+
+    # -------------------------------------------------------- Analysis (RF-19 to RF-27)
+
+    def do_compute(self) -> None:
+        self.recompute()
+
+    def do_auto_compute(self, on: bool) -> None:
+        self.app.set_auto_compute(on)
+
+    def do_project_settings(self) -> None:
+        settings = self.run("settings_get")
+        if settings is None:
+            return
+        dialog = ProjectSettingsDialog(self, settings, self.app.save_user_defaults, self.app.forget_user_defaults)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.accepted.connect(lambda: self.apply_settings(dialog.values()))
+        self.settings_dialog = dialog
+        dialog.open()
+
+    def apply_settings(self, values: dict) -> None:
+        if self.run("settings_set", compute=False, **values) is not None:
+            self.changed()
+
+    # -------------------------------------------------------- Window and Help
+
+    def _fill_window_menu(self) -> None:
+        menu = self.menus["window"]
+        menu.clear()
+        for window in self.app.windows():
+            action = menu.addAction(window.project_name())
+            action.setCheckable(True)
+            action.setChecked(window is self)
+            action.setStatusTip(tr("Bring this project's window to the front"))
+            action.triggered.connect(lambda _=False, w=window: self.app.activate(w))
+
+    def do_about(self) -> None:
+        box = QMessageBox(QMessageBox.Icon.Information, tr("About OGR SupraBlock"), self.app.about_text(),
+                          QMessageBox.StandardButton.Ok, self)
+        box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self.about_box = box
+        box.open()
+
+    # -------------------------------------------------------- closing (RF-15)
+
+    def closeEvent(self, event) -> None:  # noqa: N802 (Qt API)
+        if self.closing_quietly or self.app.may_close(self):
+            event.accept()
+            self.app.forget(self)
+        else:
+            event.ignore()
+
