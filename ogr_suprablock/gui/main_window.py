@@ -165,12 +165,13 @@ class MainWindow(QMainWindow):
             lambda _visible: action.setChecked(not self.joint_panel.isHidden()))
 
     def status_slot(self, key: str) -> QLabel:
-        """A permanent place of the status bar, made the first time a spec asks for it (RF-32)."""
+        """A permanent place of the status bar, made the first time a spec asks for it (RF-32), left of the
+        state of the calculation and in the order they are asked for (the wedge, then the planar failure)."""
 
         if key not in self.status_slots:
             label = QLabel()
             label.setObjectName(f"slot_{key}")
-            self.statusBar().insertPermanentWidget(0, label)
+            self.statusBar().insertPermanentWidget(len(self.status_slots), label)
             self.status_slots[key] = label
         return self.status_slots[key]
 
@@ -223,6 +224,7 @@ class MainWindow(QMainWindow):
         self.notes_label.setText(" · ".join(notes))
         self.notes_label.setVisible(bool(notes))
         self._show_wedge(states)
+        self._show_planar(states)
 
     def _show_wedge(self, states) -> None:
         """The minimum FS of the wedges in the status bar, with its criterion (spec 004, RF-5, RF-11, RF-13,
@@ -230,20 +232,13 @@ class MainWindow(QMainWindow):
         limit», and «(over-design factor)» with a design standard. Shown only while the result belongs to
         the model."""
 
-        if "wedge" not in states:
+        data = self._current_data(states, "wedge")
+        if data is None:
             return
-        slot = self.status_slot("wedge")
-        result = self.document.results.get("wedge")
-        if states["wedge"] is not State.CURRENT or result is None or result.data is None:
-            slot.setVisible(False)
-            return
-        data = result.data
         tip = ""
         if data.get("min_fs") is None:
             text = tr("Wedge: no wedge is formed")
-            reason = data.get("reason")
-            if reason:
-                tip = text_of(Said(reason["code"], reason.get("fields", {})))
+            tip = self._reason_of(data)
         elif math.isinf(data["min_fs"]):
             text = tr("Wedge: stable without limit")
         else:
@@ -251,11 +246,59 @@ class MainWindow(QMainWindow):
             critical = next((w for w in data["wedges"] if w["id"] == data["critical"]), None)
             if critical is not None:
                 tip = tr("Critical wedge: joints {joints}").format(joints=", ".join(str(j) for j in critical["joints"]))
+        self._show_slot("wedge", data, text, tip)
+
+    def _show_planar(self, states) -> None:
+        """The minimum FS of the planar blocks in the status bar, as that of the wedges (spec 005, RF-14,
+        RF-15; B5, B11), and «(2D equivalent)» with the apparent dip."""
+
+        data = self._current_data(states, "planar")
+        if data is None:
+            return
+        tip = ""
+        if data.get("min_fs") is None:
+            text = tr("Planar: no planar block is formed")
+            tip = self._reason_of(data)
+        elif math.isinf(data["min_fs"]):
+            text = tr("Planar: stable without limit")
+        else:
+            text = tr("Planar FS: {fs}").format(fs=format_number(data["min_fs"], 3))
+            critical = next((b for b in data["blocks"] if b["id"] == data["critical"]), None)
+            if critical is not None:
+                tip = tr("Critical planar block: joint {joint}").format(joint=critical["joint"])
+        if data.get("orientation_definition") == "apparent_dip":
+            text += " " + tr("(2D equivalent)")
+            note = tr("With the apparent dip each plane is projected on the dip direction of the slope face: the "
+                      "equivalent 2D block.")
+            tip = f"{tip}\n{note}" if tip else note
+        self._show_slot("planar", data, text, tip)
+
+    def _current_data(self, states, key: str):
+        """The result of the analysis ``key`` while it belongs to the model; its slot hidden otherwise."""
+
+        if key not in states:
+            return None
+        result = self.document.results.get(key)
+        if states[key] is not State.CURRENT or result is None or result.data is None:
+            self.status_slot(key).setVisible(False)
+            return None
+        return result.data
+
+    @staticmethod
+    def _reason_of(data) -> str:
+        reason = data.get("reason")
+        return text_of(Said(reason["code"], reason.get("fields", {}))) if reason else ""
+
+    def _show_slot(self, key: str, data, text: str, tip: str) -> None:
+        """The slot of a failure with «(over-design factor)» when there is a design standard (spec 004,
+        RF-17)."""
+
         if data.get("over_design"):
             text += " " + tr("(over-design factor)")
             note = tr("With a design standard the factor of safety is an over-design factor: it must be greater "
                       "than 1.")
             tip = f"{tip}\n{note}" if tip else note
+        slot = self.status_slot(key)
         slot.setText(text)
         slot.setToolTip(tip)
         slot.setVisible(True)

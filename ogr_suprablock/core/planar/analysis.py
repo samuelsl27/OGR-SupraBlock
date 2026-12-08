@@ -1,0 +1,206 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The planar analysis: every planar block of the slope with its measures and its factor of safety, the
+critical one, and what forms none and why (spec 005, RF-1, RF-7 to RF-16; plan, «Medidas y equilibrio en
+lote», «Resultado JSON»).
+
+The blocks are measured in batches with ``block`` of OGR-CoreBlock 004 (one call per kind of block: with
+or without the tension crack) and their equilibrium with ``block_equilibrium`` of OGR-CoreBlock 006 on the
+joint, their only face with strength (Hoek and Bray 1981, ch. 7; Wyllie and Mah 2004; all forces through
+the centre of gravity, no overturning moment), with the design values of the joint and of the weight of
+OGR-CoreBlock 009 (EN 1997-1:2004; the standard «none» leaves them as they are). The waviness of the
+joint adds σn tan i to its strength whatever its model (OGR-CoreBlock 005; Miller 1988).
+
+The required support pressure is the slope criterion of spec 004 (its decision 2), shared with the wedge:
+max(0, (FS_d · D − R) / A_face). Its result is JSON: internal units, English keys, the reasons as messages
+(``Said.as_dict``).
+
+Units: lengths in m, areas in m², volumes in m³, forces in kN, stresses and pressures in kPa, angles in
+degrees, the unit weight in kN/m³; with an automatic slope length, volumes, weights, areas and forces are
+per metre of slope (decision 3 of the spec).
+"""
+
+from __future__ import annotations
+
+import math
+from collections import Counter
+from dataclasses import dataclass
+from typing import Callable
+
+import numpy as np
+from ogr_coreblock.design import NONE, DesignStandard, design_joint, design_weight
+from ogr_coreblock.geometry import block
+from ogr_coreblock.mechanics import FailureMode, block_equilibrium
+from ogr_coreblock.strength import PARAMETER_SLOTS
+
+from ogr_suprablock.core.joints.combinations import combinations
+from ogr_suprablock.core.joints.model import Joints
+from ogr_suprablock.core.messages import Said
+from ogr_suprablock.core.planar.geometry import (
+    CRACK,
+    FACE,
+    JOINT,
+    TRUE_DIP,
+    UPPER,
+    PlanarShape,
+    planar_blocks,
+    prepared,
+)
+from ogr_suprablock.core.slope.geometry import slope_geometry
+from ogr_suprablock.core.slope.model import Slope
+from ogr_suprablock.core.wedge.analysis import MODES, property_arrays, required_pressure
+
+#: two factors of safety this close (relative) are equal: the block of the lower joint is the critical one
+_TIE = 1e-9
+
+
+@dataclass(frozen=True)
+class PlanarOptions:
+    """What the project settings give the analysis: the design factor of safety and the design standard of
+    spec 004 (its RF-16, RF-17) and the orientation definition (RF-17)."""
+
+    design_fs: float = 1.0
+    standard: DesignStandard = NONE
+    orientation: str = TRUE_DIP
+    #: the other active forces on each block, kN (N, 3), from its shapes, their blocks of OGR-CoreBlock 004 and
+    #: the rows of those blocks: where specs 007 (water) and 008 (loads, seismic) add theirs (RF-7); none by
+    #: default
+    active: Callable | None = None
+
+
+def _finite(value) -> float | None:
+    value = float(value)
+    return value if math.isfinite(value) else None
+
+
+def _skipped(joint: int, said: Said) -> dict:
+    return {"joint": joint, "reason": said.as_dict()}
+
+
+def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joints: Joints,
+             numbers: dict, options: PlanarOptions) -> list[dict]:
+    """The results of blocks of the same kind (the same roles of their half-spaces)."""
+
+    shapes = [shape for _, shape in group]
+    roles = shapes[0].roles
+    normals = np.array([s.normals for s in shapes])
+    ds = np.array([s.ds for s in shapes])
+    result = block(normals, ds, shapes[0].layout)
+    unit = normals / np.linalg.norm(normals, axis=2)[..., None]
+    joint, face, upper = roles.index(JOINT), roles.index(FACE), roles.index(UPPER)
+    crack = roles.index(CRACK) if CRACK in roles else -1
+
+    keys = [numbers[number].property for number, _ in group]
+    model, params, waviness, favourable = property_arrays(joints, keys)
+    designed = design_joint(model, params, waviness, options.standard)
+    weight = slope.material.unit_weight * result.volume
+    design_w = design_weight(weight, options.standard).value
+    rows = list(range(len(group)))
+    active = 0.0 if options.active is None else np.asarray(options.active(shapes, result, rows), dtype=float)
+    equilibrium = block_equilibrium(
+        unit[:, [joint]], result.face_area[:, [joint]], model.reshape(-1, 1),
+        designed.params.reshape(-1, 1, PARAMETER_SLOTS), designed.waviness.reshape(-1, 1), design_w, active,
+        strength_factor=designed.strength_factor.reshape(-1, 1))
+
+    origin = np.array(slope.origin, dtype=float)
+    back = np.array(geometry.back_vector, dtype=float)
+    out = []
+    for i, (number, shape) in enumerate(group):
+        area = result.face_area[i]
+        joint_area = float(area[joint])
+        face_area = float(area[face])
+        fs = float(equilibrium.fs[i])
+        mode = MODES.get(FailureMode(int(equilibrium.mode[i])), "none")
+        driving = float(equilibrium.driving_force[i])
+        resisting = float(equilibrium.resisting_force[i])
+        normal = float(equilibrium.normal_force[i, 0])
+        points = result.vertices[i].reshape(-1, 3)
+        points = points[np.isfinite(points).all(axis=1)]
+        backbreak = float(np.max((points - origin) @ back))
+        out.append({
+            "joint": number, "fs": fs, "mode": mode,
+            "volume": float(result.volume[i]), "weight": float(weight[i]),
+            "unit_weight": slope.material.unit_weight, "height": float(shape.height),
+            "slope_height": slope.face.height, "slope_length": float(shape.length),
+            "bench_width": slope.upper_face.bench_width if not slope.upper_face.use_default_bench_width else backbreak,
+            "backbreak": backbreak,
+            "areas": {"joint": joint_area, "face": face_area, "upper_face": float(area[upper]),
+                      "tension_crack": float(area[crack]) if crack >= 0 else 0.0},
+            "angles": {"face": float(geometry.face_angle), "plane": float(shape.plane_angle),
+                       "upper_face": float(geometry.upper_angle), "tension_crack": float(shape.crack_angle)},
+            "sliding": {"trend": _finite(equilibrium.trend[i]), "plunge": _finite(equilibrium.plunge[i])},
+            "waviness": float(waviness[i]),
+            "plane_length": float(result.persistence[i, joint]),
+            "crack_length": float(result.persistence[i, crack]) if crack >= 0 else 0.0,
+            "normal_force": normal, "normal_stress": normal / joint_area if joint_area > 0.0 else 0.0,
+            "shear_strength": float(equilibrium.shear_resistance[i, 0]) / joint_area if joint_area > 0.0 else 0.0,
+            "driving_force": driving, "resisting_force": resisting,
+            "required_pressure": required_pressure(options.design_fs, fs, driving, resisting, face_area,
+                                                   mode == "stable"),
+            "scale": float(shape.scale), "scaled_by": shape.scaled_by, "tension_crack": bool(shape.crack),
+            "favourable": ["cohesion"] if favourable[i] else [],
+        })
+    return out
+
+
+def planar_results(slope: Slope, joints: Joints, options: PlanarOptions = PlanarOptions()) -> dict:
+    """Every planar block of ``slope`` and ``joints`` (values in range) with ``options`` (RF-1 to RF-16)."""
+
+    geometry = slope_geometry(slope)
+    summary = {"orientation_definition": options.orientation, "per_metre": bool(slope.face.use_default_length),
+               "design_fs": options.design_fs, "over_design": bool(options.standard.over_design), "blocks": [],
+               "skipped": [], "critical": None, "min_fs": None, "reason": None,
+               "problems": [p.as_dict() for p in geometry.problems]}
+    if geometry.problems:
+        summary["reason"] = geometry.problems[0].as_dict()
+        return summary
+    combos = combinations(slope, joints)
+    numbers = {n.number: n for n in combos.numbers}
+    shapes = planar_blocks(slope, geometry, [(n, numbers[n].dip, numbers[n].dip_direction) for n in combos.planar],
+                           options.orientation)
+    used_geometry = slope_geometry(prepared(slope, options.orientation))  # its angles in section (RF-9)
+    skipped = [_skipped(s.joints[0], s.reason) for s in combos.planar_skipped]
+    groups: dict[tuple[str, ...], list[tuple[int, PlanarShape]]] = {}
+    for number, shape in zip(combos.planar, shapes):
+        if isinstance(shape, Said):
+            skipped.append(_skipped(number, shape))
+        else:
+            groups.setdefault(shape.roles, []).append((number, shape))
+    blocks = []
+    for group in groups.values():
+        blocks += _measure(group, slope, used_geometry, joints, numbers, options)
+    blocks.sort(key=lambda b: b["joint"])
+    for number, data in enumerate(blocks, start=1):
+        data["id"] = number
+    summary["blocks"] = blocks
+    summary["skipped"] = sorted(skipped, key=lambda s: s["joint"])
+    if blocks:
+        lowest = min(b["fs"] for b in blocks)
+        critical = next(b for b in blocks if b["fs"] <= lowest + _TIE * abs(lowest))
+        summary["critical"], summary["min_fs"] = critical["id"], critical["fs"]
+    elif summary["skipped"]:
+        codes = Counter(s["reason"]["code"] for s in summary["skipped"])
+        common = codes.most_common(1)[0][0]
+        summary["reason"] = next(s["reason"] for s in summary["skipped"] if s["reason"]["code"] == common)
+    return summary
+
+
+def options_of(settings) -> PlanarOptions:
+    """The options of the project settings (spec 001's section, with the fields of specs 004 and 005)."""
+
+    return PlanarOptions(getattr(settings, "design_fs", 1.0), getattr(settings, "design_standard", NONE),
+                         getattr(settings, "orientation_definition", TRUE_DIP))
+
+
+def compute(project, cancelled, progress) -> dict:
+    """The analysis «planar» of the host of the calculation (spec 001)."""
+
+    return planar_results(project.section("slope"), project.section("joints"),
+                          options_of(project.section("settings")))
+
+
+# registered in the host of the calculation (spec 001) when the sections are imported
+from ogr_suprablock.core.project.compute import Analysis, register  # noqa: E402
+
+PLANAR = Analysis("planar", "Planar", compute)
+register(PLANAR)

@@ -75,6 +75,18 @@ ES: dict[str, str] = {
         "Con junta basal la grieta de tracción todavía no se considera: quítala o calcula la cuña tetraédrica",
     "Joints {first} and {second} with the basal joint B{basal} form no removable wedge":
         "Las juntas {first} y {second} con la junta basal B{basal} no forman ninguna cuña removible",
+    # the planar blocks (spec 005)
+    "Joint {joint} forms no planar block: it does not daylight on the slope face (it dips {plane}° in section, "
+    "the face {face}°)":
+        "La junta {joint} no forma bloque plano: no aflora en la cara del talud (buza {plane}° en sección; la "
+        "cara, {face}°)",
+    "Joint {joint} forms no planar block: it does not meet the upper face behind the crest (it dips {plane}° in "
+    "section, the upper face {upper}°)":
+        "La junta {joint} no forma bloque plano: no corta la cara superior detrás de la cresta (buza {plane}° en "
+        "sección; la cara superior, {upper}°)",
+    "Joint {joint} forms no planar block with the slope": "La junta {joint} no forma bloque plano con el talud",
+    "Joint {joint}: no block is formed: the tension crack does not cut the block":
+        "Junta {joint}: no se forma ningún bloque: la grieta de tracción no corta el bloque",
     # the slope (spec 002)
     "The slope face and the upper face are parallel: they have no crest and do not form a slope":
         "La cara del talud y la cara superior son paralelas: no tienen cresta y no forman un talud",

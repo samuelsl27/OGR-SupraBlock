@@ -44,7 +44,7 @@ def _settings(**changes):
 def test_the_wedge_analysis_is_registered_and_its_settings_default():
     assert "wedge" in ANALYSES and ANALYSES["wedge"].name == "Wedge"
     settings = SETTINGS.default()
-    assert dict(settings.analyses) == {"wedge": True} and settings.design_fs == 1.0
+    assert dict(settings.analyses) == {"wedge": True, "planar": True} and settings.design_fs == 1.0  # 005: planar
     assert settings.design_standard == NONE and settings.user_standards == ()
     assert settings.block_shape == "wedge" and settings.socket_wedges is False
 
@@ -103,17 +103,19 @@ def test_the_fingerprint_moves_with_what_moves_a_result_only():
 
 def test_the_files_of_earlier_versions_open_with_the_defaults_of_spec_4():
     """RF-19: versions 1 to 3 open converted: the wedge active, no standard, FS of design 1, the
-    tetrahedral wedge and the default basal joint set; version 4 opens as it is."""
+    tetrahedral wedge and the default basal joint set; version 4 opens with what it says (and the planar
+    analysis of spec 005, which converts it to version 5)."""
 
     for version in (1, 2, 3):
         loaded = fileformat.from_bytes((DATA / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
         settings = loaded.project.section("settings")
-        assert loaded.converted_from == version and dict(settings.analyses) == {"wedge": True}
+        assert loaded.converted_from == version and dict(settings.analyses) == {"wedge": True, "planar": True}
         assert settings.design_fs == 1.0 and settings.design_standard == NONE and settings.block_shape == "wedge"
         basal = loaded.project.section("joints").basal_set()
         assert [(o.dip, o.dip_direction) for o in basal.orientations] == [(40.0, 180.0)]
     with analyses():
-        assert fileformat.from_bytes((DATA / "format_v4.ogrsb").read_bytes(), UNIT_KEYS).converted_from is None
+        loaded = fileformat.from_bytes((DATA / "format_v4.ogrsb").read_bytes(), UNIT_KEYS)
+        assert loaded.converted_from == 4 and loaded.project.section("joints").basal is not None
 
 
 def test_a_standard_divides_the_factor_of_safety_as_en_1997_1_says():

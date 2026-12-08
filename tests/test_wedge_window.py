@@ -39,7 +39,7 @@ def test_the_settings_have_the_pages_of_the_wedge_and_open_with_the_project():
         dialog = _settings(window)
         assert [p.title for p in dialog.pages] == ["Units", "Analysis", "Wedge", "Design standard"]
         analysis, wedge = dialog.page("Analysis"), dialog.page("Wedge")
-        assert analysis.design_fs.internal_value() == 1.0 and list(analysis.boxes) == ["wedge"]
+        assert analysis.design_fs.internal_value() == 1.0 and list(analysis.boxes) == ["wedge", "planar"]  # 005
         assert wedge.shape.currentData() == "wedge" and not wedge.sockets.isChecked()
         dialog.reject()
 

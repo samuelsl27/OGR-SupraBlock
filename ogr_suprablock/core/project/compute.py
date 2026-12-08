@@ -8,7 +8,8 @@ ones, keeps the error of each apart, and stamps every result with the fingerprin
 the versions of the program and of OGR-CoreBlock that made it. A result whose stamp differs from the
 model in use, or from the versions in use, is out of date (decision of the owner of 2026-12-06).
 
-Spec 001 registers no analysis (its tests register their own); spec 004 registers the wedge.
+Spec 001 registers no analysis (its tests register their own); spec 004 registers the wedge, spec 005 the
+planar failure.
 """
 
 from __future__ import annotations
@@ -114,5 +115,6 @@ def compute(project: Project, keys: tuple[str, ...] | None = None, cancelled: Ca
 
 
 # The analyses of the specs register themselves here, in the order of the work flow (spec 004: the
-# wedge); imported at the end so that each of them finds this module whole.
+# wedge; spec 005: the planar failure); imported at the end so that each of them finds this module whole.
 from ogr_suprablock.core.wedge import analysis as _wedge_analysis  # noqa: E402,F401  (registers «wedge»)
+from ogr_suprablock.core.planar import analysis as _planar_analysis  # noqa: E402,F401  (registers «planar»)
