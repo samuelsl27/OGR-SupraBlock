@@ -13,7 +13,8 @@ failing, the user's settings never touched. This file only says what this reposi
     python tests/_runner.py -j 8         # parallel with 8 processes
     python tests/_runner.py --dev-core   # against a tree of the core: no evidence of a version
 
-Until OGR-CoreBlock v0.1.0 is pinned and installed, runs go against its tree with ``--dev-core``:
+A run is evidence only with the core of the tag ``pyproject.toml`` pins, installed. A change of
+the core that has no tag yet is tried against its tree, and that run is no evidence:
 
     PYTHONPATH=../../CoreBlock/OGR-CoreBlock python tests/_runner.py --dev-core
 """
@@ -34,10 +35,7 @@ try:
 except ImportError as missing:
     raise SystemExit(
         f"OGR SupraBlock's tests need the runner of OGR-CoreBlock (ogr_coreblock.testing): {missing}.\n"
-        "Until OGR-CoreBlock v0.1.0 is pinned, run against its tree:\n"
-        "  PYTHONPATH=../../CoreBlock/OGR-CoreBlock python tests/_runner.py --dev-core\n"
-        "(PowerShell: $env:PYTHONPATH='..\\..\\CoreBlock\\OGR-CoreBlock'; "
-        ".venv\\Scripts\\python tests\\_runner.py --dev-core)") from None
+        "Install the program with the core it pins:  python -m pip install -e \".[mcp]\"") from None
 
 #: what this repository says of itself (C-001, RF-33): its packages, the core it pins, its records
 CONFIG = {

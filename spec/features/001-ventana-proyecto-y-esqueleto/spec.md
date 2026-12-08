@@ -38,6 +38,16 @@ también está «Hecho» sin la `v0.3.0`. Hasta que salga la etiqueta se prueba 
 núcleo (`--dev-core`), que no vale como evidencia de versión: la spec no se valida ni se cierra sin
 la `v0.1.0` fijada.]
 
+Comprobación del 2026-12-08 (tarea T32), con la `v0.1.0` de OGR-CoreBlock publicada (`5f81f42`) e
+instalada desde su etiqueta:
+
+- C-001, C-012 y `ogr_coreblock.testing`: **hechas** (roadmap de OGR-CoreBlock «Hecho», versión 0.1.0;
+  la petición respondida en `../../Promps/`). La suite pasa sin `--dev-core`.
+- Buscador de órdenes: **falta**. OGR-GUI lo publicó en su `v0.2.1` (spec 007 de OGR-GUI, respuesta
+  en `../../Promps/`), pero la `v0.1.0` de OGR-CoreBlock fija `ogr-gui` `v0.2.0`; su aviso a
+  OGR-CoreBlock para subir el `[gui]` está sin respuesta. RF-28 (y la parte de RF-29 y RF-30 que
+  nombra el buscador) no se puede hacer ni validar hasta esa etiqueta.
+
 Última reevaluación: 2026-12-07 (`/sdd-clarify`), contra C-001, C-009 y C-012 terminadas y sus avisos
 en `../../Promps/`; OGR-GUI `v0.2.0` (`ogr_ui`); los programas de la suite (OGR Slip2D, OGR FEM2D,
 OGR Data y OGR-Core: formato de fichero, deshacer, idioma, recientes, runner, regla 9); la spec I-001

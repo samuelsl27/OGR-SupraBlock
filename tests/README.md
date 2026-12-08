@@ -1,9 +1,9 @@
 # Tests
 
 The suite's runner is OGR-CoreBlock's (`ogr_coreblock.testing.runner`);
-`tests/_runner.py` only says what this repository is (spec 001, RF-1). Until
-the pinned core (v0.1.0) is installed, run it against the core's tree with
-`--dev-core` (commands in `AGENTS.md`).
+`tests/_runner.py` only says what this repository is (spec 001, RF-1). It runs
+with the core of the pinned tag, installed; `--dev-core` tries a core tree
+that has no tag yet, and is no evidence (commands in `AGENTS.md`).
 
 Test files are `test_<area>.py` with argument-less `test_*` functions; no
 pytest. A file names its timing tests in `TIMED`; they run at the end, on
