@@ -67,7 +67,7 @@ class MainWindow(QMainWindow):
 
         if getattr(self, "task_worker", None) is not None:
             return True
-        dialogs = (getattr(self, "settings_dialog", None), self.history_dialog)
+        dialogs = (getattr(self, "settings_dialog", None), self.history_dialog, getattr(self, "slope_dialog", None))
         # a dialog deletes itself when it closes: what is left of it is no open dialog
         return any(dialog is not None and isValid(dialog) and dialog.isVisible() for dialog in dialogs)
 
@@ -377,6 +377,42 @@ class MainWindow(QMainWindow):
 
     def apply_settings(self, values: dict) -> None:
         if self.run("settings_set", compute=False, **values) is not None:
+            self.changed()
+
+    # -------------------------------------------------------- Slope (spec 002, RF-13 to RF-22)
+
+    # The editors of OGR-CoreBlock 016 bring statistics and charts with them (≈ 2.5 s of imports): they
+    # are imported when a slope dialog is first opened, not at start (spec 001, «Rendimiento»).
+
+    def do_slope_geometry(self) -> None:
+        from ogr_suprablock.gui.slope_dialogs import SlopeGeometryEditor
+
+        self._open_slope(SlopeGeometryEditor, lambda: tr("Slope Geometry"), "slope_geometry_set")
+
+    def do_slope_properties(self) -> None:
+        from ogr_suprablock.gui.slope_dialogs import SlopePropertiesEditor
+
+        self._open_slope(SlopePropertiesEditor, lambda: tr("Slope Properties"), "slope_properties_set")
+
+    def _open_slope(self, make, title, operation: str) -> None:
+        """The dialog of OGR-CoreBlock 016 around the editor, modal to this window (RF-19: the model
+        and the units do not change under it) and without waiting (``open``)."""
+
+        from ogr_coreblock.ui.editors.fields import EditorDialog
+
+        got = self.run("slope_get")
+        if got is None:
+            return
+        dialog = EditorDialog(make(got["slope"], got["units"]), title, self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.applied.connect(lambda values: self.apply_slope(operation, values))
+        self.slope_dialog = dialog
+        dialog.open()
+
+    def apply_slope(self, operation: str, values: dict) -> None:
+        """Apply or OK: one step of the history through the API (RF-18), then compute and show."""
+
+        if self.run(operation, compute=False, **values) is not None:
             self.changed()
 
     # -------------------------------------------------------- Window and Help

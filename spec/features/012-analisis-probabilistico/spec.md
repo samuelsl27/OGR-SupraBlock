@@ -155,6 +155,15 @@ Lista de OGR-GUI que aplica: Diálogo, Acción y entrada de menú, Barra de esta
 - [ ] Demostración manual de un análisis de 1000 muestras con Cancelar, en los dos idiomas y los dos temas.
 - [ ] Lista UX marcada.
 
+## Recibido de la spec 002 (2026-12-08)
+
+Decisión de la propietaria al reevaluar la 002: el botón de distribución de la geometría del talud
+(antes RF-20 de la 002) es de esta spec. Datos que la admiten, según la captura 177 y las notas de
+sesión del programa de referencia: dirección de buzamiento, altura y longitud de la cara del talud;
+buzamiento, dirección y berma de la cara superior; inclinación general de la base; buzamiento,
+dirección y distancia de la grieta; peso específico. El buzamiento de la cara del talud no la admite
+(el diseño de banco, spec 013, lo barre).
+
 ## Dudas abiertas
 
 - [NECESITA ACLARACIÓN: ¿la probabilidad de rotura cuenta los bloques de todas las combinaciones de una muestra (como la referencia: hasta m·n(n−1)/2 en cuña) o solo el crítico de cada muestra? Lo primero mezcla bloques de distinto tamaño.]

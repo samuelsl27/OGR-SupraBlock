@@ -14,10 +14,11 @@ from ogr_ui.i18n import current_language, package_translations, set_language, tr
 from ogr_ui.testing import texts
 from ogr_suprablock.api import units
 from ogr_suprablock.api.ops.settings import STEP
+from ogr_suprablock.api.ops.slope import GEOMETRY_STEP, PROPERTIES_STEP
 from ogr_suprablock.core.messages import MESSAGES, TYPE_NAMES, FieldError
 from ogr_suprablock.gui.actions import ACTIONS, MENUS
 from ogr_suprablock.gui.app import apply_saved_look
-from ogr_suprablock.i18n import es_messages, es_project, es_window, install, spanish
+from ogr_suprablock.i18n import es_messages, es_project, es_slope, es_window, install, spanish
 
 GUI = Path(__file__).resolve().parent.parent / "ogr_suprablock" / "gui"
 
@@ -27,6 +28,7 @@ EXCEPTIONS = {("main_window.py", "do_{}"): "the name of the method of an action,
 SAME = {
     "{name}[*] — OGR SupraBlock": "the name of the project and of the program",
     "{quantity}: {unit}": "punctuation between two translated texts",
+    "{field}: {reason}": "punctuation between two translated texts (spec 002)",
 }
 
 
@@ -38,6 +40,7 @@ def used_keys() -> set[str]:
     keys |= {a.text for a in ACTIONS} | {a.tip for a in ACTIONS} | {title for _, title in MENUS}
     keys |= set(MESSAGES.values()) | set(TYPE_NAMES.values())
     keys |= {units.label(key) for key in units.UNIT_KEYS} | set(units.LISTED.values()) | {STEP}
+    keys |= {GEOMETRY_STEP, PROPERTIES_STEP}  # spec 002
     return keys
 
 
@@ -56,7 +59,7 @@ def test_every_text_has_its_spanish_and_no_key_is_left_over():
 
 
 def test_no_key_is_in_two_dictionaries():
-    parts = [es_messages.ES, es_window.ES, es_project.ES]
+    parts = [es_messages.ES, es_window.ES, es_project.ES, es_slope.ES]
     for i, one in enumerate(parts):
         for other in parts[i + 1:]:
             assert not set(one) & set(other), set(one) & set(other)
@@ -92,8 +95,8 @@ def test_the_language_changes_at_once_with_the_same_projects_and_histories():
         [new] = app.windows()
         assert new is not old and new.project_id == old.project_id
         assert new.document.history.steps() == ["Project settings"]
-        assert [a.text() for a in new.menuBar().actions()] == ["Archivo", "Editar", "Ver", "Análisis", "Ventana",
-                                                              "Ayuda"]
+        assert [a.text() for a in new.menuBar().actions()] == ["Archivo", "Editar", "Ver", "Análisis", "Talud",
+                                                              "Ventana", "Ayuda"]
         assert new.actions_by_key["undo"].text() == "Deshacer: Ajustes del proyecto"
         assert new.calc_label.text() == "Listo"
         assert new.size() == size, (new.size(), size)

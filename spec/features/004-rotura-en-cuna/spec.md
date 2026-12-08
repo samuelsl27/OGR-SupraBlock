@@ -162,6 +162,24 @@ Lista de OGR-GUI que aplica: Diálogo, Texto.
 - [ ] Demostración manual con junta basal y cuñas de encaje en los dos idiomas y los dos temas.
 - [ ] Lista UX marcada.
 
+## Recibido de la spec 002 (2026-12-08)
+
+Decisión de la propietaria al reevaluar la 002: lo que solo se comprueba con un bloque pasa aquí. Se
+integra en los RF de esta spec al reevaluarla.
+
+- La longitud y la anchura de berma dadas limitan el tamaño de la cuña; si la cuña ya es menor, no
+  la cambian. Con las dos automáticas, no hay límite y el talud se dibuja con el tamaño de la cuña.
+- La altura se mide desde la intersección de la junta 1 con la cresta cuando la cresta no es
+  horizontal (la 002 la mide desde el origen; la base es horizontal).
+- La grieta es un plano sin resistencia que solo recorta la cuña y puede recibir agua (007); nunca
+  es junta. Su distancia a la cresta se mide sobre la traza de la junta 1 en la cara superior. Si su
+  área en una cuña es menor que el área mínima (casilla marcada), se calcula sin grieta.
+- Si la grieta no recorta la cuña de forma admitida: «No se forma ningún bloque: la grieta no corta
+  el bloque».
+- Las hojas de cálculo de verificación de cuña de la referencia (FS frente a resistencia y sismo).
+- La geometría del talud (normales exteriores, cresta, base, berma, extremos, semiespacios) la da
+  `core/slope/geometry.py` de la 002.
+
 ## Dudas abiertas
 
 - [NECESITA ACLARACIÓN 1: posición de la grieta en las cuñas con junta basal: la ayuda de la referencia remite a otro documento que no está descargado.]

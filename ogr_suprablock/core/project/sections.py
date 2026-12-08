@@ -182,3 +182,7 @@ def check_settings(settings: Settings, path: str = "model.settings") -> None:
 
 SETTINGS = SettingsSection()
 register(SETTINGS)
+
+# The sections of the other specs register themselves when imported, after ``settings``, in the order
+# of the work flow (spec 002: the slope). Imported here so that whoever reads a project knows them all.
+from ogr_suprablock.core.slope import section as _slope_section  # noqa: E402,F401  (registers «slope»)

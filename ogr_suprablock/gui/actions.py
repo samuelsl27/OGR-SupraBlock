@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 #: The menus in the order of the work flow (RF-31). A menu with no action yet is not shown: its spec
-#: brings it (002: Slope; 003: Joints; 008: Loading; 009: Support; 010: Results).
+#: brings it (002: Slope, done; 003: Joints; 008: Loading; 009: Support; 010: Results).
 MENUS: tuple[tuple[str, str], ...] = (
     ("file", "File"),
     ("edit", "Edit"),
@@ -71,6 +71,10 @@ ACTIONS: tuple[ActionSpec, ...] = (
                "Compute again after every change of the model", checkable=True),
     ActionSpec("project_settings", "Project Settings…", "analysis", "",
                "Units and analyses of the project", separator_before=True),
+    # spec 002: the slope (RF-13, RF-15)
+    ActionSpec("slope_geometry", "Geometry…", "slope", "",
+               "Slope face, upper face, overall base inclination and tension crack, with a figure"),
+    ActionSpec("slope_properties", "Properties…", "slope", "", "Unit weight of the rock of the slope"),
     ActionSpec("about", "About OGR SupraBlock", "help", "", "The versions of the program and of its parts"),
 )
 

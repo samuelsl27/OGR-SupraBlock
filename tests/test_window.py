@@ -42,7 +42,7 @@ def test_the_program_starts_with_the_default_project_and_every_action_in_a_menu(
         assert menus.unreachable(window, window.actions_by_key) == []
         assert menus.silent_disabled(window, window.actions_by_key) == []
         assert menus.silent_disabled(window) == []
-        assert _menu_titles(window) == ["File", "Edit", "View", "Analysis", "Window", "Help"]
+        assert _menu_titles(window) == ["File", "Edit", "View", "Analysis", "Slope", "Window", "Help"]
         file_menu = [a.text() for a in window.menus["file"].actions() if not a.isSeparator()]
         assert file_menu == ["New", "Open…", "Open Recent", "Open File Location", "Save", "Save As…", "Close",
                              "Preferences…", "Exit"]
@@ -380,7 +380,8 @@ def test_a_file_of_an_older_format_says_it_was_converted_and_is_not_rewritten():
             (opened,) = app.open_paths([path])
         finally:
             del fileformat.MIGRATIONS[0]
-        assert opened.statusBar().currentMessage() == "Converted from format 0 to 1; it will be saved in 1"
+        current = fileformat.CURRENT_VERSION  # 2 since spec 002
+        assert opened.statusBar().currentMessage() == f"Converted from format 0 to {current}; it will be saved in {current}"
         assert path.read_bytes() == before, "the file is rewritten only when the user saves"
 
 

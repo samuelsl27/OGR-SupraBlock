@@ -13,7 +13,6 @@ necesita para construirse (dependencia dura).
 
 | Spec | Qué | OGR-CoreBlock | Fase | Estado |
 |---|---|---|---|---|
-| 002 | Geometría del talud | C-002, C-012 | 2 | borrador |
 | 003 | Familias de juntas | C-002, C-005, C-016a | 3 | borrador |
 | 004 | Rotura en cuña | C-004, C-005, C-006 | 3 | borrador |
 | 005 | Rotura plana | C-005, C-006 | 3 | borrador |
@@ -35,3 +34,4 @@ necesita para construirse (dependencia dura).
 | Spec | Qué | OGR-CoreBlock | Fase | Estado |
 |---|---|---|---|---|
 | 001 | Ventana, proyecto `.ogrsb` y esqueleto | C-001, C-012; `ogr_coreblock.testing` | 1 | **Hecho** (2026-12-08), con OGR-CoreBlock `v0.1.1` fijada; en [`spec/completed/001-ventana-proyecto-y-esqueleto/`](../completed/001-ventana-proyecto-y-esqueleto/) |
+| 002 | Geometría del talud | C-002, C-012 | 2 | **Hecho** (2026-12-08), con OGR-CoreBlock `v0.1.1` fijada; en [`spec/completed/002-geometria-del-talud/`](../completed/002-geometria-del-talud/) |

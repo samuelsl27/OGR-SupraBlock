@@ -40,6 +40,16 @@ MESSAGES: dict[str, str] = {
     "field.not_finite": "{path}: the value must be a finite number, not {found}",
     "field.choice": "{path}: «{found}» is not one of: {allowed}",
     "field.version": "{path}: the format version must be a whole number from 1, not {found}",
+    # ranges of the data (spec 002, RF-16)
+    "field.between": "{path}: the value must be from {low} to {high}, not {found}",
+    "field.between_open": "{path}: the value must be greater than {low} and less than {high}, not {found}",
+    "field.positive": "{path}: the value must be greater than 0, not {found}",
+    "field.not_negative": "{path}: the value must be 0 or greater, not {found}",
+    "field.count": "{path}: expected {count} numbers, found {found}",
+    # the slope (spec 002, RF-17)
+    "slope.no_crest": "The slope face and the upper face are parallel: they have no crest and do not form a slope",
+    "slope.not_a_slope": "The slope face rises from the crest: the upper face dips more than the slope face in "
+                         "its direction, and the two faces do not form a slope",
     # settings (RF-23, RF-24)
     "settings.no_analysis": "{path}: at least one analysis must be active",
     # the calculation (RF-12, RF-19 to RF-22, RF-27)

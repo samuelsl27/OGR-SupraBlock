@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""Spanish of the messages of the core (``core/messages.py``; spec 001)."""
+"""Spanish of the messages of the core (``core/messages.py``; specs 001 and 002)."""
 
 ES: dict[str, str] = {
     # reading a project file
@@ -25,6 +25,21 @@ ES: dict[str, str] = {
     "{path}: «{found}» is not one of: {allowed}": "{path}: «{found}» no es ninguno de: {allowed}",
     "{path}: the format version must be a whole number from 1, not {found}":
         "{path}: la versión del formato debe ser un número entero desde 1, no {found}",
+    # ranges of the data (spec 002)
+    "{path}: the value must be from {low} to {high}, not {found}":
+        "{path}: el valor debe estar entre {low} y {high}, no {found}",
+    "{path}: the value must be greater than {low} and less than {high}, not {found}":
+        "{path}: el valor debe ser mayor que {low} y menor que {high}, no {found}",
+    "{path}: the value must be greater than 0, not {found}": "{path}: el valor debe ser mayor que 0, no {found}",
+    "{path}: the value must be 0 or greater, not {found}": "{path}: el valor debe ser 0 o mayor, no {found}",
+    "{path}: expected {count} numbers, found {found}": "{path}: se esperaban {count} números y hay {found}",
+    # the slope (spec 002)
+    "The slope face and the upper face are parallel: they have no crest and do not form a slope":
+        "La cara del talud y la cara superior son paralelas: no tienen cresta y no forman un talud",
+    "The slope face rises from the crest: the upper face dips more than the slope face in its direction, and "
+    "the two faces do not form a slope":
+        "La cara del talud sube desde la cresta: la cara superior buza más que la cara del talud en su "
+        "dirección y las dos caras no forman un talud",
     # what a value is (the fields of the message above)
     "an object": "un objeto",
     "a list": "una lista",

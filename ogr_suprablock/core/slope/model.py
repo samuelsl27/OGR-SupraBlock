@@ -1,0 +1,186 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The data of the slope, their defaults and their ranges (spec 002, RF-1, RF-2, RF-4, RF-9 to RF-11,
+RF-16).
+
+Six groups, each an immutable value: the origin, the slope face, the upper face, the overall base of
+toppling, the tension crack and the material. A box that makes a datum automatic or absent keeps the
+datum beside it (``use_default_length`` and ``length``…): ticking it back brings the datum back
+(plan, «Las casillas guardan su dato al lado»). The defaults are those of the default project of
+spec 001; the minimum area of the crack, 0.01 m², is the value the example files of the reference
+program keep (spec 002, decision 5).
+
+:data:`FIELDS` says, once, the range of every number: the reading of the file, the API and the
+dialogs take it from here, so the three say the same (RF-16).
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from typing import Any
+
+from ogr_suprablock.core.messages import FieldError
+
+# ------------------------------------------------------------ the groups (RF-1, RF-2, RF-4, RF-9 to RF-11)
+
+
+@dataclass(frozen=True)
+class SlopeFace:
+    """Dip and dip direction of its plane (degrees), height (m), whether it overhangs (RF-7) and its
+    length along the crest (m), given or automatic."""
+
+    dip: float = 65.0
+    dip_direction: float = 185.0
+    height: float = 15.0
+    overhanging: bool = False
+    use_default_length: bool = False
+    length: float = 25.0
+
+
+@dataclass(frozen=True)
+class UpperFace:
+    """Dip and dip direction (degrees) and bench width (m), given or automatic."""
+
+    dip: float = 0.0
+    dip_direction: float = 185.0
+    use_default_bench_width: bool = False
+    bench_width: float = 7.5
+
+
+@dataclass(frozen=True)
+class Base:
+    """The overall base inclination of toppling (degrees, RF-9; spec 006 uses it)."""
+
+    inclination: float = 36.0
+
+
+@dataclass(frozen=True)
+class TensionCrack:
+    """Whether there is one, its dip and dip direction (degrees), its distance from the crest (m;
+    each failure measures it its own way, specs 004 and 005) and the minimum area under which a block
+    ignores it (m²)."""
+
+    exists: bool = False
+    dip: float = 70.0
+    dip_direction: float = 165.0
+    distance: float = 0.0
+    use_minimum_area: bool = False
+    minimum_area: float = 0.01
+
+
+@dataclass(frozen=True)
+class Material:
+    """The unit weight of the rock (kN/m³, RF-11); spec 006 adds its internal strength."""
+
+    unit_weight: float = 26.0
+
+
+@dataclass(frozen=True)
+class Slope:
+    """The whole slope. ``origin``: the mid-point of the crest (m, RF-1)."""
+
+    origin: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    face: SlopeFace = field(default_factory=SlopeFace)
+    upper_face: UpperFace = field(default_factory=UpperFace)
+    base: Base = field(default_factory=Base)
+    tension_crack: TensionCrack = field(default_factory=TensionCrack)
+    material: Material = field(default_factory=Material)
+
+
+#: the groups in the order of the file and of the dialog
+GROUPS: tuple[str, ...] = ("face", "upper_face", "base", "tension_crack", "material")
+#: group → the class of its value
+GROUP_TYPES = {"face": SlopeFace, "upper_face": UpperFace, "base": Base, "tension_crack": TensionCrack,
+               "material": Material}
+
+# ------------------------------------------------------------ the ranges (RF-16)
+
+
+@dataclass(frozen=True)
+class Rule:
+    """A range: ``low`` and ``high`` with whether each end is included (an open end is never
+    reached: the inclination of the base is neither 0° nor 90°)."""
+
+    low: float = -math.inf
+    high: float = math.inf
+    include_low: bool = True
+    include_high: bool = True
+
+    def problem(self, value: float, path: str) -> FieldError | None:
+        found = f"{value:g}"
+        low_bad = value < self.low or (value == self.low and not self.include_low)
+        high_bad = value > self.high or (value == self.high and not self.include_high)
+        if not (low_bad or high_bad):
+            return None
+        if math.isinf(self.high):
+            code = "field.not_negative" if self.include_low else "field.positive"
+            return FieldError(code, path, found=found)
+        code = "field.between" if self.include_low and self.include_high else "field.between_open"
+        return FieldError(code, path, low=f"{self.low:g}", high=f"{self.high:g}", found=found)
+
+
+ANGLE = Rule(0.0, 90.0)
+AZIMUTH = Rule(0.0, 360.0)
+OPEN_ANGLE = Rule(0.0, 90.0, include_low=False, include_high=False)
+POSITIVE = Rule(0.0, include_low=False)
+NOT_NEGATIVE = Rule(0.0)
+
+
+@dataclass(frozen=True)
+class Field:
+    """A field of a group: its name, ``"number"`` or ``"bool"``, its range and its quantity (the name
+    of a quantity of OGR-CoreBlock 012, which the API and the window convert; this layer does not
+    import the units)."""
+
+    name: str
+    kind: str = "number"
+    rule: Rule | None = None
+    quantity: str = ""
+
+
+def _number(name: str, rule: Rule, quantity: str) -> Field:
+    return Field(name, "number", rule, quantity)
+
+
+def _box(name: str) -> Field:
+    return Field(name, "bool")
+
+
+#: group → its fields, in the order of the file and of the dialog
+FIELDS: dict[str, tuple[Field, ...]] = {
+    "face": (_number("dip", ANGLE, "angle"), _number("dip_direction", AZIMUTH, "angle"),
+             _number("height", POSITIVE, "length"), _box("overhanging"), _box("use_default_length"),
+             _number("length", POSITIVE, "length")),
+    "upper_face": (_number("dip", ANGLE, "angle"), _number("dip_direction", AZIMUTH, "angle"),
+                   _box("use_default_bench_width"), _number("bench_width", POSITIVE, "length")),
+    "base": (_number("inclination", OPEN_ANGLE, "angle"),),
+    "tension_crack": (_box("exists"), _number("dip", ANGLE, "angle"), _number("dip_direction", AZIMUTH, "angle"),
+                      _number("distance", NOT_NEGATIVE, "length"), _box("use_minimum_area"),
+                      _number("minimum_area", POSITIVE, "area")),
+    "material": (_number("unit_weight", POSITIVE, "unit_weight"),),
+}
+
+
+def field_of(group: str, name: str) -> Field:
+    return next(f for f in FIELDS[group] if f.name == name)
+
+
+def check_slope(slope: Slope, path: str = "model.slope") -> None:
+    """RF-16: every number in its range, the hidden ones too (a datum kept beside an unticked box
+    comes back when it is ticked). The first problem is raised, named by its path."""
+
+    for i, value in enumerate(slope.origin):
+        if not math.isfinite(value):
+            raise FieldError("field.not_finite", f"{path}.origin[{i}]", found=f"{value}")
+    for group, fields in FIELDS.items():
+        values = getattr(slope, group)
+        for f in fields:
+            if f.rule is None:
+                continue
+            value: Any = getattr(values, f.name)
+            if not math.isfinite(value):
+                raise FieldError("field.not_finite", f"{path}.{group}.{f.name}", found=f"{value}")
+            problem = f.rule.problem(value, f"{path}.{group}.{f.name}")
+            if problem is not None:
+                raise problem

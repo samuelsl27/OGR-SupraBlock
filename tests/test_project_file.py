@@ -56,12 +56,15 @@ _DELETE = object()
 # ------------------------------------------------------------ T5: version 1 (RF-6, RF-7)
 
 
-def test_the_sample_of_version_1_opens_and_saves_to_the_same_bytes():
-    data = (DATA / "format_v1.ogrsb").read_bytes()
+def test_the_sample_of_each_version_opens_and_the_current_one_saves_to_the_same_bytes():
+    # version 1 (spec 001) opens converted to the current one (spec 002 added the slope: RF-8, RF-21)
     with analyses():
+        old = fileformat.from_bytes((DATA / "format_v1.ogrsb").read_bytes(), UNIT_KEYS)
+        assert old.converted_from == 1 and old.project.units == "metric_kpa"
+        assert dict(old.written_by) == {"program": "0.0.0", "ogr_coreblock": "0.0.0"}
+        data = (DATA / f"format_v{fileformat.CURRENT_VERSION}.ogrsb").read_bytes()
         loaded = fileformat.from_bytes(data, UNIT_KEYS)
-        assert loaded.converted_from is None and loaded.project.units == "metric_kpa"
-        assert dict(loaded.written_by) == {"program": "0.0.0", "ogr_coreblock": "0.0.0"}
+        assert loaded.converted_from is None
         again = fileformat.to_bytes(loaded.project, loaded.results, "0.0.0", "0.0.0")
     assert again == data
 
@@ -74,7 +77,7 @@ def test_a_project_with_results_goes_and_comes_back_byte_for_byte():
         loaded = fileformat.from_bytes(first, UNIT_KEYS)
         assert loaded.project == project
         assert fileformat.to_bytes(loaded.project, loaded.results, "0.1.0", "0.1.0") == first
-        assert first.endswith(b"}\n") and first.startswith(b'{\n  "format": "ogrsb",\n  "format_version": 1,')
+        assert first.endswith(b"}\n") and first.startswith(b'{\n  "format": "ogrsb",\n  "format_version": 2,')
 
 
 def test_an_infinite_result_is_written_as_text_and_read_back_as_the_number():
@@ -105,11 +108,11 @@ def test_each_refusal_names_the_field_or_the_version():
         assert _refused(b"{ not json").said.code == "file.not_json"
         assert _refused(b"\xff\xfe\x00broken").said.code in ("file.not_text", "file.not_json")
         assert _refused(b'{"format": "other"}').said.code == "file.not_project"
-        newer = _refused(_file(format_version=2))
+        newer = _refused(_file(format_version=fileformat.CURRENT_VERSION + 1))
         assert newer.said.code == "file.newer" and "later OGR SupraBlock" in newer.said.english
         assert _refused(_file(format_version="1")).said.code == "field.version"
-        unknown = _refused(_file(model__slope={"height": 15}))
-        assert isinstance(unknown, FieldError) and unknown.path == "model.slope"
+        unknown = _refused(_file(model__joints={"sets": []}))
+        assert isinstance(unknown, FieldError) and unknown.path == "model.joints"
         missing = _refused(_file(written_by=_DELETE))
         assert isinstance(missing, FieldError) and missing.path == "written_by"
         deep = _refused(_file(model__settings__analyses__wedge="yes"))

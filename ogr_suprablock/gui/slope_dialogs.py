@@ -1,0 +1,568 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""«Slope > Geometry…» and «Slope > Properties…» (spec 002, RF-13 to RF-17b, RF-20; plan, «Diálogos
+con las piezas de OGR-CoreBlock 016», «Figura explicativa», «Resaltado»).
+
+Each editor is a widget with ``values()``, ``invalid_reason()`` and ``changed``, put in the dialog of
+OGR-CoreBlock 016 (``EditorDialog``: Apply, OK and Cancel, grey with the reason while a datum is
+bad). The numbers are ``ValueBox``: the unit of the project next to the number, checked while it is
+written, selected on entering, Escape only in the box (B8, B12). Their ranges come from the table of
+the core (``core.slope.model.FIELDS``), so the dialog says what the file and the API say (RF-16).
+
+The figure is a sketch, not to scale: an oblique view of the slope with its dimensions and angles
+named with ``tr()``. The field under the pointer, or the one with the focus, is drawn thicker in the
+accent colour (RF-14).
+"""
+
+from __future__ import annotations
+
+import math
+
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen, QPolygonF
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ogr_coreblock.ui.editors.fields import ValueBox
+from ogr_coreblock.ui.editors.model import Units
+from ogr_coreblock.units import Quantity
+from ogr_ui.i18n import tr
+from ogr_ui.themes import current_theme, theme_color
+from ogr_suprablock.api import units as unit_systems
+from ogr_suprablock.core.messages import ProjectError
+from ogr_suprablock.core.slope.geometry import slope_geometry
+from ogr_suprablock.core.slope.model import Slope, field_of
+from ogr_suprablock.core.slope.section import SLOPE
+
+QUANTITIES = {"angle": Quantity.ANGLE, "length": Quantity.LENGTH, "area": Quantity.AREA,
+              "unit_weight": Quantity.UNIT_WEIGHT, "coordinate": Quantity.COORDINATE}
+
+#: the field a box or a mark of the figure stands for, as ``group.name``; the boxes that make a datum
+#: automatic stand for that datum, the crack box for the crack
+FIGURE_KEYS = ("origin", "face.dip", "face.dip_direction", "face.height", "face.overhanging", "face.length",
+               "upper_face.dip", "upper_face.dip_direction", "upper_face.bench_width", "base.inclination",
+               "tension_crack.exists", "tension_crack.distance", "tension_crack.minimum_area")
+#: the three boxes of the origin
+ORIGIN_KEYS = ("origin.x", "origin.y", "origin.z")
+_SAME_MARK = {"face.use_default_length": "face.length", "upper_face.use_default_bench_width": "upper_face.bench_width",
+              "tension_crack.dip": "tension_crack.exists", "tension_crack.dip_direction": "tension_crack.exists",
+              "tension_crack.use_minimum_area": "tension_crack.minimum_area"}
+
+
+def mark_of(key: str) -> str:
+    """The mark of the figure a field stands for."""
+
+    return _SAME_MARK.get(key, key)
+
+
+def units_of(key: str) -> Units:
+    return Units(system=unit_systems.system(key))
+
+
+def _number_box(group: str, name: str, units: Units, value: float) -> ValueBox:
+    rule = field_of(group, name).rule
+    box = ValueBox(quantity=QUANTITIES[field_of(group, name).quantity], units=units, minimum=rule.low,
+                   maximum=rule.high, include_minimum=rule.include_low, include_maximum=rule.include_high)
+    box.set_internal(value)
+    box.setObjectName(f"{group}.{name}")
+    return box
+
+
+def _heading(text: str) -> QLabel:
+    label = QLabel(text)
+    font = label.font()
+    font.setBold(True)
+    label.setFont(font)
+    return label
+
+
+def _say(box: QWidget, reason: str) -> None:
+    """A field off says why (B6): in its tip, and in the status bar of the window."""
+
+    box.setProperty("disabled_reason", reason)
+    box.setToolTip(reason)
+    box.setStatusTip(reason)
+
+
+# ------------------------------------------------------------ the figure (RF-13, RF-14)
+
+
+class SlopeFigure(QWidget):
+    """The sketch of the slope with its dimensions; :meth:`highlight` draws one of them in the
+    accent colour."""
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self.highlighted = ""
+        self.overhanging = False
+        self.crack = False
+        #: mark → the rectangle of its label, as last drawn (for the tests and the hover)
+        self.labels: dict[str, QRectF] = {}
+        self.setMinimumSize(QSize(440, 440))
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+
+    def highlight(self, key: str) -> None:
+        mark = mark_of(key) if key else ""
+        if mark != self.highlighted:
+            self.highlighted = mark
+            self.update()
+
+    def set_state(self, overhanging: bool, crack: bool) -> None:
+        if (overhanging, crack) != (self.overhanging, self.crack):
+            self.overhanging, self.crack = overhanging, crack
+            self.update()
+
+    # ---- drawing
+    #: the sketch, in units of the figure (not to scale): crest length, height, bench width, how far the
+    #: toe is in front of the crest (behind it when it overhangs), and the distance of the crack
+    LENGTH, HEIGHT, BENCH, REACH, OVERHANG, CRACK = 1.0, 0.78, 0.62, 0.30, -0.22, 0.30
+
+    def _project(self, x: float, y: float, z: float) -> QPointF:
+        """Oblique view: x along the crest to the right, y back from the crest (drawn up and to the
+        right), z up."""
+
+        scale = min(self.width() / 1.85, self.height() / 1.6)
+        ox = (self.width() - scale * (self.LENGTH + 0.5 * self.BENCH)) / 2.0 + 0.10 * scale
+        oy = self.height() * 0.47
+        return QPointF(ox + scale * (x + 0.5 * y), oy - scale * (z + 0.5 * y))
+
+    def paintEvent(self, _event) -> None:  # noqa: N802 (Qt API)
+        dark = current_theme() == "dark"
+        ink = QColor("#e0e0e0" if dark else theme_color("ink"))
+        accent = QColor(theme_color("accent"))
+        face_fill = QColor("#6b5a43" if dark else "#dcc7a3")
+        upper_fill = QColor("#57482f" if dark else "#c4a77d")
+        side_fill = QColor("#4a3d29" if dark else "#e8dcc6")
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.fillRect(self.rect(), QColor("#1e1e1e" if dark else theme_color("canvas_bg")))
+        self.labels = {}
+
+        length, height, bench = self.LENGTH, self.HEIGHT, self.BENCH
+        reach = self.OVERHANG if self.overhanging else self.REACH
+        p = self._project
+
+        def pen(mark: str, width: float = 1.4, dashed: bool = False) -> QPen:
+            chosen = self.highlighted == mark
+            result = QPen(accent if chosen else ink, width * (2.2 if chosen else 1.0))
+            if dashed:
+                result.setStyle(Qt.PenStyle.DashLine)
+            return result
+
+        def polygon(points, fill, mark=""):
+            painter.setBrush(fill)
+            painter.setPen(pen(mark, 1.2) if mark else QPen(ink, 1.0))
+            painter.drawPolygon(QPolygonF(list(points)))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+
+        # the slope face, the upper face and the section at the right end (the visible side)
+        polygon((p(0, 0, 0), p(length, 0, 0), p(length, -reach, -height), p(0, -reach, -height)), face_fill,
+                "face.overhanging")
+        polygon((p(0, 0, 0), p(length, 0, 0), p(length, bench, 0), p(0, bench, 0)), upper_fill)
+        polygon((p(length, 0, 0), p(length, -reach, -height), p(length, bench, -height), p(length, bench, 0)),
+                side_fill)
+        toe = p(length, -reach, -height)
+
+        # the slope face: its dip in the section, and its dip direction down the face
+        self._arc(painter, toe, p(length, bench, -height), p(length, 0, 0), "face.dip", pen)
+        self._label(painter, toe + QPointF(-4, 18), "face.dip", tr("Slope face dip"), pen, align="left")
+        tail, tip = p(0.30, -0.08 * reach, -0.25 * height), p(0.30, -0.55 * reach, -0.62 * height)
+        self._arrow(painter, tail, tip, "face.dip_direction", pen)
+        self._label(painter, tip + QPointF(6, 2), "face.dip_direction", tr("Dip direction"), pen, align="left")
+
+        # the upper face: its dip direction, towards the crest, and its dip at the back
+        tail, tip = p(0.30, 0.52 * bench, 0), p(0.30, 0.12 * bench, 0)
+        self._arrow(painter, tail, tip, "upper_face.dip_direction", pen)
+        self._label(painter, tail + QPointF(-6, -4), "upper_face.dip_direction", tr("Dip direction"), pen,
+                    align="right")
+        corner = p(length, bench, 0)
+        self._arc(painter, corner, p(length, bench, -height), p(0, bench, 0), "upper_face.dip", pen, radius=16)
+        self._label(painter, corner + QPointF(-4, -10), "upper_face.dip", tr("Upper face dip"), pen, align="left")
+
+        # the overall base inclination of toppling: from the toe up to the upper face, in the section
+        run = min(-reach + height / math.tan(math.radians(36.0)), bench)
+        exit_point = p(length, run, -height + (run + reach) * math.tan(math.radians(36.0)))
+        painter.setPen(pen("base.inclination", 1.4, dashed=True))
+        painter.drawLine(toe, exit_point)
+        self._label(painter, (toe + exit_point) / 2.0 + QPointF(10, 6), "base.inclination",
+                    tr("Overall base inclination (toppling)"), pen, align="left")
+
+        # dimensions: height on the left, length under the toe, bench width beside the right end
+        front = -max(reach, 0.0) - 0.16  # in front of the crest and of the toe
+        self._dimension(painter, p(0, front, 0), p(0, front, -height), "face.height",
+                        tr("Slope height"), pen, side="left")
+        self._dimension(painter, p(0, -reach, -height - 0.14), p(length, -reach, -height - 0.14), "face.length",
+                        tr("Slope length"), pen, side="below")
+        self._dimension(painter, p(length + 0.13, 0, 0.0), p(length + 0.13, bench, 0.0), "upper_face.bench_width",
+                        tr("Bench width"), pen, side="right")
+
+        # the tension crack: a trace on the upper face and down the section; its distance from the crest
+        if self.crack:
+            top = (p(0, self.CRACK, 0), p(length, self.CRACK, 0))
+            low = p(length, self.CRACK + 0.06, -0.36 * height)
+            if self.highlighted == "tension_crack.minimum_area":
+                painter.setBrush(QColor(accent.red(), accent.green(), accent.blue(), 90))
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.drawPolygon(QPolygonF([top[0], top[1], low, p(0, self.CRACK + 0.06, -0.36 * height)]))
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(pen("tension_crack.exists", 1.8))
+            painter.drawLine(top[0], top[1])
+            painter.drawLine(top[1], low)
+            self._label(painter, low + QPointF(8, 2), "tension_crack.exists", tr("Tension crack"), pen, align="left")
+            self._label(painter, low + QPointF(8, 20), "tension_crack.minimum_area", tr("Minimum area"), pen,
+                        align="left")
+            self._dimension(painter, p(-0.06, 0, 0), p(-0.06, self.CRACK, 0), "tension_crack.distance",
+                            tr("Distance from crest"), pen, side="left")
+
+        # the origin, the mid-point of the crest
+        origin = p(length / 2.0, 0, 0)
+        painter.setPen(pen("origin", 1.4))
+        painter.setBrush(accent if self.highlighted == "origin" else ink)
+        painter.drawEllipse(origin, 3.5, 3.5)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        self._label(painter, origin + QPointF(4, 16), "origin", tr("Origin"), pen, align="left")
+        if self.overhanging:
+            self._label(painter, p(0.5, -reach, -height) + QPointF(0, -14), "face.overhanging", tr("Overhanging"),
+                        pen, align="center")
+        painter.end()
+
+    def _label(self, painter: QPainter, at: QPointF, mark: str, text: str, pen, align: str = "left",
+               vertical: bool = False) -> None:
+        """``text`` beside ``at``: starting there (left), ending there (right) or centred on it; kept
+        inside the figure. Its rectangle is kept for the tests."""
+
+        font = QFont(self.font())
+        font.setBold(self.highlighted == mark)
+        painter.setFont(font)
+        painter.setPen(pen(mark))
+        metrics = QFontMetrics(font)
+        width, height = metrics.horizontalAdvance(text) + 4, metrics.height()
+        if vertical:
+            box = QRectF(at.x() - height, at.y() - width / 2.0, height, width)
+            box.moveTop(min(max(box.top(), 2.0), self.height() - box.height() - 2.0))
+            box.moveLeft(max(box.left(), 2.0))
+            painter.save()
+            painter.translate(box.center())
+            painter.rotate(-90)
+            painter.drawText(QRectF(-width / 2.0, -height / 2.0, width, height), Qt.AlignmentFlag.AlignCenter, text)
+            painter.restore()
+        else:
+            left = {"left": at.x(), "right": at.x() - width, "center": at.x() - width / 2.0}[align]
+            box = QRectF(left, at.y() - height / 2.0, width, height)
+            box.moveLeft(min(max(box.left(), 2.0), self.width() - box.width() - 2.0))
+            box.moveTop(min(max(box.top(), 2.0), self.height() - box.height() - 2.0))
+            painter.drawText(box, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, text)
+        self.labels.setdefault(mark, box)
+
+    def _dimension(self, painter, a: QPointF, b: QPointF, mark: str, text: str, pen, side: str) -> None:
+        painter.setPen(pen(mark, 1.2))
+        painter.drawLine(a, b)
+        self._head(painter, a, b)
+        self._head(painter, b, a)
+        middle = (a + b) / 2.0
+        if side == "left":
+            self._label(painter, middle + QPointF(-4, 0), mark, text, pen, vertical=True)
+        elif side == "below":
+            self._label(painter, middle + QPointF(0, 14), mark, text, pen, align="center")
+        else:
+            self._label(painter, middle + QPointF(8, 0), mark, text, pen, align="left")
+
+    @staticmethod
+    def _head(painter, tip: QPointF, tail: QPointF) -> None:
+        dx, dy = tip.x() - tail.x(), tip.y() - tail.y()
+        size = math.hypot(dx, dy) or 1.0
+        ux, uy = dx / size, dy / size
+        for turn in (0.45, -0.45):
+            c, s = math.cos(turn), math.sin(turn)
+            painter.drawLine(tip, QPointF(tip.x() - 8 * (ux * c - uy * s), tip.y() - 8 * (ux * s + uy * c)))
+
+    def _arrow(self, painter, tail: QPointF, tip: QPointF, mark: str, pen) -> None:
+        painter.setPen(pen(mark, 1.6))
+        painter.drawLine(tail, tip)
+        self._head(painter, tip, tail)
+
+    @staticmethod
+    def _arc(painter, centre: QPointF, towards_a: QPointF, towards_b: QPointF, mark: str, pen,
+             radius: float = 26.0) -> None:
+        """The arc of an angle at ``centre`` between the directions to two points."""
+
+        def angle(point: QPointF) -> float:
+            return math.degrees(math.atan2(-(point.y() - centre.y()), point.x() - centre.x()))
+
+        start, end = angle(towards_a), angle(towards_b)
+        span = (end - start + 540.0) % 360.0 - 180.0
+        painter.setPen(pen(mark, 1.4))
+        path = QPainterPath()
+        rect = QRectF(centre.x() - radius, centre.y() - radius, 2 * radius, 2 * radius)
+        path.arcMoveTo(rect, start)
+        path.arcTo(rect, start, span)
+        painter.drawPath(path)
+
+
+class _Pointer(QObject):
+    """RF-14: the pointer on a field, or the focus in it, highlights its mark; when the pointer
+    leaves, the field with the focus has it again."""
+
+    def __init__(self, editor: "SlopeGeometryEditor") -> None:
+        super().__init__(editor)
+        self.editor = editor
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802 (Qt API)
+        key = watched.property("figure_key")
+        if key:
+            kind = event.type()
+            if kind in (QEvent.Type.Enter, QEvent.Type.FocusIn):
+                self.editor.figure.highlight(key)
+                if kind == QEvent.Type.FocusIn:
+                    self.editor.focused = key
+            elif kind == QEvent.Type.Leave:
+                self.editor.figure.highlight(self.editor.focused)
+        return False
+
+
+# ------------------------------------------------------------ the geometry (RF-13, RF-16, RF-17, RF-17b)
+
+
+class SlopeGeometryEditor(QWidget):
+    """The fields of «Slope Geometry» on the left, the figure on the right. ``slope`` is what
+    ``slope_get`` gives (written, internal units) and ``units`` the key of the project's system."""
+
+    changed = Signal()
+
+    def __init__(self, slope: dict, units: str, parent=None) -> None:
+        super().__init__(parent)
+        self.units = units_of(units)
+        self.slope = SLOPE.read(slope, "slope")
+        self.focused = ""
+        self.boxes: dict[str, ValueBox] = {}
+        self.checks: dict[str, QCheckBox] = {}
+        self.labels: dict[str, str] = {}  # key → the name of its row, translated
+        self.figure = SlopeFigure()
+        self._pointer = _Pointer(self)
+
+        fields = QVBoxLayout()
+        fields.setSpacing(4)
+        # the origin, three coordinates in a row
+        origin_row = QHBoxLayout()
+        for i, key in enumerate(ORIGIN_KEYS):
+            box = ValueBox(quantity=Quantity.COORDINATE, units=self.units)
+            box.set_internal(self.slope.origin[i])
+            box.setObjectName(key)
+            self._watch(box, "origin")
+            self.boxes[key] = box
+            self.labels[key] = tr("Origin point")
+            origin_row.addWidget(box)
+        form = self._group(fields, tr("Origin point"))
+        form.addRow(tr("Origin point"), origin_row)
+
+        face = self._group(fields, tr("Slope face"))
+        self._number(face, "face", "dip", tr("Dip"))
+        self._number(face, "face", "dip_direction", tr("Dip direction"))
+        self._number(face, "face", "height", tr("Height"))
+        self._check(face, "face", "overhanging", tr("Overhanging"))
+        #: where the slope faces and the angle of its face in section (RF-17b)
+        self.facing = QLabel()
+        self.facing.setObjectName("facing")
+        self.facing.setWordWrap(True)
+        self.facing.setStyleSheet(f"color: {theme_color('muted')};")
+        face.addRow("", self.facing)
+        self._check(face, "face", "use_default_length", tr("Use default length"))
+        self._number(face, "face", "length", tr("Length"))
+
+        upper = self._group(fields, tr("Upper face"))
+        self._number(upper, "upper_face", "dip", tr("Dip"))
+        self._number(upper, "upper_face", "dip_direction", tr("Dip direction"))
+        self._check(upper, "upper_face", "use_default_bench_width", tr("Use default bench width"))
+        self._number(upper, "upper_face", "bench_width", tr("Bench width"))
+
+        base = self._group(fields, tr("Overall base inclination (for toppling)"))
+        self._number(base, "base", "inclination", tr("Inclination"))
+
+        crack_box = QCheckBox(tr("Tension crack exists"))
+        crack_box.setChecked(self.slope.tension_crack.exists)
+        crack_box.setObjectName("tension_crack.exists")
+        crack_box.setFont(_heading("").font())
+        crack_box.toggled.connect(self._changed)
+        self._watch(crack_box, "tension_crack.exists")
+        self.checks["tension_crack.exists"] = crack_box
+        fields.addSpacing(6)
+        fields.addWidget(crack_box)
+        crack = QFormLayout()
+        crack.setVerticalSpacing(3)
+        fields.addLayout(crack)
+        self._number(crack, "tension_crack", "dip", tr("Dip"))
+        self._number(crack, "tension_crack", "dip_direction", tr("Dip direction"))
+        self._number(crack, "tension_crack", "distance", tr("Distance from crest"))
+        self._check(crack, "tension_crack", "use_minimum_area", tr("Define minimum area"))
+        self._number(crack, "tension_crack", "minimum_area", tr("Minimum area"))
+        fields.addStretch(1)
+
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addLayout(fields, 0)
+        layout.addWidget(self.figure, 1)
+        self._update()
+
+    # ---- building
+    def _group(self, fields: QVBoxLayout, title: str) -> QFormLayout:
+        fields.addSpacing(6)
+        fields.addWidget(_heading(title))
+        form = QFormLayout()
+        form.setVerticalSpacing(3)
+        fields.addLayout(form)
+        return form
+
+    def _watch(self, widget: QWidget, key: str) -> None:
+        widget.setProperty("figure_key", key)
+        widget.installEventFilter(self._pointer)
+        inner = getattr(widget, "lineEdit", None)
+        if inner is not None:
+            inner().setProperty("figure_key", key)
+            inner().installEventFilter(self._pointer)
+
+    def _number(self, form: QFormLayout, group: str, name: str, label: str) -> None:
+        key = f"{group}.{name}"
+        box = _number_box(group, name, self.units, getattr(getattr(self.slope, group), name))
+        box.valueChanged.connect(self._changed)
+        box.reason_changed.connect(self._changed)
+        self._watch(box, key)
+        self.boxes[key] = box
+        self.labels[key] = label
+        form.addRow(label, box)
+
+    def _check(self, form: QFormLayout, group: str, name: str, label: str) -> None:
+        key = f"{group}.{name}"
+        box = QCheckBox(label)
+        box.setObjectName(key)
+        box.setChecked(getattr(getattr(self.slope, group), name))
+        box.toggled.connect(self._changed)
+        self._watch(box, key)
+        self.checks[key] = box
+        form.addRow("", box)
+
+    # ---- state
+    def _changed(self, *_args) -> None:
+        self._update()
+        self.changed.emit()
+
+    def _update(self) -> None:
+        """The fields a box turns off say why (B6), the figure follows the boxes, and the line under
+        «Overhanging» says where the slope faces (RF-17b)."""
+
+        checked = {key: box.isChecked() for key, box in self.checks.items()}
+        self._enable("face.length", not checked["face.use_default_length"],
+                     tr("Untick «Use default length» to give a length"))
+        self._enable("upper_face.bench_width", not checked["upper_face.use_default_bench_width"],
+                     tr("Untick «Use default bench width» to give a bench width"))
+        crack = checked["tension_crack.exists"]
+        for key in ("tension_crack.dip", "tension_crack.dip_direction", "tension_crack.distance",
+                    "tension_crack.use_minimum_area"):
+            self._enable(key, crack, tr("Tick «Tension crack exists» to define the crack"))
+        self._enable("tension_crack.minimum_area", crack and checked["tension_crack.use_minimum_area"],
+                     tr("Tick «Tension crack exists» and «Define minimum area» to give a minimum area")
+                     if not crack else tr("Tick «Define minimum area» to give a minimum area"))
+        self.figure.set_state(checked["face.overhanging"], crack)
+        geometry = None
+        if not self._box_reason():
+            try:
+                geometry = slope_geometry(SLOPE.merged(self.slope, self.values(), "slope"))
+            except ProjectError:
+                geometry = None
+        if geometry is not None and not geometry.problems:
+            self.facing.setText(tr("The slope faces {facing}; its face is at {angle} in section").format(
+                facing=self.units.text(geometry.facing, Quantity.ANGLE),
+                angle=self.units.text(geometry.face_angle, Quantity.ANGLE)))
+        else:
+            self.facing.setText("")
+
+    def _enable(self, key: str, on: bool, reason: str) -> None:
+        widget = self.boxes.get(key) or self.checks[key]
+        widget.setEnabled(on)
+        if on:
+            widget.setProperty("disabled_reason", "")
+            widget.setStatusTip("")
+            if key in self.checks:
+                widget.setToolTip("")
+        else:
+            _say(widget, reason)
+
+    def _box_reason(self) -> str:
+        for key, box in self.boxes.items():
+            reason = box.invalid_reason()
+            if reason:
+                return tr("{field}: {reason}").format(field=self.labels[key], reason=reason)
+        return ""
+
+    # ---- what the dialog asks
+    def values(self) -> dict:
+        """The geometry, in internal units, as ``slope_geometry_set`` takes it."""
+
+        out: dict = {"origin": [self.boxes[key].internal_value() for key in ORIGIN_KEYS]}
+        for group in ("face", "upper_face", "base", "tension_crack"):
+            out[group] = {}
+        for key, box in self.boxes.items():
+            group, _, name = key.partition(".")
+            if group != "origin":
+                out[group][name] = box.internal_value()
+        for key, box in self.checks.items():
+            group, _, name = key.partition(".")
+            out[group][name] = box.isChecked()
+        return out
+
+    def invalid_reason(self) -> str:
+        """Why the dialog cannot be applied: a value out of range (RF-16), or faces that make no slope
+        (RF-17); empty when it can."""
+
+        reason = self._box_reason()
+        if reason:
+            return reason
+        try:
+            slope = SLOPE.merged(self.slope, self.values(), "slope")
+        except ProjectError as error:
+            return error.said.render(tr)
+        problems = slope_geometry(slope).problems
+        return problems[0].render(tr) if problems else ""
+
+    def set_units(self, units: str) -> None:
+        self.units = units_of(units)
+        for box in self.boxes.values():
+            box.set_units(self.units)
+        self._update()
+
+
+# ------------------------------------------------------------ the properties (RF-11, RF-15)
+
+
+class SlopePropertiesEditor(QWidget):
+    """«Slope Properties»: the unit weight of the rock (spec 006 adds its internal strength)."""
+
+    changed = Signal()
+
+    def __init__(self, slope: dict, units: str, parent=None) -> None:
+        super().__init__(parent)
+        self.units = units_of(units)
+        current = SLOPE.read(slope, "slope") if slope else Slope()
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(_heading(tr("Material strength")))
+        form = QFormLayout()
+        layout.addLayout(form)
+        self.unit_weight = _number_box("material", "unit_weight", self.units, current.material.unit_weight)
+        self.unit_weight.valueChanged.connect(self.changed)
+        self.unit_weight.reason_changed.connect(self.changed)
+        form.addRow(tr("Unit weight"), self.unit_weight)
+        layout.addStretch(1)
+
+    def values(self) -> dict:
+        return {"material": {"unit_weight": self.unit_weight.internal_value()}}
+
+    def invalid_reason(self) -> str:
+        reason = self.unit_weight.invalid_reason()
+        return tr("{field}: {reason}").format(field=tr("Unit weight"), reason=reason) if reason else ""
