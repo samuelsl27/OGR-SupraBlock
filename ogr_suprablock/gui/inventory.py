@@ -25,6 +25,7 @@ MAPPED: dict[str, str] = {
 }
 
 UI_ONLY: dict[str, str] = {
+    "find_command": "it finds and runs the other actions of the menus, each of them in this inventory",
     "open_location": "it opens the system's file explorer; nothing of the project changes",
     "preferences": "the language and the theme belong to the program, not to a project",
     "show_toolbar": "it shows or hides a part of the window",

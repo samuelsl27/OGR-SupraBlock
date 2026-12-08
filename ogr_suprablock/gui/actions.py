@@ -3,10 +3,10 @@
 """Every action of the window, declared once (spec 001, RF-17, RF-29 to RF-31, RF-34; plan,
 «Acciones declaradas en una tabla»).
 
-The menus, the tool bar, the inventory of the API (``gui.inventory``) and, when it arrives from
-OGR-GUI, the command search are built from this table, so an action can never be forgotten outside
-a menu (rule 3). The texts are English keys of ``tr()``; the shortcuts are the window's, so they
-answer wherever the focus is (B7).
+The menus, the tool bar and the inventory of the API (``gui.inventory``) are built from this table,
+so an action can never be forgotten outside a menu (rule 3); the command search (OGR-GUI's) reads
+the menus, so it finds every action of the table. The texts are English keys of ``tr()``; the
+shortcuts are the window's, so they answer wherever the focus is (B7).
 """
 
 from __future__ import annotations
@@ -39,37 +39,45 @@ class ActionSpec:
     menu: str
     shortcut: str = ""
     tip: str = ""  # what the status bar says while the pointer is on it
-    toolbar: bool = False
     checkable: bool = False
     separator_before: bool = False
+    #: the action is a common piece of OGR-GUI, which makes it (text, shortcut, what it does); the
+    #: table says what it is, so that menus, tool bar and inventory treat it as any other
+    common: bool = False
 
 
 ACTIONS: tuple[ActionSpec, ...] = (
-    ActionSpec("new", "New", "file", "Ctrl+N", "Create the default project in a new window", toolbar=True),
-    ActionSpec("open", "Open…", "file", "Ctrl+O", "Open a project file", toolbar=True),
+    ActionSpec("new", "New", "file", "Ctrl+N", "Create the default project in a new window"),
+    ActionSpec("open", "Open…", "file", "Ctrl+O", "Open a project file"),
     ActionSpec("open_location", "Open File Location", "file", "",
                "Open the folder of the project's file in the file explorer"),
-    ActionSpec("save", "Save", "file", "Ctrl+S", "Save the project", toolbar=True, separator_before=True),
+    ActionSpec("save", "Save", "file", "Ctrl+S", "Save the project", separator_before=True),
     ActionSpec("save_as", "Save As…", "file", "Ctrl+Shift+S", "Save the project in another file"),
     ActionSpec("close", "Close", "file", "Ctrl+W", "Close this project", separator_before=True),
     ActionSpec("preferences", "Preferences…", "file", "", "Language and theme of the program",
                separator_before=True),
     ActionSpec("exit", "Exit", "file", "Ctrl+Q", "Close every project and leave the program", separator_before=True),
-    ActionSpec("undo", "Undo", "edit", "Ctrl+Z", "Undo the last change of the model", toolbar=True),
-    ActionSpec("redo", "Redo", "edit", "Ctrl+Y", "Redo the change undone last", toolbar=True),
+    ActionSpec("undo", "Undo", "edit", "Ctrl+Z", "Undo the last change of the model"),
+    ActionSpec("redo", "Redo", "edit", "Ctrl+Y", "Redo the change undone last"),
     ActionSpec("history", "History…", "edit", "", "Every change of the model, to go back to any of them"),
-    ActionSpec("show_toolbar", "Toolbar", "view", "", "Show or hide the toolbar", checkable=True),
+    # ogr_ui.command_search (RF-28): its text and Ctrl+K are OGR-GUI's, with their Spanish
+    ActionSpec("find_command", "Find Command...", "view", "Ctrl+K", "Find a menu command by its name and run it.",
+               common=True),
+    ActionSpec("show_toolbar", "Toolbar", "view", "", "Show or hide the toolbar", checkable=True,
+               separator_before=True),
     ActionSpec("show_status_bar", "Status Bar", "view", "", "Show or hide the status bar", checkable=True),
-    ActionSpec("compute", "Compute", "analysis", "F9", "Compute the results that do not belong to the model",
-               toolbar=True),
+    ActionSpec("compute", "Compute", "analysis", "F9", "Compute the results that do not belong to the model"),
     ActionSpec("auto_compute", "Auto Compute", "analysis", "",
                "Compute again after every change of the model", checkable=True),
     ActionSpec("project_settings", "Project Settings…", "analysis", "",
-               "Units and analyses of the project", toolbar=True, separator_before=True),
+               "Units and analyses of the project", separator_before=True),
     ActionSpec("about", "About OGR SupraBlock", "help", "", "The versions of the program and of its parts"),
 )
 
 ACTION_KEYS = tuple(spec.key for spec in ACTIONS)
+
+#: the tool bar, in the order of RF-30 (Undo with its history as a drop-down)
+TOOLBAR: tuple[str, ...] = ("new", "open", "save", "undo", "redo", "compute", "project_settings", "find_command")
 
 
 def menus_in_use() -> tuple[tuple[str, str], ...]:
