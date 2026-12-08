@@ -124,7 +124,10 @@ class SupraBlockApp:
         return window
 
     def new_project(self) -> MainWindow:
-        summary = call(self.workspace, "project_new", defaults=self.user_defaults(), compute=False)
+        # the joint set and the property of a new project are named in the language of the window
+        # (spec 003, decision 9; «Joint property %d» is the name the common editor gives a new one)
+        names = {"joint_set": tr("Joint set {n}").format(n=1), "joint_property": tr("Joint property %d") % 1}
+        summary = call(self.workspace, "project_new", defaults=self.user_defaults(), compute=False, names=names)
         window = self._show(summary["project_id"])
         window.changed()
         return window
@@ -249,6 +252,8 @@ class SupraBlockApp:
             new.actions_by_key["show_toolbar"].setChecked(old.toolbar.isVisible())
             new.statusBar().setVisible(old.statusBar().isVisible())
             new.actions_by_key["show_status_bar"].setChecked(old.statusBar().isVisible())
+            new.joint_panel.setVisible(not old.joint_panel.isHidden())
+            new.actions_by_key["show_joint_panel"].setChecked(not old.joint_panel.isHidden())
             self._windows[self._windows.index(old)] = new
             if old.isVisible():
                 new.show()

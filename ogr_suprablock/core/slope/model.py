@@ -116,7 +116,12 @@ class Rule:
         if math.isinf(self.high):
             code = "field.not_negative" if self.include_low else "field.positive"
             return FieldError(code, path, found=found)
-        code = "field.between" if self.include_low and self.include_high else "field.between_open"
+        if self.include_low and self.include_high:
+            code = "field.between"
+        elif self.include_low:
+            code = "field.from_below"  # an angle in [0°, 90°) of a joint property (spec 003)
+        else:
+            code = "field.between_open"
         return FieldError(code, path, low=f"{self.low:g}", high=f"{self.high:g}", found=found)
 
 

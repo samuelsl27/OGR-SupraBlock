@@ -14,6 +14,13 @@ from typing import Callable
 
 from ogr_suprablock.api.ops.compute import compute
 from ogr_suprablock.api.ops.history import history, history_go_to, redo, undo
+from ogr_suprablock.api.ops.joints import (
+    joint_orientation_set,
+    joint_orientations_set,
+    joint_properties_set,
+    joints_get,
+    joints_import,
+)
 from ogr_suprablock.api.ops.project import (
     project_close,
     project_new,
@@ -39,6 +46,11 @@ OPERATIONS: dict[str, Callable] = {
     "slope_get": slope_get,
     "slope_geometry_set": slope_geometry_set,
     "slope_properties_set": slope_properties_set,
+    "joints_get": joints_get,
+    "joint_orientations_set": joint_orientations_set,
+    "joint_properties_set": joint_properties_set,
+    "joint_orientation_set": joint_orientation_set,
+    "joints_import": joints_import,
     "compute": compute,
     "history": history,
     "history_go_to": history_go_to,

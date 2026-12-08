@@ -1,0 +1,285 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The joint sets, their orientations and the joint properties, their defaults and their checks (spec
+003, RF-1 to RF-3, RF-5, RF-5b, RF-8, RF-9; plan, «Una sección `joints`», «Datos propios»).
+
+Each property and each set has a **key** (``p1``, ``f1``…) that the orientations and the base of
+toppling point to; the name is only a text. A property keeps the parameters of the three strength
+models of OGR-CoreBlock 005, so that changing the model and going back keeps what was written (RF-9);
+their ranges are those of ``MODELS`` and ``WAVINESS`` of OGR-CoreBlock, never copied here.
+
+The values are immutable: a change is a new value. The defaults are those of the default project of
+spec 001, with the names of decision 9 of spec 003 («Joint set 1», «Joint property 1» in English; the
+window gives them in its language).
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from dataclasses import dataclass, field, replace
+from typing import Mapping
+
+from ogr_coreblock.strength import MODELS, WAVINESS, StrengthModel
+
+from ogr_suprablock.core.messages import FieldError
+from ogr_suprablock.core.slope.model import ANGLE, AZIMUTH, POSITIVE, Rule
+
+#: The colours a new set or property takes, in order, the first not in use: the palette of Okabe and Ito
+#: (2008, «Color Universal Design»), told apart by readers with colour blindness, as the blocks of
+#: OGR-CoreBlock 015 (``ogr_coreblock.ui.colours.BLOCK_PALETTE``, which this layer cannot import: it
+#: lives with the interface; asked to the core to move it, plan «Riesgos»).
+PALETTE: tuple[str, ...] = ("#e69f00", "#56b4e9", "#009e73", "#f0e442", "#0072b2", "#d55e00", "#cc79a7",
+                            "#999999")
+
+#: the key of each strength model of OGR-CoreBlock 005, in the order of ``MODELS``
+MODEL_KEYS: dict[str, StrengthModel] = {info.key: model for model, info in MODELS.items()}
+
+#: the defaults of a set (spec 003, RF-2) and of a new orientation (RF-3: 40/180, capture 051)
+PLANAR_LATERAL_LIMITS = 20.0
+TOPPLING_SPACING = 2.4
+TOPPLING_LATERAL_LIMITS = 30.0
+NEW_ORIENTATION = (40.0, 180.0)
+#: the orientations of the default set (spec 001, default project)
+DEFAULT_ORIENTATIONS = ((45.0, 125.0), (70.0, 225.0), (30.0, 185.0), (60.0, 5.0))
+
+#: the lateral limits, in degrees (spec 003, RF-2)
+LATERAL_LIMITS = Rule(0.0, 90.0)
+_COLOUR = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def default_parameters() -> dict[str, tuple[float, ...]]:
+    """The parameters of the three models with the defaults of OGR-CoreBlock 005 (RF-9)."""
+
+    return {info.key: tuple(p.default for p in info.parameters) for info in MODELS.values()}
+
+
+@dataclass(frozen=True)
+class JointProperty:
+    """A joint property: ``key``, ``name``, ``colour`` (``#rrggbb``), its ``model`` (a key of
+    :data:`MODEL_KEYS`), the ``parameters`` of each model in the order of ``MODELS[model].parameters``
+    and the ``waviness`` angle (degrees)."""
+
+    key: str
+    name: str
+    colour: str
+    model: str = "mohr_coulomb"
+    parameters: Mapping[str, tuple[float, ...]] = field(default_factory=default_parameters)
+    waviness: float = 0.0
+
+    def values(self) -> tuple[float, ...]:
+        """The parameters of its model."""
+
+        return tuple(self.parameters[self.model])
+
+
+@dataclass(frozen=True)
+class Orientation:
+    """One orientation of a set: dip and dip direction of its plane (degrees) and the key of its joint
+    property."""
+
+    dip: float = NEW_ORIENTATION[0]
+    dip_direction: float = NEW_ORIENTATION[1]
+    property: str = ""
+
+
+@dataclass(frozen=True)
+class Family:
+    """A joint set: ``key``, ``name``, ``colour``, whether it is ``included`` in the analysis, its
+    lateral limits of planar sliding (degrees), its spacing (m), lateral limits (degrees) and base
+    property for toppling, and its ``orientations``."""
+
+    key: str
+    name: str
+    colour: str
+    included: bool = True
+    planar_lateral_limits: float = PLANAR_LATERAL_LIMITS
+    toppling_spacing: float = TOPPLING_SPACING
+    toppling_lateral_limits: float = TOPPLING_LATERAL_LIMITS
+    base_property: str = ""
+    orientations: tuple[Orientation, ...] = ()
+
+
+@dataclass(frozen=True)
+class Joints:
+    """The joint properties and the joint sets of the project, in their order."""
+
+    properties: tuple[JointProperty, ...]
+    families: tuple[Family, ...]
+
+    def property(self, key: str) -> JointProperty | None:
+        return next((p for p in self.properties if p.key == key), None)
+
+    def family(self, key: str) -> Family | None:
+        return next((f for f in self.families if f.key == key), None)
+
+    def numbered(self) -> list[tuple[int, int, int]]:
+        """(number, set index, row) of every orientation: numbered from 1 in the order of the sets and
+        their rows, the excluded sets too, so that excluding one does not renumber the others (RF-7)."""
+
+        out, number = [], 0
+        for index, family in enumerate(self.families):
+            for row in range(len(family.orientations)):
+                number += 1
+                out.append((number, index, row))
+        return out
+
+    def first_number(self, index: int) -> int:
+        """The number of the first orientation of the set ``index`` (RF-7)."""
+
+        return 1 + sum(len(f.orientations) for f in self.families[:index])
+
+    def users(self, key: str) -> tuple[tuple[int, ...], tuple[str, ...]]:
+        """Who uses the property ``key``: the numbers of the orientations and the keys of the sets whose
+        base of toppling it is, included or not (RF-11: a property is never taken from under a set)."""
+
+        numbers = tuple(number for number, index, row in self.numbered()
+                        if self.families[index].orientations[row].property == key)
+        bases = tuple(f.key for f in self.families if f.base_property == key)
+        return numbers, bases
+
+    def used_properties(self) -> set[str]:
+        """The keys of the properties a result can use: those of the orientations and of the base of the
+        included sets (RF-21, the fingerprint)."""
+
+        used = set()
+        for family in self.families:
+            if family.included:
+                used.add(family.base_property)
+                used.update(o.property for o in family.orientations)
+        return used
+
+
+def _free(template: str, taken: set[str], start: int = 1) -> str:
+    number = start
+    while template.format(n=number) in taken:
+        number += 1
+    return template.format(n=number)
+
+
+def free_key(prefix: str, taken) -> str:
+    """The first key ``prefix`` + n not in ``taken``."""
+
+    return _free(prefix + "{n}", set(taken))
+
+
+def free_colour(taken) -> str:
+    """The first colour of :data:`PALETTE` not in ``taken``; round again when all are."""
+
+    used = {c.lower() for c in taken}
+    return next((c for c in PALETTE if c not in used), PALETTE[len(used) % len(PALETTE)])
+
+
+def default_joints(joint_set: str = "Joint set 1", joint_property: str = "Joint property 1") -> Joints:
+    """The joints of the default project (spec 001): one property with the defaults of OGR-CoreBlock
+    005 and one set with the orientations 45/125, 70/225, 30/185 and 60/5. ``joint_set`` and
+    ``joint_property``: their names, in the language of who makes the project (decision 9)."""
+
+    prop = JointProperty("p1", joint_property, PALETTE[0])
+    family = Family("f1", joint_set, PALETTE[0], base_property="p1",
+                    orientations=tuple(Orientation(d, a, "p1") for d, a in DEFAULT_ORIENTATIONS))
+    return Joints((prop,), (family,))
+
+
+def new_family(joints: Joints, name_template: str) -> Family:
+    """A new set (RF-3): the first free key, the name ``name_template`` (with ``{n}``) from the number
+    the set will have, the next one no other set has (as the common editor names a new property), the
+    first colour no other set uses, one orientation 40/180 with the first property and the default
+    settings."""
+
+    first = joints.properties[0].key if joints.properties else ""
+    names = {f.name for f in joints.families}
+    return Family(free_key("f", (f.key for f in joints.families)),
+                  _free(name_template, names, len(joints.families) + 1),
+                  free_colour(f.colour for f in joints.families), base_property=first,
+                  orientations=(Orientation(*NEW_ORIENTATION, first),))
+
+
+# ------------------------------------------------------------ checks (RF-2, RF-5, RF-5b, RF-21)
+
+
+def _rule(info) -> Rule:
+    return Rule(info.minimum, info.maximum, info.include_minimum, info.include_maximum)
+
+
+def _number(value: float, rule: Rule, path: str) -> None:
+    if not math.isfinite(value):
+        raise FieldError("field.not_finite", path, found=f"{value}")
+    problem = rule.problem(value, path)
+    if problem is not None:
+        raise problem
+
+
+def _keys(items, path: str) -> None:
+    seen = set()
+    for index, item in enumerate(items):
+        where = f"{path}[{index}].key"
+        if not item.key:
+            raise FieldError("joints.empty_key", where)
+        if item.key in seen:
+            raise FieldError("joints.repeated_key", where, key=item.key)
+        seen.add(item.key)
+
+
+def _colour(colour: str, path: str) -> None:
+    if not _COLOUR.match(colour):
+        raise FieldError("field.colour", path, found=colour)
+
+
+def check_property(prop: JointProperty, path: str) -> None:
+    """The parameters of the three models and the waviness in the ranges of OGR-CoreBlock 005."""
+
+    _colour(prop.colour, f"{path}.colour")
+    if prop.model not in MODEL_KEYS:
+        raise FieldError("field.choice", f"{path}.model", found=prop.model, allowed=", ".join(MODEL_KEYS))
+    for key, model in MODEL_KEYS.items():
+        infos = MODELS[model].parameters
+        values = prop.parameters.get(key, ())
+        if len(values) != len(infos):
+            raise FieldError("field.count", f"{path}.parameters.{key}", count=len(infos), found=len(values))
+        for slot, (value, info) in enumerate(zip(values, infos)):
+            _number(value, _rule(info), f"{path}.parameters.{key}[{slot}]")
+    _number(prop.waviness, _rule(WAVINESS), f"{path}.waviness")
+
+
+def check_joints(joints: Joints, path: str = "model.joints") -> None:
+    """RF-2, RF-5, RF-5b: every number in its range, the keys unique, every property pointed to there,
+    a set in the analysis at least, and none in it without orientations. The first problem is raised,
+    named by its path."""
+
+    if not joints.properties:
+        raise FieldError("joints.no_property", f"{path}.properties")
+    if not joints.families:
+        raise FieldError("joints.no_set", f"{path}.families")
+    _keys(joints.properties, f"{path}.properties")
+    _keys(joints.families, f"{path}.families")
+    for index, prop in enumerate(joints.properties):
+        check_property(prop, f"{path}.properties[{index}]")
+    known = {p.key for p in joints.properties}
+    for index, family in enumerate(joints.families):
+        where = f"{path}.families[{index}]"
+        _colour(family.colour, f"{where}.colour")
+        _number(family.planar_lateral_limits, LATERAL_LIMITS, f"{where}.planar.lateral_limits")
+        _number(family.toppling_spacing, POSITIVE, f"{where}.toppling.spacing")
+        _number(family.toppling_lateral_limits, LATERAL_LIMITS, f"{where}.toppling.lateral_limits")
+        if family.base_property not in known:
+            raise FieldError("joints.unknown_property", f"{where}.toppling.base_property", key=family.base_property)
+        for row, orientation in enumerate(family.orientations):
+            at = f"{where}.orientations[{row}]"
+            _number(orientation.dip, ANGLE, f"{at}.dip")
+            _number(orientation.dip_direction, AZIMUTH, f"{at}.dip_direction")
+            if orientation.property not in known:
+                raise FieldError("joints.unknown_property", f"{at}.property", key=orientation.property)
+    if not any(f.included for f in joints.families):
+        raise FieldError("joints.none_included", f"{path}.families")
+    for index, family in enumerate(joints.families):
+        if family.included and not family.orientations:
+            raise FieldError("joints.empty_set", f"{path}.families[{index}].orientations", name=family.name)
+
+
+def with_family(joints: Joints, index: int, **values) -> Joints:
+    """``joints`` with some values of the set ``index`` changed (no check)."""
+
+    families = list(joints.families)
+    families[index] = replace(families[index], **values)
+    return replace(joints, families=tuple(families))

@@ -1,0 +1,809 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""«Joints > Orientations…», «Joints > Properties…» and «Joints > Import…» (spec 003, RF-1 to RF-5b,
+RF-7 to RF-9, RF-11, RF-17, RF-18, RF-20; plan, «Diálogo de orientaciones propio», «Propiedades con el
+editor común», «Diálogo de importación»).
+
+Each editor is a widget with ``values()``, ``invalid_reason()`` and ``changed``, put in the dialog of
+OGR-CoreBlock 016 (``EditorDialog``: Apply, OK and Cancel, grey with the reason while a datum is bad);
+its values go to the API, which makes the step. The table of orientations and the editor of joint
+properties are the common ones of OGR-CoreBlock 016a; the numbers are ``ValueBox`` (the unit of the
+project, checked while written, selected on entering, Escape only in the box: B8, B12).
+
+The editors hold the joints as the core of this program has them (``core.joints.model``) and turn them
+into the values of the common editors (``JointRow``, ``JointProperty`` of ``ogr_coreblock.ui``) and
+back: the core of the program never imports the interface (plan, «Datos propios»).
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from pathlib import Path
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QAction, QFont
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QToolButton,
+    QTreeWidget,
+    QTreeWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ogr_coreblock.ui.editors.fields import ColourButton, EditorDialog, ValueBox, note_label, swatch
+from ogr_coreblock.ui.editors.model import JointRow
+from ogr_coreblock.ui.editors.orientations import JointOrientationTable
+from ogr_coreblock.units import Quantity
+from ogr_ui.disabled_reasons import gate
+from ogr_ui.i18n import tr
+from ogr_ui.themes import theme_color
+from ogr_suprablock.core.joints.combinations import combinations
+from ogr_suprablock.core.joints.model import LATERAL_LIMITS, MODEL_KEYS, Family, Joints, Orientation, new_family
+from ogr_suprablock.core.joints.section import JOINTS
+from ogr_suprablock.core.slope.model import POSITIVE
+from ogr_suprablock.gui.slope_dialogs import units_of
+
+
+def _say(widget: QWidget, reason: str) -> None:
+    """A field off says why (B6): in its tip, and in the status bar of the window."""
+
+    widget.setProperty("disabled_reason", reason)
+    widget.setToolTip(reason)
+    widget.setStatusTip(reason)
+
+
+def _box(quantity: Quantity, units, rule) -> ValueBox:
+    return ValueBox(quantity=quantity, units=units, minimum=rule.low, maximum=rule.high,
+                    include_minimum=rule.include_low, include_maximum=rule.include_high)
+
+
+def _heading(text: str = "") -> QLabel:
+    label = QLabel(text)
+    font = label.font()
+    font.setBold(True)
+    label.setFont(font)
+    return label
+
+
+def numbers_text(first: int, count: int) -> str:
+    """Which numbers the orientations of a set take (RF-7)."""
+
+    if count == 0:
+        return tr("No orientation")
+    if count == 1:
+        return tr("Joint {number}").format(number=first)
+    return tr("Joints {first}–{last}").format(first=first, last=first + count - 1)
+
+
+def combinations_text(result, joints: Joints) -> str:
+    """How many combinations each failure tries (RF-17)."""
+
+    count = sum(len(f.orientations) for f in joints.families if f.included)
+    wedge = tr("Wedge: {pairs} pairs").format(pairs=len(result.wedge))
+    if result.reference is None:
+        return wedge + " · " + tr("Planar and toppling: none, the slope has no direction")
+    planar = tr("Planar: {tried} of {count} orientations").format(tried=len(result.planar), count=count)
+    toppling = tr("Toppling: {tried} of {count} orientations").format(tried=len(result.toppling), count=count)
+    return " · ".join((wedge, planar, toppling))
+
+
+# ------------------------------------------------------------ the orientations (RF-1 to RF-5b, RF-7, RF-17)
+
+
+class JointOrientationsEditor(QWidget):
+    """The joint sets: their list, the name, colour, inclusion and settings of the one shown, its
+    orientations in the common table, and what each failure tries with them (RF-17).
+
+    ``joints``: the section as the API writes it; ``units``: the key of the unit system; ``slope``: the
+    slope of the project (the direction of the face, RF-15, RF-16). :meth:`values` gives the sets as the
+    API takes them."""
+
+    changed = Signal()
+    COMMANDS = ("add", "delete", "move_up", "move_down", "import")
+
+    def __init__(self, joints: dict, units: str, slope, parent=None) -> None:
+        super().__init__(parent)
+        held = JOINTS.read(joints, "joints")
+        self.units = units_of(units)
+        self.properties = held.properties
+        self.families: list[Family] = list(held.families)
+        self.slope = slope
+        self._loading = False
+        self._index = -1
+        #: box → (shown, internal) as loaded: an untouched box gives its datum back to the last bit
+        self._loaded: dict = {}
+
+        self.list = QListWidget()
+        self.list.setMinimumWidth(170)
+        self.list.setMaximumWidth(260)
+        self.actions_by_key: dict[str, QAction] = {}
+        bar = QHBoxLayout()
+        bar.setSpacing(2)
+        for key, slot in (("add", self.add_family), ("delete", self.delete_family), ("move_up", lambda: self.move(-1)),
+                          ("move_down", lambda: self.move(1)), ("import", self.import_file)):
+            action = QAction(self)
+            action.triggered.connect(lambda _checked=False, s=slot: s())
+            self.actions_by_key[key] = action
+            button = QToolButton()
+            button.setDefaultAction(action)
+            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+            bar.addWidget(button)
+        left = QVBoxLayout()
+        left.addWidget(_heading(tr("Joint sets")))
+        left.addWidget(self.list, 1)
+        left.addLayout(bar)
+
+        self.name = QLineEdit()
+        self.colour = ColourButton()
+        self.name_reason = QLabel()
+        self.name_reason.setWordWrap(True)
+        self.include = QCheckBox(tr("Include joint set in analysis"))
+        self.planar_limits = _box(Quantity.ANGLE, self.units, LATERAL_LIMITS)
+        self.spacing = _box(Quantity.LENGTH, self.units, POSITIVE)
+        self.toppling_limits = _box(Quantity.ANGLE, self.units, LATERAL_LIMITS)
+        self.base = QComboBox()
+        for prop in self.properties:
+            self.base.addItem(swatch(prop.colour), prop.name, prop.key)
+        self.numbers = QLabel()
+        self.table = JointOrientationTable(units=self.units)
+        self.table.set_properties(self.properties)
+
+        head = QFormLayout()
+        name_row = QHBoxLayout()
+        name_row.addWidget(self.name, 1)
+        name_row.addWidget(self.colour)
+        head.addRow(tr("Name:"), name_row)
+        head.addRow("", self.name_reason)
+        head.addRow("", self.include)
+        planar = QGroupBox(tr("Planar analysis settings"))
+        form = QFormLayout(planar)
+        form.addRow(tr("Sliding joint lateral limits:"), self.planar_limits)
+        toppling = QGroupBox(tr("Toppling analysis settings"))
+        form = QFormLayout(toppling)
+        form.addRow(tr("Joint spacing:"), self.spacing)
+        form.addRow(tr("Toppling joint lateral limits:"), self.toppling_limits)
+        form.addRow(tr("Base joint property:"), self.base)
+        settings = QHBoxLayout()
+        settings.addWidget(planar, 1)
+        settings.addWidget(toppling, 1)
+        right = QVBoxLayout()
+        right.addLayout(head)
+        right.addLayout(settings)
+        right.addWidget(self.numbers)
+        right.addWidget(self.table, 1)
+        columns = QHBoxLayout()
+        columns.addLayout(left, 0)
+        columns.addLayout(right, 1)
+
+        # what each failure tries, live (RF-17)
+        self.summary = QLabel()
+        self.summary.setWordWrap(True)
+        self.details_button = QToolButton()
+        self.details_button.setCheckable(True)
+        self.details_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+        self.details_button.toggled.connect(lambda on: self.details.setVisible(on))
+        self.details = QTreeWidget()
+        self.details.setColumnCount(3)
+        self.details.setRootIsDecorated(False)
+        self.details.setVisible(False)
+        self.details.setMinimumHeight(90)
+        self.details.setMaximumHeight(140)  # opened, it does not push the dialog past 1366 × 768
+        summary_row = QHBoxLayout()
+        summary_row.addWidget(self.summary, 1)
+        summary_row.addWidget(self.details_button)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addLayout(columns, 1)
+        layout.addLayout(summary_row)
+        layout.addWidget(self.details)
+
+        self.list.currentRowChanged.connect(self._shown)
+        self.name.textChanged.connect(self._edited)
+        self.colour.colour_changed.connect(self._edited)
+        self.include.toggled.connect(self._edited)
+        for box in (self.planar_limits, self.spacing, self.toppling_limits):
+            box.valueChanged.connect(self._edited)
+            box.reason_changed.connect(self._edited)
+        self.base.currentIndexChanged.connect(self._edited)
+        self.table.changed.connect(self._edited)
+        self.retranslate()
+        self._fill_list()
+        self._select(0)
+
+    # ---- texts
+    def retranslate(self) -> None:
+        texts = {"add": tr("Add"), "delete": tr("Delete"), "move_up": tr("Move up"), "move_down": tr("Move down"),
+                 "import": tr("Import…")}
+        for key, action in self.actions_by_key.items():
+            action.setText(texts[key])
+        self.details_button.setText(tr("Show what is not tried"))
+        self.details.setHeaderLabels([tr("Failure"), tr("Joints"), tr("Why it is not tried")])
+
+    # ---- the list of sets
+    def _item_text(self, family: Family) -> str:
+        return family.name if family.included else tr("{name} (not in the analysis)").format(name=family.name)
+
+    def _fill_list(self) -> None:
+        blocked = self.list.blockSignals(True)
+        current = self.list.currentRow()
+        self.list.clear()
+        for family in self.families:
+            item = QListWidgetItem(swatch(family.colour), self._item_text(family))
+            if not family.included:
+                font = QFont(item.font())
+                font.setItalic(True)
+                item.setFont(font)
+                item.setToolTip(tr("Not in the analysis: its joints are not tried"))
+            self.list.addItem(item)
+        if 0 <= current < len(self.families):
+            self.list.setCurrentRow(current)
+        self.list.blockSignals(blocked)
+
+    def _refresh_item(self, index: int) -> None:
+        family = self.families[index]
+        item = self.list.item(index)
+        item.setText(self._item_text(family))
+        item.setIcon(swatch(family.colour))
+        font = QFont(item.font())
+        font.setItalic(not family.included)
+        item.setFont(font)
+        item.setToolTip("" if family.included else tr("Not in the analysis: its joints are not tried"))
+
+    def current_index(self) -> int:
+        return self._index
+
+    def _select(self, row: int) -> None:
+        """Show the set ``row``, chosen in the list (a row already current emits nothing: shown here)."""
+
+        blocked = self.list.blockSignals(True)
+        self.list.setCurrentRow(row)
+        self.list.blockSignals(blocked)
+        self._shown(row)
+
+    def _shown(self, row: int) -> None:
+        """Show the set ``row`` in the fields (what the one shown before holds is kept first)."""
+
+        self._sync()
+        self._index = row
+        if row < 0:
+            return
+        family = self.families[row]
+        self._loading = True
+        self.name.setText(family.name)
+        self.colour.set_colour(family.colour)
+        self.include.setChecked(family.included)
+        for box, value in ((self.planar_limits, family.planar_lateral_limits), (self.spacing, family.toppling_spacing),
+                           (self.toppling_limits, family.toppling_lateral_limits)):
+            box.set_internal(value)
+            self._loaded[box] = (box.value(), value)
+        self.base.setCurrentIndex(max(self.base.findData(family.base_property), 0))
+        self.table.set_rows([JointRow(o.dip, o.dip_direction, o.property) for o in family.orientations])
+        self._loading = False
+        self._update()
+
+    def _internal(self, box: ValueBox) -> float:
+        """The datum of ``box``: the one loaded while the box shows it unchanged (a box shows 8 decimals
+        in the unit of the user, and a datum in feet would come back a billionth off), else what it shows."""
+
+        shown, internal = self._loaded.get(box, (None, None))
+        return internal if shown is not None and box.value() == shown else box.internal_value()
+
+    def _stored(self) -> Family:
+        """The set shown with what the fields show."""
+
+        family = self.families[self._index]
+        return replace(family, name=self.name.text(), colour=self.colour.colour(), included=self.include.isChecked(),
+                       planar_lateral_limits=self._internal(self.planar_limits),
+                       toppling_spacing=self._internal(self.spacing),
+                       toppling_lateral_limits=self._internal(self.toppling_limits),
+                       base_property=self.base.currentData() or family.base_property,
+                       orientations=tuple(Orientation(r.dip, r.dip_direction, r.property) for r in self.table.rows()))
+
+    def _sync(self) -> None:
+        """Keep what the fields show in the set shown (a box set from code emits nothing)."""
+
+        if not self._loading and self._index >= 0:
+            self.families[self._index] = self._stored()
+
+    def _edited(self, *_args) -> None:
+        if self._loading or self._index < 0:
+            return
+        self._sync()
+        self._refresh_item(self._index)
+        self._update()
+
+    # ---- commands (RF-3, RF-5)
+    def add_family(self) -> Family:
+        family = new_family(self.joints(), tr("Joint set {n}"))
+        self.families.append(family)
+        self._fill_list()
+        self._select(len(self.families) - 1)
+        return family
+
+    def delete_family(self) -> None:
+        if not self.actions_by_key["delete"].isEnabled() or self._index < 0:
+            return
+        index = self._index
+        del self.families[index]
+        self._index = -1
+        self._fill_list()
+        self._select(min(index, len(self.families) - 1))
+
+    def move(self, step: int) -> None:
+        index, target = self._index, self._index + step
+        if index < 0 or not 0 <= target < len(self.families):
+            return
+        self._sync()
+        self.families[index], self.families[target] = self.families[target], self.families[index]
+        self._index = -1  # the fields are kept already: nothing to keep when the other one is shown
+        self._fill_list()
+        self._select(target)
+
+    def import_file(self) -> None:
+        """«Import…» inside the dialog: what the file gives goes to the sets being edited (RF-18)."""
+
+        from ogr_suprablock.gui import questions
+
+        path = questions.joint_file(self)
+        if path:
+            self.import_from(path)
+
+    def import_from(self, path: str):
+        """The import dialog over the sets being edited; its OK puts the joints it makes here."""
+
+        dialog = import_dialog(self, JOINTS.write(self.joints()), path, self.units)
+        if dialog is not None:
+            dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+            dialog.applied.connect(lambda _values, d=dialog: self.take(d.editor.report.joints))
+            self.import_dialog = dialog
+            dialog.open()
+        return dialog
+
+    def take(self, joints: Joints | None) -> None:
+        """The sets of ``joints`` instead of those being edited (an import, RF-18)."""
+
+        if joints is None:
+            return
+        self.families = list(joints.families)
+        self._index = -1
+        self._fill_list()
+        self._select(0)
+
+    def _only_included(self) -> bool:
+        return self.families[self._index].included and sum(f.included for f in self.families) == 1
+
+    def _gate(self) -> None:
+        index, count = self._index, len(self.families)
+        only = index >= 0 and self._only_included()
+        if count <= 1:
+            gate(self.actions_by_key["delete"], False, tr("A joint set is always needed"))
+        elif only:
+            gate(self.actions_by_key["delete"], False, tr("At least one joint set must be in the analysis"))
+        else:
+            gate(self.actions_by_key["delete"], True, "")
+        gate(self.actions_by_key["move_up"], index > 0, tr("It is already the first"))
+        gate(self.actions_by_key["move_down"], 0 <= index < count - 1, tr("It is already the last"))
+        gate(self.actions_by_key["add"], True, "")
+        gate(self.actions_by_key["import"], True, "")
+        # RF-5: the last set in the analysis cannot be taken out of it
+        self.include.setEnabled(not only)
+        _say(self.include, tr("At least one joint set must be in the analysis") if only else "")
+
+    # ---- what the editor gives
+    def joints(self) -> Joints:
+        self._sync()
+        return Joints(self.properties, tuple(self.families))
+
+    def values(self) -> dict:
+        self._sync()
+        return {"families": [JOINTS.write_family(f) for f in self.families]}
+
+    def _name_problem(self) -> str:
+        for index, family in enumerate(self.families):
+            name = family.name.strip()
+            if not name:
+                return tr("Give the joint set a name")
+            if any(other.name.strip() == name for other in self.families[:index]):
+                return tr("Another joint set is called «{name}»").format(name=name)
+        return ""
+
+    def invalid_reason(self) -> str:
+        self._sync()
+        reason = self._name_problem()
+        if reason:
+            return reason
+        for box in (self.planar_limits, self.spacing, self.toppling_limits):
+            if box.invalid_reason():
+                return box.invalid_reason()
+        reason = self.table.invalid_reason()
+        if reason:
+            return reason
+        if not any(f.included for f in self.families):
+            return tr("At least one joint set must be in the analysis")
+        for family in self.families:
+            if family.included and not family.orientations:  # RF-5b
+                return tr("«{name}» is in the analysis and has no orientation: add one or take it out of the "
+                          "analysis").format(name=family.name)
+        return ""
+
+    def _update(self) -> None:
+        """After every edit: the name's reason, the gates, the numbers and the combinations."""
+
+        index = self._index
+        name = self.families[index].name.strip() if index >= 0 else ""
+        reason = ""
+        if index >= 0 and not name:
+            reason = tr("Give the joint set a name")
+        elif index >= 0 and any(f.name.strip() == name for i, f in enumerate(self.families) if i != index):
+            reason = tr("Another joint set is called «{name}»").format(name=name)
+        self.name_reason.setText(reason)
+        self.name_reason.setStyleSheet(f"color: {theme_color('error')};")
+        self.name_reason.setVisible(bool(reason))
+        if index >= 0:
+            joints = self.joints()
+            self.numbers.setText(numbers_text(joints.first_number(index), len(self.families[index].orientations)))
+        self._gate()
+        self._show_combinations()
+        self.changed.emit()
+
+    def _show_combinations(self) -> None:
+        joints = self.joints()
+        if not joints.families or any(not f.orientations and f.included for f in joints.families):
+            self.summary.setText(tr("The combinations are counted once every joint set in the analysis has "
+                                    "orientations"))
+            self.details.clear()
+            return
+        self.result = combinations(self.slope, joints)
+        self.summary.setText(combinations_text(self.result, joints))
+        self.details.clear()
+        for failure, items in ((tr("Wedge"), self.result.wedge_skipped), (tr("Planar"), self.result.planar_skipped),
+                               (tr("Toppling"), self.result.toppling_skipped)):
+            for skipped in items:
+                QTreeWidgetItem(self.details, [failure, ", ".join(str(n) for n in skipped.joints),
+                                               skipped.reason.render(tr)])
+        for problem in self.result.problems:
+            QTreeWidgetItem(self.details, [tr("Planar") + ", " + tr("Toppling"), "", problem.render(tr)])
+
+
+def open_orientations(window, got: dict, slope) -> EditorDialog:
+    """The dialog of «Joints > Orientations…» over the joints the API gave."""
+
+    editor = JointOrientationsEditor(got["joints"], got["units"], slope)
+    return EditorDialog(editor, lambda: tr("Joint orientations"), window)
+
+
+# ------------------------------------------------------------ the properties (RF-8, RF-9, RF-11)
+
+
+def _to_editor(prop):
+    """A property of this program as the common editor takes it."""
+
+    from ogr_coreblock.ui.editors.model import JointProperty as EditorProperty
+
+    return EditorProperty(prop.key, prop.name, prop.colour, MODEL_KEYS[prop.model],
+                          {MODEL_KEYS[key]: tuple(values) for key, values in prop.parameters.items()}, prop.waviness)
+
+
+def _from_editor(item, units, before=None) -> dict:
+    """A property of the common editor as the API takes it. A value its box gave back untouched is that of
+    ``before`` to the last bit: a box shows 8 decimals in the unit of the user, and 3 kPa in ksf would
+    come back 4e-8 off (see :meth:`JointOrientationsEditor._internal`)."""
+
+    from ogr_coreblock.strength import MODELS, WAVINESS
+    from ogr_coreblock.ui.editors.model import quantity_of
+
+    def same(new: float, old: float, info, power: float = 1.0) -> bool:
+        quantity, compound = quantity_of(info.unit)
+        power = power if compound else 1.0
+        return round(units.shown(new, quantity, power), 8) == round(units.shown(old, quantity, power), 8)
+
+    names = {model: key for key, model in MODEL_KEYS.items()}
+    parameters, waviness = {}, float(item.waviness)
+    for model, values in item.parameters.items():
+        key = names[model]
+        old = before.parameters[key] if before is not None else None
+        power = 1.0 - values[1] if key == "power_curve" else 1.0  # the a of the power curve: kPa^(1−b)
+        parameters[key] = [o if old is not None and same(v, o, info, power) else float(v)
+                           for v, o, info in zip(values, old or values, MODELS[model].parameters)]
+    if before is not None and same(waviness, before.waviness, WAVINESS):
+        waviness = before.waviness
+    return {"key": item.key, "name": item.name, "colour": item.colour, "model": names[item.model],
+            "parameters": parameters, "waviness": waviness}
+
+
+def _users_text(numbers, sets) -> str:
+    """Who uses a property, in words (RF-11)."""
+
+    joints = ", ".join(str(n) for n in numbers)
+    bases = ", ".join(f"«{name}»" for name in sets)
+    if numbers and sets:
+        return tr("Used by the joints {joints} and by the base of toppling of {sets}").format(joints=joints, sets=bases)
+    if numbers:
+        return tr("Used by the joints {joints}").format(joints=joints)
+    return tr("Used by the base of toppling of {sets}").format(sets=bases)
+
+
+def _properties_editor_class():
+    """The common editor of joint properties, saying who uses each one (imported when first used: it
+    brings the statistics and the charts)."""
+
+    from ogr_coreblock.ui.editors.joint_properties import JointPropertiesEditor
+
+    class Editor(JointPropertiesEditor):
+        users: dict = {}
+
+        def kind_reason_texts(self) -> dict[str, str]:
+            texts = dict(super().kind_reason_texts())
+            item = self.current()
+            if item is not None and item.key in self.users:
+                texts["used"] = tr("{users}: give them another one with «Replace and delete…»").format(
+                    users=_users_text(*self.users[item.key]))
+            return texts
+
+    return Editor
+
+
+class JointPropertiesPage(QWidget):
+    """The joint properties (RF-8, RF-9): the common editor of OGR-CoreBlock 016a and «Replace and
+    delete…» beside it (RF-11). :meth:`values` gives the properties and the replacements as the API
+    takes them."""
+
+    changed = Signal()
+
+    def __init__(self, joints: dict, units: str, parent=None) -> None:
+        super().__init__(parent)
+        held = JOINTS.read(joints, "joints")
+        self._before = {p.key: p for p in held.properties}
+        self.replacements: dict[str, str] = {}
+        users = {}
+        for prop in held.properties:
+            numbers, bases = held.users(prop.key)
+            if numbers or bases:
+                users[prop.key] = (numbers, tuple(held.family(k).name for k in bases))
+        self.editor = _properties_editor_class()([_to_editor(p) for p in held.properties], units=units_of(units))
+        self.editor.users = users
+        self.editor.set_used(users)
+        self.replace_action = QAction(self)
+        self.replace_action.triggered.connect(self._pop_replace_menu)
+        self._replace_button = QToolButton()
+        self._replace_button.setDefaultAction(self.replace_action)
+        self._replace_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+        from PySide6.QtWidgets import QMenu
+
+        self.replace_menu = QMenu(self)
+        self.replace_menu.aboutToShow.connect(self._fill_replace_menu)
+        row = QHBoxLayout()
+        row.addWidget(self._replace_button)
+        row.addStretch(1)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self.editor, 1)
+        layout.addLayout(row)
+        self.editor.changed.connect(self._gate)
+        self.editor.changed.connect(self.changed)
+        self.editor.list.currentRowChanged.connect(self._gate)
+        self.replace_action.setText(tr("Replace and delete…"))
+        self._gate()
+
+    def _gate(self, *_args) -> None:
+        item = self.editor.current()
+        if item is None or item.key not in self.editor.users:
+            gate(self.replace_action, False, tr("No joint uses this property: «Delete» deletes it"))
+        elif len(self.editor.items()) <= 1:
+            gate(self.replace_action, False, tr("There is no other property to give its joints"))
+        else:
+            gate(self.replace_action, True, "")
+
+    def _pop_replace_menu(self) -> None:
+        self.replace_menu.popup(self._replace_button.mapToGlobal(self._replace_button.rect().bottomLeft()))
+
+    def _fill_replace_menu(self) -> None:
+        self.replace_menu.clear()
+        current = self.editor.current()
+        for item in self.editor.items():
+            if current is not None and item.key != current.key:
+                action = self.replace_menu.addAction(swatch(item.colour), item.name)
+                action.triggered.connect(lambda _checked=False, k=item.key: self.replace_with(k))
+
+    def replace_with(self, key: str) -> None:
+        """RF-11: the joints and the bases that use the property shown take ``key``, and it is deleted."""
+
+        current = self.editor.current()
+        if current is None or current.key == key:
+            return
+        users = dict(self.editor.users)
+        moved = users.pop(current.key, ((), ()))
+        kept = users.get(key, ((), ()))
+        users[key] = (tuple(sorted(set(kept[0]) | set(moved[0]))), tuple(dict.fromkeys(kept[1] + moved[1])))
+        self.replacements = {old: (key if new == current.key else new) for old, new in self.replacements.items()}
+        self.replacements[current.key] = key
+        self.editor.users = users
+        self.editor.set_used(users)
+        self.editor.delete()
+        self._gate()
+        self.changed.emit()
+
+    def values(self) -> dict:
+        items = self.editor.values()
+        return {"properties": [_from_editor(item, self.editor.units, self._before.get(item.key)) for item in items],
+                "replacements": dict(self.replacements)}
+
+    def invalid_reason(self) -> str:
+        return self.editor.invalid_reason()
+
+
+def open_properties(window, got: dict) -> EditorDialog:
+    """The dialog of «Joints > Properties…» over the joints the API gave."""
+
+    return EditorDialog(JointPropertiesPage(got["joints"], got["units"]), lambda: tr("Joint properties"), window)
+
+
+# ------------------------------------------------------------ the import (RF-18, RF-18b)
+
+
+def _not_imported_text(key: str) -> str:
+    texts = {"extra_columns": tr("columns of more"), "filters": tr("filters"), "images": tr("images"),
+             "report": tr("the report"), "set_windows": tr("the windows of the sets"), "views": tr("the views"),
+             "oriented_core": tr("oriented cores"), "curved_borehole": tr("curved boreholes"),
+             "clinorule": tr("clinorule traverses"), "borehole_surveys": tr("borehole surveys"),
+             "traverse_type_unknown": tr("traverses of an unknown kind")}
+    return texts.get(key, key)
+
+
+def import_names():
+    """The names of the sets an import makes, in the language of the window (RF-18)."""
+
+    from ogr_suprablock.core.joints.importing import ImportNames
+
+    return ImportNames(tr("Joint set {n}"), tr("Unassigned joints"), tr("User planes"))
+
+
+class ImportEditor(QWidget):
+    """The options of an import (RF-18) over a file already read, with what they would bring, live.
+    :meth:`values` gives the arguments of ``joints_import`` of the API; :attr:`report` what the core makes
+    of them (its ``joints``, for the dialog of the orientations)."""
+
+    changed = Signal()
+
+    def __init__(self, joints: dict, data, path: str, parent=None) -> None:
+        super().__init__(parent)
+        self.joints = JOINTS.read(joints, "joints")
+        self.data = data
+        self.path = str(path)
+        self.planes = QComboBox()
+        for key, text in (("poles", tr("Every pole")), ("means", tr("The mean plane of each set of the file")),
+                          ("user", tr("The user planes"))):
+            self.planes.addItem(text, key)
+        self.keep_sets = QCheckBox(tr("Keep the joint sets of the file"))
+        self.keep_sets.setChecked(True)
+        self.unassigned = QCheckBox(tr("Import the poles without a set into a set apart"))
+        self.unassigned.setChecked(True)
+        self.target = QComboBox()
+        self.target.addItem(tr("A new joint set"), "")
+        for family in self.joints.families:
+            self.target.addItem(swatch(family.colour), family.name, family.key)
+        self.replace = QComboBox()
+        self.replace.addItem(tr("Replace them"), True)
+        self.replace.addItem(tr("Add to them"), False)
+        self.property = QComboBox()
+        for prop in self.joints.properties:
+            self.property.addItem(swatch(prop.colour), prop.name, prop.key)
+        self.terzaghi = QCheckBox(tr("Terzaghi weighting"))
+        self.report_label = QLabel()
+        self.report_label.setWordWrap(True)
+        summary = data.summary()
+        found = tr("{name}: {poles} poles, {sets} joint sets, {user} user planes").format(
+            name=Path(self.path).name, poles=summary.poles, sets=summary.sets,
+            user=summary.user_planes)
+        form = QFormLayout()
+        form.addRow(_heading(found))
+        form.addRow(tr("Planes to import:"), self.planes)
+        form.addRow("", self.keep_sets)
+        form.addRow("", self.unassigned)
+        form.addRow(tr("Into the joint set:"), self.target)
+        form.addRow(tr("Existing joints:"), self.replace)
+        form.addRow(tr("Joint property:"), self.property)
+        form.addRow("", self.terzaghi)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addLayout(form)
+        layout.addWidget(self.report_label, 1)
+        for combo in (self.planes, self.target, self.replace, self.property):
+            combo.currentIndexChanged.connect(self._update)
+        for box in (self.keep_sets, self.unassigned, self.terzaghi):
+            box.toggled.connect(self._update)
+        self._update()
+
+    def values(self) -> dict:
+        names = import_names()
+        return {"path": self.path, "planes": self.planes.currentData(), "keep_sets": self.keep_sets.isChecked(),
+                "target": self.target.currentData(), "replace": self.replace.currentData(),
+                "unassigned": self.unassigned.isChecked(), "property": self.property.currentData(),
+                "terzaghi": self.terzaghi.isChecked(),
+                "names": {"joint_set": names.joint_set, "unassigned": names.unassigned, "user_planes": names.user_planes}}
+
+    def options(self):
+        from ogr_suprablock.core.joints.importing import ImportOptions
+
+        values = self.values()
+        return ImportOptions(values["planes"], values["keep_sets"], values["target"], values["replace"],
+                             values["unassigned"], values["property"], values["terzaghi"], import_names())
+
+    def _update(self, *_args) -> None:
+        from ogr_suprablock.core.joints.importing import imported
+
+        keep, planes = self.keep_sets.isChecked(), self.planes.currentData()
+        self.unassigned.setEnabled(keep and planes == "poles")
+        _say(self.unassigned, "" if self.unassigned.isEnabled() else
+             tr("Only when the joint sets of the file are kept and every pole is imported"))
+        self.target.setEnabled(not keep)
+        _say(self.target, "" if not keep else tr("Untick «Keep the joint sets of the file» to choose a set"))
+        self.terzaghi.setEnabled(planes == "means")
+        _say(self.terzaghi, "" if planes == "means" else tr("Only with the mean planes of the sets"))
+        self.report = imported(self.joints, self.data, self.options())
+        self.report_label.setText(self.report_text())
+        self.changed.emit()
+
+    def report_text(self) -> str:
+        report = self.report
+        lines = []
+        if report.joints is not None:
+            if report.families:
+                lines.append(tr("{orientations} orientations will come in {families} new joint sets.").format(
+                    orientations=report.orientations, families=report.families))
+            else:
+                lines.append(tr("{orientations} orientations will come into «{name}».").format(
+                    orientations=report.orientations, name=self.target.currentText()))
+        else:
+            lines.append(report.reason.render(tr))
+        if report.repeated == 1:
+            lines.append(tr("1 orientation already in its set is left out."))
+        elif report.repeated:
+            lines.append(tr("{count} orientations already in their set are left out.").format(count=report.repeated))
+        if report.skipped:
+            lines.append(tr("Rows not read: {lines}.").format(lines=", ".join(str(i.line) for i in report.skipped)))
+        if report.notices:
+            lines.append(tr("Rows read with a notice: {lines}.").format(
+                lines=", ".join(str(i.line) for i in report.notices)))
+        if report.not_imported:
+            lines.append(tr("Not imported: {items}.").format(
+                items=", ".join(_not_imported_text(k) for k in report.not_imported)))
+        return "\n".join(lines)
+
+    def invalid_reason(self) -> str:
+        return "" if self.report.joints is not None else self.report.reason.render(tr)
+
+
+def import_dialog(parent, joints: dict, path: str, units=None):
+    """The import dialog over ``joints`` (as the API writes them) and the file ``path``; None, having said
+    why, when the file cannot be read."""
+
+    from ogr_suprablock.core.joints.importing import read_joint_file
+    from ogr_suprablock.core.messages import ProjectError
+    from ogr_suprablock.gui import questions
+
+    try:
+        data = read_joint_file(path)
+    except ProjectError as error:
+        questions.tell_error(parent, tr("Import Joints"), error.said.render(tr))
+        return None
+    return EditorDialog(ImportEditor(joints, data, path), lambda: tr("Import Joints"), parent)
+
+
+def open_import(window, got: dict, path: str):
+    """The dialog of «Joints > Import…»: its values go to ``joints_import`` of the API."""
+
+    return import_dialog(window, got["joints"], path)
+
+
+__all__ = ["ImportEditor", "JointOrientationsEditor", "JointPropertiesPage", "combinations_text", "import_dialog",
+           "note_label", "numbers_text", "open_import", "open_orientations", "open_properties"]

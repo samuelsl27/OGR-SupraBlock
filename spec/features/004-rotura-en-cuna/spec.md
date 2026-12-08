@@ -180,6 +180,26 @@ integra en los RF de esta spec al reevaluarla.
 - La geometría del talud (normales exteriores, cresta, base, berma, extremos, semiespacios) la da
   `core/slope/geometry.py` de la 002.
 
+## Recibido de la spec 003 (2026-12-08)
+
+Al reevaluar la 003 (sus decisiones 1, 3 y 14) pasaron aquí. Se integra en los RF de esta spec al
+reevaluarla.
+
+- La familia «Basal joint set» / «Junta basal» (RF-6 y RF-14 del borrador de la 003): MIENTRAS la forma
+  sea «junta basal», se muestra en el diálogo de orientaciones de la 003 una familia que no se borra, ni
+  se excluye, ni se renombra, con una orientación 40/180 con la primera propiedad, espaciado 2,4 m y
+  límites 20° / 30° (los proyectos de tutorial instalados de la referencia la guardan así). Cada par de
+  la 003 lleva como tercer plano cada orientación de esa familia. Necesita una versión nueva del formato
+  del proyecto.
+- Las combinaciones que prueba la cuña las da `core/joints/combinations.py` de la 003 (pares de una
+  familia con una sola incluida, de familias distintas con varias, sin las paralelas); esta spec añade
+  a su lista los motivos de lo que no forma cuña y cuántas la forman.
+- Validación con bloque: proyecto por defecto, cuña de las juntas 1 y 2 (FS 0,989); tutorial 8 con la
+  familia 2 añadida, 6 cuñas con FS mínimo 0,7 (con los pares de una misma familia serían más: comprueba
+  la decisión 1 de la 003); tutorial 8 importado 0,342 y con familias excluidas 0,357; tutorial 2,
+  0,408; tutorial 3, tres cuñas (1-4, 1-3, 3-4).
+- Las combinaciones en segundo plano con progreso y Cancelar con 100 orientaciones (4950 pares).
+
 ## Dudas abiertas
 
 - [NECESITA ACLARACIÓN 1: posición de la grieta en las cuñas con junta basal: la ayuda de la referencia remite a otro documento que no está descargado.]

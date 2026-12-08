@@ -77,6 +77,15 @@ def save_path(window, name: str) -> str:
     return path
 
 
+def joint_file(window) -> str:
+    """The file of joints chosen to import (spec 003, RF-18), or ''. The filters name no extension of
+    the reference programs (rule 9; spec 001, decision 37): OGR-CoreBlock reads a file by its content."""
+
+    path, _ = file_folders.get_open_file_name(window, tr("Import Joints"),
+                                              tr("CSV tables (*.csv)") + ";;" + tr("All files (*)"))
+    return path
+
+
 def reveal(folder) -> None:
     """«Open File Location»: the folder in the system's file explorer (RF-17)."""
 

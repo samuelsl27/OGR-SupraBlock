@@ -42,7 +42,7 @@ def test_the_program_starts_with_the_default_project_and_every_action_in_a_menu(
         assert menus.unreachable(window, window.actions_by_key) == []
         assert menus.silent_disabled(window, window.actions_by_key) == []
         assert menus.silent_disabled(window) == []
-        assert _menu_titles(window) == ["File", "Edit", "View", "Analysis", "Slope", "Window", "Help"]
+        assert _menu_titles(window) == ["File", "Edit", "View", "Analysis", "Slope", "Joints", "Window", "Help"]
         file_menu = [a.text() for a in window.menus["file"].actions() if not a.isSeparator()]
         assert file_menu == ["New", "Open…", "Open Recent", "Open File Location", "Save", "Save As…", "Close",
                              "Preferences…", "Exit"]

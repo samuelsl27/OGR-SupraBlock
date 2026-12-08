@@ -46,10 +46,40 @@ MESSAGES: dict[str, str] = {
     "field.positive": "{path}: the value must be greater than 0, not {found}",
     "field.not_negative": "{path}: the value must be 0 or greater, not {found}",
     "field.count": "{path}: expected {count} numbers, found {found}",
+    "field.from_below": "{path}: the value must be from {low} and less than {high}, not {found}",
+    "field.colour": "{path}: «{found}» is not a colour written #rrggbb",
+    # the joint sets and the joint properties (spec 003, RF-2, RF-5, RF-5b, RF-11, RF-21)
+    "joints.no_property": "{path}: at least one joint property is needed",
+    "joints.no_set": "{path}: at least one joint set is needed",
+    "joints.none_included": "{path}: at least one joint set must be in the analysis",
+    "joints.empty_set": "{path}: the joint set «{name}» is in the analysis and has no orientation",
+    "joints.unknown_property": "{path}: there is no joint property «{key}»",
+    "joints.repeated_key": "{path}: the key «{key}» is used twice",
+    "joints.empty_key": "{path}: a key cannot be empty",
+    "joints.property_in_use": "The joint property «{name}» is used by the joints {joints} and by the base of "
+                              "toppling of the sets {sets}: give the one that replaces it",
+    "joints.no_joint": "There is no joint {number}",
+    # the combinations each failure tries (spec 003, RF-17)
+    "combination.parallel": "Joints {first} and {second} are parallel: they make no wedge",
+    "combination.outside_limits": "Joint {joint}: its dip direction is {angle}° from {reference}°, beyond the "
+                                  "lateral limits of ±{limits}° of its set",
     # the slope (spec 002, RF-17)
     "slope.no_crest": "The slope face and the upper face are parallel: they have no crest and do not form a slope",
     "slope.not_a_slope": "The slope face rises from the crest: the upper face dips more than the slope face in "
                          "its direction, and the two faces do not form a slope",
+    # importing joints (spec 003, RF-18; the reasons of OGR-CoreBlock 011)
+    "import.not_a_joint_file": "{name} is not a file of joints this program reads {found}",
+    "import.version_unknown": "{name}: this program does not read the version {found} of the file",
+    "import.orientation_format_unknown": "{name}: the orientation format «{found}» is unknown",
+    "import.archive_unsafe": "{name}: the archive has a member that is not safe to open ({found})",
+    "import.archive_too_large": "{name}: the archive is too large to be opened",
+    "import.no_data": "{name}: the archive has no joint data",
+    "import.csv_columns_unknown": "{name}: the columns are not those of an orientation (dip and dip direction, "
+                                  "strike and dip, or trend and plunge of the pole): {found}",
+    "import.cannot_read": "{name} cannot be read: {reason}",
+    "import.no_sets": "The file has no joint sets: there is no mean plane to import",
+    "import.no_user_planes": "The file has no user planes",
+    "import.nothing": "Nothing would be imported with these options",
     # settings (RF-23, RF-24)
     "settings.no_analysis": "{path}: at least one analysis must be active",
     # the calculation (RF-12, RF-19 to RF-22, RF-27)

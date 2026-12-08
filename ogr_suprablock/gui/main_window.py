@@ -28,6 +28,7 @@ from ogr_suprablock.core.project.document import State
 from ogr_suprablock.gui import questions
 from ogr_suprablock.gui.actions import ACTIONS, TOOLBAR, gate, menus_in_use
 from ogr_suprablock.gui.history_dialog import HistoryDialog, step_names
+from ogr_suprablock.gui.joint_panel import JointPanel
 from ogr_suprablock.gui.project_settings import ProjectSettingsDialog
 
 
@@ -51,6 +52,7 @@ class MainWindow(QMainWindow):
         self._build_menus()
         self._build_toolbar()
         self._build_status_bar()
+        self._build_joint_panel()
         self.reasons = disabled_reasons.install(self)
         self.resize(1100, 700)
         self.refresh()
@@ -67,7 +69,8 @@ class MainWindow(QMainWindow):
 
         if getattr(self, "task_worker", None) is not None:
             return True
-        dialogs = (getattr(self, "settings_dialog", None), self.history_dialog, getattr(self, "slope_dialog", None))
+        dialogs = (getattr(self, "settings_dialog", None), self.history_dialog, getattr(self, "slope_dialog", None),
+                   getattr(self, "joint_dialog", None))
         # a dialog deletes itself when it closes: what is left of it is no open dialog
         return any(dialog is not None and isValid(dialog) and dialog.isVisible() for dialog in dialogs)
 
@@ -149,6 +152,16 @@ class MainWindow(QMainWindow):
         self.status_slots: dict[str, QLabel] = {}
         self.actions_by_key["show_status_bar"].setChecked(True)
 
+    def _build_joint_panel(self) -> None:
+        """The orientations of the joints in a side panel (spec 003, RF-24)."""
+
+        self.joint_panel = JointPanel(self)
+        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.joint_panel)
+        action = self.actions_by_key["show_joint_panel"]
+        action.setChecked(True)
+        self.joint_panel.visibilityChanged.connect(
+            lambda _visible: action.setChecked(not self.joint_panel.isHidden()))
+
     def status_slot(self, key: str) -> QLabel:
         """A permanent place of the status bar, made the first time a spec asks for it (RF-32)."""
 
@@ -183,6 +196,8 @@ class MainWindow(QMainWindow):
             gate(self.actions_by_key["compute"], bool(document.out_of_date()),
                  tr("The results already belong to the model"))
         self.actions_by_key["auto_compute"].setChecked(self.app.auto_compute)
+        if hasattr(self, "joint_panel"):
+            self.joint_panel.refresh()
         self._show_calculation()
         if self.history_dialog is not None:
             self.history_dialog.refresh()
@@ -357,6 +372,9 @@ class MainWindow(QMainWindow):
     def do_show_status_bar(self, shown: bool) -> None:
         self.statusBar().setVisible(shown)
 
+    def do_show_joint_panel(self, shown: bool) -> None:
+        self.joint_panel.setVisible(shown)
+
     # -------------------------------------------------------- Analysis (RF-19 to RF-27)
 
     def do_compute(self) -> None:
@@ -411,6 +429,49 @@ class MainWindow(QMainWindow):
 
     def apply_slope(self, operation: str, values: dict) -> None:
         """Apply or OK: one step of the history through the API (RF-18), then compute and show."""
+
+        if self.run(operation, compute=False, **values) is not None:
+            self.changed()
+
+    # -------------------------------------------------------- Joints (spec 003, RF-1 to RF-23)
+
+    # As the slope's, the dialogs are imported when first opened (the common editors bring statistics
+    # and charts), opened with ``open()``, modal to this window, and applied through the API.
+
+    def do_joint_orientations(self) -> None:
+        from ogr_suprablock.gui.joint_dialogs import open_orientations
+
+        got = self.run("joints_get")
+        if got is not None:
+            self._open_joints(open_orientations(self, got, self.document.project.section("slope")),
+                              "joint_orientations_set")
+
+    def do_joint_properties(self) -> None:
+        from ogr_suprablock.gui.joint_dialogs import open_properties
+
+        got = self.run("joints_get")
+        if got is not None:
+            self._open_joints(open_properties(self, got), "joint_properties_set")
+
+    def do_joint_import(self) -> None:
+        from ogr_suprablock.gui.joint_dialogs import open_import
+
+        path = questions.joint_file(self)
+        if not path:
+            return
+        got = self.run("joints_get")
+        dialog = open_import(self, got, path) if got is not None else None
+        if dialog is not None:
+            self._open_joints(dialog, "joints_import")
+
+    def _open_joints(self, dialog, operation: str) -> None:
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.applied.connect(lambda values: self.apply_joints(operation, values))
+        self.joint_dialog = dialog
+        dialog.open()
+
+    def apply_joints(self, operation: str, values: dict) -> None:
+        """Apply or OK: one step of the history through the API (RF-20), then compute and show."""
 
         if self.run(operation, compute=False, **values) is not None:
             self.changed()

@@ -11,6 +11,7 @@ from typing import Any, Mapping
 from ogr_suprablock.api import units as unit_systems
 from ogr_suprablock.api.workspace import ApiError, Workspace
 from ogr_suprablock.core.messages import ProjectError, Term, say
+from ogr_suprablock.core.joints.model import default_joints
 from ogr_suprablock.core.project import fileformat
 from ogr_suprablock.core.project.compute import ANALYSES, compute as compute_results, versions
 from ogr_suprablock.core.project.document import Document, State
@@ -68,10 +69,15 @@ def _check_defaults(defaults: Mapping[str, Any] | None) -> Mapping[str, Any] | N
 
 
 def project_new(workspace: Workspace, defaults: Mapping[str, Any] | None = None,
-                compute: bool | None = None) -> dict:
-    """RF-5: the default project (with the settings the user made the default, RF-26)."""
+                compute: bool | None = None, names: Mapping[str, str] | None = None) -> dict:
+    """RF-5: the default project (with the settings the user made the default, RF-26). ``names``: the
+    names of its joint set and joint property in the language of the caller, ``joint_set`` and
+    ``joint_property`` (spec 003, decision 9); English without them."""
 
     project = default_project(unit_systems.DEFAULT_UNITS, _check_defaults(defaults))
+    if names:
+        project = project.with_section("joints", default_joints(**{k: v for k, v in names.items()
+                                                                   if k in ("joint_set", "joint_property")}))
     project_id = workspace.add(Document(project))
     recompute(workspace, project_id, compute)
     return project_summary(workspace, project_id)

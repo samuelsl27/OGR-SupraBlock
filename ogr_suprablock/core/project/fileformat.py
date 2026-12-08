@@ -21,7 +21,7 @@ Each spec that adds a section raises :data:`CURRENT_VERSION` and registers in :d
 step from the previous version (the missing section takes its defaults), with its sample file in
 ``tests/data/`` (RF-8; decision 33).
 
-Version 1: spec 001 (``settings``). Version 2: spec 002 (``slope``).
+Version 1: spec 001 (``settings``). Version 2: spec 002 (``slope``). Version 3: spec 003 (``joints``).
 """
 
 from __future__ import annotations
@@ -47,8 +47,8 @@ from ogr_suprablock.core.project.sections import (
 
 FORMAT = "ogrsb"
 SUFFIX = ".ogrsb"
-#: the version this program writes (2: spec 002 adds the slope)
-CURRENT_VERSION = 2
+#: the version this program writes (2: spec 002 adds the slope; 3: spec 003 adds the joints)
+CURRENT_VERSION = 3
 
 
 def _version_1_to_2(document: dict) -> dict:
@@ -61,8 +61,18 @@ def _version_1_to_2(document: dict) -> dict:
     return document
 
 
+def _version_2_to_3(document: dict) -> dict:
+    """Spec 003, RF-21: a file of version 2 had no joints; it takes the default ones (English names)."""
+
+    model = document.get("model")
+    if isinstance(model, dict) and "joints" not in model:
+        joints = SECTIONS["joints"]
+        document["model"] = {**model, "joints": joints.write(joints.default())}
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
-MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2}
+MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")

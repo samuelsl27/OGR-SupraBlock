@@ -56,7 +56,7 @@ def test_the_slope_menu_has_its_two_orders_and_the_search_finds_them():
     with program() as app:
         window = app.new_project()
         titles = [a.text() for a in window.menuBar().actions()]
-        assert titles == ["File", "Edit", "View", "Analysis", "Slope", "Window", "Help"]
+        assert titles == ["File", "Edit", "View", "Analysis", "Slope", "Joints", "Window", "Help"]
         assert [a.text() for a in window.menus["slope"].actions()] == ["Geometry…", "Properties…"]
         assert menus.unreachable(window, window.actions_by_key) == []
         assert menus.silent_disabled(window, window.actions_by_key) == []
