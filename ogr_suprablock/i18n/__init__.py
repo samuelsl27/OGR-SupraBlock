@@ -4,13 +4,14 @@
 
 The key of every text is its English (``ogr_ui.i18n``: English is the reference). The dictionaries
 are split by where the texts are used: the messages of the core (``es_messages``), the window
-(``es_window``), the project and its settings (``es_project``) and the slope (``es_slope``, spec 002). :func:`install` gives them to
+(``es_window``), the project and its settings (``es_project``) the slope (``es_slope``, spec 002) and the joints (``es_joints``, spec 003). :func:`install` gives them to
 ``ogr_ui.i18n`` at start; a key OGR-GUI already translates keeps OGR-GUI's translation (the list of
 keys it would change must be empty: a test says so).
 """
 
 from __future__ import annotations
 
+from ogr_suprablock.i18n.es_joints import ES as _JOINTS
 from ogr_suprablock.i18n.es_messages import ES as _MESSAGES
 from ogr_suprablock.i18n.es_project import ES as _PROJECT
 from ogr_suprablock.i18n.es_slope import ES as _SLOPE
@@ -20,7 +21,7 @@ from ogr_suprablock.i18n.es_window import ES as _WINDOW
 def spanish() -> dict[str, str]:
     """Every Spanish text of the program, by its English key."""
 
-    return {**_MESSAGES, **_WINDOW, **_PROJECT, **_SLOPE}
+    return {**_MESSAGES, **_WINDOW, **_PROJECT, **_SLOPE, **_JOINTS}
 
 
 def install() -> list[str]:

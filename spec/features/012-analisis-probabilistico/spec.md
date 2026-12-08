@@ -164,6 +164,14 @@ buzamiento, dirección y berma de la cara superior; inclinación general de la b
 dirección y distancia de la grieta; peso específico. El buzamiento de la cara del talud no la admite
 (el diseño de banco, spec 013, lo barre).
 
+## Recibido de la spec 003 (2026-12-08)
+
+Al reevaluar la 003 (su decisión 5) pasó aquí (RF-19 de su borrador): MIENTRAS el análisis sea
+probabilístico, la tabla de orientaciones muestra las columnas de estadística de orientación
+(buzamiento y dirección con distribución, o Fisher con desviación o K: `set_statistics` de la tabla
+común de OGR-CoreBlock 016a) y la importación de planos medios trae también la K de Fisher de cada
+familia (OGR-CoreBlock 011). Necesita una versión nueva del formato del proyecto.
+
 ## Dudas abiertas
 
 - [NECESITA ACLARACIÓN: ¿la probabilidad de rotura cuenta los bloques de todas las combinaciones de una muestra (como la referencia: hasta m·n(n−1)/2 en cuña) o solo el crítico de cada muestra? Lo primero mezcla bloques de distinto tamaño.]

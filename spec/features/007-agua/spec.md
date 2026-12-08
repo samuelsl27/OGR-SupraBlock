@@ -156,6 +156,13 @@ Lista de OGR-GUI que aplica: Diálogo, Acción y entrada de menú, Barra de esta
 - [ ] Demostración manual de los cuatro métodos, de la superficie freática y de los contornos en los dos idiomas y los dos temas.
 - [ ] Lista UX marcada.
 
+## Recibido de la spec 003 (2026-12-08)
+
+Al reevaluar la 003 (su decisión 4) pasó aquí: la casilla «Apply groundwater» / «Aplicar agua
+subterránea» de cada propiedad de junta (marcada por defecto) y, con presión definida por junta, su
+presión. Va como una página de la propiedad en el editor común de OGR-CoreBlock 016a (`add_page`) y en
+la sección `joints` de la 003 (nueva versión del formato). RF-9 de esta spec la usa.
+
 ## Dudas abiertas
 
 - [NECESITA ACLARACIÓN: con superficie freática en una cuña 3D, ¿la superficie se extruye en la dirección del rumbo del talud (cilíndrica) o es un plano? La referencia la define en 2D para las tres roturas.]

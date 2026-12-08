@@ -171,12 +171,13 @@ def test_a_file_of_format_1_opens_with_the_default_slope_and_says_so():
     assert loaded.project.section("slope") == Slope()
 
 
-def test_the_sample_of_format_2_opens_and_saves_to_the_same_bytes():
+def test_the_sample_of_format_2_opens_with_its_slope():
+    # spec 003 made the format 3: the sample of format 2 opens converted with its slope as it was (the
+    # current sample saving to the same bytes is in test_project_file)
     data = (DATA / "format_v2.ogrsb").read_bytes()
     with analyses():
         loaded = fileformat.from_bytes(data, UNIT_KEYS)
-        assert loaded.converted_from is None
+        assert loaded.converted_from == 2
         slope = loaded.project.section("slope")
         assert slope.face.overhanging is False and slope.tension_crack.exists is True
         assert slope.upper_face.dip == 15.0 and slope.material.unit_weight == 25.5
-        assert fileformat.to_bytes(loaded.project, loaded.results, "0.0.0", "0.0.0") == data

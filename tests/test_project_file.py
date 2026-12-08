@@ -77,7 +77,8 @@ def test_a_project_with_results_goes_and_comes_back_byte_for_byte():
         loaded = fileformat.from_bytes(first, UNIT_KEYS)
         assert loaded.project == project
         assert fileformat.to_bytes(loaded.project, loaded.results, "0.1.0", "0.1.0") == first
-        assert first.endswith(b"}\n") and first.startswith(b'{\n  "format": "ogrsb",\n  "format_version": 2,')
+        assert first.endswith(b"}\n") and first.startswith(
+            b'{\n  "format": "ogrsb",\n  "format_version": %d,' % fileformat.CURRENT_VERSION)
 
 
 def test_an_infinite_result_is_written_as_text_and_read_back_as_the_number():
@@ -111,8 +112,8 @@ def test_each_refusal_names_the_field_or_the_version():
         newer = _refused(_file(format_version=fileformat.CURRENT_VERSION + 1))
         assert newer.said.code == "file.newer" and "later OGR SupraBlock" in newer.said.english
         assert _refused(_file(format_version="1")).said.code == "field.version"
-        unknown = _refused(_file(model__joints={"sets": []}))
-        assert isinstance(unknown, FieldError) and unknown.path == "model.joints"
+        unknown = _refused(_file(model__loads={"items": []}))  # a section of a later spec (008)
+        assert isinstance(unknown, FieldError) and unknown.path == "model.loads"
         missing = _refused(_file(written_by=_DELETE))
         assert isinstance(missing, FieldError) and missing.path == "written_by"
         deep = _refused(_file(model__settings__analyses__wedge="yes"))

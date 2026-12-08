@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 #: The menus in the order of the work flow (RF-31). A menu with no action yet is not shown: its spec
-#: brings it (002: Slope, done; 003: Joints; 008: Loading; 009: Support; 010: Results).
+#: brings it (002: Slope, done; 003: Joints, done; 008: Loading; 009: Support; 010: Results).
 MENUS: tuple[tuple[str, str], ...] = (
     ("file", "File"),
     ("edit", "Edit"),
@@ -66,6 +66,9 @@ ACTIONS: tuple[ActionSpec, ...] = (
     ActionSpec("show_toolbar", "Toolbar", "view", "", "Show or hide the toolbar", checkable=True,
                separator_before=True),
     ActionSpec("show_status_bar", "Status Bar", "view", "", "Show or hide the status bar", checkable=True),
+    # spec 003, RF-24: the orientations of the joints always at hand (B3)
+    ActionSpec("show_joint_panel", "Joints Panel", "view", "", "Show or hide the panel of the joint orientations",
+               checkable=True),
     ActionSpec("compute", "Compute", "analysis", "F9", "Compute the results that do not belong to the model"),
     ActionSpec("auto_compute", "Auto Compute", "analysis", "",
                "Compute again after every change of the model", checkable=True),
@@ -75,6 +78,12 @@ ACTIONS: tuple[ActionSpec, ...] = (
     ActionSpec("slope_geometry", "Geometry…", "slope", "",
                "Slope face, upper face, overall base inclination and tension crack, with a figure"),
     ActionSpec("slope_properties", "Properties…", "slope", "", "Unit weight of the rock of the slope"),
+    # spec 003: the joints (RF-23)
+    ActionSpec("joint_orientations", "Orientations…", "joints", "",
+               "Joint sets, their orientations and their settings for planar and toppling failure"),
+    ActionSpec("joint_properties", "Properties…", "joints", "", "Strength of the joints: model, parameters and waviness"),
+    ActionSpec("joint_import", "Import…", "joints", "",
+               "Joint orientations from a file of a stereonet program or a CSV table", separator_before=True),
     ActionSpec("about", "About OGR SupraBlock", "help", "", "The versions of the program and of its parts"),
 )
 

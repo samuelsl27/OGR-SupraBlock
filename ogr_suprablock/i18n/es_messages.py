@@ -33,6 +33,27 @@ ES: dict[str, str] = {
     "{path}: the value must be greater than 0, not {found}": "{path}: el valor debe ser mayor que 0, no {found}",
     "{path}: the value must be 0 or greater, not {found}": "{path}: el valor debe ser 0 o mayor, no {found}",
     "{path}: expected {count} numbers, found {found}": "{path}: se esperaban {count} números y hay {found}",
+    "{path}: the value must be from {low} and less than {high}, not {found}":
+        "{path}: el valor debe ser desde {low} y menor que {high}, no {found}",
+    "{path}: «{found}» is not a colour written #rrggbb": "{path}: «{found}» no es un color escrito #rrggbb",
+    # the joints (spec 003)
+    "{path}: at least one joint property is needed": "{path}: hace falta al menos una propiedad de junta",
+    "{path}: at least one joint set is needed": "{path}: hace falta al menos una familia",
+    "{path}: at least one joint set must be in the analysis": "{path}: al menos una familia debe estar en el análisis",
+    "{path}: the joint set «{name}» is in the analysis and has no orientation":
+        "{path}: la familia «{name}» está en el análisis y no tiene ninguna orientación",
+    "{path}: there is no joint property «{key}»": "{path}: no hay ninguna propiedad de junta «{key}»",
+    "{path}: the key «{key}» is used twice": "{path}: la clave «{key}» está dos veces",
+    "{path}: a key cannot be empty": "{path}: una clave no puede estar vacía",
+    "The joint property «{name}» is used by the joints {joints} and by the base of toppling of the sets {sets}: "
+    "give the one that replaces it": "La propiedad de junta «{name}» la usan las juntas {joints} y la base de vuelco "
+                                     "de las familias {sets}: indica la que la sustituye",
+    "There is no joint {number}": "No hay ninguna junta {number}",
+    "Joints {first} and {second} are parallel: they make no wedge":
+        "Las juntas {first} y {second} son paralelas: no forman cuña",
+    "Joint {joint}: its dip direction is {angle}° from {reference}°, beyond the lateral limits of ±{limits}° of "
+    "its set": "Junta {joint}: su dirección de buzamiento está a {angle}° de {reference}°, fuera de los límites "
+               "laterales de ±{limits}° de su familia",
     # the slope (spec 002)
     "The slope face and the upper face are parallel: they have no crest and do not form a slope":
         "La cara del talud y la cara superior son paralelas: no tienen cresta y no forman un talud",
@@ -47,6 +68,25 @@ ES: dict[str, str] = {
     "true or false": "verdadero o falso",
     "a whole number": "un número entero",
     "a number": "un número",
+    # importing joints (spec 003)
+    "{name} is not a file of joints this program reads {found}":
+        "{name} no es un fichero de juntas que lea este programa {found}",
+    "{name}: this program does not read the version {found} of the file":
+        "{name}: este programa no lee la versión {found} del fichero",
+    "{name}: the orientation format «{found}» is unknown": "{name}: no se conoce el formato de orientación «{found}»",
+    "{name}: the archive has a member that is not safe to open ({found})":
+        "{name}: el archivo tiene un miembro que no es seguro abrir ({found})",
+    "{name}: the archive is too large to be opened": "{name}: el archivo es demasiado grande para abrirlo",
+    "{name}: the archive has no joint data": "{name}: el archivo no tiene datos de juntas",
+    "{name}: the columns are not those of an orientation (dip and dip direction, strike and dip, or trend and "
+    "plunge of the pole): {found}":
+        "{name}: las columnas no son las de una orientación (buzamiento y dirección de buzamiento, rumbo y "
+        "buzamiento, o dirección e inmersión del polo): {found}",
+    "{name} cannot be read: {reason}": "{name} no se puede leer: {reason}",
+    "The file has no joint sets: there is no mean plane to import":
+        "El fichero no tiene familias: no hay ningún plano medio que importar",
+    "The file has no user planes": "El fichero no tiene planos de usuario",
+    "Nothing would be imported with these options": "Con estas opciones no se importaría nada",
     # settings
     "{path}: at least one analysis must be active": "{path}: al menos un análisis debe estar activo",
     # the calculation
