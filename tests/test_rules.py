@@ -33,9 +33,11 @@ def test_a_forbidden_name_is_found_with_its_line():
     checks = rule9()
     folder = Path(tempfile.mkdtemp(prefix="ogr-suprablock-rule9-"))
     try:
-        company = "Roc" + "science"  # assembled here, so this file never carries it whole
+        # A forbidden name built from the core's own fragments: this repository carries none,
+        # not even in pieces (rule 9).
+        name = checks._R + checks._SUFFIXES[0]
         bad = folder / "notes.md"
-        bad.write_text("clean line\nas the " + company + " manual says\n", encoding="utf-8")
+        bad.write_text("clean line\nas the " + name + " manual says\n", encoding="utf-8")
         good = folder / "fine.md"
         good.write_text("the joint dip and the sliding direction\n", encoding="utf-8")
         problems, _ = checks.violations(folder, [bad, good])
