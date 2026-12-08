@@ -159,6 +159,17 @@ gráfico (leyenda de modos), Texto.
 - [ ] Demostración manual con los dos modelos y las dos generaciones, en los dos idiomas y los dos temas.
 - [ ] Lista UX marcada.
 
+## Recibido de la spec 002 (2026-12-08)
+
+Decisión de la propietaria al reevaluar la 002:
+
+- SI la geometría no cumple las condiciones del vuelco (cara superior menos inclinada que la base
+  general, talud más inclinado que la base general, base de los bloques menos inclinada que la base
+  general), ENTONCES se aplica el diálogo de geometría, se calculan la cuña y la plana, y la vista del
+  vuelco dice qué condición falla.
+- La resistencia interna de la roca para el vuelco por flexión (RF-2) va en «Talud > Propiedades…»,
+  el diálogo que trae la 002 con el peso específico.
+
 ## Dudas abiertas
 
 - [DECIDIDO 2026-12-06, propietaria: el vuelco por flexión sigue a Amini, Majdi y Veshadi (2012), la fuente que usa la teoría del programa de referencia; Aydan y Kawamoto (1992) se cita solo para el punto de aplicación entre columnas.]

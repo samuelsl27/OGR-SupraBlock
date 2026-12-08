@@ -22,6 +22,8 @@ MAPPED: dict[str, str] = {
     "history": "history_go_to",
     "compute": "compute",
     "project_settings": "settings_set",
+    "slope_geometry": "slope_geometry_set",
+    "slope_properties": "slope_properties_set",
 }
 
 UI_ONLY: dict[str, str] = {

@@ -148,6 +148,21 @@ Lista de OGR-GUI que aplica: Texto.
 - [ ] Demostración manual con y sin grieta, con buzamiento real y aparente, en los dos idiomas y los dos temas.
 - [ ] Lista UX marcada.
 
+## Recibido de la spec 002 (2026-12-08)
+
+Decisión de la propietaria al reevaluar la 002: lo que solo se comprueba con un bloque pasa aquí. Se
+integra en los RF de esta spec al reevaluarla.
+
+- La longitud y la anchura de berma dadas limitan el tamaño del bloque plano; si ya es menor, no lo
+  cambian. Validación: el bloque del proyecto por defecto, 555,5 m³ y altura 5,93 m, limitado por la
+  berma de 7,5 m (ya en la tabla de validación).
+- La grieta: plano sin resistencia que solo recorta y puede recibir agua; nunca junta; con área menor
+  que la mínima (casilla marcada) se calcula sin ella; si no recorta de forma admitida, «No se forma
+  ningún bloque: la grieta no corta el bloque». La 002 guarda una sola «distancia a la cresta»: cómo
+  se mide en la plana es la duda abierta de esta spec.
+- Las hojas de cálculo de verificación de rotura plana de la referencia (FS frente a altura y
+  resistencia).
+
 ## Dudas abiertas
 
 - [NECESITA ACLARACIÓN: cómo se limitan lateralmente el bloque plano 3D cuando la dirección del plano difiere de la de la cara (planos de despegue verticales perpendiculares a la cresta, o paralelos a la dirección de deslizamiento). El volumen del proyecto por defecto (555,5 m³ = 22,2 m² × 25 m) es compatible con un prisma a lo largo de la cresta.]

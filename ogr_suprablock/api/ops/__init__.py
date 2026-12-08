@@ -23,6 +23,7 @@ from ogr_suprablock.api.ops.project import (
     project_validate,
 )
 from ogr_suprablock.api.ops.settings import settings_get, settings_set
+from ogr_suprablock.api.ops.slope import slope_geometry_set, slope_get, slope_properties_set
 from ogr_suprablock.api.workspace import ApiError
 from ogr_suprablock.core.messages import say
 
@@ -35,6 +36,9 @@ OPERATIONS: dict[str, Callable] = {
     "project_summary": project_summary,
     "settings_get": settings_get,
     "settings_set": settings_set,
+    "slope_get": slope_get,
+    "slope_geometry_set": slope_geometry_set,
+    "slope_properties_set": slope_properties_set,
     "compute": compute,
     "history": history,
     "history_go_to": history_go_to,

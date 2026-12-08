@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The ``slope`` section of the project (spec 002, RF-8, RF-21; plan, «Una sección `slope`»).
+
+Written in the order of the dialog, in internal units::
+
+    {"origin": [x, y, z],
+     "face": {"dip", "dip_direction", "height", "overhanging", "use_default_length", "length"},
+     "upper_face": {"dip", "dip_direction", "use_default_bench_width", "bench_width"},
+     "base": {"inclination"},
+     "tension_crack": {"exists", "dip", "dip_direction", "distance", "use_minimum_area", "minimum_area"},
+     "material": {"unit_weight"}}
+
+The fingerprint of the model leaves out what no result uses: the length or the bench width when
+they are automatic, the crack when there is none and its minimum area when it is not used (plan, «La
+huella del modelo deja fuera lo inactivo»). The section appeared in format version 2: a file of
+version 1 takes the defaults (``fileformat``).
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import Any, Mapping
+
+from ogr_suprablock.core.messages import FieldError
+from ogr_suprablock.core.project.sections import expect_bool, expect_number, expect_object, register
+from ogr_suprablock.core.slope.model import FIELDS, GROUP_TYPES, GROUPS, Slope, check_slope
+
+
+class SlopeSection:
+    key = "slope"
+    since = 2
+
+    def default(self) -> Slope:
+        return Slope()
+
+    # -------------------------------------------------------- reading (RF-16, RF-21)
+
+    def read(self, data: Any, path: str) -> Slope:
+        data = expect_object(data, path, ("origin",) + GROUPS)
+        origin = data["origin"]
+        if not isinstance(origin, list) or len(origin) != 3:
+            raise FieldError("field.count", f"{path}.origin", count=3,
+                             found=len(origin) if isinstance(origin, list) else type(origin).__name__)
+        values: dict[str, Any] = {
+            "origin": tuple(expect_number(v, f"{path}.origin[{i}]") for i, v in enumerate(origin))}
+        for group in GROUPS:
+            names = tuple(f.name for f in FIELDS[group])
+            given = expect_object(data[group], f"{path}.{group}", names)
+            read = {}
+            for f in FIELDS[group]:
+                where = f"{path}.{group}.{f.name}"
+                read[f.name] = expect_bool(given[f.name], where) if f.kind == "bool" else \
+                    expect_number(given[f.name], where)
+            values[group] = GROUP_TYPES[group](**read)
+        slope = Slope(**values)
+        check_slope(slope, path)
+        return slope
+
+    # -------------------------------------------------------- writing
+
+    def write(self, value: Slope) -> dict:
+        written: dict[str, Any] = {"origin": [float(v) for v in value.origin]}
+        for group in GROUPS:
+            values = getattr(value, group)
+            written[group] = {f.name: (bool if f.kind == "bool" else float)(getattr(values, f.name))
+                              for f in FIELDS[group]}
+        return written
+
+    def fingerprint_data(self, value: Slope) -> dict:
+        data = self.write(value)
+        if value.face.use_default_length:
+            del data["face"]["length"]
+        if value.upper_face.use_default_bench_width:
+            del data["upper_face"]["bench_width"]
+        if not value.tension_crack.exists:
+            data["tension_crack"] = {"exists": False}
+        elif not value.tension_crack.use_minimum_area:
+            del data["tension_crack"]["minimum_area"]
+        return data
+
+    # -------------------------------------------------------- a change (RF-22)
+
+    def merged(self, value: Slope, changes: Mapping[str, Any], path: str = "slope") -> Slope:
+        """``value`` with ``changes``: ``origin`` (three numbers) and any group given in part
+        (``{"face": {"dip": 70}}``). The whole is read again, so a change is checked as a file
+        is, by its path."""
+
+        data = self.write(value)
+        for key, change in changes.items():
+            if key == "origin":
+                data["origin"] = list(change) if isinstance(change, (list, tuple)) else change
+            elif key in GROUPS and isinstance(change, Mapping):
+                data[key] = {**data[key], **change}
+            else:
+                data[key] = change  # an unknown key or a group that is not an object: read() names it
+        return self.read(data, path)
+
+
+def with_group(slope: Slope, group: str, **values) -> Slope:
+    """``slope`` with some values of one group changed (no check: :func:`check_slope` does it)."""
+
+    return replace(slope, **{group: replace(getattr(slope, group), **values)})
+
+
+SLOPE = SlopeSection()
+register(SLOPE)

@@ -30,9 +30,11 @@ def _folder() -> Path:
 
 
 def test_the_table_has_every_operation_of_spec_001():
-    assert set(OPERATIONS) == {"project_new", "project_open", "project_save", "project_close", "project_validate",
-                               "project_summary", "settings_get", "settings_set", "compute", "history",
-                               "history_go_to", "undo", "redo"}
+    spec_001 = {"project_new", "project_open", "project_save", "project_close", "project_validate",
+                "project_summary", "settings_get", "settings_set", "compute", "history", "history_go_to", "undo",
+                "redo"}
+    spec_002 = {"slope_get", "slope_geometry_set", "slope_properties_set"}
+    assert set(OPERATIONS) == spec_001 | spec_002
     assert _error(call, workspace=Workspace(), name="explode").said.code == "api.unknown_operation"
 
 

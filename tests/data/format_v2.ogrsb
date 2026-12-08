@@ -1,0 +1,50 @@
+{
+  "format": "ogrsb",
+  "format_version": 2,
+  "written_by": {
+    "program": "0.0.0",
+    "ogr_coreblock": "0.0.0"
+  },
+  "units": "metric_kpa",
+  "model": {
+    "settings": {
+      "analyses": {}
+    },
+    "slope": {
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "face": {
+        "dip": 65.0,
+        "dip_direction": 185.0,
+        "height": 15.0,
+        "overhanging": false,
+        "use_default_length": false,
+        "length": 25.0
+      },
+      "upper_face": {
+        "dip": 15.0,
+        "dip_direction": 185.0,
+        "use_default_bench_width": false,
+        "bench_width": 7.5
+      },
+      "base": {
+        "inclination": 36.0
+      },
+      "tension_crack": {
+        "exists": true,
+        "dip": 70.0,
+        "dip_direction": 165.0,
+        "distance": 2.5,
+        "use_minimum_area": false,
+        "minimum_area": 0.01
+      },
+      "material": {
+        "unit_weight": 25.5
+      }
+    }
+  },
+  "results": {}
+}

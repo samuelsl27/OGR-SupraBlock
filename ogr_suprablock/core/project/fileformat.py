@@ -20,6 +20,8 @@ one that is missing, is refused by its path (decision 26), and so is a later for
 Each spec that adds a section raises :data:`CURRENT_VERSION` and registers in :data:`MIGRATIONS` the
 step from the previous version (the missing section takes its defaults), with its sample file in
 ``tests/data/`` (RF-8; decision 33).
+
+Version 1: spec 001 (``settings``). Version 2: spec 002 (``slope``).
 """
 
 from __future__ import annotations
@@ -45,10 +47,22 @@ from ogr_suprablock.core.project.sections import (
 
 FORMAT = "ogrsb"
 SUFFIX = ".ogrsb"
-#: the version this program writes
-CURRENT_VERSION = 1
+#: the version this program writes (2: spec 002 adds the slope)
+CURRENT_VERSION = 2
+
+
+def _version_1_to_2(document: dict) -> dict:
+    """Spec 002, RF-21: a file of version 1 had no slope; it takes the default one."""
+
+    model = document.get("model")
+    if isinstance(model, dict) and "slope" not in model:
+        slope = SECTIONS["slope"]
+        document["model"] = {**model, "slope": slope.write(slope.default())}
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
-MIGRATIONS: dict[int, Callable[[dict], dict]] = {}
+MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")
