@@ -77,6 +77,13 @@ MESSAGES: dict[str, str] = {
     "wedge.basal_with_crack": "With a basal joint the tension crack is not considered yet: take it away or "
                               "compute the tetrahedral wedge",
     "wedge.basal_no_wedge": "Joints {first} and {second} with the basal joint B{basal} form no removable wedge",
+    # the planar blocks (spec 005, RF-2, RF-4, RF-14)
+    "planar.no_daylight": "Joint {joint} forms no planar block: it does not daylight on the slope face (it dips "
+                          "{plane}° in section, the face {face}°)",
+    "planar.no_upper_face": "Joint {joint} forms no planar block: it does not meet the upper face behind the crest "
+                            "(it dips {plane}° in section, the upper face {upper}°)",
+    "planar.no_block": "Joint {joint} forms no planar block with the slope",
+    "planar.crack_not_cutting": "Joint {joint}: no block is formed: the tension crack does not cut the block",
     # the slope (spec 002, RF-17)
     "slope.no_crest": "The slope face and the upper face are parallel: they have no crest and do not form a slope",
     "slope.not_a_slope": "The slope face rises from the crest: the upper face dips more than the slope face in "

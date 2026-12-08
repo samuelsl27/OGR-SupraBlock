@@ -4,7 +4,8 @@
 
 A tree of pages on the left and the page on the right. Each spec adds its page to :data:`PAGES`;
 spec 001 brings «Units» and «Analysis», spec 004 the design factor of safety in «Analysis» and the pages
-«Wedge» and «Design standard» (RF-1, RF-16, RF-17). A page with no field is not shown (with no analysis
+«Wedge» and «Design standard» (RF-1, RF-16, RF-17), spec 005 the orientation definition of the planar
+failure in «Analysis» (RF-17). A page with no field is not shown (with no analysis
 registered, «Analysis» has none). The dialog edits a copy: accepting makes one step of the history,
 «Project settings» (RF-18). A page says it changed with ``changed`` and why it is not valid with
 ``problem()``; the dialog greys OK with the first reason (B6).
@@ -76,8 +77,10 @@ class UnitsPage(QWidget):
 
 
 class AnalysisPage(QWidget):
-    """One box per registered analysis (RF-23, RF-24, RF-27; spec 004 registers the wedge) and the design
-    factor of safety (spec 004, RF-16): a number greater than 0, checked while it is written."""
+    """One box per registered analysis (RF-23, RF-24, RF-27; specs 004 and 005 register the wedge and the
+    planar failure), the design factor of safety (spec 004, RF-16): a number greater than 0, checked while
+    it is written, and the orientation definition of the planar failure (spec 005, RF-17): grey, saying
+    why, while the planar analysis is not ticked."""
 
     title = "Analysis"
     changed = Signal()
@@ -103,6 +106,19 @@ class AnalysisPage(QWidget):
             box.toggled.connect(self.changed)
             self.boxes[key] = box
             layout.addWidget(box)
+        self.orientation = None
+        if "planar" in ANALYSES:
+            orientation = QFormLayout()
+            self.orientation = QComboBox()
+            self.orientation.addItem(tr("Use true dip"), "true_dip")
+            self.orientation.addItem(tr("Use apparent dip"), "apparent_dip")
+            self.orientation.setToolTip(tr("True dip: the 3D block of each plane. Apparent dip: each plane "
+                                           "projected on the dip direction of the slope face and extruded along "
+                                           "the slope (the equivalent 2D block)"))
+            orientation.addRow(tr("Orientation definition:"), self.orientation)
+            layout.addLayout(orientation)
+            self.orientation.currentIndexChanged.connect(self.changed)
+            self.boxes["planar"].toggled.connect(self._gate)
         self.design_fs.valueChanged.connect(self.changed)
         self.design_fs.reason_changed.connect(self.changed)
         self.warning = QLabel()
@@ -115,9 +131,26 @@ class AnalysisPage(QWidget):
     def has_fields(self) -> bool:
         return bool(self.boxes)
 
+    def _gate(self, *_args) -> None:
+        """The orientation definition only moves the planar failure (spec 005, B6)."""
+
+        if self.orientation is None:
+            return
+        on = self.boxes["planar"].isChecked()
+        self.orientation.setEnabled(on)
+        reason = "" if on else tr("Only the planar analysis uses it: tick «Planar»")
+        self.orientation.setProperty("disabled_reason", reason)
+        self.orientation.setToolTip(reason or tr("True dip: the 3D block of each plane. Apparent dip: each plane "
+                                                 "projected on the dip direction of the slope face and extruded "
+                                                 "along the slope (the equivalent 2D block)"))
+
     def set_values(self, settings: dict) -> None:
         for key, box in self.boxes.items():
             box.setChecked(settings["analyses"].get(key, True))
+        if self.orientation is not None:
+            index = self.orientation.findData(settings.get("orientation_definition", "true_dip"))
+            self.orientation.setCurrentIndex(max(index, 0))
+            self._gate()
         self._loaded_fs = float(settings.get("design_fs", 1.0))
         self.design_fs.set_internal(self._loaded_fs)
         self._shown_fs = self.design_fs.value()
@@ -125,7 +158,10 @@ class AnalysisPage(QWidget):
     def values(self) -> dict:
         # an untouched box gives back its datum to the last bit (it shows 3 decimals)
         fs = self._loaded_fs if self.design_fs.value() == self._shown_fs else self.design_fs.internal_value()
-        return {"analyses": {key: box.isChecked() for key, box in self.boxes.items()}, "design_fs": fs}
+        values = {"analyses": {key: box.isChecked() for key, box in self.boxes.items()}, "design_fs": fs}
+        if self.orientation is not None:
+            values["orientation_definition"] = self.orientation.currentData()
+        return values
 
     def problem(self) -> str:
         if self.design_fs.invalid_reason():
@@ -244,9 +280,9 @@ class DesignStandardPage(QWidget):
 
 #: the pages of the dialog, in order; each spec adds its own
 PAGES: list[Callable[[dict], QWidget]] = [UnitsPage, AnalysisPage, WedgePage, DesignStandardPage]
-#: the factory settings «Restore original program defaults» puts back (RF-26; spec 004)
+#: the factory settings «Restore original program defaults» puts back (RF-26; specs 004 and 005)
 FACTORY = {"units": unit_systems.DEFAULT_UNITS, "design_fs": 1.0, "design_standard": _written(NONE),
-           "wedge_shape": "wedge", "socket_wedges": False}
+           "wedge_shape": "wedge", "socket_wedges": False, "orientation_definition": "true_dip"}
 
 
 class ProjectSettingsDialog(QDialog):

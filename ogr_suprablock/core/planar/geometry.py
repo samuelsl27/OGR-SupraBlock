@@ -1,0 +1,337 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The planar block of a joint on the slope (spec 005, RF-2 to RF-6; plan, «Bloque máximo por
+semiespacios», «Berma por desplazamiento de la junta», «Grieta después de la berma», «Buzamiento aparente
+como proyección de los datos»).
+
+**The maximum block** (RF-3; decision 1 of the spec): the prism between the slope face, the upper face,
+the joint and two lateral release surfaces without strength, vertical and perpendicular to the crest, the
+slope length L apart and centred on the origin (1 m with an automatic length: the block is per metre,
+decision 3). The joint goes through the toe — H below the crest, on the face, perpendicular to the crest —
+at the end of the length where it is lowest, so that the lowest vertex of the block is H below the crest:
+the classic section of Hoek and Bray (1981, ch. 7) along the length when the joint strikes as the crest,
+and the block of the tutorial of the program of reference when its trace on the face is inclined.
+
+**Why a joint forms none** (RF-2), from the angles in section (the apparent dips in the direction the slope
+faces, Hoek and Bray 1981, ch. 3; spec 002): the joint does not daylight when it is as steep as the face or
+steeper, and does not meet the upper face behind the crest when it is as flat as the upper face or flatter.
+
+**The bench width** (RF-3b; decision 2): when the backbreak of the block (the largest horizontal distance,
+perpendicular to the crest, from the crest to one of its vertices) passes a given bench width B, the joint
+is moved parallel to itself towards the crest until the backbreak is B; the length stays. The backbreak is
+linear in the term d of the joint while the block keeps its shape: Δd = (B − b) / (back · M⁻¹e₁), M the
+normals of the joint, the upper face and a lateral plane (whose vertex is the rear one), repeated on the
+real vertices.
+
+**The tension crack** (RF-4; decision 4): a plane without strength through the point of the upper face at
+its distance T from the crest, measured horizontally and perpendicular to the crest at the origin (as the
+planar theory of the program of reference writes it, C = B + (T, T tan ψs)). It is admitted when it
+truncates the block above the joint: it cuts away a rear vertex (of the joint and the upper face, behind the
+crest) and leaves every vertex of the slope face on the side kept; with an oblique joint and the true dip it
+may cut part of the length only. A crack of less area than the minimum (with that box ticked) is ignored.
+It cuts the block after the bench width.
+
+**Apparent dip** (RF-6; decision 5): the joint, the upper face and the crack are replaced by planes of
+their apparent dip in the dip direction α of the slope face, dipping to α (to α + 180° when it is
+negative), so that the block is their section extruded along the length: the equivalent 2D block.
+
+Units: lengths and coordinates in m, angles in degrees; normals without unit.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, replace
+from typing import Sequence
+
+import numpy as np
+from ogr_coreblock.geometry import BlockLayout, FaceKind, block
+from ogr_coreblock.orientation import apparent_dip, plane_normal
+
+from ogr_suprablock.core.messages import Said, say
+from ogr_suprablock.core.slope.geometry import SlopeGeometry, slope_geometry
+from ogr_suprablock.core.slope.model import Slope
+
+#: the roles of the half-spaces of a planar block, in their order
+JOINT, FACE, UPPER, SIDE_1, SIDE_2, CRACK = "joint", "face", "upper_face", "side_1", "side_2", "tension_crack"
+ROLES = (JOINT, FACE, UPPER, SIDE_1, SIDE_2)
+#: the lateral release surfaces and the crack cut the block without strength (spec 002)
+KINDS = {JOINT: FaceKind.JOINT, FACE: FaceKind.FREE, UPPER: FaceKind.FREE, SIDE_1: FaceKind.CLIP,
+         SIDE_2: FaceKind.CLIP, CRACK: FaceKind.CLIP}
+#: the definitions of orientation (RF-5, RF-6)
+TRUE_DIP, APPARENT_DIP = "true_dip", "apparent_dip"
+ORIENTATIONS = (TRUE_DIP, APPARENT_DIP)
+#: two angles in section this close (degrees) are equal (a joint as steep as the face does not daylight)
+_SAME_ANGLE = 1e-9
+#: points within this many metres (relative to the height of the slope) of a plane are on it
+_ON = 1e-9
+
+
+@dataclass(frozen=True)
+class PlanarShape:
+    """A planar block before its measures: the half-spaces nᵢ · x ≤ dᵢ (outward normals) with their
+    ``roles``; its ``height`` (m, the vertical distance from its lowest vertex to the crest) and that of the
+    maximum block; the ``scale`` (height / maximum height) and the limit that gave it (``"bench_width"`` or
+    ``""``); whether the crack cuts it; the ``length`` along the crest (m) and whether it is ``per_metre``;
+    the angles in section of the joint (its apparent dip) and of the crack (0° to 180° from the horizontal
+    towards the face; 0 without crack)."""
+
+    normals: np.ndarray
+    ds: np.ndarray
+    roles: tuple[str, ...]
+    height: float
+    maximum_height: float
+    scale: float
+    scaled_by: str
+    crack: bool
+    length: float
+    per_metre: bool
+    plane_angle: float
+    crack_angle: float = 0.0
+
+    @property
+    def layout(self) -> BlockLayout:
+        return BlockLayout(tuple(KINDS[r] for r in self.roles))
+
+    def index(self, role: str) -> int:
+        return self.roles.index(role) if role in self.roles else -1
+
+
+def _angle(value: float) -> str:
+    """An angle as a message writes it: to the thousandth, no trailing zeros."""
+
+    return f"{round(value, 3):g}"
+
+
+def _projected(dip: float, dip_direction: float, alpha: float) -> tuple[float, float]:
+    """The plane of the apparent dip of (dip, dip_direction) in the direction α (RF-6)."""
+
+    psi = float(apparent_dip(dip, dip_direction, alpha).angle[0])
+    if not math.isfinite(psi):  # a vertical plane seen along its strike: it stays vertical
+        return 90.0, alpha % 360.0
+    return abs(psi), (alpha if psi >= 0.0 else alpha + 180.0) % 360.0
+
+
+def prepared(slope: Slope, orientation: str) -> Slope:
+    """The slope the blocks are built on: with the apparent dip, its upper face and its crack projected on
+    the dip direction of the slope face (RF-6); with the true dip, as it is."""
+
+    if orientation != APPARENT_DIP:
+        return slope
+    alpha = slope.face.dip_direction
+    upper = slope.upper_face
+    crack = slope.tension_crack
+    dip, direction = _projected(upper.dip, upper.dip_direction, alpha)
+    upper = replace(upper, dip=dip, dip_direction=direction)
+    dip, direction = _projected(crack.dip, crack.dip_direction, alpha)
+    crack = replace(crack, dip=dip, dip_direction=direction)
+    return replace(slope, upper_face=upper, tension_crack=crack)
+
+
+def projected_joint(slope: Slope, dip: float, dip_direction: float, orientation: str) -> tuple[float, float]:
+    """The joint the block is built with (RF-5, RF-6): itself, or its apparent dip in the dip direction of the
+    face."""
+
+    if orientation != APPARENT_DIP:
+        return float(dip), float(dip_direction)
+    return _projected(dip, dip_direction, slope.face.dip_direction)
+
+
+def upward(dip: float, dip_direction: float) -> np.ndarray:
+    """The upward unit normal of a plane (OGR-CoreBlock 002)."""
+
+    return plane_normal(float(dip), float(dip_direction)).vector[0]
+
+
+def _vertices(result, row: int) -> np.ndarray:
+    points = result.vertices[row].reshape(-1, 3)
+    return points[np.isfinite(points).all(axis=1)]
+
+
+def _blocks(normals, ds, roles):
+    return block(np.asarray(normals, dtype=float), np.asarray(ds, dtype=float),
+                 BlockLayout(tuple(KINDS[r] for r in roles)))
+
+
+def _height(points: np.ndarray, origin: np.ndarray, crest: np.ndarray) -> float:
+    """The vertical distance from the lowest vertex to the crest at its place along it."""
+
+    along = (points - origin) @ crest
+    return float(np.max(origin[2] + along * crest[2] - points[:, 2]))
+
+
+def planar_blocks(slope: Slope, geometry: SlopeGeometry, joints: Sequence[tuple[int, float, float]],
+                  orientation: str = TRUE_DIP) -> list[PlanarShape | Said]:
+    """The planar block of each joint ``(number, dip, dip_direction)`` (spec 003 numbers, true orientations)
+    on ``slope``, whose geometry is ``geometry`` (spec 002), or why it forms none (RF-2). ``orientation``:
+    ``"true_dip"`` or ``"apparent_dip"`` (RF-5, RF-6). The joints are built together: the maximum blocks, the
+    bench width and the crack each in one batch of OGR-CoreBlock 004 (plan, «Medidas y equilibrio en lote»)."""
+
+    if geometry.problems:
+        return [geometry.problems[0]] * len(joints)
+    if orientation == APPARENT_DIP:
+        slope = prepared(slope, orientation)
+        geometry = slope_geometry(slope)
+        if geometry.problems:
+            return [geometry.problems[0]] * len(joints)
+
+    face = np.asarray(geometry.face_normal, dtype=float)
+    upper = np.asarray(geometry.upper_normal, dtype=float)
+    crest = np.asarray(geometry.crest, dtype=float)
+    back = np.asarray(geometry.back_vector, dtype=float)
+    origin = np.asarray(slope.origin, dtype=float)
+    height = slope.face.height
+    per_metre = slope.face.use_default_length
+    length = 1.0 if per_metre else slope.face.length
+    tolerance = _ON * max(height, 1.0)
+
+    # the toe at each end of the length: H below the crest, on the face, perpendicular to the crest
+    down = np.cross(face, crest)
+    down /= np.linalg.norm(down)
+    if down[2] > 0.0:
+        down = -down
+    toes = np.array([origin + end * 0.5 * length * crest + down * height / -down[2] for end in (-1.0, 1.0)])
+    sides = [float(crest @ origin + 0.5 * length), float(-crest @ origin + 0.5 * length)]
+
+    out: list = [None] * len(joints)
+    if not joints:
+        return out
+    numbers = [number for number, _, _ in joints]
+    planes = np.array([projected_joint(slope, dip, direction, orientation) for _, dip, direction in joints])
+    psi = apparent_dip(planes[:, 0], planes[:, 1], geometry.facing).angle
+    upwards = plane_normal(planes[:, 0], planes[:, 1]).vector
+    rows, normals, ds = [], [], []
+    for index, number in enumerate(numbers):
+        if psi[index] >= geometry.face_angle - _SAME_ANGLE:
+            out[index] = say("planar.no_daylight", joint=number, plane=_angle(psi[index]),
+                             face=_angle(geometry.face_angle))
+            continue
+        if psi[index] <= geometry.upper_angle + _SAME_ANGLE:
+            out[index] = say("planar.no_upper_face", joint=number, plane=_angle(psi[index]),
+                             upper=_angle(geometry.upper_angle))
+            continue
+        joint = upwards[index]
+        toe = toes[int(np.argmax(toes @ joint))]  # where the joint is lowest
+        rows.append(index)
+        normals.append([-joint, face, upper, crest, -crest])
+        ds.append([float(-joint @ toe), float(face @ origin), float(upper @ origin), *sides])
+    if not rows:
+        return out
+
+    # the maximum blocks
+    normals, ds = np.array(normals), np.array(ds)
+    found = _blocks(normals, ds, ROLES)
+    built = {}
+    for k, index in enumerate(rows):
+        if found.valid[k] and found.volume[k] > 0.0:
+            points = _vertices(found, k)
+            built[k] = [ds[k].copy(), points, _height(points, origin, crest), ""]
+        else:
+            out[index] = say("planar.no_block", joint=numbers[index])
+
+    # the bench width (RF-3b)
+    if not slope.upper_face.use_default_bench_width:
+        width = slope.upper_face.bench_width
+        for k in _bench(built, normals, origin, back, width, tolerance):
+            out[rows[k]] = say("planar.no_block", joint=numbers[rows[k]])
+            del built[k]
+
+    # the crack (RF-4)
+    cuts = {}
+    if slope.tension_crack.exists and built:
+        cuts = _crack(built, normals, slope, geometry, origin, back, upper, tolerance)
+    for k, (term, points, maximum, scaled_by) in built.items():
+        index = rows[k]
+        normals_k, roles, crack, crack_angle = normals[k], ROLES, False, 0.0
+        cut = cuts.get(k)
+        if cut == "planar.crack_not_cutting":
+            out[index] = say(cut, joint=numbers[index])
+            continue
+        if cut is not None:
+            normals_k, term, crack_angle = cut
+            roles, crack = ROLES + (CRACK,), True
+        block_height = _height(points, origin, crest)
+        out[index] = PlanarShape(normals_k, term, roles, block_height, maximum, block_height / maximum, scaled_by,
+                                 crack, length, per_metre, float(psi[index]), crack_angle)
+    return out
+
+
+def _bench(built: dict, normals, origin, back, width, tolerance) -> list:
+    """Move the joint of each block of ``built`` (row → [terms, vertices, maximum height, limit]) whose
+    backbreak passes ``width`` until it is ``width`` (RF-3b), in batches; the rows that would leave no block."""
+
+    lost = []
+    moving = {}
+    for k, (term, points, _, _) in built.items():
+        backbreak = float(np.max((points - origin) @ back))
+        if backbreak > width + tolerance:
+            # the backbreak is linear in the term of the joint: its rate at the rear vertex (joint, upper face,
+            # a lateral plane)
+            rate = float(back @ np.linalg.solve(normals[k][[0, 2, 3]], [1.0, 0.0, 0.0]))
+            if abs(rate) <= 1e-12:
+                lost.append(k)
+                continue
+            moving[k] = rate
+            built[k][3] = "bench_width"
+    for _ in range(8):
+        if not moving:
+            break
+        keys = list(moving)
+        for k in keys:
+            backbreak = float(np.max((built[k][1] - origin) @ back))
+            built[k][0][0] += (width - backbreak) / moving[k]
+        result = _blocks(normals[keys], np.array([built[k][0] for k in keys]), ROLES)
+        for n, k in enumerate(keys):
+            if not (result.valid[n] and result.volume[n] > 0.0):
+                lost.append(k)
+                del moving[k]
+                continue
+            built[k][1] = _vertices(result, n)
+            if abs(float(np.max((built[k][1] - origin) @ back)) - width) <= tolerance:
+                del moving[k]
+    return lost
+
+
+def _crack(built: dict, normals, slope, geometry, origin, back, upper, tolerance) -> dict:
+    """For each block of ``built``: its half-spaces cut by the crack, their terms and the angle of the crack in
+    section; None when it is ignored (an area under the minimum); or the code of why there is no block (RF-4).
+    The admitted cuts are measured in one batch."""
+
+    tension = slope.tension_crack
+    # the point of the upper face T behind the crest, horizontally and perpendicular to it, at the origin
+    rise = -tension.distance * float(upper @ back) / upper[2] if abs(upper[2]) > 1e-12 else 0.0
+    point = origin + tension.distance * back + np.array([0.0, 0.0, rise])
+    crack = upward(tension.dip, tension.dip_direction)
+    psi = float(apparent_dip(tension.dip, tension.dip_direction, geometry.facing).angle[0])
+    angle = 90.0 if not math.isfinite(psi) else (psi if psi >= 0.0 else 180.0 + psi)
+    out, admitted = {}, {}
+    for k, (term, points, _, _) in built.items():
+        on_joint = np.abs(points @ normals[k][0] - term[0]) <= tolerance
+        on_upper = np.abs(points @ normals[k][2] - term[2]) <= tolerance
+        on_face = np.abs(points @ normals[k][1] - term[1]) <= tolerance
+        # the rear vertices: the joint with the upper face, behind the crest (with the true dip the trace of
+        # the joint on the upper face may reach the crest inside the length: that vertex is on the face too)
+        rear = on_joint & on_upper & ~on_face
+        normal = crack.copy()
+        if rear.any() and float(normal @ (points[rear].mean(axis=0) - point)) < 0.0:
+            normal = -normal  # the outward normal of the part kept: the rear vertices are cut away
+        side = (points - point) @ normal
+        # it truncates the block above the joint: it cuts a rear vertex away and leaves every vertex of the
+        # slope face on the side kept (with an oblique joint it may cut part of the length only)
+        if rear.any() and side[rear].max() > tolerance and side[on_face].max() <= tolerance:
+            admitted[k] = (np.vstack([normals[k], normal]), np.append(term, float(normal @ point)))
+        elif tension.use_minimum_area:
+            out[k] = None  # no area: under any minimum, the block is computed without the crack
+        else:
+            out[k] = "planar.crack_not_cutting"
+    if admitted:
+        keys = list(admitted)
+        result = _blocks(np.array([admitted[k][0] for k in keys]), np.array([admitted[k][1] for k in keys]),
+                         ROLES + (CRACK,))
+        for n, k in enumerate(keys):
+            area = float(result.face_area[n, len(ROLES)]) if result.valid[n] else 0.0
+            if tension.use_minimum_area and area < tension.minimum_area:
+                out[k] = None
+            else:
+                out[k] = (*admitted[k], angle)
+    return out

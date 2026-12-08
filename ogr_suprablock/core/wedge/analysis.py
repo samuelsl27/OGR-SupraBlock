@@ -95,9 +95,10 @@ def _skipped(joints, basal, said: Said) -> dict:
     return {"joints": list(joints), "basal": basal, "reason": said.as_dict()}
 
 
-def _property_arrays(joints: Joints, keys: list[str]):
+def property_arrays(joints: Joints, keys: list[str]):
     """The model, the parameters (4 slots) and the waviness of OGR-CoreBlock 005 of each property key,
-    and whether it has a favourable part (cohesion or tension, B11)."""
+    and whether it has a favourable part (cohesion or tension, B11). Shared with the planar failure (spec
+    005)."""
 
     model, params, waviness, favourable = [], [], [], []
     for key in keys:
@@ -109,6 +110,19 @@ def _property_arrays(joints: Joints, keys: list[str]):
         names = [p.key for p in MODELS[MODEL_KEYS[prop.model]].parameters]
         favourable.append(any(value > 0.0 for name, value in zip(names, values) if name in FAVOURABLE))
     return np.array(model), np.array(params, dtype=float), np.array(waviness, dtype=float), favourable
+
+
+def required_pressure(design_fs: float, fs: float, driving: float, resisting: float, face_area: float,
+                      stable: bool) -> float:
+    """The support pressure that brings a block of the slope to the design factor of safety, kPa: the
+    criterion of the program of reference for slopes (decision 2 of spec 004), max(0, (FS_d · D − R) /
+    A_face) with D and R in kN and A_face the area of the slope face of the block in m²; 0 for a block that
+    already reaches FS_d or is stable without limit; NaN without a slope face. Shared with the planar
+    failure (spec 005, RF-12)."""
+
+    if stable or fs >= design_fs:
+        return 0.0
+    return max(0.0, (design_fs * driving - resisting) / face_area) if face_area > 0.0 else math.nan
 
 
 def _angles(unit: np.ndarray, roles: tuple[str, ...]) -> dict[str, np.ndarray]:
@@ -152,7 +166,7 @@ def _measure(group: list[_Candidate], slope: Slope, geometry, joints: Joints, nu
         keys = []
         for n in rows:
             keys += [_property_key(group[n], roles[s], joints, numbers) for s in faces]
-        model, params, waviness, favourable = _property_arrays(joints, keys)
+        model, params, waviness, favourable = property_arrays(joints, keys)
         designed = design_joint(model, params, waviness, options.standard)
         k = len(faces)
         weight = unit_weight * result.volume[rows]
@@ -187,10 +201,7 @@ def _wedge_data(candidate, roles, result, n, equilibrium, i, faces, weight, favo
     stable = mode == "stable"
     driving = float(equilibrium.driving_force[i])
     resisting = float(equilibrium.resisting_force[i])
-    if stable or fs >= options.design_fs:
-        pressure = 0.0
-    else:
-        pressure = max(0.0, (options.design_fs * driving - resisting) / face_area) if face_area > 0.0 else math.nan
+    pressure = required_pressure(options.design_fs, fs, driving, resisting, face_area, stable)
     on = [roles[faces[int(f)]] for f in equilibrium.faces[i] if f >= 0]
     if mode == "sliding_one":
         on = on[:1]

@@ -162,6 +162,16 @@ Proceso largo (optimización), Texto.
 - [ ] Demostración manual de mallas, bulones sueltos, gunita, optimización y diagramas en los dos idiomas y los dos temas.
 - [ ] Lista UX marcada.
 
+## Recibido de la spec 005 (2026-12-08)
+
+Al reevaluar la 005 (su decisión 6) los casos de rotura plana con sostenimiento pasaron aquí:
+
+- Kliche (1999), manual de verificación de rotura plana del programa de referencia (problema 7): el
+  refuerzo del bloque con la grieta al 51 % (con el agua de la spec 007).
+- Tutorial 4 del programa de referencia (resultados por lotes del tutorial 7): el bloque plano de la junta 4
+  con sostenimiento, FS 0,57368983740148, N 67 760,13 kN, D 82 703,49 kN, R 47 446,15 kN y presión
+  necesaria 43,5073 kPa.
+
 ## Dudas abiertas
 
 - [NECESITA ACLARACIÓN: el criterio de búsqueda de la optimización (empezar por el espaciado mayor e ir bajando por el intervalo, o búsqueda binaria) cambia el resultado si el FS no es monótono con el espaciado; la referencia no lo documenta.]

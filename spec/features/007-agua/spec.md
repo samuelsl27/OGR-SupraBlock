@@ -163,6 +163,27 @@ subterránea» de cada propiedad de junta (marcada por defecto) y, con presión 
 presión. Va como una página de la propiedad en el editor común de OGR-CoreBlock 016a (`add_page`) y en
 la sección `joints` de la 003 (nueva versión del formato). RF-9 de esta spec la usa.
 
+## Recibido de la spec 005 (2026-12-08)
+
+Al reevaluar la 005 (su decisión 6) los casos de rotura plana con agua pasaron aquí; la geometría en seco
+de cada uno ya está validada allí. Todos del manual de verificación de rotura plana del programa de
+referencia (`../Referencias/Ejemplos/`), salvo el tutorial:
+
+- Sau Mau Ping (Hoek 2007, cap. 7; problema 1): agua en el plano a media altura sin grieta, FS 0,818425,
+  y con la grieta en la profundidad crítica y agua al 90 %, FS 1,06547; los dos con k = 0,08 (necesitan
+  el sismo de la spec 008). [NECESITA ACLARACIÓN: el cálculo a mano del manual con grieta usa c = 0,01
+  MPa y una profundidad de agua de 16,6082 m que no es el 90 % de 14,0092 m; con c = 0,1 MPa la fórmula de
+  Hoek da 1,1024 y con 0,01 MPa, 0,6622: hay que rehacerlo antes de fijar el valor.]
+- Sharma, Raghuvanshi y Anbalagan (1995; problema 2): grieta con 14 m de agua, los 18 FS de la tabla del
+  programa de referencia (1,57049 … 1,57849; el manual dice que los pesos del artículo están mal).
+- Froldi (1996; problema 3): FS frente a z/H con la grieta llena, de c = 0 a 1 t/m² (tabla a 6 cifras).
+- Lakhwar (Sharma et al. 1993; problema 4): grieta llena al 50 % y al 100 %, sin sismo (4,64392 …).
+- Priest (1993; problema 6): grieta al 25 %, FS 1,049.
+- Kliche (1999; problema 7): grieta al 51 %, FS 1,222 sin refuerzo.
+- Tutorial 3 del programa de referencia (resultados por lotes del tutorial 7): el bloque plano de la junta 4
+  con agua, FS 0,433547813691274, N 44 224,81 kN, D 71 425,90 kN, R 30 966,54 kN, presión necesaria
+  49,9266 kPa y la dirección de deslizamiento 53,1846/44,9939.
+
 ## Dudas abiertas
 
 - [NECESITA ACLARACIÓN: con superficie freática en una cuña 3D, ¿la superficie se extruye en la dirección del rumbo del talud (cilíndrica) o es un plano? La referencia la define en 2D para las tres roturas.]

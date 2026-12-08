@@ -22,7 +22,8 @@ step from the previous version (the missing section takes its defaults), with it
 ``tests/data/`` (RF-8; decision 33).
 
 Version 1: spec 001 (``settings``). Version 2: spec 002 (``slope``). Version 3: spec 003 (``joints``).
-Version 4: spec 004 (``settings.design``, ``settings.wedge``, ``joints.basal``).
+Version 4: spec 004 (``settings.design``, ``settings.wedge``, ``joints.basal``). Version 5: spec 005
+(``settings.planar``, and the planar analysis among ``settings.analyses``).
 """
 
 from __future__ import annotations
@@ -49,8 +50,9 @@ from ogr_suprablock.core.project.sections import (
 FORMAT = "ogrsb"
 SUFFIX = ".ogrsb"
 #: the version this program writes (2: spec 002 adds the slope; 3: spec 003 adds the joints; 4: spec 004
-#: adds the design and wedge settings and the basal joint set)
-CURRENT_VERSION = 4
+#: adds the design and wedge settings and the basal joint set; 5: spec 005 adds the planar analysis and its
+#: orientation definition)
+CURRENT_VERSION = 5
 
 
 def _version_1_to_2(document: dict) -> dict:
@@ -105,8 +107,28 @@ def _version_3_to_4(document: dict) -> dict:
     return document
 
 
+def _version_4_to_5(document: dict) -> dict:
+    """Spec 005, RF-18: a file of version 4 had no planar settings: the true dip, and every registered
+    analysis (the planar one now) active."""
+
+    from ogr_suprablock.core.project.compute import ANALYSES
+
+    model = document.get("model")
+    if not isinstance(model, dict):
+        return document
+    settings = model.get("settings")
+    if isinstance(settings, dict) and "planar" not in settings:
+        defaults = SECTIONS["settings"].write(SECTIONS["settings"].default())
+        analyses = settings.get("analyses")
+        if isinstance(analyses, dict):
+            analyses = {**{key: True for key in ANALYSES}, **analyses}
+        document["model"] = {**model, "settings": {**settings, "analyses": analyses, "planar": defaults["planar"]}}
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
-MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3, 3: _version_3_to_4}
+MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3, 3: _version_3_to_4,
+                                                 4: _version_4_to_5}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")

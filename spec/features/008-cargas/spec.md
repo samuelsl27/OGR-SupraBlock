@@ -149,6 +149,16 @@ Lista de OGR-GUI que aplica: Diálogo, Acción y entrada de menú, Texto.
 - [ ] Demostración manual de presiones, sismo, cargas puntuales y punto de aplicación en los dos idiomas y los dos temas.
 - [ ] Lista UX marcada.
 
+## Recibido de la spec 005 (2026-12-08)
+
+Al reevaluar la 005 (su decisión 6) los casos de rotura plana con sismo pasaron aquí (del manual de
+verificación de rotura plana del programa de referencia, `../Referencias/Ejemplos/`):
+
+- Sau Mau Ping con k = 0,08 (Hoek 2007; problema 1), con el agua de la spec 007: FS 0,818425 sin grieta.
+- Lakhwar (Sharma et al. 1993; problema 4) con k = 0,15 y la grieta seca: FS 4,43549, 2,44525, 1,78184,
+  1,45013, 1,25111, 1,11842, 1,02365 y 0,95257 para H de 20 a 160 m (y llena al 50 % y al 100 %, con la
+  spec 007).
+
 ## Dudas abiertas
 
 - [NECESITA ACLARACIÓN: sentido positivo del coeficiente vertical (hacia abajo o hacia arriba) y si la forma «dirección del talud» aplica el horizontal en la dirección de buzamiento de la cara o en la de deslizamiento de cada bloque (la más desfavorable, como asume Kumsar et al. 2000).]

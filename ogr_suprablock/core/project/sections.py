@@ -24,6 +24,7 @@ from typing import Any, Mapping, Protocol
 from ogr_coreblock.design import FACTOR_SLOTS, FACTORS, NONE, STANDARDS, DesignStandard
 
 from ogr_suprablock.core.messages import TYPE_NAMES, FieldError, Term
+from ogr_suprablock.core.planar.geometry import ORIENTATIONS, TRUE_DIP
 
 
 class NonFinite:
@@ -126,7 +127,7 @@ def unregister(key: str) -> None:
     SECTIONS.pop(key, None)
 
 
-# ------------------------------------------------------------ settings (RF-23, RF-24, RF-27; spec 004)
+# ------------------------------------------------------------ settings (RF-23, RF-24, RF-27; specs 004, 005)
 
 #: the shapes of the block of the wedge analysis (spec 004, RF-1)
 BLOCK_SHAPES = ("wedge", "basal_joint")
@@ -136,10 +137,11 @@ BLOCK_SHAPES = ("wedge", "basal_joint")
 class Settings:
     """The project settings: which registered analyses are active (spec 001); the design factor of
     safety, the design standard of OGR-CoreBlock 009 (with the standards of the user, kept so that the
-    editor does not lose them) and the shape of the wedge (spec 004, RF-1, RF-16, RF-17).
+    editor does not lose them) and the shape of the wedge (spec 004, RF-1, RF-16, RF-17); the orientation
+    definition of the planar failure, ``"true_dip"`` or ``"apparent_dip"`` (spec 005, RF-17).
 
-    The other pages of «Project Settings» bring their fields with their specs (006: toppling; 005:
-    orientation definition; 012: statistics)."""
+    The other pages of «Project Settings» bring their fields with their specs (006: toppling; 012:
+    statistics)."""
 
     analyses: Mapping[str, bool]
     design_fs: float = 1.0
@@ -147,6 +149,7 @@ class Settings:
     user_standards: tuple[DesignStandard, ...] = ()
     block_shape: str = "wedge"
     socket_wedges: bool = False
+    orientation_definition: str = TRUE_DIP
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "analyses", MappingProxyType(dict(self.analyses)))
@@ -206,7 +209,7 @@ class SettingsSection:
         return Settings({key: True for key in self._registered()})
 
     def read(self, data: Any, path: str) -> Settings:
-        data = expect_object(data, path, ("analyses", "design", "wedge"))
+        data = expect_object(data, path, ("analyses", "design", "wedge", "planar"))
         registered = self._registered()
         analyses = expect_object(data["analyses"], f"{path}.analyses", registered)
         values = {key: expect_bool(analyses[key], f"{path}.analyses.{key}") for key in registered}
@@ -220,9 +223,12 @@ class SettingsSection:
         user_standards = tuple(_standard(item, f"{path}.design.user_standards[{i}]", False)
                                for i, item in enumerate(users))
         wedge = expect_object(data["wedge"], f"{path}.wedge", ("block_shape", "socket_wedges"))
+        planar = expect_object(data["planar"], f"{path}.planar", ("orientation_definition",))
         settings = Settings(values, design_fs, standard, user_standards,
                             expect_choice(wedge["block_shape"], f"{path}.wedge.block_shape", BLOCK_SHAPES),
-                            expect_bool(wedge["socket_wedges"], f"{path}.wedge.socket_wedges"))
+                            expect_bool(wedge["socket_wedges"], f"{path}.wedge.socket_wedges"),
+                            expect_choice(planar["orientation_definition"], f"{path}.planar.orientation_definition",
+                                          ORIENTATIONS))
         check_settings(settings, path)
         return settings
 
@@ -231,7 +237,8 @@ class SettingsSection:
                 "design": {"factor_of_safety": float(value.design_fs),
                            "standard": _write_standard(value.design_standard),
                            "user_standards": [_write_standard(s, False) for s in value.user_standards]},
-                "wedge": {"block_shape": value.block_shape, "socket_wedges": bool(value.socket_wedges)}}
+                "wedge": {"block_shape": value.block_shape, "socket_wedges": bool(value.socket_wedges)},
+                "planar": {"orientation_definition": value.orientation_definition}}
 
     def fingerprint_data(self, value: Settings) -> dict:
         """Without the names of the standards and those not chosen: only what moves a result."""
@@ -239,7 +246,8 @@ class SettingsSection:
         return {"analyses": dict(value.analyses), "design_fs": float(value.design_fs),
                 "factors": [float(v) for v in value.design_standard.factors],
                 "over_design": bool(value.design_standard.over_design),
-                "wedge": {"block_shape": value.block_shape, "socket_wedges": bool(value.socket_wedges)}}
+                "wedge": {"block_shape": value.block_shape, "socket_wedges": bool(value.socket_wedges)},
+                "planar": {"orientation_definition": value.orientation_definition}}
 
 
 def check_settings(settings: Settings, path: str = "model.settings") -> None:
