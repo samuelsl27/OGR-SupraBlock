@@ -48,7 +48,7 @@ from ogr_suprablock.core.planar.geometry import (
 )
 from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.slope.model import Slope
-from ogr_suprablock.core.wedge.analysis import MODES, property_arrays, required_pressure
+from ogr_suprablock.core.wedge.analysis import MODES, property_arrays, required_pressure, shear_strengths
 
 #: two factors of safety this close (relative) are equal: the block of the lower joint is the critical one
 _TIE = 1e-9
@@ -102,6 +102,7 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
         designed.params.reshape(-1, 1, PARAMETER_SLOTS), designed.waviness.reshape(-1, 1), design_w, active,
         strength_factor=designed.strength_factor.reshape(-1, 1))
 
+    strengths = shear_strengths(model, designed, equilibrium.normal_force, equilibrium.normal_stress)
     origin = np.array(slope.origin, dtype=float)
     back = np.array(geometry.back_vector, dtype=float)
     out = []
@@ -133,7 +134,7 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
             "plane_length": float(result.persistence[i, joint]),
             "crack_length": float(result.persistence[i, crack]) if crack >= 0 else 0.0,
             "normal_force": normal, "normal_stress": normal / joint_area if joint_area > 0.0 else 0.0,
-            "shear_strength": float(equilibrium.shear_resistance[i, 0]) / joint_area if joint_area > 0.0 else 0.0,
+            "shear_strength": float(strengths[i]),
             "driving_force": driving, "resisting_force": resisting,
             "required_pressure": required_pressure(options.design_fs, fs, driving, resisting, face_area,
                                                    mode == "stable"),
