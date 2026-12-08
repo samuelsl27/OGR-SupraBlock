@@ -323,7 +323,7 @@ T31 espera a la etiqueta de OGR-CoreBlock que fije `ogr-gui` `v0.2.1` (sección 
     - cada acción propia lleva su clave inglesa (`tr_key`), así que se encuentra en inglés con la interfaz en español;
     - `test_command_search.py`: está en Ver y en la barra con Ctrl+K y ninguna otra acción lo usa; «calculo» → «Calcular» en español y «compute» en inglés; «Calcular» deshabilitada sale con su motivo y no se ejecuta; un reciente aparece (y el proyecto abierto, en Ventana); una orden habilitada se ejecuta; Escape cierra solo el buscador y devuelve el foco; Ctrl+K responde después de cerrar un diálogo;
     - suite: 94 pasados, 0 fallos, 1 omitido (el de T32), en serie y en paralelo.
-  - Pendiente de la propietaria: el texto de RF-28 (tres puntos de OGR-GUI frente a «…»; ver la spec).
+  - El texto de RF-28 lleva tres puntos, como la pieza de OGR-GUI (decisión de la propietaria del 2026-12-08, en la spec).
 
 - [x] **T32** Fijar la `v0.1.0` de OGR-CoreBlock — RF-1
   - Hace: cuando exista la etiqueta (con lo de T30 y T31 dentro, o la que lo traiga), `pip install -e ".[mcp]"` normal, la suite sin `--dev-core`, y avisar a OGR-CoreBlock para su `docs/consumidores.md`.
@@ -336,18 +336,18 @@ T31 espera a la etiqueta de OGR-CoreBlock que fije `ogr-gui` `v0.2.1` (sección 
     - se quita de `AGENTS.md`, `pyproject.toml` y `tests/` el modo provisional «sin etiqueta».
   - Lo que queda: T31 sube la fijación a la etiqueta de OGR-CoreBlock que fije `ogr-gui` `v0.2.1`.
 
-- [ ] **T33** Validación final — todos los RF
+- [x] **T33** Validación final — todos los RF
   - Hecho cuando:
     - cada RF tiene su test en verde;
     - la lista UX de la spec está marcada;
     - la suite entera pasa con la etiqueta fijada (no con `--dev-core`).
-  - Validación del 2026-12-08 (`/sdd-validate`): **incompleta**.
+  - Validación del 2026-12-08 (`/sdd-validate`): **completa**. La primera pasada dio «incompleta», por las cuatro cosas de abajo; quedaron resueltas el mismo día.
     - Suite con la `v0.1.1` fijada: 96 pasados, 0 fallos, 1 omitido, en serie y en paralelo. Se añadieron dos tests de cosas que ya estaban hechas pero que nada comprobaba: RF-8 en la ventana, y RF-30 y RF-32 en la barra de estado («Computing…» y los huecos).
     - Lista UX marcada sobre capturas en inglés y español, temas claro y oscuro, a 1366×768.
     - Lo que faltaba (la propietaria dio el OK a todo el 2026-12-08):
       1. RF-16, **corregido**: salir cancela primero los cálculos en marcha de cualquier ventana y vuelve a salir cuando han terminado, y entonces pregunta proyecto a proyecto (`test_exit_cancels_the_calculation_running_in_another_window_then_asks`).
       2. RF-28, **decidido**: el texto lleva tres puntos, como la pieza de OGR-GUI.
-      3. La demostración manual de los criterios de finalización: **pendiente de la propietaria**. La prueba de T29 fue anterior al buscador. Falta el flujo nuevo → ajustes → guardar → abrir otro → deshacer, abrir desde el explorador con el programa abierto, Ctrl+K, todo en los dos idiomas y los dos temas.
+      3. La demostración manual de los criterios de finalización: **hecha por la propietaria** («ok con todo», 2026-12-08): nuevo → ajustes → guardar → abrir otro → deshacer, abrir desde el explorador con el programa abierto y Ctrl+K, en los dos idiomas y los dos temas.
       4. Caso límite del idioma, **corregido**: una ventana con un diálogo abierto o un cálculo en marcha se rehace al cerrar el diálogo o al terminar el cálculo (`test_a_new_language_waits_for_an_open_dialog_and_a_running_calculation`).
     - Suite: 98 pasados, 0 fallos, 1 omitido, en serie y en paralelo (cuatro corridas seguidas).
 

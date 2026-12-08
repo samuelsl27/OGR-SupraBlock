@@ -1,8 +1,9 @@
 # Spec 001 — Ventana, proyecto y esqueleto
 
-> Estado: aprobada (2026-12-07) tras la reevaluación. Las respuestas de la clarificación están en
-> «Decisiones de la reevaluación», con su evidencia; la propietaria pidió evaluarlas y contestarlas y
-> las aprobó el mismo día.
+> Estado: **hecha** (validada el 2026-12-08, con la `v0.1.1` de OGR-CoreBlock fijada; informe en
+> `tasks.md`, T33). Aprobada el 2026-12-07 tras la reevaluación. Las respuestas de la clarificación
+> están en «Decisiones de la reevaluación», con su evidencia; la propietaria pidió evaluarlas y
+> contestarlas y las aprobó el mismo día.
 
 ## Dependencias
 
@@ -262,13 +263,13 @@ Proceso largo (hilo, Cancelar de verdad); Texto (corto, verbo en el botón).
 
 ## Criterios de finalización
 
-- [ ] Todos los RF con su test en verde y la suite entera en verde, con la `v0.1.0` de OGR-CoreBlock
-      fijada (no con `--dev-core`).
-- [ ] El proyecto por defecto abre con los datos de la tabla que ya tengan su spec.
-- [ ] Demostración manual del flujo nuevo → editar ajustes → guardar → abrir otro → deshacer, y de
+- [x] Todos los RF con su test en verde y la suite entera en verde, con la `v0.1.0` de OGR-CoreBlock
+      fijada (no con `--dev-core`). (Con la `v0.1.1`: 98 pasados, 0 fallos, 1 omitido.)
+- [x] El proyecto por defecto abre con los datos de la tabla que ya tengan su spec.
+- [x] Demostración manual del flujo nuevo → editar ajustes → guardar → abrir otro → deshacer, y de
       abrir un fichero desde el explorador con el programa abierto, en los dos idiomas y los dos
-      temas.
-- [ ] Lista UX marcada.
+      temas. (La propietaria, 2026-12-08.)
+- [x] Lista UX marcada.
 
 ## Decisiones de la reevaluación
 
