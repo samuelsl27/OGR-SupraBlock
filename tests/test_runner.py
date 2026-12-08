@@ -9,6 +9,7 @@ The wrapper is run in a process of its own on a folder with one passing test (th
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -86,4 +87,6 @@ def test_the_wrapper_only_says_what_this_repository_is():
     loaded.loader.exec_module(module)
     assert module.CONFIG["own"] == ("ogr_suprablock",) and module.CONFIG["shared"] == ("ogr_coreblock",)
     assert module.CONFIG["label"] == "ogr-suprablock"
-    assert module.CONFIG["pinned"] == {"ogr_coreblock": "0.1.0"}, module.CONFIG["pinned"]
+    # the tag pyproject.toml pins, read from it (a range would give None: no pin, every run refused)
+    pinned = module.CONFIG["pinned"]
+    assert list(pinned) == ["ogr_coreblock"] and re.fullmatch(r"\d+\.\d+\.\d+", pinned["ogr_coreblock"] or ""), pinned
