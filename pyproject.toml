@@ -16,7 +16,7 @@ keywords = ["rock slope", "wedge failure", "planar failure", "toppling", "limit 
 dependencies = [
     # The shared rock-block core, with its widgets (PySide6, OGR-GUI, VTK).
     # Pinned to a tag (AGENTS.md); raised on purpose, in a commit of its own.
-    "ogr-coreblock[gui] @ git+https://github.com/samuelsl27/OGR-CoreBlock@v0.1.1",
+    "ogr-coreblock[gui] @ git+https://github.com/samuelsl27/OGR-CoreBlock@v0.1.2",
     "numpy>=1.26",
     "scipy>=1.11",
     "matplotlib>=3.8",

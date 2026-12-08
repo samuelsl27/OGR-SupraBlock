@@ -3,7 +3,7 @@
 """Spec 001, RF-2 and RF-3 (licence): rules 9 and 4 of AGENTS.md over every versioned file.
 
 Rule 9: no versioned file names the company of the reference program, its programs or its file
-extensions. The list is OGR-CoreBlock's, assembled from fragments (``_shared.rule9``); no line is
+extensions. The list is OGR-CoreBlock's, kept only as fingerprints (``_shared.rule9``); no line is
 exempt. Rule 4: every Python file and every YAML file of the continuous integration starts with the
 two lines of the suite's licence (``ogr_coreblock.testing.header``, the same check in the three
 Block repositories).
@@ -33,9 +33,9 @@ def test_a_forbidden_name_is_found_with_its_line():
     checks = rule9()
     folder = Path(tempfile.mkdtemp(prefix="ogr-suprablock-rule9-"))
     try:
-        # A forbidden name built from the core's own fragments: this repository carries none,
+        # An invented name the check treats as forbidden: this repository carries no real one,
         # not even in pieces (rule 9).
-        name = checks._R + checks._SUFFIXES[0]
+        name = checks.sample()
         bad = folder / "notes.md"
         bad.write_text("clean line\nas the " + name + " manual says\n", encoding="utf-8")
         good = folder / "fine.md"
