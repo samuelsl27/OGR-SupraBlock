@@ -42,12 +42,12 @@ python -m ogr_suprablock [fichero.ogrsb…]                 # abrir la aplicaci�
 
 En PowerShell: `$env:QT_QPA_PLATFORM='offscreen'; .venv\Scripts\python tests\_runner.py`.
 
-**Mientras no exista la `v0.1.0` de OGR-CoreBlock** (decisión de la
-propietaria del 2026-12-07, spec 001), el programa se instala sin
-dependencias y el núcleo entra por el árbol:
+La suite vale como evidencia solo con el núcleo de la etiqueta que fija
+`pyproject.toml`, instalado. Para probar un cambio del núcleo que todavía no
+tiene etiqueta, se corre contra su árbol con `--dev-core`, que no vale como
+evidencia:
 
 ```bash
-python -m pip install --no-deps -e .                  # el resto de dependencias, a mano (plan 001, «Entorno»)
 PYTHONPATH=../../CoreBlock/OGR-CoreBlock QT_QPA_PLATFORM=offscreen python tests/_runner.py --dev-core
 ```
 

@@ -15,8 +15,7 @@ authors = [{ name = "Samuel Sáez López" }]
 keywords = ["rock slope", "wedge failure", "planar failure", "toppling", "limit equilibrium", "bench design"]
 dependencies = [
     # The shared rock-block core, with its widgets (PySide6, OGR-GUI, VTK).
-    # Pinned to a tag (AGENTS.md). Until v0.1.0 exists the program is installed
-    # with --no-deps and runs against the core's tree (--dev-core; spec 001).
+    # Pinned to a tag (AGENTS.md); raised on purpose, in a commit of its own.
     "ogr-coreblock[gui] @ git+https://github.com/samuelsl27/OGR-CoreBlock@v0.1.0",
     "numpy>=1.26",
     "scipy>=1.11",

@@ -3,10 +3,10 @@
 En orden de dependencia. Cada tarea ≤ 30 min, tests primero, y se marca
 `[x]` al terminarla con la suite en verde. Una tarea cada vez.
 
-Mientras no exista la `v0.1.0` de OGR-CoreBlock, la suite se corre con el núcleo del árbol
-(`--dev-core`; decisión de la propietaria del 2026-12-07). En PowerShell:
-`$env:QT_QPA_PLATFORM='offscreen'; $env:PYTHONPATH='..\..\CoreBlock\OGR-CoreBlock'; .venv\Scripts\python tests\_runner.py --dev-core`.
-Las tareas T31 y T32 esperan a las piezas pedidas y a la etiqueta (sección «Dependencias» de la spec).
+Hasta T31 la suite se corrió con el núcleo del árbol (`--dev-core`; decisión de la propietaria del
+2026-12-07). Desde T32 (2026-12-08) se corre con la `v0.1.0` instalada:
+`$env:QT_QPA_PLATFORM='offscreen'; .venv\Scripts\python tests\_runner.py`.
+T31 espera a la etiqueta de OGR-CoreBlock que fije `ogr-gui` `v0.2.1` (sección «Dependencias» de la spec).
 
 ## Esqueleto y reglas
 
@@ -303,7 +303,7 @@ Las tareas T31 y T32 esperan a las piezas pedidas y a la etiqueta (sección «De
     - `_shared.rule9()` importa `ogr_coreblock.testing.rule9` sin vía de reserva, y la cabecera sale de `ogr_coreblock.testing.header`;
     - tests: con `--dev-core` corre y dice `DEV CORE` antes y después de los totales; sin él, un núcleo que no es el fijado no corre (código 2);
     - suite con `--dev-core`: 88 pasados, 0 fallos, en serie y en paralelo; el registro de la serie es ahora `ogr-suprablock-serial-run.json`.
-  - Contra el árbol del núcleo, no la etiqueta: RF-1 y RF-2 no cuentan como hechos hasta T32.
+  - Contra el árbol del núcleo, no la etiqueta: RF-1 y RF-2 no cuentan como hechos hasta T32 (hecha el 2026-12-08).
 
 - [ ] **T31** Buscador de órdenes — RF-28, RF-29
   - Hace: cuando llegue de OGR-GUI por el `[gui]` de OGR-CoreBlock:
@@ -318,9 +318,16 @@ Las tareas T31 y T32 esperan a las piezas pedidas y a la etiqueta (sección «De
     - responde tras cerrar un diálogo.
   - Hecho cuando: `test_command_search` está en verde.
 
-- [ ] **T32** Fijar la `v0.1.0` de OGR-CoreBlock — RF-1
+- [x] **T32** Fijar la `v0.1.0` de OGR-CoreBlock — RF-1
   - Hace: cuando exista la etiqueta (con lo de T30 y T31 dentro, o la que lo traiga), `pip install -e ".[mcp]"` normal, la suite sin `--dev-core`, y avisar a OGR-CoreBlock para su `docs/consumidores.md`.
   - Hecho cuando: la suite está en verde sin `--dev-core` y la fila de consumidores está pedida.
+  - Hecho el 2026-12-08:
+    - la `v0.1.0` existe (`5f81f42`) y trae lo de T30, pero no lo de T31: su `[gui]` fija `ogr-gui` `v0.2.0` y el buscador llega en la `v0.2.1`;
+    - `pip install -e ".[mcp]"` normal, sin `--no-deps` (`ogr-coreblock` 0.1.0 y `ogr-gui` 0.2.0 desde sus etiquetas; `pip check` limpio);
+    - suite sin `--dev-core` ni `PYTHONPATH`: 87 pasados, 0 fallos, 1 omitido, en serie y en paralelo. El omitido es el test de que el runner rechaza un núcleo distinto del fijado, que no aplica cuando el núcleo es el fijado;
+    - la fila de `docs/consumidores.md` ya la escribió OGR-CoreBlock al etiquetar (`v0.1.0`, suite en verde);
+    - se quita de `AGENTS.md`, `pyproject.toml` y `tests/` el modo provisional «sin etiqueta».
+  - Lo que queda: T31 sube la fijación a la etiqueta de OGR-CoreBlock que fije `ogr-gui` `v0.2.1`.
 
 - [ ] **T33** Validación final — todos los RF
   - Hecho cuando:
