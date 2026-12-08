@@ -15,8 +15,9 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import QLabel, QMainWindow, QMenu, QMessageBox, QToolButton
+from shiboken6 import isValid
 
-from ogr_ui import disabled_reasons
+from ogr_ui import command_search, disabled_reasons
 from ogr_ui.background import TaskCancelled, run_task
 from ogr_ui.i18n import tr
 from ogr_ui.widgets.status_bar import ElidingStatusBar
@@ -25,7 +26,7 @@ from ogr_suprablock.core.messages import ProjectError, Said, Term, say
 from ogr_suprablock.core.project.compute import ANALYSES
 from ogr_suprablock.core.project.document import State
 from ogr_suprablock.gui import questions
-from ogr_suprablock.gui.actions import ACTIONS, gate, menus_in_use
+from ogr_suprablock.gui.actions import ACTIONS, TOOLBAR, gate, menus_in_use
 from ogr_suprablock.gui.history_dialog import HistoryDialog, step_names
 from ogr_suprablock.gui.project_settings import ProjectSettingsDialog
 
@@ -60,6 +61,16 @@ class MainWindow(QMainWindow):
     def document(self):
         return self.app.workspace.get(self.project_id)
 
+    def busy(self) -> bool:
+        """A calculation of this window is running, or one of its dialogs is open: rebuilding it
+        now (a new language) would lose them (spec 001, «Casos límite»)."""
+
+        if getattr(self, "task_worker", None) is not None:
+            return True
+        dialogs = (getattr(self, "settings_dialog", None), self.history_dialog)
+        # a dialog deletes itself when it closes: what is left of it is no open dialog
+        return any(dialog is not None and isValid(dialog) and dialog.isVisible() for dialog in dialogs)
+
     def project_name(self) -> str:
         document = self.document
         if document.path is not None:
@@ -70,18 +81,24 @@ class MainWindow(QMainWindow):
 
     def _build_actions(self) -> None:
         for spec in ACTIONS:
-            action = QAction(tr(spec.text), self)
-            if spec.shortcut:
-                action.setShortcut(QKeySequence(spec.shortcut))
-                # the window's shortcut: it answers wherever the focus is in the window (B7, RF-34)
-                action.setShortcutContext(Qt.ShortcutContext.WindowShortcut)
+            if spec.common:
+                # made by OGR-GUI with its text, Ctrl+K as a window shortcut, and added to the window
+                action = command_search.install(self).action
+            else:
+                action = QAction(tr(spec.text), self)
+                if spec.shortcut:
+                    action.setShortcut(QKeySequence(spec.shortcut))
+                    # the window's shortcut: it answers wherever the focus is in the window (B7, RF-34)
+                    action.setShortcutContext(Qt.ShortcutContext.WindowShortcut)
+                action.setCheckable(spec.checkable)
+                action.triggered.connect(getattr(self, f"do_{spec.key}"))
+                self.addAction(action)  # shortcuts work even with the menu bar hidden
+                # its English name for the command search, whatever the language shown (RF-28)
+                action.setProperty(command_search.TR_KEY, spec.text)
             if spec.tip:
                 action.setStatusTip(tr(spec.tip))
                 action.setProperty("tip", tr(spec.tip))
-            action.setCheckable(spec.checkable)
             action.setData(spec.key)
-            action.triggered.connect(getattr(self, f"do_{spec.key}"))
-            self.addAction(action)  # shortcuts work even with the menu bar hidden
             self.actions_by_key[spec.key] = action
 
     def _build_menus(self) -> None:
@@ -106,9 +123,8 @@ class MainWindow(QMainWindow):
         self.toolbar = self.addToolBar(tr("Main"))
         self.toolbar.setObjectName("main_toolbar")
         self.toolbar.setMovable(False)
-        for spec in ACTIONS:
-            if spec.toolbar:
-                self.toolbar.addAction(self.actions_by_key[spec.key])
+        for key in TOOLBAR:
+            self.toolbar.addAction(self.actions_by_key[key])
         # the history of the model as the drop down of Undo (RF-18)
         self.undo_menu = QMenu(self)
         self.undo_menu.aboutToShow.connect(self._fill_undo_menu)

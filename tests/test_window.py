@@ -10,11 +10,12 @@ from __future__ import annotations
 import json
 import os
 import stat
+import time
 from pathlib import Path
 
 from _fakes import BROKEN, CALLS, LONG, ON_STEP, PLANAR, WEDGE, analyses
 from _gui import answers, folder, program, qapp, recorder
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QPushButton
 
@@ -263,6 +264,124 @@ def test_a_long_analysis_runs_in_the_background_and_cancel_leaves_the_old_result
             assert "cancelled" in window.statusBar().currentMessage()
             assert window.document.state_of("long").value == "stale"
             assert window.calc_label.text() == "Results not computed"
+
+
+def _wait(condition, seconds: float = 10.0) -> bool:
+    deadline = time.monotonic() + seconds
+    while not condition() and time.monotonic() < deadline:
+        qapp().processEvents()
+        time.sleep(0.01)
+    return condition()
+
+
+def _held_long_calculation(window, release):
+    """The long analysis of ``window`` on its thread, held at its first step until ``release()``
+    says so; then it goes on (and stops at once if it was cancelled)."""
+
+    window._tasks_threaded = True
+
+    def hold():
+        worker = window.task_worker
+        deadline = time.monotonic() + 15  # a regression fails the test instead of hanging the suite
+        while worker is not None and not release() and not worker.stop.is_set() and time.monotonic() < deadline:
+            time.sleep(0.01)
+
+    ON_STEP.append(hold)
+
+
+def test_exit_cancels_the_calculation_running_in_another_window_then_asks():
+    # RF-16: Exit from one window while another computes (its progress dialog is modal only to it)
+    with analyses(LONG, WEDGE):
+        with program() as app:
+            busy, other = app.new_project(), app.new_project()
+            _held_long_calculation(busy, release=lambda: False)  # never ends by itself
+            first = []
+            QTimer.singleShot(0, lambda: first.append((app.exit(), busy.task_worker is not None)))
+            asked = []
+            with answers(ask_unsaved=lambda w, name: asked.append(name) or questions.DISCARD):
+                busy.apply_settings({"analyses": {"long": True, "wedge": False}})
+                # the exit waited for the calculation, which was cancelled, not run to its end
+                assert first == [(False, True)]
+                assert "cancelled" in busy.statusBar().currentMessage()
+                assert _wait(lambda: app.windows() == [])
+            assert asked == ["Project 1"], asked  # then project by project; the other had no changes
+            assert other.project_id not in app.workspace.documents
+
+
+def test_a_new_language_waits_for_an_open_dialog_and_a_running_calculation():
+    # spec 001, «Casos límite»: applied when the dialog closes and when the calculation ends
+    with analyses(LONG, WEDGE):
+        with program() as app:
+            window = app.new_project()
+            window.do_project_settings()
+            dialog = window.settings_dialog
+            app.change_language("es")
+            qapp().processEvents()
+            assert app.windows() == [window] and dialog.isVisible(), "the open dialog was lost"
+            dialog.reject()
+            assert _wait(lambda: app.windows() != [window])
+            [window] = app.windows()
+            assert window.menuBar().actions()[0].text() == "Archivo"
+
+            changed = []
+            _held_long_calculation(window, release=lambda: bool(changed))
+
+            def change():
+                app.change_language("en")
+                changed.append(app.windows() == [window])
+
+            QTimer.singleShot(0, change)
+            window.apply_settings({"analyses": {"long": True, "wedge": False}})
+            assert changed == [True], "the window was rebuilt under its running calculation"
+            assert window.document.state_of("long").value == "current", "the calculation ran to its end"
+            assert _wait(lambda: app.windows() != [window])
+            assert app.windows()[0].menuBar().actions()[0].text() == "File"
+
+
+def test_the_status_bar_is_ogr_guis_says_computing_and_keeps_places_for_other_specs():
+    # RF-30, RF-32 (added at the validation of 2026-12-08: the behaviour was there, unasserted)
+    from ogr_ui.widgets.status_bar import ElidingStatusBar
+
+    with analyses(LONG, WEDGE):
+        with program() as app:
+            window = app.new_project()
+            assert isinstance(window.statusBar(), ElidingStatusBar)
+            seen = []
+            ON_STEP.append(lambda: seen.append(window.calc_label.text()) if not seen else None)
+            # a model the long analysis has not been computed with: it runs, and the bar says so
+            window.apply_settings({"analyses": {"long": True, "wedge": False}})
+            assert seen == ["Computing…"] and window.calc_label.text() == "Ready"
+            slot = window.status_slot("min_fs")
+            assert window.status_slot("min_fs") is slot and slot in window.statusBar().findChildren(type(slot))
+
+
+def test_a_file_of_an_older_format_says_it_was_converted_and_is_not_rewritten():
+    # RF-8 in the window (added at the validation of 2026-12-08)
+    from ogr_suprablock.core.project import fileformat
+
+    def from_0(document):
+        document["model"]["settings"] = {"analyses": {}}
+        return document
+
+    with program() as app, folder() as where:
+        window = app.new_project()
+        path = where / "old.ogrsb"
+        with answers(save_path=lambda w, name: str(path)):
+            window.do_save()
+        window.closing_quietly = True
+        window.close()
+        old = json.loads(path.read_text(encoding="utf-8"))
+        old["format_version"] = 0
+        del old["model"]["settings"]
+        path.write_text(json.dumps(old), encoding="utf-8")
+        before = path.read_bytes()
+        fileformat.MIGRATIONS[0] = from_0
+        try:
+            (opened,) = app.open_paths([path])
+        finally:
+            del fileformat.MIGRATIONS[0]
+        assert opened.statusBar().currentMessage() == "Converted from format 0 to 1; it will be saved in 1"
+        assert path.read_bytes() == before, "the file is rewritten only when the user saves"
 
 
 # ------------------------------------------------------------ T23: no order depends on the focus

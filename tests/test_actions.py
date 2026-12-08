@@ -7,7 +7,7 @@ from __future__ import annotations
 from _gui import qapp
 from PySide6.QtGui import QAction
 
-from ogr_suprablock.gui.actions import ACTION_KEYS, ACTIONS, MENUS, gate, menus_in_use
+from ogr_suprablock.gui.actions import ACTION_KEYS, ACTIONS, MENUS, TOOLBAR, gate, menus_in_use
 
 
 def test_every_action_has_a_known_menu_and_a_unique_key():
@@ -15,6 +15,11 @@ def test_every_action_has_a_known_menu_and_a_unique_key():
     assert all(spec.menu in known for spec in ACTIONS)
     assert len(set(ACTION_KEYS)) == len(ACTION_KEYS)
     assert all(spec.text and spec.tip for spec in ACTIONS), "every action says what it does"
+
+
+def test_the_toolbar_has_the_buttons_of_rf_30_in_their_order():
+    assert TOOLBAR == ("new", "open", "save", "undo", "redo", "compute", "project_settings", "find_command")
+    assert set(TOOLBAR) <= set(ACTION_KEYS)
 
 
 def test_the_menus_follow_the_work_flow_and_none_is_empty():

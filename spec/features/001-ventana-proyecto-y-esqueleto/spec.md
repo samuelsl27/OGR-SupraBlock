@@ -48,6 +48,17 @@ instalada desde su etiqueta:
   OGR-CoreBlock para subir el `[gui]` está sin respuesta. RF-28 (y la parte de RF-29 y RF-30 que
   nombra el buscador) no se puede hacer ni validar hasta esa etiqueta.
 
+Comprobación del 2026-12-08 (tarea T31): OGR-CoreBlock publicó la `v0.1.1` (`76021c7`), compatible, con
+`ogr-gui` `v0.2.1` en su `[gui]`; este repositorio la fija. Todas las dependencias duras están hechas.
+La `v0.1.1` trae además la spec 016 de OGR-CoreBlock (editores comunes) y `--skip-timed`, que esta spec
+no usa.
+
+[DECIDIDO 2026-12-08, propietaria: RF-28 escribe el texto del buscador con tres puntos, «Find
+Command...» / «Buscar orden...», porque es el de la pieza común de OGR-GUI y lo fija ella (como
+«Computing...» en el resto de la suite). Las acciones propias de esta spec siguen con «…» («Open…»,
+«Project Settings…»), así que el menú mezcla las dos formas. Descartado: pedir a OGR-GUI que pase a «…»
+o pasar las de este programa a tres puntos.]
+
 Última reevaluación: 2026-12-07 (`/sdd-clarify`), contra C-001, C-009 y C-012 terminadas y sus avisos
 en `../../Promps/`; OGR-GUI `v0.2.0` (`ogr_ui`); los programas de la suite (OGR Slip2D, OGR FEM2D,
 OGR Data y OGR-Core: formato de fichero, deshacer, idioma, recientes, runner, regla 9); la spec I-001
@@ -138,7 +149,7 @@ Deshacer, cálculo y ajustes:
 
 Ventana:
 
-- **RF-28** (ubicuo): EL SISTEMA tendrá un buscador de órdenes (Ctrl+K, y «Find Command…» / «Buscar orden…» en «View» / «Ver») que encuentra por su nombre, en el idioma activo y en inglés, sin distinguir mayúsculas ni tildes, toda acción de los menús (también las dinámicas, como los recientes) y la ejecuta; una acción deshabilitada aparece con su motivo y no se ejecuta; Escape cierra solo el buscador.
+- **RF-28** (ubicuo): EL SISTEMA tendrá un buscador de órdenes (Ctrl+K, y «Find Command...» / «Buscar orden...» en «View» / «Ver») que encuentra por su nombre, en el idioma activo y en inglés, sin distinguir mayúsculas ni tildes, toda acción de los menús (también las dinámicas, como los recientes) y la ejecuta; una acción deshabilitada aparece con su motivo y no se ejecuta; Escape cierra solo el buscador.
 - **RF-29** (estado): MIENTRAS una orden esté deshabilitada, EL SISTEMA dirá por qué en la barra de estado al pasar sobre ella (`ogr_ui.disabled_reasons`) y en el buscador de órdenes.
 - **RF-30** (ubicuo): EL SISTEMA tendrá una ventana principal por proyecto con barra de menús, barra de herramientas (Nuevo, Abrir, Guardar, Deshacer con su historial, Rehacer, Calcular, Ajustes del proyecto, Buscar orden) y la barra de estado de OGR-GUI; sin cinta.
 - **RF-31** (ubicuo): EL SISTEMA ordenará los menús según el flujo: «File» / «Archivo», «Edit» / «Editar», «View» / «Ver», «Analysis» / «Análisis», «Slope» / «Talud», «Joints» / «Juntas», «Loading» / «Cargas», «Support» / «Sostenimiento», «Results» / «Resultados», «Window» / «Ventana», «Help» / «Ayuda»; un menú aparece con la spec que trae su primera orden, nunca vacío ni con entradas «llegará más tarde». Esta spec trae Archivo, Editar, Ver, Análisis, Ventana (los proyectos abiertos) y Ayuda («About» / «Acerca de», con las versiones del programa, de OGR-CoreBlock y de OGR-GUI).
@@ -195,15 +206,17 @@ sitio fiable: RF-28, RF-31, RF-34), B8 (Escape cierra solo el editor activo), B9
 confirmar, sin otra instancia: RF-13, RF-14, RF-18), B12 (unidades coherentes: RF-25).
 
 Lista por pieza (Block):
-- [ ] La acción está en un menú y en el buscador de órdenes.
-- [ ] Lo deshabilitado dice por qué.
-- [ ] Los colores de bloques, familias y estados coinciden con el resto de vistas y se distinguen también sin color.
-- [ ] Cada número lleva su unidad o criterio.
-- [ ] Cambiar un dato recalcula y redibuja (o muestra progreso y Cancelar).
-- [ ] Las entradas numéricas seleccionan al entrar y validan en línea.
-- [ ] Escape cierra solo el editor activo; todo se deshace.
-- [ ] Se lee entero en español e inglés a 1366×768, en tema claro y oscuro.
-- [ ] Ningún nombre del programa de referencia (regla 9).
+- [x] La acción está en un menú y en el buscador de órdenes.
+- [x] Lo deshabilitado dice por qué.
+- [x] Los colores de bloques, familias y estados coinciden con el resto de vistas y se distinguen también sin color. (No aplica: esta spec no tiene vistas, spec 010.)
+- [x] Cada número lleva su unidad o criterio.
+- [x] Cambiar un dato recalcula y redibuja (o muestra progreso y Cancelar).
+- [x] Las entradas numéricas seleccionan al entrar y validan en línea. (No aplica: esta spec no tiene entradas numéricas.)
+- [x] Escape cierra solo el editor activo; todo se deshace.
+- [x] Se lee entero en español e inglés a 1366×768, en tema claro y oscuro.
+- [x] Ningún nombre del programa de referencia (regla 9).
+
+(Marcada en la validación del 2026-12-08, sobre capturas sin pantalla en los dos idiomas y los dos temas.)
 
 Lista de OGR-GUI que aplica: Diálogo (título, unidades, validación al escribir, botón con verbo,
 cabe en 1366×728, «Restaurar»); Acción y entrada de menú (deshabilitada con su porqué, mismo icono y

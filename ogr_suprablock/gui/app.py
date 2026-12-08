@@ -17,6 +17,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from PySide6.QtCore import QTimer
+
 import ogr_coreblock
 import ogr_ui
 from ogr_ui import qt_catalog, themes
@@ -36,6 +38,9 @@ FILE_STEM = "ogr-suprablock"
 RECENT_KEY, RECENT_MAX = "recent_files", 8
 AUTO_COMPUTE_KEY = "auto_compute"
 DEFAULTS_KEY = "project_defaults"
+#: how often an exit or a new language waiting for a window looks again (a cancelled calculation
+#: returns at its next step; a dialog closes when the user closes it)
+WAIT_MS = 100
 
 
 def preferences() -> Preferences:
@@ -183,8 +188,20 @@ class SupraBlockApp:
             call(self.workspace, "project_close", project_id=window.project_id, discard=True)
 
     def exit(self) -> bool:
-        """RF-16: ask project by project; Cancel in any stops the exit and closes nothing."""
+        """RF-16: cancel the calculations running, then ask project by project; Cancel in any stops
+        the exit and closes nothing.
 
+        A calculation runs in a local event loop of its window (``ogr_ui.background.run_task``), so
+        an Exit from another window arrives while it is still on the stack: closing its window then
+        would pull the project from under it. The calculations are asked to stop, and the exit comes
+        back once they have returned (False now: nothing has closed yet)."""
+
+        running = [w for w in self.windows() if getattr(w, "task_worker", None) is not None]
+        if running:
+            for window in running:
+                window.task_worker.stop.set()
+            QTimer.singleShot(WAIT_MS, self.exit)
+            return False
         for window in self.windows():
             if not self.may_close(window):
                 return False
@@ -215,9 +232,17 @@ class SupraBlockApp:
         self.prefs.save_language(code)
         self.rebuild_windows()
 
-    def rebuild_windows(self) -> None:
+    def rebuild_windows(self, windows: list[MainWindow] | None = None) -> None:
+        """Build again ``windows`` (every one by default) in the language now set. A window with a
+        dialog open or a calculation running waits until it has neither, and is rebuilt then
+        (spec 001, «Casos límite»): a rebuild would lose the dialog or the calculation."""
+
         active = self.qapp.activeWindow()
-        for old in self.windows():
+        waiting = []
+        for old in (self.windows() if windows is None else [w for w in windows if w in self._windows]):
+            if old.busy():
+                waiting.append(old)
+                continue
             new = MainWindow(self, old.project_id)
             new.restoreGeometry(old.saveGeometry())
             new.toolbar.setVisible(old.toolbar.isVisible())
@@ -236,6 +261,8 @@ class SupraBlockApp:
             old.deleteLater()
             if old is active:
                 self.activate(new)
+        if waiting:
+            QTimer.singleShot(WAIT_MS, lambda: self.rebuild_windows(waiting))
 
     def about_text(self) -> str:
         return tr("OGR SupraBlock {program}\nOGR-CoreBlock {core}\nOGR-GUI {gui}\n\n"
