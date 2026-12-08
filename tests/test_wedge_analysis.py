@@ -156,7 +156,12 @@ def test_a_slope_that_is_no_slope_forms_no_wedge():
 
 
 def test_the_design_factor_of_safety_moves_the_required_pressure():
-    """RF-12, rule 7: the pressure that takes the wedge to FS 1.5 is (1.5 D − R) / A_face."""
+    """RF-12, rule 7: the pressure that takes the wedge to FS 1.5 is (1.5 D − R) / A_face.
+
+    Rule 1: the reference program's case (default project, 0.44 kPa) is at design FS 1 only. With
+    another design FS this formula has NO external reference case: the test checks that the option
+    moves the number and that the formula is the one stated, not that it matches a published value.
+    """
 
     one = wedge_results(Slope(), default_joints())["wedges"][0]
     wedge = wedge_results(Slope(), default_joints(), WedgeOptions(design_fs=1.5))["wedges"][0]
