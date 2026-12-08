@@ -146,3 +146,12 @@ Lo que la propietaria debe saber:
 - **Registro del análisis**: al registrarse la cuña, el formato sube a 4 y se adaptaron los tests de las
   specs 001–003 que fijaban el formato 3, el registro vacío y los usuarios de una propiedad (ahora también
   «B1», la familia basal).
+
+## Cambio del 2026-12-08: resistencia al corte en kPa (decisión 12)
+
+- [x] **C1** La resistencia al corte de cada junta como tensión — RF-10
+  - Hace: `shear_strength` (kPa, τ(σn) con los valores de cálculo; 0 sin contacto) en lugar de `strength`
+    (kN) en cada cara de la cuña; la rotura plana (spec 005) la calcula igual.
+  - Tests primero: `test_wedge_analysis::test_the_shear_strength_of_each_joint_is_a_stress` (tutorial 1,
+    las tres cuñas, tensiones y resistencias a 1e-6).
+  - Hecho cuando: la suite está en verde.

@@ -74,7 +74,7 @@ Resultado de la cuña (`results.wedge.data`):
  "wedges": [{"id": 1, "joints": [1, 2], "basal": null, "code": 0, "fs": 0.98859, "mode": "sliding_two",
              "sliding_on": ["joint_1", "joint_2"], "volume": 245.604, "weight": 6385.71, "height": 14.81,
              "areas": {"joint_1": …, "joint_2": …, "face": …, "upper_face": …, "tension_crack": 0.0},
-             "faces": [{"joint": 1, "role": "joint_1", "area", "normal_force", "normal_stress", "strength",
+             "faces": [{"joint": 1, "role": "joint_1", "area", "normal_force", "normal_stress", "shear_strength",
                         "trace_length", "persistence"}, …],
              "driving_force": …, "resisting_force": …, "required_pressure": 0.4435,
              "sliding": {"trend", "plunge"}, "intersection": {"trend", "plunge", "length"},

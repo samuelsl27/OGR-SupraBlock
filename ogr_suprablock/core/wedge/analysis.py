@@ -30,7 +30,7 @@ from ogr_coreblock.design import NONE, DesignStandard, design_joint, design_weig
 from ogr_coreblock.geometry import block, face_angle
 from ogr_coreblock.mechanics import FailureMode, block_equilibrium
 from ogr_coreblock.orientation import intersection_line
-from ogr_coreblock.strength import MODELS, PARAMETER_SLOTS
+from ogr_coreblock.strength import MODELS, PARAMETER_SLOTS, shear_strength
 
 from ogr_suprablock.core.joints.combinations import combinations
 from ogr_suprablock.core.joints.model import MODEL_KEYS, Joints
@@ -125,6 +125,21 @@ def required_pressure(design_fs: float, fs: float, driving: float, resisting: fl
     return max(0.0, (design_fs * driving - resisting) / face_area) if face_area > 0.0 else math.nan
 
 
+def shear_strengths(model, designed, normal_force, normal_stress) -> np.ndarray:
+    """The shear strength τ(σn) of each face in contact, kPa, with the design values of its joint property
+    (OGR-CoreBlock 005 and 009: its parameters and waviness, divided by its strength factor); 0 on a face the
+    block leaves (spec 004, RF-10, decision 12). ``model`` and the rows of ``designed`` go face by face, as
+    ``normal_force`` (kN) and ``normal_stress`` (kPa) flattened. Shared with the planar failure (spec 005)."""
+
+    force = np.asarray(normal_force, dtype=float).reshape(-1)
+    stress = np.asarray(normal_stress, dtype=float).reshape(-1)
+    contact = force > 0.0
+    result = shear_strength(model, designed.params.reshape(-1, PARAMETER_SLOTS), designed.waviness.reshape(-1),
+                            np.where(contact, stress, 1.0))
+    tau = result.tau / np.asarray(designed.strength_factor, dtype=float).reshape(-1)
+    return np.where(contact, tau, 0.0)
+
+
 def _angles(unit: np.ndarray, roles: tuple[str, ...]) -> dict[str, np.ndarray]:
     """The six angles between traces (RF-10) of a batch of wedges with outward unit normals (N, m, 3)."""
 
@@ -177,8 +192,9 @@ def _measure(group: list[_Candidate], slope: Slope, geometry, joints: Joints, nu
             unit[rows][:, list(faces)], result.face_area[rows][:, list(faces)], model.reshape(-1, k),
             designed.params.reshape(-1, k, PARAMETER_SLOTS), designed.waviness.reshape(-1, k), design_w, active,
             strength_factor=designed.strength_factor.reshape(-1, k))
+        strengths = shear_strengths(model, designed, equilibrium.normal_force, equilibrium.normal_stress).reshape(-1, k)
         for i, n in enumerate(rows):
-            out[n] = _wedge_data(group[n], roles, result, n, equilibrium, i, faces, weight[i],
+            out[n] = _wedge_data(group[n], roles, result, n, equilibrium, strengths[i], i, faces, weight[i],
                                  favourable[i * k:(i + 1) * k], angles, line, origin, back, slope, options,
                                  numbers)
     return out
@@ -191,7 +207,7 @@ def _property_key(candidate: _Candidate, role: str, joints: Joints, numbers: dic
     return numbers[number].property
 
 
-def _wedge_data(candidate, roles, result, n, equilibrium, i, faces, weight, favourable, angles, line, origin, back,
+def _wedge_data(candidate, roles, result, n, equilibrium, strengths, i, faces, weight, favourable, angles, line, origin, back,
                 slope, options, numbers) -> dict:
     shape = candidate.shape
     area = result.face_area[n]
@@ -221,7 +237,7 @@ def _wedge_data(candidate, roles, result, n, equilibrium, i, faces, weight, favo
             "area": float(area[slot]),
             "normal_force": float(equilibrium.normal_force[i, k]) if k >= 0 else 0.0,
             "normal_stress": float(equilibrium.normal_stress[i, k]) if k >= 0 else 0.0,
-            "strength": float(equilibrium.shear_resistance[i, k]) if k >= 0 else 0.0,
+            "shear_strength": float(strengths[k]) if k >= 0 else 0.0,
             "trace_length": float(max(edges[slot, face], edges[slot, upper])),
             "persistence": float(result.persistence[n, slot]),
         })

@@ -169,3 +169,26 @@ def test_the_design_factor_of_safety_moves_the_required_pressure():
     _close(wedge["required_pressure"], (1.5 * wedge["driving_force"] - wedge["resisting_force"]) / face, 1e-12)
     assert wedge["required_pressure"] > one["required_pressure"]
     assert wedge_results(Slope(), default_joints(), WedgeOptions(design_fs=0.5))["wedges"][0]["required_pressure"] == 0.0
+
+
+#: Tutorial 1, batch results: (joints, normal stress J1, J2 (kPa), shear strength J1, J2 (kPa)); a joint the
+#: wedge leaves has neither
+TUTORIAL_1_STRENGTH = (
+    ((1, 3), 24.4119723214663, 44.432633693304, 17.0934470420575, 31.1120650545622),
+    ((1, 4), 0.0, 26.4050244044487, 0.0, 18.4889971346063),
+    ((3, 4), 0.0, 24.6148006646457, 0.0, 17.2354689769143),
+)
+
+
+def test_the_shear_strength_of_each_joint_is_a_stress():
+    """RF-10 (change of 2026-12-08): the shear strength of each joint is τ(σn) of its property in kPa, as the
+    batch results of the reference print it, not the resisting force on the joint."""
+
+    data = wedge_results(TUTORIAL_1, TUTORIAL_1_JOINTS)
+    for wedge, (joints, s1, s2, t1, t2) in zip(data["wedges"], TUTORIAL_1_STRENGTH):
+        assert wedge["joints"] == list(joints)
+        got = [(f["normal_stress"], f["shear_strength"]) for f in wedge["faces"]]
+        for (stress, strength), (s, t) in zip(got, ((s1, t1), (s2, t2))):
+            _close(stress, s)
+            _close(strength, t)
+        assert all("strength" not in f for f in wedge["faces"])
