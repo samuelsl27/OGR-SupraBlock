@@ -3,16 +3,18 @@
 """«Analysis > Project Settings…» (spec 001, RF-23 to RF-27; plan, «Ajustes del proyecto»).
 
 A tree of pages on the left and the page on the right. Each spec adds its page to :data:`PAGES`;
-spec 001 brings «Units» and «Analysis». A page with no field is not shown (with no analysis
+spec 001 brings «Units» and «Analysis», spec 004 the design factor of safety in «Analysis» and the pages
+«Wedge» and «Design standard» (RF-1, RF-16, RF-17). A page with no field is not shown (with no analysis
 registered, «Analysis» has none). The dialog edits a copy: accepting makes one step of the history,
-«Project settings» (RF-18).
+«Project settings» (RF-18). A page says it changed with ``changed`` and why it is not valid with
+``problem()``; the dialog greys OK with the first reason (B6).
 """
 
 from __future__ import annotations
 
 from typing import Callable
 
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -30,6 +32,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ogr_coreblock.design import NONE, STANDARDS, DesignStandard
 from ogr_ui.dialog_size import open_at_content_size
 from ogr_ui.i18n import tr
 from ogr_suprablock.api import units as unit_systems
@@ -41,6 +44,7 @@ class UnitsPage(QWidget):
     """The six systems of OGR-CoreBlock 012, and the units they give (RF-23, RF-25)."""
 
     title = "Units"
+    changed = Signal()
 
     def __init__(self, settings: dict) -> None:
         super().__init__()
@@ -72,19 +76,35 @@ class UnitsPage(QWidget):
 
 
 class AnalysisPage(QWidget):
-    """One box per registered analysis (RF-23, RF-24, RF-27); specs 004–006 add theirs."""
+    """One box per registered analysis (RF-23, RF-24, RF-27; spec 004 registers the wedge) and the design
+    factor of safety (spec 004, RF-16): a number greater than 0, checked while it is written."""
 
     title = "Analysis"
+    changed = Signal()
 
     def __init__(self, settings: dict) -> None:
+        # imported here: the editors of OGR-CoreBlock bring the statistics and the charts with them (spec 001,
+        # start in less than 3 s)
+        from ogr_coreblock.ui.editors.fields import ValueBox
+
         super().__init__()
         layout = QVBoxLayout(self)
+        form = QFormLayout()
+        self.design_fs = ValueBox(minimum=0.0, include_minimum=False)
+        self.design_fs.setDecimals(3)
+        self.design_fs.setSingleStep(0.1)
+        self.design_fs.setToolTip(tr("The factor of safety the required support pressure brings each block to"))
+        form.addRow(tr("Design factor of safety:"), self.design_fs)
+        layout.addLayout(form)
         layout.addWidget(QLabel(tr("Analyses to compute:")))
         self.boxes: dict[str, QCheckBox] = {}
         for key, analysis in ANALYSES.items():
             box = QCheckBox(tr(analysis.name))
+            box.toggled.connect(self.changed)
             self.boxes[key] = box
             layout.addWidget(box)
+        self.design_fs.valueChanged.connect(self.changed)
+        self.design_fs.reason_changed.connect(self.changed)
         self.warning = QLabel()
         self.warning.setWordWrap(True)
         self.warning.setStyleSheet("color: #c0392b")
@@ -98,20 +118,135 @@ class AnalysisPage(QWidget):
     def set_values(self, settings: dict) -> None:
         for key, box in self.boxes.items():
             box.setChecked(settings["analyses"].get(key, True))
+        self._loaded_fs = float(settings.get("design_fs", 1.0))
+        self.design_fs.set_internal(self._loaded_fs)
+        self._shown_fs = self.design_fs.value()
 
     def values(self) -> dict:
-        return {"analyses": {key: box.isChecked() for key, box in self.boxes.items()}}
+        # an untouched box gives back its datum to the last bit (it shows 3 decimals)
+        fs = self._loaded_fs if self.design_fs.value() == self._shown_fs else self.design_fs.internal_value()
+        return {"analyses": {key: box.isChecked() for key, box in self.boxes.items()}, "design_fs": fs}
 
     def problem(self) -> str:
+        if self.design_fs.invalid_reason():
+            return tr("{field}: {reason}").format(field=tr("Design factor of safety"), reason=self.design_fs.invalid_reason())
         if self.boxes and not any(box.isChecked() for box in self.boxes.values()):
             return say("settings.no_analysis", path=tr("Analyses")).render(tr)
         return ""
 
 
+class WedgePage(QWidget):
+    """The shape of the block of the wedge analysis and the socket wedges (spec 004, RF-1): the box is
+    off, saying why, but with a basal joint."""
+
+    title = "Wedge"
+    changed = Signal()
+
+    def __init__(self, settings: dict) -> None:
+        super().__init__()
+        layout = QFormLayout(self)
+        self.shape = QComboBox()
+        self.shape.addItem(tr("Wedge"), "wedge")
+        self.shape.addItem(tr("Basal joint"), "basal_joint")
+        layout.addRow(tr("Block shape:"), self.shape)
+        self.sockets = QCheckBox(tr("Include socket wedges"))
+        layout.addRow("", self.sockets)
+        self.note = QLabel(tr("With a basal joint the slope length and the bench width must be given, and the "
+                              "basal joint set appears in «Joints > Orientations…»."))
+        self.note.setWordWrap(True)
+        layout.addRow("", self.note)
+        self.shape.currentIndexChanged.connect(self._gate)
+        self.shape.currentIndexChanged.connect(self.changed)
+        self.sockets.toggled.connect(self.changed)
+        self.set_values(settings)
+
+    def has_fields(self) -> bool:
+        return "wedge" in ANALYSES
+
+    def _gate(self, *_args) -> None:
+        basal = self.shape.currentData() == "basal_joint"
+        self.sockets.setEnabled(basal)
+        reason = "" if basal else tr("Only with a basal joint: a tetrahedral wedge always reaches the crest")
+        self.sockets.setToolTip(reason)
+        self.sockets.setProperty("disabled_reason", reason)
+        self.note.setVisible(basal)
+
+    def set_values(self, settings: dict) -> None:
+        self.shape.setCurrentIndex(max(self.shape.findData(settings.get("wedge_shape", "wedge")), 0))
+        self.sockets.setChecked(bool(settings.get("socket_wedges", False)))
+        self._gate()
+
+    def values(self) -> dict:
+        return {"wedge_shape": self.shape.currentData(), "socket_wedges": self.sockets.isChecked()}
+
+    def problem(self) -> str:
+        return ""
+
+
+def _standard(data: dict, predefined: bool = True) -> DesignStandard:
+    """A standard as the API writes it (``settings_get``)."""
+
+    if predefined and data.get("predefined"):
+        return STANDARDS[data["name"]]
+    return DesignStandard(data["name"], tuple(data["factors"]))
+
+
+def _written(standard: DesignStandard, predefined: bool = True) -> dict:
+    data = {"name": standard.name}
+    if predefined:
+        data["predefined"] = bool(standard.predefined)
+    data["factors"] = [float(v) for v in standard.factors]
+    return data
+
+
+class DesignStandardPage(QWidget):
+    """The design standard of the project with the editor of OGR-CoreBlock 016c (spec 004, RF-17): the
+    predefined ones and those of the user, which are kept in the project."""
+
+    title = "Design standard"
+    changed = Signal()
+
+    def __init__(self, settings: dict) -> None:
+        super().__init__()
+        self.layout_ = QVBoxLayout(self)
+        self.layout_.setContentsMargins(0, 0, 0, 0)
+        self.editor = None
+        self.set_values(settings)
+
+    def has_fields(self) -> bool:
+        return bool(ANALYSES)  # a standard changes the result of an analysis
+
+    def set_values(self, settings: dict) -> None:
+        # imported here: the editors of OGR-CoreBlock bring the statistics with them (spec 001, start)
+        from ogr_coreblock.ui.editors.standards import DesignStandardEditor
+
+        users = [_standard(s, False) for s in settings.get("user_standards", [])]
+        chosen = settings.get("design_standard") or _written(NONE)
+        if self.editor is not None:
+            self.layout_.removeWidget(self.editor)
+            self.editor.deleteLater()
+        self.editor = DesignStandardEditor(users, chosen["name"])
+        # the long names of Eurocode 7 would widen the dialog past 1366 px: the list of «Start from» shows
+        # what fits, and the whole name in its drop-down (B8; spec 001, 1366 × 768)
+        self.editor.base_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.editor.base_combo.setMinimumContentsLength(16)
+        self.editor.changed.connect(self.changed)
+        self.layout_.addWidget(self.editor)
+
+    def values(self) -> dict:
+        choice = self.editor.values()
+        return {"design_standard": _written(choice.selected),
+                "user_standards": [_written(s, False) for s in choice.standards]}
+
+    def problem(self) -> str:
+        return self.editor.invalid_reason()
+
+
 #: the pages of the dialog, in order; each spec adds its own
-PAGES: list[Callable[[dict], QWidget]] = [UnitsPage, AnalysisPage]
-#: the factory settings «Restore original program defaults» puts back (RF-26)
-FACTORY = {"units": unit_systems.DEFAULT_UNITS}
+PAGES: list[Callable[[dict], QWidget]] = [UnitsPage, AnalysisPage, WedgePage, DesignStandardPage]
+#: the factory settings «Restore original program defaults» puts back (RF-26; spec 004)
+FACTORY = {"units": unit_systems.DEFAULT_UNITS, "design_fs": 1.0, "design_standard": _written(NONE),
+           "wedge_shape": "wedge", "socket_wedges": False}
 
 
 class ProjectSettingsDialog(QDialog):
@@ -135,8 +270,7 @@ class ProjectSettingsDialog(QDialog):
             self.pages.append(page)
             self.stack.addWidget(page)
             QTreeWidgetItem(self.tree, [tr(page.title)])
-            for box in getattr(page, "boxes", {}).values():
-                box.toggled.connect(self._check)
+            page.changed.connect(self._check)
         self.tree.currentItemChanged.connect(lambda *_: self.stack.setCurrentIndex(
             self.tree.indexOfTopLevelItem(self.tree.currentItem())))
         self.tree.setCurrentItem(self.tree.topLevelItem(0))
@@ -186,7 +320,8 @@ class ProjectSettingsDialog(QDialog):
         self.ok.setToolTip(first)
 
     def restore_factory(self) -> None:
-        values = {"units": FACTORY["units"], "analyses": {key: True for key in ANALYSES}}
+        values = {**FACTORY, "analyses": {key: True for key in ANALYSES},
+                  "user_standards": self.values().get("user_standards", [])}  # the user's standards are kept
         for page in self.pages:
             page.set_values(values)
         self._check()

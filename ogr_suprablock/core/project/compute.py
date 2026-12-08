@@ -8,20 +8,22 @@ ones, keeps the error of each apart, and stamps every result with the fingerprin
 the versions of the program and of OGR-CoreBlock that made it. A result whose stamp differs from the
 model in use, or from the versions in use, is out of date (decision of the owner of 2026-12-06).
 
-Spec 001 registers no analysis: its tests register their own.
+Spec 001 registers no analysis (its tests register their own); spec 004 registers the wedge.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Callable, Mapping
+from typing import TYPE_CHECKING, Any, Callable, Mapping
 
 import ogr_coreblock
 
 import ogr_suprablock
 from ogr_suprablock.core.messages import Said, Term, say
 from ogr_suprablock.core.project.fingerprint import model_fingerprint
-from ogr_suprablock.core.project.model import Project
+
+if TYPE_CHECKING:  # the analyses register themselves while the model is being imported (spec 004)
+    from ogr_suprablock.core.project.model import Project
 
 Cancelled = Callable[[], bool]
 Progress = Callable[[int, int], None]
@@ -109,3 +111,8 @@ def compute(project: Project, keys: tuple[str, ...] | None = None, cancelled: Ca
         else:
             results[key] = Result(fingerprint, program, core, data=data)
     return results
+
+
+# The analyses of the specs register themselves here, in the order of the work flow (spec 004: the
+# wedge); imported at the end so that each of them finds this module whole.
+from ogr_suprablock.core.wedge import analysis as _wedge_analysis  # noqa: E402,F401  (registers «wedge»)

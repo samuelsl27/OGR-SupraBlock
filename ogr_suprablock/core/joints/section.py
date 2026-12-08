@@ -24,6 +24,7 @@ from typing import Any
 from ogr_coreblock.strength import MODELS
 
 from ogr_suprablock.core.joints.model import (
+    BASAL_KEY,
     MODEL_KEYS,
     Family,
     JointProperty,
@@ -94,13 +95,32 @@ class JointsSection:
             expect_number(toppling["lateral_limits"], f"{path}.toppling.lateral_limits"),
             expect_text(toppling["base_property"], f"{path}.toppling.base_property"), tuple(orientations))
 
+    def _orientations(self, data: Any, path: str) -> tuple[Orientation, ...]:
+        orientations = []
+        for row, item in enumerate(_list(data, path)):
+            at = f"{path}[{row}]"
+            item = expect_object(item, at, _ORIENTATION)
+            orientations.append(Orientation(expect_number(item["dip"], f"{at}.dip"),
+                                            expect_number(item["dip_direction"], f"{at}.dip_direction"),
+                                            expect_text(item["property"], f"{at}.property")))
+        return tuple(orientations)
+
+    def _basal(self, data: Any, path: str, properties) -> Family:
+        """The basal joint set (spec 004, RF-18): its colour and its orientations."""
+
+        data = expect_object(data, path, ("colour", "orientations"))
+        orientations = self._orientations(data["orientations"], f"{path}.orientations")
+        first = properties[0].key if properties else ""
+        return Family(BASAL_KEY, "Basal joint set", expect_text(data["colour"], f"{path}.colour"),
+                      base_property=first, orientations=orientations)
+
     def read(self, data: Any, path: str) -> Joints:
-        data = expect_object(data, path, ("properties", "families"))
+        data = expect_object(data, path, ("properties", "families", "basal"))
         properties = tuple(self._property(item, f"{path}.properties[{i}]")
                            for i, item in enumerate(_list(data["properties"], f"{path}.properties")))
         families = tuple(self._family(item, f"{path}.families[{i}]")
                          for i, item in enumerate(_list(data["families"], f"{path}.families")))
-        joints = Joints(properties, families)
+        joints = Joints(properties, families, self._basal(data["basal"], f"{path}.basal", properties))
         check_joints(joints, path)
         return joints
 
@@ -122,9 +142,16 @@ class JointsSection:
                 "orientations": [{"dip": float(o.dip), "dip_direction": float(o.dip_direction),
                                   "property": o.property} for o in family.orientations]}
 
+    @staticmethod
+    def write_basal(family: Family) -> dict:
+        return {"colour": family.colour,
+                "orientations": [{"dip": float(o.dip), "dip_direction": float(o.dip_direction),
+                                  "property": o.property} for o in family.orientations]}
+
     def write(self, value: Joints) -> dict:
         return {"properties": [self.write_property(p) for p in value.properties],
-                "families": [self.write_family(f) for f in value.families]}
+                "families": [self.write_family(f) for f in value.families],
+                "basal": self.write_basal(value.basal_set())}
 
     def fingerprint_data(self, value: Joints) -> dict:
         families = []
@@ -141,22 +168,26 @@ class JointsSection:
             if prop.key in used:  # the parameters of the model in use only: the others are kept, not used
                 properties[prop.key] = {"model": prop.model, "values": [float(v) for v in prop.values()],
                                         "waviness": float(prop.waviness)}
-        return {"properties": properties, "families": families}
+        basal = self.write_basal(value.basal_set())
+        del basal["colour"]
+        return {"properties": properties, "families": families, "basal": basal}
 
     # -------------------------------------------------------- a change (RF-22)
 
-    def read_families(self, joints: Joints, families: Any, path: str = "joints") -> Joints:
-        """``joints`` with the sets ``families`` (written as the file writes them), read and checked whole."""
+    def read_families(self, joints: Joints, families: Any, path: str = "joints", basal: Any = None) -> Joints:
+        """``joints`` with the sets ``families`` (written as the file writes them) and, if given, the basal
+        joint set ``basal`` (spec 004), read and checked whole."""
 
         return self.read({"properties": [self.write_property(p) for p in joints.properties],
-                          "families": families}, path)
+                          "families": families,
+                          "basal": self.write_basal(joints.basal_set()) if basal is None else basal}, path)
 
     def read_properties(self, joints: Joints, properties: Any, path: str = "joints") -> Joints:
         """``joints`` with the properties ``properties`` (written as the file writes them), read and
         checked whole."""
 
-        return self.read({"properties": properties, "families": [self.write_family(f) for f in joints.families]},
-                         path)
+        return self.read({"properties": properties, "families": [self.write_family(f) for f in joints.families],
+                          "basal": self.write_basal(joints.basal_set())}, path)
 
 
 #: the number of parameters of each model, for whoever writes them (the API, the window)

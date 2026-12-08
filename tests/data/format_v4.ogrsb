@@ -1,0 +1,197 @@
+{
+  "format": "ogrsb",
+  "format_version": 4,
+  "written_by": {
+    "program": "0.0.0",
+    "ogr_coreblock": "0.0.0"
+  },
+  "units": "metric_kpa",
+  "model": {
+    "settings": {
+      "analyses": {},
+      "design": {
+        "factor_of_safety": 1.0,
+        "standard": {
+          "name": "none",
+          "predefined": true,
+          "factors": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "user_standards": []
+      },
+      "wedge": {
+        "block_shape": "wedge",
+        "socket_wedges": false
+      }
+    },
+    "slope": {
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "face": {
+        "dip": 65.0,
+        "dip_direction": 185.0,
+        "height": 15.0,
+        "overhanging": false,
+        "use_default_length": false,
+        "length": 25.0
+      },
+      "upper_face": {
+        "dip": 15.0,
+        "dip_direction": 185.0,
+        "use_default_bench_width": false,
+        "bench_width": 7.5
+      },
+      "base": {
+        "inclination": 36.0
+      },
+      "tension_crack": {
+        "exists": true,
+        "dip": 70.0,
+        "dip_direction": 165.0,
+        "distance": 2.5,
+        "use_minimum_area": false,
+        "minimum_area": 0.01
+      },
+      "material": {
+        "unit_weight": 25.5
+      }
+    },
+    "joints": {
+      "properties": [
+        {
+          "key": "p1",
+          "name": "Smooth joints",
+          "colour": "#e69f00",
+          "model": "mohr_coulomb",
+          "parameters": {
+            "mohr_coulomb": [
+              5.0,
+              32.0,
+              0.0
+            ],
+            "barton_bandis": [
+              10.0,
+              30000.0,
+              30.0
+            ],
+            "power_curve": [
+              0.7,
+              1.0,
+              3.0,
+              0.0
+            ]
+          },
+          "waviness": 0.0
+        },
+        {
+          "key": "p2",
+          "name": "Rough joints",
+          "colour": "#56b4e9",
+          "model": "barton_bandis",
+          "parameters": {
+            "mohr_coulomb": [
+              0.0,
+              35.0,
+              0.0
+            ],
+            "barton_bandis": [
+              12.0,
+              50000.0,
+              28.0
+            ],
+            "power_curve": [
+              0.7,
+              1.0,
+              3.0,
+              0.0
+            ]
+          },
+          "waviness": 2.0
+        }
+      ],
+      "families": [
+        {
+          "key": "f1",
+          "name": "Bedding",
+          "colour": "#e69f00",
+          "included": true,
+          "planar": {
+            "lateral_limits": 20.0
+          },
+          "toppling": {
+            "spacing": 2.4,
+            "lateral_limits": 30.0,
+            "base_property": "p1"
+          },
+          "orientations": [
+            {
+              "dip": 45.0,
+              "dip_direction": 125.0,
+              "property": "p1"
+            },
+            {
+              "dip": 30.0,
+              "dip_direction": 185.0,
+              "property": "p2"
+            },
+            {
+              "dip": 60.0,
+              "dip_direction": 5.0,
+              "property": "p1"
+            }
+          ]
+        },
+        {
+          "key": "f2",
+          "name": "Cross joints",
+          "colour": "#56b4e9",
+          "included": false,
+          "planar": {
+            "lateral_limits": 25.0
+          },
+          "toppling": {
+            "spacing": 1.5,
+            "lateral_limits": 30.0,
+            "base_property": "p2"
+          },
+          "orientations": [
+            {
+              "dip": 70.0,
+              "dip_direction": 225.0,
+              "property": "p2"
+            }
+          ]
+        }
+      ],
+      "basal": {
+        "colour": "#999999",
+        "orientations": [
+          {
+            "dip": 40.0,
+            "dip_direction": 180.0,
+            "property": "p1"
+          }
+        ]
+      }
+    }
+  },
+  "results": {}
+}

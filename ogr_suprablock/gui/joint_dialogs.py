@@ -104,18 +104,22 @@ class JointOrientationsEditor(QWidget):
     orientations in the common table, and what each failure tries with them (RF-17).
 
     ``joints``: the section as the API writes it; ``units``: the key of the unit system; ``slope``: the
-    slope of the project (the direction of the face, RF-15, RF-16). :meth:`values` gives the sets as the
-    API takes them."""
+    slope of the project (the direction of the face, RF-15, RF-16); ``basal``: the wedge has a basal
+    joint, and the basal joint set is shown last in the list (spec 004, RF-18): never deleted, excluded,
+    renamed nor moved, each with its reason. :meth:`values` gives the sets (and the basal joint set) as
+    the API takes them."""
 
     changed = Signal()
     COMMANDS = ("add", "delete", "move_up", "move_down", "import")
 
-    def __init__(self, joints: dict, units: str, slope, parent=None) -> None:
+    def __init__(self, joints: dict, units: str, slope, parent=None, basal: bool = False) -> None:
         super().__init__(parent)
         held = JOINTS.read(joints, "joints")
         self.units = units_of(units)
         self.properties = held.properties
         self.families: list[Family] = list(held.families)
+        self.basal: Family = held.basal_set()
+        self.show_basal = basal
         self.slope = slope
         self._loading = False
         self._index = -1
@@ -154,6 +158,7 @@ class JointOrientationsEditor(QWidget):
         for prop in self.properties:
             self.base.addItem(swatch(prop.colour), prop.name, prop.key)
         self.numbers = QLabel()
+        self.planar_group = None
         self.table = JointOrientationTable(units=self.units)
         self.table.set_properties(self.properties)
 
@@ -165,9 +170,11 @@ class JointOrientationsEditor(QWidget):
         head.addRow("", self.name_reason)
         head.addRow("", self.include)
         planar = QGroupBox(tr("Planar analysis settings"))
+        self.planar_group = planar
         form = QFormLayout(planar)
         form.addRow(tr("Sliding joint lateral limits:"), self.planar_limits)
         toppling = QGroupBox(tr("Toppling analysis settings"))
+        self.toppling_group = toppling
         form = QFormLayout(toppling)
         form.addRow(tr("Joint spacing:"), self.spacing)
         form.addRow(tr("Toppling joint lateral limits:"), self.toppling_limits)
@@ -244,11 +251,21 @@ class JointOrientationsEditor(QWidget):
                 item.setFont(font)
                 item.setToolTip(tr("Not in the analysis: its joints are not tried"))
             self.list.addItem(item)
-        if 0 <= current < len(self.families):
+        if self.show_basal:
+            self.list.addItem(QListWidgetItem(swatch(self.basal.colour), tr("Basal joint set")))
+        if 0 <= current < self.list.count():
             self.list.setCurrentRow(current)
         self.list.blockSignals(blocked)
 
+    def on_basal(self) -> bool:
+        """The basal joint set is the one shown (spec 004)."""
+
+        return self.show_basal and self._index == len(self.families)
+
     def _refresh_item(self, index: int) -> None:
+        if self.show_basal and index == len(self.families):
+            self.list.item(index).setIcon(swatch(self.basal.colour))
+            return
         family = self.families[index]
         item = self.list.item(index)
         item.setText(self._item_text(family))
@@ -276,9 +293,17 @@ class JointOrientationsEditor(QWidget):
         self._index = row
         if row < 0:
             return
-        family = self.families[row]
+        basal = self.on_basal()
+        family = self.basal if basal else self.families[row]
+        # the basal joint set keeps its name, is always in the analysis and has no planar nor toppling
+        # settings (spec 004, RF-18): the fields are off and say why (B6)
+        for widget, reason in ((self.name, tr("The basal joint set is not renamed")),
+                               (self.planar_group, tr("The basal joint set only forms wedges")),
+                               (self.toppling_group, tr("The basal joint set only forms wedges"))):
+            widget.setEnabled(not basal)
+            _say(widget, reason if basal else "")
         self._loading = True
-        self.name.setText(family.name)
+        self.name.setText(tr("Basal joint set") if basal else family.name)
         self.colour.set_colour(family.colour)
         self.include.setChecked(family.included)
         for box, value in ((self.planar_limits, family.planar_lateral_limits), (self.spacing, family.toppling_spacing),
@@ -300,6 +325,9 @@ class JointOrientationsEditor(QWidget):
     def _stored(self) -> Family:
         """The set shown with what the fields show."""
 
+        if self.on_basal():
+            return replace(self.basal, colour=self.colour.colour(),
+                           orientations=tuple(Orientation(r.dip, r.dip_direction, r.property) for r in self.table.rows()))
         family = self.families[self._index]
         return replace(family, name=self.name.text(), colour=self.colour.colour(), included=self.include.isChecked(),
                        planar_lateral_limits=self._internal(self.planar_limits),
@@ -312,7 +340,10 @@ class JointOrientationsEditor(QWidget):
         """Keep what the fields show in the set shown (a box set from code emits nothing)."""
 
         if not self._loading and self._index >= 0:
-            self.families[self._index] = self._stored()
+            if self.on_basal():
+                self.basal = self._stored()
+            else:
+                self.families[self._index] = self._stored()
 
     def _edited(self, *_args) -> None:
         if self._loading or self._index < 0:
@@ -330,7 +361,7 @@ class JointOrientationsEditor(QWidget):
         return family
 
     def delete_family(self) -> None:
-        if not self.actions_by_key["delete"].isEnabled() or self._index < 0:
+        if not self.actions_by_key["delete"].isEnabled() or self._index < 0 or self.on_basal():
             return
         index = self._index
         del self.families[index]
@@ -340,7 +371,7 @@ class JointOrientationsEditor(QWidget):
 
     def move(self, step: int) -> None:
         index, target = self._index, self._index + step
-        if index < 0 or not 0 <= target < len(self.families):
+        if index < 0 or self.on_basal() or not 0 <= target < len(self.families):
             return
         self._sync()
         self.families[index], self.families[target] = self.families[target], self.families[index]
@@ -379,10 +410,22 @@ class JointOrientationsEditor(QWidget):
         self._select(0)
 
     def _only_included(self) -> bool:
+        if self.on_basal():
+            return False
         return self.families[self._index].included and sum(f.included for f in self.families) == 1
 
     def _gate(self) -> None:
         index, count = self._index, len(self.families)
+        if self.on_basal():
+            for key, reason in (("delete", tr("The basal joint set is never deleted")),
+                                ("move_up", tr("The basal joint set is always the last")),
+                                ("move_down", tr("The basal joint set is always the last"))):
+                gate(self.actions_by_key[key], False, reason)
+            gate(self.actions_by_key["add"], True, "")
+            gate(self.actions_by_key["import"], True, "")
+            self.include.setEnabled(False)
+            _say(self.include, tr("The basal joint set is always in the analysis with a basal joint"))
+            return
         only = index >= 0 and self._only_included()
         if count <= 1:
             gate(self.actions_by_key["delete"], False, tr("A joint set is always needed"))
@@ -401,11 +444,11 @@ class JointOrientationsEditor(QWidget):
     # ---- what the editor gives
     def joints(self) -> Joints:
         self._sync()
-        return Joints(self.properties, tuple(self.families))
+        return Joints(self.properties, tuple(self.families), self.basal)
 
     def values(self) -> dict:
         self._sync()
-        return {"families": [JOINTS.write_family(f) for f in self.families]}
+        return {"families": [JOINTS.write_family(f) for f in self.families], "basal": JOINTS.write_basal(self.basal)}
 
     def _name_problem(self) -> str:
         for index, family in enumerate(self.families):
@@ -427,6 +470,8 @@ class JointOrientationsEditor(QWidget):
         reason = self.table.invalid_reason()
         if reason:
             return reason
+        if not self.basal.orientations:
+            return tr("The basal joint set needs at least one orientation")
         if not any(f.included for f in self.families):
             return tr("At least one joint set must be in the analysis")
         for family in self.families:
@@ -439,16 +484,23 @@ class JointOrientationsEditor(QWidget):
         """After every edit: the name's reason, the gates, the numbers and the combinations."""
 
         index = self._index
-        name = self.families[index].name.strip() if index >= 0 else ""
+        basal = self.on_basal()
+        name = self.families[index].name.strip() if index >= 0 and not basal else ""
         reason = ""
-        if index >= 0 and not name:
+        if basal:
+            pass
+        elif index >= 0 and not name:
             reason = tr("Give the joint set a name")
         elif index >= 0 and any(f.name.strip() == name for i, f in enumerate(self.families) if i != index):
             reason = tr("Another joint set is called «{name}»").format(name=name)
         self.name_reason.setText(reason)
         self.name_reason.setStyleSheet(f"color: {theme_color('error')};")
         self.name_reason.setVisible(bool(reason))
-        if index >= 0:
+        if basal:
+            count = len(self.basal.orientations)
+            self.numbers.setText(tr("Basal joints B1–B{last}").format(last=count) if count > 1 else
+                                 tr("Basal joint B1") if count else "")
+        elif index >= 0:
             joints = self.joints()
             self.numbers.setText(numbers_text(joints.first_number(index), len(self.families[index].orientations)))
         self._gate()
@@ -474,10 +526,11 @@ class JointOrientationsEditor(QWidget):
             QTreeWidgetItem(self.details, [tr("Planar") + ", " + tr("Toppling"), "", problem.render(tr)])
 
 
-def open_orientations(window, got: dict, slope) -> EditorDialog:
-    """The dialog of «Joints > Orientations…» over the joints the API gave."""
+def open_orientations(window, got: dict, slope, basal: bool = False) -> EditorDialog:
+    """The dialog of «Joints > Orientations…» over the joints the API gave; with ``basal``, the basal
+    joint set too (spec 004, RF-18)."""
 
-    editor = JointOrientationsEditor(got["joints"], got["units"], slope)
+    editor = JointOrientationsEditor(got["joints"], got["units"], slope, basal=basal)
     return EditorDialog(editor, lambda: tr("Joint orientations"), window)
 
 
@@ -623,7 +676,8 @@ class JointPropertiesPage(QWidget):
         users = dict(self.editor.users)
         moved = users.pop(current.key, ((), ()))
         kept = users.get(key, ((), ()))
-        users[key] = (tuple(sorted(set(kept[0]) | set(moved[0]))), tuple(dict.fromkeys(kept[1] + moved[1])))
+        users[key] = (tuple(sorted(set(kept[0]) | set(moved[0]), key=lambda n: (isinstance(n, str), str(n).zfill(9)))),
+                      tuple(dict.fromkeys(kept[1] + moved[1])))
         self.replacements = {old: (key if new == current.key else new) for old, new in self.replacements.items()}
         self.replacements[current.key] = key
         self.editor.users = users

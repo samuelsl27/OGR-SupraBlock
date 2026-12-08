@@ -59,10 +59,24 @@ MESSAGES: dict[str, str] = {
     "joints.property_in_use": "The joint property «{name}» is used by the joints {joints} and by the base of "
                               "toppling of the sets {sets}: give the one that replaces it",
     "joints.no_joint": "There is no joint {number}",
+    "joints.empty_basal": "{path}: the basal joint set needs at least one orientation",
     # the combinations each failure tries (spec 003, RF-17)
     "combination.parallel": "Joints {first} and {second} are parallel: they make no wedge",
     "combination.outside_limits": "Joint {joint}: its dip direction is {angle}° from {reference}°, beyond the "
                                   "lateral limits of ±{limits}° of its set",
+    # the wedges (spec 004, RF-4, RF-5, RF-8)
+    "wedge.no_height": "Joints {first} and {second}: neither of their traces on the slope face climbs to the "
+                       "crest, so the slope height cannot be measured on them",
+    "wedge.no_daylight": "Joints {first} and {second} form no wedge: their line of intersection does not daylight "
+                         "on the slope face",
+    "wedge.not_removable": "Joints {first} and {second}: the wedge they form is not removable",
+    "wedge.crack_not_cutting": "Joints {first} and {second}: no block is formed: the tension crack does not cut "
+                               "the wedge",
+    "wedge.basal_needs_limits": "With a basal joint the slope length and the bench width must be given: "
+                                "without them the wedges grow without limit",
+    "wedge.basal_with_crack": "With a basal joint the tension crack is not considered yet: take it away or "
+                              "compute the tetrahedral wedge",
+    "wedge.basal_no_wedge": "Joints {first} and {second} with the basal joint B{basal} form no removable wedge",
     # the slope (spec 002, RF-17)
     "slope.no_crest": "The slope face and the upper face are parallel: they have no crest and do not form a slope",
     "slope.not_a_slope": "The slope face rises from the crest: the upper face dips more than the slope face in "
@@ -82,6 +96,11 @@ MESSAGES: dict[str, str] = {
     "import.nothing": "Nothing would be imported with these options",
     # settings (RF-23, RF-24)
     "settings.no_analysis": "{path}: at least one analysis must be active",
+    # the design standard (spec 004, RF-17)
+    "settings.standard_changed": "{path}: the factors of the predefined standard «{name}» cannot be changed",
+    "settings.factor_invalid": "{path}: a partial factor must be a finite positive number, not {found}",
+    "settings.standard_name": "{path}: a design standard needs a name",
+    "settings.standard_repeated": "{path}: there is already a design standard called «{name}»",
     # the calculation (RF-12, RF-19 to RF-22, RF-27)
     "compute.failed": "{analysis}: the calculation failed: {reason}",
     "compute.cancelled": "The calculation was cancelled: the results shown are out of date",

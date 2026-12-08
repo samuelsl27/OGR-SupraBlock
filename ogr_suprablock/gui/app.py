@@ -106,7 +106,12 @@ class SupraBlockApp:
     def save_user_defaults(self, values: dict) -> None:
         """«Make current settings the default» with the values of the dialog (RF-26)."""
 
-        stored = {"units": values["units"], "settings": {"analyses": dict(values.get("analyses", {}))}}
+        settings = {"analyses": dict(values.get("analyses", {}))}
+        if "design_fs" in values:  # spec 004: the design and the wedge settings too
+            settings["design"] = {"factor_of_safety": values["design_fs"], "standard": values["design_standard"],
+                                  "user_standards": values["user_standards"]}
+            settings["wedge"] = {"block_shape": values["wedge_shape"], "socket_wedges": values["socket_wedges"]}
+        stored = {"units": values["units"], "settings": settings}
         self._set(DEFAULTS_KEY, json.dumps(stored))
 
     def forget_user_defaults(self) -> None:

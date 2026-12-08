@@ -48,12 +48,33 @@ ES: dict[str, str] = {
     "The joint property «{name}» is used by the joints {joints} and by the base of toppling of the sets {sets}: "
     "give the one that replaces it": "La propiedad de junta «{name}» la usan las juntas {joints} y la base de vuelco "
                                      "de las familias {sets}: indica la que la sustituye",
+    "{path}: the basal joint set needs at least one orientation":
+        "{path}: la familia basal necesita al menos una orientación",
     "There is no joint {number}": "No hay ninguna junta {number}",
     "Joints {first} and {second} are parallel: they make no wedge":
         "Las juntas {first} y {second} son paralelas: no forman cuña",
     "Joint {joint}: its dip direction is {angle}° from {reference}°, beyond the lateral limits of ±{limits}° of "
     "its set": "Junta {joint}: su dirección de buzamiento está a {angle}° de {reference}°, fuera de los límites "
                "laterales de ±{limits}° de su familia",
+    # the wedges (spec 004)
+    "Joints {first} and {second}: neither of their traces on the slope face climbs to the crest, so the slope "
+    "height cannot be measured on them":
+        "Juntas {first} y {second}: ninguna de sus trazas en la cara del talud sube hasta la cresta, así que la "
+        "altura del talud no se puede medir en ellas",
+    "Joints {first} and {second} form no wedge: their line of intersection does not daylight on the slope face":
+        "Las juntas {first} y {second} no forman cuña: su línea de intersección no aflora en la cara del talud",
+    "Joints {first} and {second}: the wedge they form is not removable":
+        "Juntas {first} y {second}: la cuña que forman no es removible",
+    "Joints {first} and {second}: no block is formed: the tension crack does not cut the wedge":
+        "Juntas {first} y {second}: no se forma ningún bloque: la grieta de tracción no corta la cuña",
+    "With a basal joint the slope length and the bench width must be given: without them the wedges grow "
+    "without limit":
+        "Con junta basal hay que dar la longitud del talud y la anchura de berma: sin ellas las cuñas crecen sin "
+        "límite",
+    "With a basal joint the tension crack is not considered yet: take it away or compute the tetrahedral wedge":
+        "Con junta basal la grieta de tracción todavía no se considera: quítala o calcula la cuña tetraédrica",
+    "Joints {first} and {second} with the basal joint B{basal} form no removable wedge":
+        "Las juntas {first} y {second} con la junta basal B{basal} no forman ninguna cuña removible",
     # the slope (spec 002)
     "The slope face and the upper face are parallel: they have no crest and do not form a slope":
         "La cara del talud y la cara superior son paralelas: no tienen cresta y no forman un talud",
@@ -88,6 +109,12 @@ ES: dict[str, str] = {
     "The file has no user planes": "El fichero no tiene planos de usuario",
     "Nothing would be imported with these options": "Con estas opciones no se importaría nada",
     # settings
+    "{path}: the factors of the predefined standard «{name}» cannot be changed":
+        "{path}: los coeficientes de la norma predefinida «{name}» no se pueden cambiar",
+    "{path}: a partial factor must be a finite positive number, not {found}":
+        "{path}: un coeficiente parcial debe ser un número finito positivo, no {found}",
+    "{path}: a design standard needs a name": "{path}: una norma de diseño necesita un nombre",
+    "{path}: there is already a design standard called «{name}»": "{path}: ya hay una norma de diseño llamada «{name}»",
     "{path}: at least one analysis must be active": "{path}: al menos un análisis debe estar activo",
     # the calculation
     "{analysis}: the calculation failed: {reason}": "{analysis}: el cálculo ha fallado: {reason}",
