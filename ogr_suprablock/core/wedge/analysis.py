@@ -1,0 +1,321 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The wedge analysis: every wedge of the slope with its measures and its factor of safety, the critical
+one, and what forms none and why (spec 004, RF-4, RF-5, RF-9 to RF-15; plan, «Medidas y equilibrio en
+lote», «Presión necesaria del talud», «Resultado JSON»).
+
+The wedges are measured in batches with ``block`` of OGR-CoreBlock 004 (one call per kind of wedge) and
+their equilibrium with ``block_equilibrium`` of OGR-CoreBlock 006 (Goodman and Shi 1985; Hoek and Bray
+1981; Wyllie and Mah 2004), on the joints that are faces of the wedge, with the design values of the
+joints and of the weight of OGR-CoreBlock 009 (EN 1997-1:2004; the standard «none» leaves them as they
+are). Its result is JSON: internal units, English keys, the reasons as messages (``Said.as_dict``).
+
+The required support pressure is the one of the program of reference for slopes (decision 2 of the
+spec): p = max(0, (FS_d · D − R) / A_face), D and R the driving and resisting forces of the wedge and
+A_face the area of its slope face; 0 for a wedge stable without limit.
+
+Units: lengths in m, areas in m², volumes in m³, forces in kN, stresses and pressures in kPa, angles in
+degrees, the unit weight in kN/m³.
+"""
+
+from __future__ import annotations
+
+import math
+from collections import Counter
+from dataclasses import dataclass
+from typing import Callable
+
+import numpy as np
+from ogr_coreblock.design import NONE, DesignStandard, design_joint, design_weight
+from ogr_coreblock.geometry import block, face_angle
+from ogr_coreblock.mechanics import FailureMode, block_equilibrium
+from ogr_coreblock.orientation import intersection_line
+from ogr_coreblock.strength import MODELS, PARAMETER_SLOTS
+
+from ogr_suprablock.core.joints.combinations import combinations
+from ogr_suprablock.core.joints.model import MODEL_KEYS, Joints
+from ogr_suprablock.core.messages import Said, say
+from ogr_suprablock.core.slope.geometry import slope_geometry
+from ogr_suprablock.core.slope.model import Slope
+from ogr_suprablock.core.wedge.basal import basal_wedge
+from ogr_suprablock.core.wedge.basal import limits_problem as basal_limits
+from ogr_suprablock.core.wedge.geometry import (
+    BASAL,
+    CRACK,
+    FACE,
+    JOINT_1,
+    JOINT_2,
+    UPPER,
+    WedgeShape,
+    tetrahedra,
+    upward,
+)
+
+JOINT_ROLES = (JOINT_1, JOINT_2, BASAL)
+#: the mode of a wedge, by its failure mode of OGR-CoreBlock 006
+MODES = {FailureMode.STABLE: "stable", FailureMode.FALLS: "falls", FailureMode.LIFTS: "lifts",
+         FailureMode.SLIDING_ONE: "sliding_one", FailureMode.SLIDING_TWO: "sliding_two"}
+#: the parameters of a joint that only add to the strength, whatever the normal stress (B11)
+FAVOURABLE = ("cohesion", "tensile_strength")
+#: a face with less area than this, relative to the largest face, is no face of the wedge
+_NO_FACE = 1e-9
+#: two factors of safety this close (relative) are equal: the first wedge is the critical one (RF-11)
+_TIE = 1e-9
+
+
+@dataclass(frozen=True)
+class WedgeOptions:
+    """What the project settings give the analysis (RF-1, RF-16, RF-17)."""
+
+    design_fs: float = 1.0
+    standard: DesignStandard = NONE
+    block_shape: str = "wedge"
+    socket_wedges: bool = False
+    #: the other active forces on each wedge, kN (N, 3), from its shapes and their blocks of OGR-CoreBlock
+    #: 004: where specs 007 (water) and 008 (loads, seismic) add theirs (RF-9); none by default
+    active: Callable | None = None
+
+
+@dataclass(frozen=True)
+class _Candidate:
+    """A wedge to measure: its joints (numbers), its basal orientation (row from 1, or None) and its
+    shape."""
+
+    joints: tuple[int, int]
+    basal: int | None
+    shape: WedgeShape
+
+
+def _finite(value) -> float | None:
+    value = float(value)
+    return value if math.isfinite(value) else None
+
+
+def _skipped(joints, basal, said: Said) -> dict:
+    return {"joints": list(joints), "basal": basal, "reason": said.as_dict()}
+
+
+def _property_arrays(joints: Joints, keys: list[str]):
+    """The model, the parameters (4 slots) and the waviness of OGR-CoreBlock 005 of each property key,
+    and whether it has a favourable part (cohesion or tension, B11)."""
+
+    model, params, waviness, favourable = [], [], [], []
+    for key in keys:
+        prop = joints.property(key)
+        values = list(prop.values()) + [0.0] * (PARAMETER_SLOTS - len(prop.values()))
+        model.append(int(MODEL_KEYS[prop.model]))
+        params.append(values)
+        waviness.append(prop.waviness)
+        names = [p.key for p in MODELS[MODEL_KEYS[prop.model]].parameters]
+        favourable.append(any(value > 0.0 for name, value in zip(names, values) if name in FAVOURABLE))
+    return np.array(model), np.array(params, dtype=float), np.array(waviness, dtype=float), favourable
+
+
+def _angles(unit: np.ndarray, roles: tuple[str, ...]) -> dict[str, np.ndarray]:
+    """The six angles between traces (RF-10) of a batch of wedges with outward unit normals (N, m, 3)."""
+
+    def normal(role):
+        return unit[:, roles.index(role)]
+
+    out = {}
+    for name, (f, g, h) in {"face_j1_j2": (FACE, JOINT_1, JOINT_2), "face_j1_crest": (FACE, JOINT_1, UPPER),
+                            "face_j2_crest": (FACE, JOINT_2, UPPER), "upper_j1_j2": (UPPER, JOINT_1, JOINT_2),
+                            "upper_j1_crest": (UPPER, JOINT_1, FACE),
+                            "upper_j2_crest": (UPPER, JOINT_2, FACE)}.items():
+        out[name] = face_angle(normal(f), normal(g), normal(h)).angle
+    return out
+
+
+def _measure(group: list[_Candidate], slope: Slope, geometry, joints: Joints, numbers: dict,
+             options: WedgeOptions) -> list[dict]:
+    """The results of wedges of the same kind (the same roles of their half-spaces)."""
+
+    roles = group[0].shape.roles
+    normals = np.array([c.shape.normals for c in group])
+    ds = np.array([c.shape.ds for c in group])
+    result = block(normals, ds, group[0].shape.layout)
+    unit = normals / np.linalg.norm(normals, axis=2)[..., None]
+    angles = _angles(unit, roles)
+    j1, j2 = roles.index(JOINT_1), roles.index(JOINT_2)
+    line = intersection_line(unit[:, j1], unit[:, j2])
+    origin = np.array(slope.origin, dtype=float)
+    back = np.array(geometry.back_vector, dtype=float)
+    unit_weight = slope.material.unit_weight
+
+    out: list[dict | None] = [None] * len(group)
+    joint_slots = [i for i, role in enumerate(roles) if role in JOINT_ROLES]
+    # the joints each wedge rests on: those that are faces of it (a basal plane may not be)
+    present = [tuple(s for s in joint_slots if result.face_area[n, s] > _NO_FACE * result.face_area[n].max())
+               for n in range(len(group))]
+    for faces in sorted(set(present)):
+        rows = [n for n in range(len(group)) if present[n] == faces]
+        keys = []
+        for n in rows:
+            keys += [_property_key(group[n], roles[s], joints, numbers) for s in faces]
+        model, params, waviness, favourable = _property_arrays(joints, keys)
+        designed = design_joint(model, params, waviness, options.standard)
+        k = len(faces)
+        weight = unit_weight * result.volume[rows]
+        design_w = design_weight(weight, options.standard).value
+        active = 0.0 if options.active is None else np.asarray(options.active([group[n].shape for n in rows], result, rows),
+                                                                 dtype=float)
+        equilibrium = block_equilibrium(
+            unit[rows][:, list(faces)], result.face_area[rows][:, list(faces)], model.reshape(-1, k),
+            designed.params.reshape(-1, k, PARAMETER_SLOTS), designed.waviness.reshape(-1, k), design_w, active,
+            strength_factor=designed.strength_factor.reshape(-1, k))
+        for i, n in enumerate(rows):
+            out[n] = _wedge_data(group[n], roles, result, n, equilibrium, i, faces, weight[i],
+                                 favourable[i * k:(i + 1) * k], angles, line, origin, back, slope, options,
+                                 numbers)
+    return out
+
+
+def _property_key(candidate: _Candidate, role: str, joints: Joints, numbers: dict) -> str:
+    if role == BASAL:
+        return joints.basal.orientations[candidate.basal - 1].property
+    number = candidate.joints[0] if role == JOINT_1 else candidate.joints[1]
+    return numbers[number].property
+
+
+def _wedge_data(candidate, roles, result, n, equilibrium, i, faces, weight, favourable, angles, line, origin, back,
+                slope, options, numbers) -> dict:
+    shape = candidate.shape
+    area = result.face_area[n]
+    face_area = float(area[roles.index(FACE)])
+    fs = float(equilibrium.fs[i])
+    mode = MODES.get(FailureMode(int(equilibrium.mode[i])), "none")
+    stable = mode == "stable"
+    driving = float(equilibrium.driving_force[i])
+    resisting = float(equilibrium.resisting_force[i])
+    if stable or fs >= options.design_fs:
+        pressure = 0.0
+    else:
+        pressure = max(0.0, (options.design_fs * driving - resisting) / face_area) if face_area > 0.0 else math.nan
+    on = [roles[faces[int(f)]] for f in equilibrium.faces[i] if f >= 0]
+    if mode == "sliding_one":
+        on = on[:1]
+    points = result.vertices[n].reshape(-1, 3)
+    points = points[np.isfinite(points).all(axis=1)]
+    backbreak = float(np.max((points - origin) @ back))
+    edges = result.edge_length[n]
+    face, upper = roles.index(FACE), roles.index(UPPER)
+    faces_data = []
+    for slot, role in enumerate(roles):
+        if role not in JOINT_ROLES:
+            continue
+        number = (candidate.joints[0] if role == JOINT_1 else candidate.joints[1]) if role != BASAL else None
+        k = faces.index(slot) if slot in faces else -1
+        faces_data.append({
+            "role": role, "joint": number, "basal": candidate.basal if role == BASAL else None,
+            "area": float(area[slot]),
+            "normal_force": float(equilibrium.normal_force[i, k]) if k >= 0 else 0.0,
+            "normal_stress": float(equilibrium.normal_stress[i, k]) if k >= 0 else 0.0,
+            "strength": float(equilibrium.shear_resistance[i, k]) if k >= 0 else 0.0,
+            "trace_length": float(max(edges[slot, face], edges[slot, upper])),
+            "persistence": float(result.persistence[n, slot]),
+        })
+    areas = {role: float(area[slot]) for slot, role in enumerate(roles)}
+    for role in (FACE, UPPER, CRACK):
+        areas.setdefault(role, 0.0)
+    return {
+        "joints": list(candidate.joints), "basal": candidate.basal, "code": shape.code,
+        "fs": fs, "mode": mode, "sliding_on": on,
+        "volume": float(result.volume[n]), "weight": float(weight), "height": float(shape.height),
+        "areas": areas, "faces": faces_data,
+        "driving_force": driving, "resisting_force": resisting, "required_pressure": pressure,
+        "sliding": {"trend": _finite(equilibrium.trend[i]), "plunge": _finite(equilibrium.plunge[i])},
+        "intersection": {"trend": _finite(line.trend[n]), "plunge": _finite(line.plunge[n]),
+                         "length": float(edges[roles.index(JOINT_1), roles.index(JOINT_2)])},
+        "angles": {name: _finite(values[n]) for name, values in angles.items()},
+        "bench_width": slope.upper_face.bench_width if not slope.upper_face.use_default_bench_width else backbreak,
+        "backbreak": backbreak, "scale": float(shape.scale), "scaled_by": shape.governs,
+        "socket": bool(shape.socket), "tension_crack": bool(shape.crack),
+        "favourable": ["cohesion"] if any(f for f, slot in zip(favourable, faces)) else [],
+    }
+
+
+def _shapes(slope, geometry, joints, combos, normals, options) -> tuple[list[_Candidate], list[dict]]:
+    candidates, skipped = [], []
+    if options.block_shape == "basal_joint":  # RF-6: each pair with each orientation of the basal joint set
+        problem = basal_limits(slope)
+        basal = joints.basal_set().orientations
+        for pair in combos.wedge:
+            for row, orientation in enumerate(basal, start=1):
+                if problem is not None:
+                    skipped.append(_skipped(pair, row, say(problem)))
+                    continue
+                shape = basal_wedge(slope, geometry, pair[0], pair[1], row, normals[pair[0]], normals[pair[1]],
+                                    upward(orientation.dip, orientation.dip_direction), options.socket_wedges)
+                if isinstance(shape, Said):
+                    skipped.append(_skipped(pair, row, shape))
+                else:
+                    candidates.append(_Candidate(pair, row, shape))
+        return candidates, skipped
+    shapes = tetrahedra(slope, geometry, [(a, b, normals[a], normals[b]) for a, b in combos.wedge])
+    for pair, shape in zip(combos.wedge, shapes):
+        if isinstance(shape, Said):
+            skipped.append(_skipped(pair, None, shape))
+        else:
+            candidates.append(_Candidate(pair, None, shape))
+    return candidates, skipped
+
+
+def wedge_results(slope: Slope, joints: Joints, options: WedgeOptions = WedgeOptions()) -> dict:
+    """Every wedge of ``slope`` and ``joints`` (values in range) with ``options`` (RF-2 to RF-15)."""
+
+    geometry = slope_geometry(slope)
+    summary = {"block_shape": options.block_shape, "design_fs": options.design_fs,
+               "over_design": bool(options.standard.over_design), "wedges": [], "skipped": [], "critical": None,
+               "min_fs": None, "reason": None, "problems": [p.as_dict() for p in geometry.problems]}
+    if geometry.problems:
+        summary["reason"] = geometry.problems[0].as_dict()
+        return summary
+    combos = combinations(slope, joints)
+    numbers = {n.number: n for n in combos.numbers}
+    normals = {n.number: upward(n.dip, n.dip_direction) for n in combos.numbers}
+    candidates, skipped = _shapes(slope, geometry, joints, combos, normals, options)
+    skipped = [_skipped(s.joints, None, s.reason) for s in combos.wedge_skipped] + skipped
+    groups: dict[tuple[str, ...], list[int]] = {}
+    for index, candidate in enumerate(candidates):
+        groups.setdefault(candidate.shape.roles, []).append(index)
+    wedges: list[dict | None] = [None] * len(candidates)
+    for indices in groups.values():
+        for index, data in zip(indices, _measure([candidates[i] for i in indices], slope, geometry, joints,
+                                                 numbers, options)):
+            wedges[index] = data
+    order = sorted(range(len(candidates)), key=lambda i: (candidates[i].joints, candidates[i].basal or 0))
+    wedges = [wedges[i] for i in order]
+    for number, wedge in enumerate(wedges, start=1):
+        wedge["id"] = number
+    summary["wedges"] = wedges
+    summary["skipped"] = sorted(skipped, key=lambda s: (s["joints"], s["basal"] or 0))
+    if wedges:
+        lowest = min(w["fs"] for w in wedges)
+        critical = next(w for w in wedges if w["fs"] <= lowest + _TIE * abs(lowest))
+        summary["critical"], summary["min_fs"] = critical["id"], critical["fs"]
+    elif summary["skipped"]:
+        codes = Counter(s["reason"]["code"] for s in summary["skipped"])
+        common = codes.most_common(1)[0][0]
+        summary["reason"] = next(s["reason"] for s in summary["skipped"] if s["reason"]["code"] == common)
+    return summary
+
+
+def options_of(settings) -> WedgeOptions:
+    """The options of the project settings (spec 001's section, with the fields of this spec)."""
+
+    return WedgeOptions(getattr(settings, "design_fs", 1.0), getattr(settings, "design_standard", NONE),
+                        getattr(settings, "block_shape", "wedge"), getattr(settings, "socket_wedges", False))
+
+
+def compute(project, cancelled, progress) -> dict:
+    """The analysis «wedge» of the host of the calculation (spec 001)."""
+
+    return wedge_results(project.section("slope"), project.section("joints"),
+                         options_of(project.section("settings")))
+
+
+# registered in the host of the calculation (spec 001) when the sections are imported
+from ogr_suprablock.core.project.compute import Analysis, register  # noqa: E402
+
+WEDGE = Analysis("wedge", "Wedge", compute)
+register(WEDGE)

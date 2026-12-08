@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import Mapping
+from typing import Any, Mapping, Sequence
 
 from ogr_suprablock.api import units as unit_systems
 from ogr_suprablock.api.ops.project import project_summary, recompute
@@ -17,17 +17,30 @@ STEP = "Project settings"
 
 
 def settings_get(workspace: Workspace, project_id: str) -> dict:
+    """The project settings: units (spec 001), analyses, and, from spec 004, the design factor of safety,
+    the design standard (``{"name", "predefined", "factors"}``, the fifteen partial factors of
+    OGR-CoreBlock 009 in their order), the standards of the user, the shape of the wedge and whether the
+    socket wedges are included."""
+
     project = workspace.get(project_id).project
+    written = SETTINGS.write(project.section("settings"))
     return {"units": project.units, "units_label": unit_systems.label(project.units),
             "unit_list": unit_systems.unit_list(project.units),
-            "analyses": dict(project.section("settings").analyses)}
+            "analyses": dict(project.section("settings").analyses),
+            "design_fs": written["design"]["factor_of_safety"], "design_standard": written["design"]["standard"],
+            "user_standards": written["design"]["user_standards"],
+            "wedge_shape": written["wedge"]["block_shape"], "socket_wedges": written["wedge"]["socket_wedges"]}
 
 
 def settings_set(workspace: Workspace, project_id: str, units: str | None = None,
-                 analyses: Mapping[str, bool] | None = None, compute: bool | None = None) -> dict:
+                 analyses: Mapping[str, bool] | None = None, design_fs: float | None = None,
+                 design_standard: Mapping[str, Any] | None = None,
+                 user_standards: Sequence[Mapping[str, Any]] | None = None, wedge_shape: str | None = None,
+                 socket_wedges: bool | None = None, compute: bool | None = None) -> dict:
     """One step of the history for everything changed at once (RF-23, RF-26: «Project settings»).
     The unit system changes no internal value (RF-25) and leaves the results current (decision 5);
-    all analyses unticked is refused (RF-24)."""
+    all analyses unticked is refused (RF-24). The fields of spec 004 are written as ``settings_get``
+    gives them, and read again whole and checked as a file is, by their path (``settings.design...``)."""
 
     document = workspace.get(project_id)
     project = document.project
@@ -35,9 +48,19 @@ def settings_set(workspace: Workspace, project_id: str, units: str | None = None
         if units not in unit_systems.UNIT_KEYS:
             raise FieldError("field.choice", "units", found=units, allowed=", ".join(unit_systems.UNIT_KEYS))
         project = project.with_units(units)
+    written = SETTINGS.write(project.section("settings"))
+    changed = False
     if analyses is not None:
-        merged = {**project.section("settings").analyses, **analyses}
-        project = project.with_section("settings", SETTINGS.read({"analyses": merged}, "settings"))
+        written["analyses"] = {**written["analyses"], **analyses}
+        changed = True
+    for value, group, name in ((design_fs, "design", "factor_of_safety"), (design_standard, "design", "standard"),
+                               (user_standards, "design", "user_standards"), (wedge_shape, "wedge", "block_shape"),
+                               (socket_wedges, "wedge", "socket_wedges")):
+        if value is not None:
+            written[group][name] = list(value) if name == "user_standards" else value
+            changed = True
+    if changed:
+        project = project.with_section("settings", SETTINGS.read(written, "settings"))
     document.edit(STEP, project)
     recompute(workspace, project_id, compute)
     return project_summary(workspace, project_id)

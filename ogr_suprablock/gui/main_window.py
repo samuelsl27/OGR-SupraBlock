@@ -10,6 +10,7 @@ no model: it shows the document the API keeps and edits it through the operation
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -20,6 +21,7 @@ from shiboken6 import isValid
 from ogr_ui import command_search, disabled_reasons
 from ogr_ui.background import TaskCancelled, run_task
 from ogr_ui.i18n import tr
+from ogr_ui.numbers import format_number
 from ogr_ui.widgets.status_bar import ElidingStatusBar
 from ogr_suprablock.api.ops import call
 from ogr_suprablock.core.messages import ProjectError, Said, Term, say
@@ -220,6 +222,43 @@ class MainWindow(QMainWindow):
                 notes.append(text_of(document.results[key].error))
         self.notes_label.setText(" · ".join(notes))
         self.notes_label.setVisible(bool(notes))
+        self._show_wedge(states)
+
+    def _show_wedge(self, states) -> None:
+        """The minimum FS of the wedges in the status bar, with its criterion (spec 004, RF-5, RF-11, RF-13,
+        RF-17; B5, B11): «no wedge is formed» with the most frequent reason in its tip, «stable without
+        limit», and «(over-design factor)» with a design standard. Shown only while the result belongs to
+        the model."""
+
+        if "wedge" not in states:
+            return
+        slot = self.status_slot("wedge")
+        result = self.document.results.get("wedge")
+        if states["wedge"] is not State.CURRENT or result is None or result.data is None:
+            slot.setVisible(False)
+            return
+        data = result.data
+        tip = ""
+        if data.get("min_fs") is None:
+            text = tr("Wedge: no wedge is formed")
+            reason = data.get("reason")
+            if reason:
+                tip = text_of(Said(reason["code"], reason.get("fields", {})))
+        elif math.isinf(data["min_fs"]):
+            text = tr("Wedge: stable without limit")
+        else:
+            text = tr("Wedge FS: {fs}").format(fs=format_number(data["min_fs"], 3))
+            critical = next((w for w in data["wedges"] if w["id"] == data["critical"]), None)
+            if critical is not None:
+                tip = tr("Critical wedge: joints {joints}").format(joints=", ".join(str(j) for j in critical["joints"]))
+        if data.get("over_design"):
+            text += " " + tr("(over-design factor)")
+            note = tr("With a design standard the factor of safety is an over-design factor: it must be greater "
+                      "than 1.")
+            tip = f"{tip}\n{note}" if tip else note
+        slot.setText(text)
+        slot.setToolTip(tip)
+        slot.setVisible(True)
 
     # -------------------------------------------------------- the API, and what follows a change
 
@@ -443,8 +482,9 @@ class MainWindow(QMainWindow):
 
         got = self.run("joints_get")
         if got is not None:
-            self._open_joints(open_orientations(self, got, self.document.project.section("slope")),
-                              "joint_orientations_set")
+            project = self.document.project
+            basal = project.section("settings").block_shape == "basal_joint"  # spec 004, RF-18
+            self._open_joints(open_orientations(self, got, project.section("slope"), basal), "joint_orientations_set")
 
     def do_joint_properties(self) -> None:
         from ogr_suprablock.gui.joint_dialogs import open_properties

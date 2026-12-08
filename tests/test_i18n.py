@@ -20,7 +20,8 @@ from ogr_suprablock.api.ops.slope import GEOMETRY_STEP, PROPERTIES_STEP
 from ogr_suprablock.core.messages import MESSAGES, TYPE_NAMES, FieldError
 from ogr_suprablock.gui.actions import ACTIONS, MENUS
 from ogr_suprablock.gui.app import apply_saved_look
-from ogr_suprablock.i18n import es_joints, es_messages, es_project, es_slope, es_window, install, spanish
+from ogr_suprablock.gui.project_settings import PAGES
+from ogr_suprablock.i18n import es_joints, es_messages, es_project, es_slope, es_wedge, es_window, install, spanish
 
 GUI = Path(__file__).resolve().parent.parent / "ogr_suprablock" / "gui"
 
@@ -44,6 +45,7 @@ def used_keys() -> set[str]:
     keys |= {units.label(key) for key in units.UNIT_KEYS} | set(units.LISTED.values()) | {STEP}
     keys |= {GEOMETRY_STEP, PROPERTIES_STEP}  # spec 002
     keys |= {ORIENTATIONS_STEP, JOINT_PROPERTIES_STEP, ORIENTATION_STEP, IMPORT_STEP}  # spec 003
+    keys |= {page.title for page in PAGES}  # the titles of the pages of «Project Settings» (spec 004)
     return keys
 
 
@@ -62,7 +64,7 @@ def test_every_text_has_its_spanish_and_no_key_is_left_over():
 
 
 def test_no_key_is_in_two_dictionaries():
-    parts = [es_messages.ES, es_window.ES, es_project.ES, es_slope.ES, es_joints.ES]
+    parts = [es_messages.ES, es_window.ES, es_project.ES, es_slope.ES, es_joints.ES, es_wedge.ES]
     for i, one in enumerate(parts):
         for other in parts[i + 1:]:
             assert not set(one) & set(other), set(one) & set(other)

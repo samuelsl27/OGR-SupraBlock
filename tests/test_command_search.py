@@ -55,8 +55,9 @@ def test_it_finds_compute_in_spanish_and_in_english_and_a_disabled_one_says_why(
         assert "Calcular" in commands.names(commands.find(window, "compute")), "the English name finds it too"
         shown = commands.type_in(window, "calculo")
         entry = next(e for e in shown if e.name == "Calcular")
-        # no analysis is registered by spec 001: Compute is disabled, and says why (RF-29)
-        assert not entry.enabled and entry.reason == "Todavía no hay ningún análisis que calcular"
+        # the new project is computed at once (spec 004 registers the wedge): Compute is disabled, and
+        # says why (RF-29)
+        assert not entry.enabled and entry.reason == "Los resultados ya corresponden al modelo"
         assert commands.choose(window, "Calcular") is False
         assert command_search.install(window).isVisible(), "a disabled command does not close the search"
         commands.escape(window)

@@ -42,6 +42,10 @@ TOPPLING_LATERAL_LIMITS = 30.0
 NEW_ORIENTATION = (40.0, 180.0)
 #: the orientations of the default set (spec 001, default project)
 DEFAULT_ORIENTATIONS = ((45.0, 125.0), (70.0, 225.0), (30.0, 185.0), (60.0, 5.0))
+#: the key and the colour of the basal joint set (spec 004, RF-18): it is never one of the sets of
+#: spec 003, and its name is the window's («Basal joint set»)
+BASAL_KEY = "basal"
+BASAL_COLOUR = "#999999"
 
 #: the lateral limits, in degrees (spec 003, RF-2)
 LATERAL_LIMITS = Rule(0.0, 90.0)
@@ -100,17 +104,35 @@ class Family:
     orientations: tuple[Orientation, ...] = ()
 
 
+def default_basal(properties) -> Family:
+    """The basal joint set of a project that has not given one (spec 004, RF-18): one orientation 40/180
+    with the first property (the tutorial projects of the program of reference keep it so)."""
+
+    first = properties[0].key if properties else ""
+    return Family(BASAL_KEY, "Basal joint set", BASAL_COLOUR, base_property=first,
+                  orientations=(Orientation(*NEW_ORIENTATION, first),))
+
+
 @dataclass(frozen=True)
 class Joints:
-    """The joint properties and the joint sets of the project, in their order."""
+    """The joint properties and the joint sets of the project, in their order, and the basal joint set
+    of the wedge with a basal joint (spec 004, RF-18; None: the default one, :meth:`basal_set`)."""
 
     properties: tuple[JointProperty, ...]
     families: tuple[Family, ...]
+    basal: Family | None = None
+
+    def basal_set(self) -> Family:
+        """The basal joint set: never numbered with the others nor in their combinations."""
+
+        return self.basal if self.basal is not None else default_basal(self.properties)
 
     def property(self, key: str) -> JointProperty | None:
         return next((p for p in self.properties if p.key == key), None)
 
     def family(self, key: str) -> Family | None:
+        if key == BASAL_KEY:
+            return self.basal_set()
         return next((f for f in self.families if f.key == key), None)
 
     def numbered(self) -> list[tuple[int, int, int]]:
@@ -130,19 +152,22 @@ class Joints:
         return 1 + sum(len(f.orientations) for f in self.families[:index])
 
     def users(self, key: str) -> tuple[tuple[int, ...], tuple[str, ...]]:
-        """Who uses the property ``key``: the numbers of the orientations and the keys of the sets whose
-        base of toppling it is, included or not (RF-11: a property is never taken from under a set)."""
+        """Who uses the property ``key``: the numbers of the orientations (and «Bn», the orientations of the
+        basal joint set of spec 004) and the keys of the sets whose base of toppling it is, included or not
+        (RF-11: a property is never taken from under a set)."""
 
         numbers = tuple(number for number, index, row in self.numbered()
                         if self.families[index].orientations[row].property == key)
         bases = tuple(f.key for f in self.families if f.base_property == key)
+        # the orientations of the basal joint set, «B1», «B2»… (spec 004, RF-18): never numbered with the others
+        numbers += tuple(f"B{row}" for row, o in enumerate(self.basal_set().orientations, start=1) if o.property == key)
         return numbers, bases
 
     def used_properties(self) -> set[str]:
         """The keys of the properties a result can use: those of the orientations and of the base of the
         included sets (RF-21, the fingerprint)."""
 
-        used = set()
+        used = {o.property for o in self.basal_set().orientations}  # spec 004, RF-18
         for family in self.families:
             if family.included:
                 used.add(family.base_property)
@@ -178,7 +203,7 @@ def default_joints(joint_set: str = "Joint set 1", joint_property: str = "Joint 
     prop = JointProperty("p1", joint_property, PALETTE[0])
     family = Family("f1", joint_set, PALETTE[0], base_property="p1",
                     orientations=tuple(Orientation(d, a, "p1") for d, a in DEFAULT_ORIENTATIONS))
-    return Joints((prop,), (family,))
+    return Joints((prop,), (family,), default_basal((prop,)))
 
 
 def new_family(joints: Joints, name_template: str) -> Family:
@@ -270,6 +295,16 @@ def check_joints(joints: Joints, path: str = "model.joints") -> None:
             _number(orientation.dip_direction, AZIMUTH, f"{at}.dip_direction")
             if orientation.property not in known:
                 raise FieldError("joints.unknown_property", f"{at}.property", key=orientation.property)
+    basal = joints.basal_set()
+    _colour(basal.colour, f"{path}.basal.colour")
+    if not basal.orientations:
+        raise FieldError("joints.empty_basal", f"{path}.basal.orientations")
+    for row, orientation in enumerate(basal.orientations):
+        at = f"{path}.basal.orientations[{row}]"
+        _number(orientation.dip, ANGLE, f"{at}.dip")
+        _number(orientation.dip_direction, AZIMUTH, f"{at}.dip_direction")
+        if orientation.property not in known:
+            raise FieldError("joints.unknown_property", f"{at}.property", key=orientation.property)
     if not any(f.included for f in joints.families):
         raise FieldError("joints.none_included", f"{path}.families")
     for index, family in enumerate(joints.families):

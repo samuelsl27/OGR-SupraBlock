@@ -21,6 +21,8 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any, Mapping, Protocol
 
+from ogr_coreblock.design import FACTOR_SLOTS, FACTORS, NONE, STANDARDS, DesignStandard
+
 from ogr_suprablock.core.messages import TYPE_NAMES, FieldError, Term
 
 
@@ -124,24 +126,70 @@ def unregister(key: str) -> None:
     SECTIONS.pop(key, None)
 
 
-# ------------------------------------------------------------ settings (RF-23, RF-24, RF-27)
+# ------------------------------------------------------------ settings (RF-23, RF-24, RF-27; spec 004)
+
+#: the shapes of the block of the wedge analysis (spec 004, RF-1)
+BLOCK_SHAPES = ("wedge", "basal_joint")
 
 
 @dataclass(frozen=True)
 class Settings:
-    """The project settings of spec 001: which registered analyses are active.
+    """The project settings: which registered analyses are active (spec 001); the design factor of
+    safety, the design standard of OGR-CoreBlock 009 (with the standards of the user, kept so that the
+    editor does not lose them) and the shape of the wedge (spec 004, RF-1, RF-16, RF-17).
 
-    The other pages of «Project Settings» bring their fields with their specs (004: design factor of
-    safety and standard; 004 and 006: wedge and toppling; 005: orientation definition; 012:
-    statistics)."""
+    The other pages of «Project Settings» bring their fields with their specs (006: toppling; 005:
+    orientation definition; 012: statistics)."""
 
     analyses: Mapping[str, bool]
+    design_fs: float = 1.0
+    design_standard: DesignStandard = NONE
+    user_standards: tuple[DesignStandard, ...] = ()
+    block_shape: str = "wedge"
+    socket_wedges: bool = False
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "analyses", MappingProxyType(dict(self.analyses)))
+        object.__setattr__(self, "user_standards", tuple(self.user_standards))
 
     def active(self) -> tuple[str, ...]:
         return tuple(key for key, on in self.analyses.items() if on)
+
+
+def _standard(data: Any, path: str, predefined_allowed: bool = True) -> DesignStandard:
+    """A design standard as the file writes it: a predefined one must be the one of OGR-CoreBlock 009 of
+    its name, factor by factor; one of the user, fifteen factors its constructor accepts."""
+
+    fields = ("name", "predefined", "factors") if predefined_allowed else ("name", "factors")
+    data = expect_object(data, path, fields)
+    name = expect_text(data["name"], f"{path}.name")
+    predefined = expect_bool(data["predefined"], f"{path}.predefined") if predefined_allowed else False
+    factors = data["factors"]
+    if not isinstance(factors, list) or len(factors) != FACTOR_SLOTS:
+        raise FieldError("field.count", f"{path}.factors", count=FACTOR_SLOTS,
+                         found=len(factors) if isinstance(factors, list) else _type_name(factors))
+    values = tuple(expect_number(v, f"{path}.factors[{i}]") for i, v in enumerate(factors))
+    if predefined:
+        if name not in STANDARDS:
+            raise FieldError("field.choice", f"{path}.name", found=name, allowed=", ".join(STANDARDS))
+        if values != STANDARDS[name].factors:
+            raise FieldError("settings.standard_changed", f"{path}.factors", name=name)
+        return STANDARDS[name]
+    bad = DesignStandard.invalid_factor(values)
+    if bad is not None:
+        slot = next(i for i, info in enumerate(FACTORS) if info.key == bad)
+        raise FieldError("settings.factor_invalid", f"{path}.factors[{slot}]", found=f"{values[slot]:g}")
+    if not name.strip():
+        raise FieldError("settings.standard_name", f"{path}.name")
+    return DesignStandard(name, values)
+
+
+def _write_standard(standard: DesignStandard, predefined_field: bool = True) -> dict:
+    data = {"name": standard.name}
+    if predefined_field:
+        data["predefined"] = bool(standard.predefined)
+    data["factors"] = [float(v) for v in standard.factors]
+    return data
 
 
 class SettingsSection:
@@ -158,26 +206,57 @@ class SettingsSection:
         return Settings({key: True for key in self._registered()})
 
     def read(self, data: Any, path: str) -> Settings:
-        data = expect_object(data, path, ("analyses",))
+        data = expect_object(data, path, ("analyses", "design", "wedge"))
         registered = self._registered()
         analyses = expect_object(data["analyses"], f"{path}.analyses", registered)
         values = {key: expect_bool(analyses[key], f"{path}.analyses.{key}") for key in registered}
-        settings = Settings(values)
+        design = expect_object(data["design"], f"{path}.design", ("factor_of_safety", "standard", "user_standards"))
+        design_fs = expect_number(design["factor_of_safety"], f"{path}.design.factor_of_safety")
+        standard = _standard(design["standard"], f"{path}.design.standard")
+        users = design["user_standards"]
+        if not isinstance(users, list):
+            raise FieldError("field.type", f"{path}.design.user_standards", expected=Term(TYPE_NAMES[list]),
+                             found=_type_name(users))
+        user_standards = tuple(_standard(item, f"{path}.design.user_standards[{i}]", False)
+                               for i, item in enumerate(users))
+        wedge = expect_object(data["wedge"], f"{path}.wedge", ("block_shape", "socket_wedges"))
+        settings = Settings(values, design_fs, standard, user_standards,
+                            expect_choice(wedge["block_shape"], f"{path}.wedge.block_shape", BLOCK_SHAPES),
+                            expect_bool(wedge["socket_wedges"], f"{path}.wedge.socket_wedges"))
         check_settings(settings, path)
         return settings
 
     def write(self, value: Settings) -> dict:
-        return {"analyses": dict(value.analyses)}
+        return {"analyses": dict(value.analyses),
+                "design": {"factor_of_safety": float(value.design_fs),
+                           "standard": _write_standard(value.design_standard),
+                           "user_standards": [_write_standard(s, False) for s in value.user_standards]},
+                "wedge": {"block_shape": value.block_shape, "socket_wedges": bool(value.socket_wedges)}}
 
     def fingerprint_data(self, value: Settings) -> dict:
-        return self.write(value)
+        """Without the names of the standards and those not chosen: only what moves a result."""
+
+        return {"analyses": dict(value.analyses), "design_fs": float(value.design_fs),
+                "factors": [float(v) for v in value.design_standard.factors],
+                "over_design": bool(value.design_standard.over_design),
+                "wedge": {"block_shape": value.block_shape, "socket_wedges": bool(value.socket_wedges)}}
 
 
 def check_settings(settings: Settings, path: str = "model.settings") -> None:
-    """RF-24: with any analysis registered, at least one must be active."""
+    """RF-24: with any analysis registered, at least one must be active; spec 004, RF-16: the design
+    factor of safety is a finite number greater than 0; the standards of the user have different
+    names."""
 
     if settings.analyses and not settings.active():
         raise FieldError("settings.no_analysis", f"{path}.analyses")
+    if not (math.isfinite(settings.design_fs) and settings.design_fs > 0.0):
+        raise FieldError("field.positive", f"{path}.design.factor_of_safety", found=f"{settings.design_fs:g}")
+    seen = set(STANDARDS)
+    for index, standard in enumerate(settings.user_standards):
+        if standard.name in seen:
+            raise FieldError("settings.standard_repeated", f"{path}.design.user_standards[{index}].name",
+                             name=standard.name)
+        seen.add(standard.name)
 
 
 SETTINGS = SettingsSection()

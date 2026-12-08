@@ -1,0 +1,251 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The tetrahedral wedge of a pair of joints on the slope (spec 004, RF-2 to RF-4, RF-8; plan,
+«La cuña máxima», «Límites por homotecia», «La grieta»).
+
+**The maximum wedge** (Hoek and Bray 1981, appendix 2, «comprehensive solution»; as the theory and
+the tutorial of wedge size of the reference program build it): joint 1, joint 2 and the slope face go
+through one point P of the face, the lowest vertex of the wedge; the crest is met by the trace of
+joint 1 on the face at the point C₁, H above P (the slope height, measured from the point of joint 1 on
+the crest when the crest is not horizontal); the upper face goes through the crest. Of the four blocks
+the two joints make (their half-space codes, Goodman and Shi 1985), the wedge is the one that is
+bounded and not empty (four planes in general position bound one cell only), and it must be finite and
+removable towards the free faces (``removability`` of OGR-CoreBlock 004).
+
+**The limits** (RF-2): a given bench width B limits the horizontal distance, perpendicular to the
+crest, from the crest to the rearmost vertex; a given length L limits the extent of the whole wedge
+along the crest. A wedge that passes a limit is scaled about C₁ by the smallest ratio limit / measure
+(a homothety: «all linear wedge dimensions are scaled by the same factor», the wedge-size tutorial of
+the reference program; ``scale_block`` of OGR-CoreBlock 013 gives the same factor with the formula of
+the homothety); one that is already smaller is left as it is.
+
+**The tension crack** (RF-8): a plane without strength through the point at its distance from C₁ along
+the trace of joint 1 on the upper face, going back. It is admitted when it leaves the rear vertex
+(joint 1, joint 2 and the upper face) beyond it and the other three on the side of the face; a crack of
+less area than the minimum (with that box ticked) is ignored. It cuts the wedge after the limits (the
+bench width cannot leave the wedge shorter than the crack: then there is no block).
+
+The wedge is finally moved along the crest so that its extent along the crest is centred on the origin
+of the slope (where it is drawn; no number depends on it).
+
+Units: lengths and coordinates in m; normals without unit.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+from ogr_coreblock.geometry import BlockLayout, FaceKind, block, removability
+from ogr_coreblock.orientation import plane_normal
+
+from ogr_suprablock.core.messages import Said, say
+from ogr_suprablock.core.slope.geometry import SlopeGeometry
+from ogr_suprablock.core.slope.model import Slope
+
+#: the roles of the half-spaces of a wedge, in their order
+JOINT_1, JOINT_2, BASAL, FACE, UPPER, CRACK = "joint_1", "joint_2", "basal", "face", "upper_face", "tension_crack"
+KINDS = {JOINT_1: FaceKind.JOINT, JOINT_2: FaceKind.JOINT, BASAL: FaceKind.JOINT, FACE: FaceKind.FREE,
+         UPPER: FaceKind.FREE, CRACK: FaceKind.CLIP}
+#: a direction shorter than this has none (a joint parallel to a face, a trace parallel to the crest)
+_TINY = 1e-9
+#: points within this many metres of a plane are on it
+_ON = 1e-9
+
+
+@dataclass(frozen=True)
+class WedgeShape:
+    """A wedge before its measures: the half-spaces nᵢ · x ≤ dᵢ (outward normals) with their ``roles``,
+    the half-space code of its joints (joint 1 first, 0 above and 1 below, OGR-CoreBlock 004), the
+    ``scale`` the limits gave and the limit that ``governs`` it (``"bench_width"``, ``"length"``,
+    ``"height"`` or ``""``), its ``height`` (m, the vertical distance from its lowest joint vertex to
+    the crest at the joint it is measured on), whether the tension crack cuts it (``crack``), its crack
+    point and the slope height it was made with (the basal wedge says it here)."""
+
+    normals: np.ndarray
+    ds: np.ndarray
+    roles: tuple[str, ...]
+    code: int
+    scale: float
+    governs: str
+    height: float
+    crack: bool = False
+    socket: bool = False
+
+    @property
+    def layout(self) -> BlockLayout:
+        return BlockLayout(tuple(KINDS[r] for r in self.roles))
+
+    def index(self, role: str) -> int:
+        return self.roles.index(role) if role in self.roles else -1
+
+
+def upward(dip: float, dip_direction: float) -> np.ndarray:
+    """The upward unit normal of a plane (OGR-CoreBlock 002)."""
+
+    return plane_normal(float(dip), float(dip_direction)).vector[0]
+
+
+def _unit(v: np.ndarray) -> np.ndarray:
+    return v / np.linalg.norm(v)
+
+
+def _towards_crest(face: np.ndarray, joint: np.ndarray) -> np.ndarray | None:
+    """The trace of ``joint`` on the slope face, upwards; None when it is horizontal-free (parallel to
+    the face) or does not climb (parallel to a horizontal crest)."""
+
+    trace = np.cross(face, joint)
+    size = np.linalg.norm(trace)
+    if size <= _TINY:
+        return None
+    trace = trace / size
+    if trace[2] < 0.0:
+        trace = -trace
+    return None if trace[2] <= _TINY else trace
+
+
+def _blocks(normals: np.ndarray, ds: np.ndarray, roles: tuple[str, ...]):
+    return block(normals, ds, BlockLayout(tuple(KINDS[r] for r in roles)))
+
+
+def _vertices(result, row: int) -> np.ndarray:
+    points = result.vertices[row].reshape(-1, 3)
+    return points[np.isfinite(points).all(axis=1)]
+
+
+_SIGNS = ((-1.0, -1.0), (-1.0, 1.0), (1.0, -1.0), (1.0, 1.0))
+
+
+def tetrahedral(slope: Slope, geometry: SlopeGeometry, first: int, second: int, n1: np.ndarray,
+                n2: np.ndarray) -> WedgeShape | Said:
+    """The wedge of joints ``first`` and ``second`` (their numbers, spec 003) with upward unit normals
+    ``n1`` and ``n2``, or why they form none (RF-4)."""
+
+    return tetrahedra(slope, geometry, [(first, second, n1, n2)])[0]
+
+
+def tetrahedra(slope: Slope, geometry: SlopeGeometry, pairs) -> list[WedgeShape | Said]:
+    """:func:`tetrahedral` of many pairs ``(first, second, n1, n2)``: the four codes of every pair in one
+    batch of OGR-CoreBlock 004 (plan, «Medidas y equilibrio en lote»)."""
+
+    face = np.asarray(geometry.face_normal, dtype=float)
+    upper = np.asarray(geometry.upper_normal, dtype=float)
+    roles = (JOINT_1, JOINT_2, FACE, UPPER)
+    out: list = [None] * len(pairs)
+    tops, rows = {}, []
+    normals, ds = [], []
+    for index, (first, second, n1, n2) in enumerate(pairs):
+        # where the height is measured: joint 1's trace on the crest, joint 2's if joint 1's never climbs
+        measured = _towards_crest(face, n1)
+        if measured is None:
+            measured = _towards_crest(face, n2)
+        if measured is None:
+            out[index] = say("wedge.no_height", first=first, second=second)
+            continue
+        top = measured * slope.face.height / measured[2]  # the point of the crest, with P at the origin
+        tops[index] = top
+        rows.append(index)
+        normals += [[s1 * n1, s2 * n2, face, upper] for s1, s2 in _SIGNS]
+        ds += [[0.0, 0.0, 0.0, float(upper @ top)]] * 4
+    if not rows:
+        return out
+    found = _blocks(np.array(normals), np.array(ds), roles)
+    volume = np.where(found.valid, found.volume, 0.0).reshape(-1, 4)
+    chosen = {}
+    for k, index in enumerate(rows):
+        first, second = pairs[index][:2]
+        if not (volume[k] > 0.0).any():
+            out[index] = say("wedge.no_daylight", first=first, second=second)
+        else:
+            chosen[index] = (k, int(np.argmax(volume[k])))  # four planes bound one cell only
+    if chosen:
+        kept = removability(np.array([[pairs[i][2], pairs[i][3]] for i in chosen]),
+                            np.array([code for _, code in chosen.values()]), np.array([face, upper]))
+        for (index, (k, code)), valid, removable in zip(chosen.items(), kept.valid, kept.removable):
+            first, second, n1, _ = pairs[index]
+            if not (valid and removable):
+                out[index] = say("wedge.not_removable", first=first, second=second)
+                continue
+            out[index] = _limited(slope, geometry, first, second, n1, tops[index], code,
+                                  np.array(normals[4 * k + code]), _vertices(found, 4 * k + code))
+    return out
+
+
+def _limited(slope, geometry, first, second, n1, top, code, normals, points) -> WedgeShape | Said:
+    """The maximum wedge limited by the bench width and the length (RF-2b), cut by the crack (RF-8) and
+    centred on the origin along the crest."""
+
+    face = np.asarray(geometry.face_normal, dtype=float)
+    upper = np.asarray(geometry.upper_normal, dtype=float)
+    crest = np.asarray(geometry.crest, dtype=float)
+    back = np.asarray(geometry.back_vector, dtype=float)
+    roles = (JOINT_1, JOINT_2, FACE, UPPER)
+
+    # the limits (RF-2b): a homothety about the point of the crest
+    scale, governs = 1.0, ""
+    rear = float(np.max((points - top) @ back))
+    along = points @ crest
+    extent = float(along.max() - along.min())
+    if not slope.upper_face.use_default_bench_width and rear > slope.upper_face.bench_width:
+        scale, governs = slope.upper_face.bench_width / rear, "bench_width"
+    if not slope.face.use_default_length and extent > slope.face.length:
+        ratio = slope.face.length / extent
+        if ratio < scale:
+            scale, governs = ratio, "length"
+    lowest = (1.0 - scale) * top  # P scaled about the point of the crest
+    wedge_normals = normals
+    wedge_ds = wedge_normals @ lowest
+    wedge_ds[3] = float(upper @ top)
+    wedge_ds[2] = float(face @ top)
+    points = top + scale * (points - top)
+
+    crack = False
+    tension = slope.tension_crack
+    if tension.exists:
+        cut = _crack(wedge_normals, wedge_ds, points, top, back, upper, n1, tension)
+        if isinstance(cut, str):
+            return say(cut, first=first, second=second)
+        if cut is not None:
+            wedge_normals, wedge_ds = cut
+            roles = roles + (CRACK,)
+            crack = True
+
+    # centred on the origin of the slope along the crest
+    origin = np.asarray(slope.origin, dtype=float)
+    along = points @ crest
+    shift = origin - top  # the crest of the wedge on that of the slope
+    shift = shift - crest * (0.5 * (along.max() + along.min()) + shift @ crest - origin @ crest)
+    wedge_ds = wedge_ds + wedge_normals @ shift
+    return WedgeShape(wedge_normals, wedge_ds, roles, code, scale, governs, scale * slope.face.height, crack)
+
+
+def _crack(normals, ds, points, top, back, upper, n1, tension):
+    """The half-spaces of the wedge cut by the tension crack, None when it is ignored (an area under the
+    minimum), or why there is no block (RF-8)."""
+
+    trace = np.cross(upper, n1)
+    size = np.linalg.norm(trace)
+    if size <= _TINY:
+        return "wedge.crack_not_cutting"
+    trace = trace / size
+    if trace @ back < 0.0:
+        trace = -trace
+    point = top + tension.distance * trace
+    normal = upward(tension.dip, tension.dip_direction)
+    rear = points[np.argmax((points - top) @ back)]
+    if normal @ (rear - point) < 0.0:
+        normal = -normal  # the outward normal of the part kept: the rear vertex is cut away
+    side = (points - point) @ normal
+    is_rear = np.isclose((points - top) @ back, (rear - top) @ back)
+    admitted = bool(side[is_rear].min() > _ON and side[~is_rear].max() <= _ON)
+    area = 0.0
+    cut_normals = np.vstack([normals, normal])
+    cut_ds = np.append(ds, float(normal @ point))
+    if admitted:
+        result = _blocks(cut_normals, cut_ds, (JOINT_1, JOINT_2, FACE, UPPER, CRACK))
+        area = float(result.face_area[0, 4]) if result.valid[0] else 0.0
+    if tension.use_minimum_area and area < tension.minimum_area:
+        return None
+    if not admitted:
+        return "wedge.crack_not_cutting"
+    return cut_normals, cut_ds

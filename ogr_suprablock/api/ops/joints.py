@@ -67,14 +67,16 @@ def _renamed(items: Sequence[Mapping[str, Any]], known: set[str], prefix: str) -
 
 
 def joint_orientations_set(workspace: Workspace, project_id: str, families: Sequence[Mapping[str, Any]],
-                           compute: bool | None = None) -> dict:
-    """«Joints > Orientations…»: every set, as one step «Joint orientations» (none when nothing
+                           basal: Mapping[str, Any] | None = None, compute: bool | None = None) -> dict:
+    """«Joints > Orientations…»: every set, and the basal joint set ``basal`` (``{"colour",
+    "orientations"}``, spec 004, RF-18) when given, as one step «Joint orientations» (none when nothing
     changes). A value out of range, a property that is not there, no set in the analysis (RF-5) or one in
     it without orientations (RF-5b) are refused, and the model is left as it was."""
 
     joints = workspace.get(project_id).project.section("joints")
     families, _ = _renamed(list(families), {f.key for f in joints.families}, "f")
-    return _edit(workspace, project_id, ORIENTATIONS_STEP, JOINTS.read_families(joints, families), compute)
+    return _edit(workspace, project_id, ORIENTATIONS_STEP, JOINTS.read_families(joints, families, basal=basal),
+                 compute)
 
 
 def _users_text(joints: Joints, key: str) -> dict:
@@ -104,7 +106,10 @@ def joint_properties_set(workspace: Workspace, project_id: str, properties: Sequ
         for orientation in family["orientations"]:
             orientation["property"] = replacements.get(orientation["property"], orientation["property"])
         families.append(family)
-    changed = JOINTS.read({"properties": properties, "families": families}, "joints")
+    basal = JOINTS.write_basal(joints.basal_set())
+    for orientation in basal["orientations"]:  # spec 004: the basal joint set too
+        orientation["property"] = replacements.get(orientation["property"], orientation["property"])
+    changed = JOINTS.read({"properties": properties, "families": families, "basal": basal}, "joints")
     return _edit(workspace, project_id, PROPERTIES_STEP, changed, compute)
 
 

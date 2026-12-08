@@ -33,20 +33,26 @@ def test_settings_read_back_what_they_write():
         assert SETTINGS.read(SETTINGS.write(value), "model.settings") == value
 
 
+def _written(analyses):
+    """Settings as the file writes them (spec 004 added ``design`` and ``wedge``), with ``analyses``."""
+
+    return {**SETTINGS.write(SETTINGS.default()), "analyses": analyses}
+
+
 def test_an_unknown_missing_or_wrong_field_is_named_by_its_path():
     with analyses(WEDGE, PLANAR):
-        unknown = _error(SETTINGS.read, {"analyses": {"wedge": True, "planar": True, "toppling": True}}, "model.settings")
+        unknown = _error(SETTINGS.read, _written({"wedge": True, "planar": True, "toppling": True}), "model.settings")
         assert unknown.path == "model.settings.analyses.toppling" and unknown.said.code == "field.unknown"
-        missing = _error(SETTINGS.read, {"analyses": {"wedge": True}}, "model.settings")
+        missing = _error(SETTINGS.read, _written({"wedge": True}), "model.settings")
         assert missing.path == "model.settings.analyses.planar" and missing.said.code == "field.missing"
-        wrong = _error(SETTINGS.read, {"analyses": {"wedge": "yes", "planar": True}}, "model.settings")
+        wrong = _error(SETTINGS.read, _written({"wedge": "yes", "planar": True}), "model.settings")
         assert wrong.path == "model.settings.analyses.wedge" and wrong.said.code == "field.type"
         assert "expected true or false, found a text" in wrong.said.english
 
 
 def test_all_analyses_unticked_is_refused():
     with analyses(WEDGE, PLANAR):
-        error = _error(SETTINGS.read, {"analyses": {"wedge": False, "planar": False}}, "model.settings")
+        error = _error(SETTINGS.read, _written({"wedge": False, "planar": False}), "model.settings")
         assert error.said.code == "settings.no_analysis" and error.path == "model.settings.analyses"
     with analyses():
         check_settings(Settings({}))  # with no analysis registered there is nothing to tick

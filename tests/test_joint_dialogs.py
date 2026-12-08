@@ -240,7 +240,7 @@ def test_a_property_in_use_says_who_uses_it_and_is_replaced_and_deleted_in_one_s
         page.editor.list.setCurrentRow(0)
         delete = page.editor.actions()["delete"]
         assert not delete.isEnabled()
-        assert delete.statusTip() == ("Used by the joints 1, 2, 3, 4 and by the base of toppling of «Joint set 1»: "
+        assert delete.statusTip() == ("Used by the joints 1, 2, 3, 4, B1 and by the base of toppling of «Joint set 1»: "
                                       "give them another one with «Replace and delete…»")
         assert page.replace_action.isEnabled()
         page.replace_with(page.editor.items()[1].key)
@@ -251,6 +251,7 @@ def test_a_property_in_use_says_who_uses_it_and_is_replaced_and_deleted_in_one_s
         joints = window.document.project.section("joints")
         assert [p.key for p in joints.properties] == ["p2"] and joints.families[0].base_property == "p2"
         assert {o.property for o in joints.families[0].orientations} == {"p2"}
+        assert {o.property for o in joints.basal_set().orientations} == {"p2"}  # spec 004
         assert window.document.history.steps() == ["Joint properties"]
 
 
