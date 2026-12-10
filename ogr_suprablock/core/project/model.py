@@ -54,8 +54,12 @@ def default_project(units: str, user_defaults: Mapping[str, Any] | None = None) 
             units = stored_units
         for key, data in user_defaults.items():
             if key in SECTIONS and key != "units":
-                if isinstance(data, Mapping):  # the groups a stored default lacks keep their defaults
-                    data = {**SECTIONS[key].write(sections[key]), **data}
+                if isinstance(data, Mapping):  # the groups a stored default lacks keep their defaults, and so
+                    # do the fields a group lacks: an analysis registered later (spec 006) is active
+                    written = SECTIONS[key].write(sections[key])
+                    data = {**written, **{group: {**written[group], **value}
+                                          if isinstance(written.get(group), Mapping) and isinstance(value, Mapping)
+                                          else value for group, value in data.items()}}
                 try:
                     sections[key] = SECTIONS[key].read(data, f"defaults.{key}")
                 except FieldError:

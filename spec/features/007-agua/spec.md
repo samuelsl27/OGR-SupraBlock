@@ -184,6 +184,20 @@ referencia (`../Referencias/Ejemplos/`), salvo el tutorial:
   con agua, FS 0,433547813691274, N 44 224,81 kN, D 71 425,90 kN, R 30 966,54 kN, presión necesaria
   49,9266 kPa y la dirección de deslizamiento 53,1846/44,9939.
 
+## Recibido de la spec 006 (2026-12-09)
+
+Al reevaluar la 006 (su decisión 8) los casos de vuelco con agua pasaron aquí; la sección y el equilibrio
+en seco ya están validados allí. El agua entra por su entrada de fuerzas externas por bloque (fuerza en la
+sección y punto, kN/m; `TopplingOptions.active`), sobre las juntas entre bloques y sobre la base:
+
+- Problema de vuelco n.º 11 del manual de verificación de taludes del programa de referencia (el ejemplo 1
+  de Goodman y Bray con las juntas llenas de agua): FS 0,972.
+- Tutorial 3 del programa de referencia (resultados por lotes del tutorial 7): junta 2, FS
+  0,217382935676414, volúmenes que deslizan 477,707727416536, que vuelcan 6946,99398105733 y estables
+  1071,45832173934 m³ (en seco, 0,722227901726882, validado en la 006).
+- El manual de teoría de la referencia: con superficie freática, un bloque sumergido lleva la presión en
+  toda la longitud de sus juntas (como el 100 % de llenado) y no se le suma agua encharcada.
+
 ## Dudas abiertas
 
 - [NECESITA ACLARACIÓN: con superficie freática en una cuña 3D, ¿la superficie se extruye en la dirección del rumbo del talud (cilíndrica) o es un plano? La referencia la define en 2D para las tres roturas.]

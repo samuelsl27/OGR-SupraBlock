@@ -37,9 +37,9 @@ def test_the_settings_have_the_pages_of_the_wedge_and_open_with_the_project():
     with program() as app:
         window = app.new_project()
         dialog = _settings(window)
-        assert [p.title for p in dialog.pages] == ["Units", "Analysis", "Wedge", "Design standard"]
+        assert [p.title for p in dialog.pages] == ["Units", "Analysis", "Wedge", "Toppling", "Design standard"]  # 006
         analysis, wedge = dialog.page("Analysis"), dialog.page("Wedge")
-        assert analysis.design_fs.internal_value() == 1.0 and list(analysis.boxes) == ["wedge", "planar"]  # 005
+        assert analysis.design_fs.internal_value() == 1.0 and list(analysis.boxes) == ["wedge", "planar", "toppling"]  # 005, 006
         assert wedge.shape.currentData() == "wedge" and not wedge.sockets.isChecked()
         dialog.reject()
 
@@ -231,7 +231,7 @@ def test_the_pages_and_the_basal_joint_set_read_in_spanish_and_fit_in_both_theme
             window.apply_settings({"wedge_shape": "basal_joint"})
             dialog = _settings(window)
             assert [dialog.tree.topLevelItem(i).text(0) for i in range(dialog.tree.topLevelItemCount())] == [
-                "Unidades", "Análisis", "Cuña", "Norma de diseño"]
+                "Unidades", "Análisis", "Cuña", "Vuelco", "Norma de diseño"]  # 006: «Vuelco»
             page = dialog.page("Wedge")
             assert page.sockets.text() == "Incluir cuñas de encaje" and page.shape.currentText() == "Junta basal"
             assert not fonts or (dialog.sizeHint().width() <= 1366 and dialog.sizeHint().height() <= 728)

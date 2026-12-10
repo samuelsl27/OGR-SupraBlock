@@ -5,8 +5,9 @@
 A tree of pages on the left and the page on the right. Each spec adds its page to :data:`PAGES`;
 spec 001 brings «Units» and «Analysis», spec 004 the design factor of safety in «Analysis» and the pages
 «Wedge» and «Design standard» (RF-1, RF-16, RF-17), spec 005 the orientation definition of the planar
-failure in «Analysis» (RF-17). A page with no field is not shown (with no analysis
-registered, «Analysis» has none). The dialog edits a copy: accepting makes one step of the history,
+failure in «Analysis» (RF-17), spec 006 the page «Toppling» (RF-1). A page with no field is not shown (with
+no analysis registered, «Analysis» has none); a page that depends on another one links to it when the dialog
+is built (``link``). The dialog edits a copy: accepting makes one step of the history,
 «Project settings» (RF-18). A page says it changed with ``changed`` and why it is not valid with
 ``problem()``; the dialog greys OK with the first reason (B6).
 """
@@ -219,6 +220,57 @@ class WedgePage(QWidget):
         return ""
 
 
+class TopplingPage(QWidget):
+    """The generation of the toppling blocks (spec 006, RF-1): grey, saying why, while the toppling analysis
+    is not ticked in «Analysis»."""
+
+    title = "Toppling"
+    changed = Signal()
+
+    def __init__(self, settings: dict) -> None:
+        super().__init__()
+        layout = QFormLayout(self)
+        self.generation = QComboBox()
+        self.generation.addItem(tr("Equal area"), "equal_area")
+        self.generation.addItem(tr("Goodman and Bray"), "goodman_bray")
+        layout.addRow(tr("Block generation:"), self.generation)
+        self.note = QLabel(tr("Equal area: the top of each block cuts the slope surface in its middle, so the "
+                              "blocks fill the section. Goodman and Bray: the heights of their paper (1976), "
+                              "which may jump when the spacing changes."))
+        self.note.setWordWrap(True)
+        layout.addRow("", self.note)
+        self.generation.currentIndexChanged.connect(self.changed)
+        self.set_values(settings)
+
+    def has_fields(self) -> bool:
+        return "toppling" in ANALYSES
+
+    def link(self, pages) -> None:
+        """Enabled while «Toppling» is ticked in «Analysis» (B6)."""
+
+        analysis = next((p for p in pages if isinstance(p, AnalysisPage)), None)
+        box = analysis.boxes.get("toppling") if analysis is not None else None
+        if box is not None:
+            box.toggled.connect(self.gate)
+            self.gate(box.isChecked())
+
+    def gate(self, on: bool) -> None:
+        self.generation.setEnabled(on)
+        reason = "" if on else tr("Only the toppling analysis uses it: tick «Toppling» in «Analysis»")
+        self.generation.setToolTip(reason)
+        self.generation.setProperty("disabled_reason", reason)
+
+    def set_values(self, settings: dict) -> None:
+        index = self.generation.findData(settings.get("block_generation", "equal_area"))
+        self.generation.setCurrentIndex(max(index, 0))
+
+    def values(self) -> dict:
+        return {"block_generation": self.generation.currentData()}
+
+    def problem(self) -> str:
+        return ""
+
+
 def _standard(data: dict, predefined: bool = True) -> DesignStandard:
     """A standard as the API writes it (``settings_get``)."""
 
@@ -279,10 +331,11 @@ class DesignStandardPage(QWidget):
 
 
 #: the pages of the dialog, in order; each spec adds its own
-PAGES: list[Callable[[dict], QWidget]] = [UnitsPage, AnalysisPage, WedgePage, DesignStandardPage]
-#: the factory settings «Restore original program defaults» puts back (RF-26; specs 004 and 005)
+PAGES: list[Callable[[dict], QWidget]] = [UnitsPage, AnalysisPage, WedgePage, TopplingPage, DesignStandardPage]
+#: the factory settings «Restore original program defaults» puts back (RF-26; specs 004 to 006)
 FACTORY = {"units": unit_systems.DEFAULT_UNITS, "design_fs": 1.0, "design_standard": _written(NONE),
-           "wedge_shape": "wedge", "socket_wedges": False, "orientation_definition": "true_dip"}
+           "wedge_shape": "wedge", "socket_wedges": False, "orientation_definition": "true_dip",
+           "block_generation": "equal_area"}
 
 
 class ProjectSettingsDialog(QDialog):
@@ -307,6 +360,9 @@ class ProjectSettingsDialog(QDialog):
             self.stack.addWidget(page)
             QTreeWidgetItem(self.tree, [tr(page.title)])
             page.changed.connect(self._check)
+        for page in self.pages:
+            if hasattr(page, "link"):
+                page.link(self.pages)
         self.tree.currentItemChanged.connect(lambda *_: self.stack.setCurrentIndex(
             self.tree.indexOfTopLevelItem(self.tree.currentItem())))
         self.tree.setCurrentItem(self.tree.topLevelItem(0))

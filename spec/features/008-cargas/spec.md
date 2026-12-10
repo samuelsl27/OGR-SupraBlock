@@ -159,6 +159,25 @@ verificación de rotura plana del programa de referencia, `../Referencias/Ejempl
   1,45013, 1,25111, 1,11842, 1,02365 y 0,95257 para H de 20 a 160 m (y llena al 50 % y al 100 %, con la
   spec 007).
 
+## Recibido de la spec 006 (2026-12-09)
+
+Al reevaluar la 006 (sus decisiones 6 y 8) pasaron aquí:
+
+- El diálogo del punto de aplicación (RF-12 de esta spec): la 006 usa la relación 0,75 del bloque
+  superior que desliza como opción del núcleo (`TopplingOptions.sliding_point`), sin fichero ni diálogo;
+  esta spec la hace editable, la guarda (cambio de formato) y prueba que mueve el número (regla 7: en el
+  problema 9d, con 1,0 cambia la fuerza de vuelco del bloque del pie). Las relaciones de corte y de flexión
+  son de la spec 018.
+- El vuelco talud arriba (antes RF-12 de la 006): con fuerzas externas, la rotación de los bloques del grupo
+  respecto a la esquina superior de su base, comprobada desde el bloque de arriba; su caso es el problema
+  de vuelco n.º 12 (presión de 500 kPa en la cara, FS > 25 talud abajo e inestable talud arriba).
+- Las cargas entran en el vuelco por la entrada de fuerzas externas por bloque de la 006
+  (`TopplingOptions.active`: fuerza en la sección y punto, kN/m), las repartidas por el punto medio de la
+  cara superior de cada bloque y el sismo por su centro de gravedad. Casos: problemas de vuelco n.º 7
+  (cargas puntuales equivalentes a bulones, FS 1,04), 8a–8d (presiones de 11 y 90 kPa y sus cargas
+  equivalentes, FS 1,04 y 1,01) y 10 (sismo horizontal 0,4, FS 0,643). Los ejemplos 1b y 1d de Goodman y
+  Bray ya se validan en la 006 con la fuerza en el pie por esa entrada.
+
 ## Dudas abiertas
 
 - [NECESITA ACLARACIÓN: sentido positivo del coeficiente vertical (hacia abajo o hacia arriba) y si la forma «dirección del talud» aplica el horizontal en la dirección de buzamiento de la cara o en la de deslizamiento de cada bloque (la más desfavorable, como asume Kumsar et al. 2000).]

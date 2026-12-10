@@ -242,7 +242,7 @@ def test_a_file_of_format_1_or_2_opens_with_the_default_joints_and_the_sample_of
     from ogr_suprablock.core.project import fileformat
 
     data_folder = Path(__file__).resolve().parent / "data"
-    assert fileformat.CURRENT_VERSION == 5  # spec 004 added the basal joint set, 005 the planar settings
+    assert fileformat.CURRENT_VERSION == 6  # 004 added the basal joint set, 005 the planar, 006 the toppling settings
     with analyses():
         for version in (1, 2):
             loaded = fileformat.from_bytes((data_folder / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
@@ -253,5 +253,5 @@ def test_a_file_of_format_1_or_2_opens_with_the_default_joints_and_the_sample_of
         joints = loaded.project.section("joints")
         assert [f.name for f in joints.families] == ["Bedding", "Cross joints"]
         assert joints.families[1].included is False and joints.properties[1].model == "barton_bandis"
-        current = (data_folder / "format_v5.ogrsb").read_bytes()
+        current = (data_folder / "format_v6.ogrsb").read_bytes()
         assert fileformat.to_bytes(loaded.project, loaded.results, "0.0.0", "0.0.0") == current

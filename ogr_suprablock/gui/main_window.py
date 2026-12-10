@@ -166,7 +166,7 @@ class MainWindow(QMainWindow):
 
     def status_slot(self, key: str) -> QLabel:
         """A permanent place of the status bar, made the first time a spec asks for it (RF-32), left of the
-        state of the calculation and in the order they are asked for (the wedge, then the planar failure)."""
+        state of the calculation and in the order they are asked for (the wedge, the planar failure, the toppling)."""
 
         if key not in self.status_slots:
             label = QLabel()
@@ -225,6 +225,7 @@ class MainWindow(QMainWindow):
         self.notes_label.setVisible(bool(notes))
         self._show_wedge(states)
         self._show_planar(states)
+        self._show_toppling(states)
 
     def _show_wedge(self, states) -> None:
         """The minimum FS of the wedges in the status bar, with its criterion (spec 004, RF-5, RF-11, RF-13,
@@ -272,6 +273,37 @@ class MainWindow(QMainWindow):
                       "equivalent 2D block.")
             tip = f"{tip}\n{note}" if tip else note
         self._show_slot("planar", data, text, tip)
+
+    def _show_toppling(self, states) -> None:
+        """The minimum FS of the toppling in the status bar, as that of the wedges (spec 006, RF-20, RF-21; B5,
+        B11): «≥» or «≤» when it stopped at a limit, and in its tip the critical joint and its blocks by mode."""
+
+        data = self._current_data(states, "toppling")
+        if data is None:
+            return
+        tip = ""
+        if data.get("min_fs") is None:
+            text = tr("Toppling: no toppling block is formed")
+            tip = self._reason_of(data)
+        else:
+            fs = format_number(data["min_fs"], 3)
+            limited = data.get("limited")
+            if limited == "upper":
+                text = tr("Toppling FS: ≥ {fs}").format(fs=fs)
+            elif limited == "lower":
+                text = tr("Toppling FS: ≤ {fs}").format(fs=fs)
+            else:
+                text = tr("Toppling FS: {fs}").format(fs=fs)
+            critical = next((o for o in data["orientations"] if o["id"] == data["critical"]), None)
+            if critical is not None:
+                modes = [b["mode"] for b in critical["blocks"]]
+                tip = tr("Critical toppling joint: {joint}; blocks: {toppling} toppling, {sliding} sliding, "
+                         "{stable} stable").format(joint=critical["joint"], toppling=modes.count("toppling"),
+                                                   sliding=modes.count("sliding"), stable=modes.count("stable"))
+            if limited is not None:
+                note = tr("The factor of safety of the toppling is kept between 0.1 and 25.")
+                tip = f"{tip}\n{note}" if tip else note
+        self._show_slot("toppling", data, text, tip)
 
     def _current_data(self, states, key: str):
         """The result of the analysis ``key`` while it belongs to the model; its slot hidden otherwise."""

@@ -9,7 +9,7 @@ the versions of the program and of OGR-CoreBlock that made it. A result whose st
 model in use, or from the versions in use, is out of date (decision of the owner of 2026-12-06).
 
 Spec 001 registers no analysis (its tests register their own); spec 004 registers the wedge, spec 005 the
-planar failure.
+planar failure, spec 006 the toppling.
 """
 
 from __future__ import annotations
@@ -47,10 +47,23 @@ class Analysis:
 
 #: key → analysis, in the order of the work flow
 ANALYSES: dict[str, Analysis] = {}
+#: the order of the work flow of the analyses of the specs, whatever module is imported first (the analyses
+#: import this host and it imports them back: the first one imported finishes registering last)
+WORK_FLOW = ("wedge", "planar", "toppling")
 
 
 def register(analysis: Analysis) -> None:
+    """Register ``analysis``; those of :data:`WORK_FLOW` keep its order among the places they hold."""
+
     ANALYSES[analysis.key] = analysis
+    keys = list(ANALYSES)
+    places = [i for i, key in enumerate(keys) if key in WORK_FLOW]
+    ordered = sorted((keys[i] for i in places), key=WORK_FLOW.index)
+    for place, key in zip(places, ordered):
+        keys[place] = key
+    items = [(key, ANALYSES[key]) for key in keys]
+    ANALYSES.clear()
+    ANALYSES.update(items)
 
 
 def unregister(key: str) -> None:
@@ -115,6 +128,8 @@ def compute(project: Project, keys: tuple[str, ...] | None = None, cancelled: Ca
 
 
 # The analyses of the specs register themselves here, in the order of the work flow (spec 004: the
-# wedge; spec 005: the planar failure); imported at the end so that each of them finds this module whole.
+# wedge; spec 005: the planar failure; spec 006: the toppling); imported at the end so that each of them finds
+# this module whole.
 from ogr_suprablock.core.wedge import analysis as _wedge_analysis  # noqa: E402,F401  (registers «wedge»)
 from ogr_suprablock.core.planar import analysis as _planar_analysis  # noqa: E402,F401  (registers «planar»)
+from ogr_suprablock.core.toppling import analysis as _toppling_analysis  # noqa: E402,F401  (registers «toppling»)
