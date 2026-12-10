@@ -14,7 +14,7 @@ necesita para construirse (dependencia dura).
 | Spec | Qué | OGR-CoreBlock | Fase | Estado |
 |---|---|---|---|---|
 | 010 | Vistas y resultados | C-003, C-014, C-015 | 3 | borrador |
-| 006 | Rotura por vuelco | C-005 | 4 | borrador |
+| 006 | Rotura por vuelco (de bloques, Goodman y Bray) | C-005 | 4 | **en curso** (2026-12-09): implementada y validada (informe en su `tasks.md`), pendiente del OK de la propietaria a las capturas; en [`spec/features/006-rotura-por-vuelco/`](../features/006-rotura-por-vuelco/) |
 | 007 | Agua | C-005, C-006, C-007 | 4 | borrador |
 | 008 | Cargas | C-006 | 4 | borrador |
 | 009 | Sostenimiento del talud | C-006, C-008, C-016b | 4 | borrador |
@@ -25,6 +25,7 @@ necesita para construirse (dependencia dura).
 | 013 | Persistencia y diseño de banco | — | 6 | borrador |
 | 014 | Gráficas | C-010 | 6 | borrador |
 | 017 | API, MCP y lotes | — | 7 | borrador |
+| 018 | Vuelco con flexión (sale de la 006, decisión de la propietaria del 2026-12-09) | C-005 | 4 | borrador: espera a Aydan et al. (1989) en `../Referencias/` |
 
 ## Hecho
 

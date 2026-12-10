@@ -113,6 +113,8 @@ class SupraBlockApp:
             settings["wedge"] = {"block_shape": values["wedge_shape"], "socket_wedges": values["socket_wedges"]}
         if "orientation_definition" in values:  # spec 005: the orientation definition of the planar failure
             settings["planar"] = {"orientation_definition": values["orientation_definition"]}
+        if "block_generation" in values:  # spec 006: the generation of the toppling blocks
+            settings["toppling"] = {"block_generation": values["block_generation"]}
         stored = {"units": values["units"], "settings": settings}
         self._set(DEFAULTS_KEY, json.dumps(stored))
 

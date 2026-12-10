@@ -172,6 +172,18 @@ Al reevaluar la 005 (su decisión 6) los casos de rotura plana con sostenimiento
   con sostenimiento, FS 0,57368983740148, N 67 760,13 kN, D 82 703,49 kN, R 47 446,15 kN y presión
   necesaria 43,5073 kPa.
 
+## Recibido de la spec 006 (2026-12-09)
+
+Al reevaluar la 006 (su decisión 8) pasaron aquí:
+
+- La casilla «Internal bolts act as a force couple» / «Los bulones internos actúan como par» (antes RF-1 y
+  RF-15 de la 006): sin bulones no hace nada (regla 7); va en «Ajustes del proyecto > Vuelco» con esta spec.
+- Los bulones entran en el vuelco por la entrada de fuerzas externas por bloque de la 006
+  (`TopplingOptions.active`): la fuerza de cada bulón que cruza la base y se ancla debajo, en sus dos
+  extremos, por metro (capacidad / espaciado). Caso: problema de vuelco n.º 7 (bulones de 60 t/m, FS 1,04,
+  igual que con las cargas puntuales equivalentes de la spec 008) y el tutorial 4 del programa de
+  referencia (resultados por lotes del tutorial 7: junta 2, FS 0,701477790693149).
+
 ## Dudas abiertas
 
 - [NECESITA ACLARACIÓN: el criterio de búsqueda de la optimización (empezar por el espaciado mayor e ir bajando por el intervalo, o búsqueda binaria) cambia el resultado si el FS no es monótono con el espaciado; la referencia no lo documenta.]

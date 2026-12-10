@@ -38,9 +38,9 @@ def _tutorial_1(orientation="true_dip"):
 
 
 def test_the_planar_analysis_is_registered_after_the_wedge_with_the_true_dip():
-    assert list(ANALYSES) == ["wedge", "planar"] and ANALYSES["planar"].name == "Planar"
+    assert list(ANALYSES)[:2] == ["wedge", "planar"] and ANALYSES["planar"].name == "Planar"
     settings = SETTINGS.default()
-    assert dict(settings.analyses) == {"wedge": True, "planar": True}
+    assert dict(settings.analyses)["planar"] is True
     assert settings.orientation_definition == "true_dip"
 
 
@@ -70,17 +70,18 @@ def test_the_orientation_definition_is_in_the_fingerprint_and_moves_the_result()
 
 
 def test_the_files_of_earlier_versions_open_with_the_planar_analysis_and_the_true_dip():
-    """RF-18: versions 1 to 4 open converted (the planar analysis active, the true dip); version 5 opens as
-    it is, and it is the conversion of the sample of version 4."""
+    """RF-18: versions 1 to 4 open converted (the planar analysis active, the true dip); the sample of version
+    5 is the conversion of that of version 4 (spec 006 made it convert to version 6 too)."""
 
     for version in (1, 2, 3, 4):
         loaded = fileformat.from_bytes((DATA / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
         settings = loaded.project.section("settings")
-        assert loaded.converted_from == version and dict(settings.analyses) == {"wedge": True, "planar": True}
+        assert loaded.converted_from == version and dict(settings.analyses) == {"wedge": True, "planar": True,
+                                                                                "toppling": True}
         assert settings.orientation_definition == "true_dip"
     with analyses():
-        current = (DATA / "format_v5.ogrsb").read_bytes()
-        assert fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
+        current = (DATA / f"format_v{fileformat.CURRENT_VERSION}.ogrsb").read_bytes()
+        assert fileformat.from_bytes((DATA / "format_v5.ogrsb").read_bytes(), UNIT_KEYS).converted_from == 5
         old = fileformat.from_bytes((DATA / "format_v4.ogrsb").read_bytes(), UNIT_KEYS)
         assert fileformat.to_bytes(old.project, old.results, "0.0.0", "0.0.0") == current
 

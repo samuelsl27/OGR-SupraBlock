@@ -21,7 +21,8 @@ def settings_get(workspace: Workspace, project_id: str) -> dict:
     the design standard (``{"name", "predefined", "factors"}``, the fifteen partial factors of
     OGR-CoreBlock 009 in their order), the standards of the user, the shape of the wedge and whether the
     socket wedges are included; from spec 005, the orientation definition of the planar failure
-    (``"true_dip"`` or ``"apparent_dip"``)."""
+    (``"true_dip"`` or ``"apparent_dip"``); from spec 006, the generation of the toppling blocks
+    (``"equal_area"`` or ``"goodman_bray"``)."""
 
     project = workspace.get(project_id).project
     written = SETTINGS.write(project.section("settings"))
@@ -31,7 +32,8 @@ def settings_get(workspace: Workspace, project_id: str) -> dict:
             "design_fs": written["design"]["factor_of_safety"], "design_standard": written["design"]["standard"],
             "user_standards": written["design"]["user_standards"],
             "wedge_shape": written["wedge"]["block_shape"], "socket_wedges": written["wedge"]["socket_wedges"],
-            "orientation_definition": written["planar"]["orientation_definition"]}
+            "orientation_definition": written["planar"]["orientation_definition"],
+            "block_generation": written["toppling"]["block_generation"]}
 
 
 def settings_set(workspace: Workspace, project_id: str, units: str | None = None,
@@ -39,12 +41,13 @@ def settings_set(workspace: Workspace, project_id: str, units: str | None = None
                  design_standard: Mapping[str, Any] | None = None,
                  user_standards: Sequence[Mapping[str, Any]] | None = None, wedge_shape: str | None = None,
                  socket_wedges: bool | None = None, orientation_definition: str | None = None,
-                 compute: bool | None = None) -> dict:
+                 block_generation: str | None = None, compute: bool | None = None) -> dict:
     """One step of the history for everything changed at once (RF-23, RF-26: «Project settings»).
     The unit system changes no internal value (RF-25) and leaves the results current (decision 5);
-    all analyses unticked is refused (RF-24). The fields of specs 004 and 005 are written as
+    all analyses unticked is refused (RF-24). The fields of specs 004 to 006 are written as
     ``settings_get`` gives them, and read again whole and checked as a file is, by their path
-    (``settings.design...``, ``settings.planar.orientation_definition``)."""
+    (``settings.design...``, ``settings.planar.orientation_definition``,
+    ``settings.toppling.block_generation``)."""
 
     document = workspace.get(project_id)
     project = document.project
@@ -60,7 +63,8 @@ def settings_set(workspace: Workspace, project_id: str, units: str | None = None
     for value, group, name in ((design_fs, "design", "factor_of_safety"), (design_standard, "design", "standard"),
                                (user_standards, "design", "user_standards"), (wedge_shape, "wedge", "block_shape"),
                                (socket_wedges, "wedge", "socket_wedges"),
-                               (orientation_definition, "planar", "orientation_definition")):
+                               (orientation_definition, "planar", "orientation_definition"),
+                               (block_generation, "toppling", "block_generation")):
         if value is not None:
             written[group][name] = list(value) if name == "user_standards" else value
             changed = True

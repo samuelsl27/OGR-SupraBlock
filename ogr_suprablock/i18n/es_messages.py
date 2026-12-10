@@ -87,6 +87,28 @@ ES: dict[str, str] = {
     "Joint {joint} forms no planar block with the slope": "La junta {joint} no forma bloque plano con el talud",
     "Joint {joint}: no block is formed: the tension crack does not cut the block":
         "Junta {joint}: no se forma ningún bloque: la grieta de tracción no corta el bloque",
+    # the toppling blocks (spec 006)
+    "Joint {joint} forms no toppling blocks: the slope face ({face}° in section) is not steeper than the overall "
+    "base inclination ({base}°)":
+        "La junta {joint} no forma bloques de vuelco: la cara del talud ({face}° en sección) no es más inclinada "
+        "que la base general ({base}°)",
+    "Joint {joint} forms no toppling blocks: the base of its blocks ({block_base}°, perpendicular to the joint) is "
+    "not less inclined than the overall base ({base}°)":
+        "La junta {joint} no forma bloques de vuelco: la base de sus bloques ({block_base}°, perpendicular a la "
+        "junta) no es menos inclinada que la base general ({base}°)",
+    "Joint {joint} forms no toppling blocks: the upper face ({upper}° in section) is not less inclined than the "
+    "overall base ({base}°), so it never meets it":
+        "La junta {joint} no forma bloques de vuelco: la cara superior ({upper}° en sección) no es menos inclinada "
+        "que la base general ({base}°) y nunca la corta",
+    "Joint {joint} forms no toppling blocks: the upper face dips into the slope ({upper}° in section) as much as "
+    "the joint or more ({dip}°)":
+        "La junta {joint} no forma bloques de vuelco: la cara superior buza hacia el macizo ({upper}° en sección) "
+        "tanto o más que la junta ({dip}°)",
+    "Joint {joint} forms no toppling blocks: the overhanging face ({face}° in section) leans past the normal to "
+    "the joint ({limit}°)":
+        "La junta {joint} no forma bloques de vuelco: la cara en voladizo ({face}° en sección) pasa de la normal a "
+        "la junta ({limit}°)",
+    "Joint {joint} forms no toppling block with the slope": "La junta {joint} no forma bloques de vuelco con el talud",
     # the slope (spec 002)
     "The slope face and the upper face are parallel: they have no crest and do not form a slope":
         "La cara del talud y la cara superior son paralelas: no tienen cresta y no forman un talud",

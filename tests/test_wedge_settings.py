@@ -44,7 +44,8 @@ def _settings(**changes):
 def test_the_wedge_analysis_is_registered_and_its_settings_default():
     assert "wedge" in ANALYSES and ANALYSES["wedge"].name == "Wedge"
     settings = SETTINGS.default()
-    assert dict(settings.analyses) == {"wedge": True, "planar": True} and settings.design_fs == 1.0  # 005: planar
+    assert dict(settings.analyses) == {"wedge": True, "planar": True, "toppling": True}  # 005, 006
+    assert settings.design_fs == 1.0
     assert settings.design_standard == NONE and settings.user_standards == ()
     assert settings.block_shape == "wedge" and settings.socket_wedges is False
 
@@ -109,7 +110,8 @@ def test_the_files_of_earlier_versions_open_with_the_defaults_of_spec_4():
     for version in (1, 2, 3):
         loaded = fileformat.from_bytes((DATA / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
         settings = loaded.project.section("settings")
-        assert loaded.converted_from == version and dict(settings.analyses) == {"wedge": True, "planar": True}
+        assert loaded.converted_from == version and dict(settings.analyses) == {"wedge": True, "planar": True,
+                                                                                "toppling": True}
         assert settings.design_fs == 1.0 and settings.design_standard == NONE and settings.block_shape == "wedge"
         basal = loaded.project.section("joints").basal_set()
         assert [(o.dip, o.dip_direction) for o in basal.orientations] == [(40.0, 180.0)]

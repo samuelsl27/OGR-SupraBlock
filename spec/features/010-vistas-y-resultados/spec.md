@@ -154,6 +154,20 @@ Barra de estado, leyenda, gráfico (color nunca solo, «…» legible, no modal)
 - [ ] Demostración manual del recorrido vistas → tabla → estereográfica → 2D en los dos idiomas y los dos temas, a 1366×768.
 - [ ] Lista UX marcada.
 
+## Recibido de la spec 006 (2026-12-09)
+
+Al reevaluar la 006 (su decisión 7) pasaron aquí:
+
+- La tabla «Toppling block details» / «Detalle de los bloques de vuelco» (antes RF-17 de la 006), una fila
+  por bloque desde el pie, con lo que la 006 da de cada uno en `results.toppling.data` (tipo, altura, área,
+  peso, FS, modo, fuerzas de vuelco y de deslizamiento, fuerza transmitida, altura y posición relativa del
+  punto de aplicación, corte en la junta, normal y corte en la base, tracción en la base), exportable a CSV
+  y Excel.
+- El dibujo de los bloques de vuelco en 2D y 3D (extruidos a lo largo de la longitud), con sus esquinas en
+  la sección (x hacia el macizo desde el pie, z arriba) y la línea de empuje (`thrust_line`), y los colores
+  de los modos (RF-18, RF-23 y su duda abierta).
+- El motivo de una junta sin bloques de vuelco (la condición geométrica que falla) en el título de la vista.
+
 ## Dudas abiertas
 
 - [NECESITA ACLARACIÓN: ¿pestañas dentro de la ventana (como la referencia) o paneles acoplables? La propuesta es pestañas con mosaico.]
