@@ -60,7 +60,7 @@ Suite con la `v0.1.2` de OGR-CoreBlock instalada desde su etiqueta:
   - Hace: `i18n/es_toppling.py` y los mensajes en `es_messages.py`; claves en el test de textos; la página y la barra en español y tema oscuro caben a 1366×768 (capturas en el scratchpad); `test_toppling_timing.py`.
   - Hecho cuando: `test_i18n`, `test_toppling_window` (idioma) y `test_toppling_timing` están en verde.
 
-- [ ] **T11** Validación final — todos los RF
+- [x] **T11** Validación final — todos los RF
   - Hecho cuando: cada RF tiene su test en verde, la lista UX de la spec está marcada y la suite entera pasa; los casos con agua, cargas, sismo y bulones están en «Recibido de la spec 006» de las specs 007–010; el roadmap tiene la 018. La spec pasa a `spec/completed/` y el roadmap la marca «Hecho» con el OK de la propietaria a las capturas.
 
 ## Informe de validación (2026-12-09)
@@ -123,10 +123,10 @@ estereográfica): una clave con dos traducciones dependería del orden de instal
   defecto guardados antes del vuelco se descartaban enteros; corregido en el anfitrión del cálculo y en
   `default_project` (decisión 11).
 
-**Criterios de finalización.** Hechos todos salvo el OK de la propietaria a la demostración (capturas).
+**Criterios de finalización.** Hechos todos. La propietaria dio por buena la demostración (capturas) el
+2026-12-10.
 
-**Veredicto: completa**, pendiente del OK de la propietaria a las capturas para pasar a `spec/completed/`
-y marcar «Hecho» en el roadmap.
+**Veredicto: completa.** La spec pasa a `spec/completed/` y el roadmap la marca «Hecho» (2026-12-10).
 
 Lo que la propietaria debe saber:
 

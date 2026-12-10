@@ -1,7 +1,8 @@
 # Spec 006 — Rotura por vuelco
 
-> Estado: **implementada y validada** (2026-12-09; informe en `tasks.md`), pendiente del OK de la propietaria
-> a la demostración (capturas) para pasar a `spec/completed/`. Aprobada y reevaluada (2026-12-09) contra el código de las specs 001–005, la `v0.1.2` de
+> Estado: **hecha** (validada el 2026-12-09, con la `v0.1.2` de OGR-CoreBlock fijada; informe en `tasks.md`,
+> T11). La propietaria dio por buena la demostración con las capturas de la página «Vuelco» y de la barra de
+> estado (inglés y español, tema claro y oscuro) el 2026-12-10. Aprobada y reevaluada (2026-12-09) contra el código de las specs 001–005, la `v0.1.2` de
 > OGR-CoreBlock y la bibliografía. La propietaria pidió ese día reevaluarla, redactar el plan y las tareas
 > e implementarla hasta completarla. Contestó dos veces la pregunta del vuelco con flexión: primero pidió
 > seguir investigando y, a la vista de lo averiguado, decidió llevarlo a una spec aparte (decisión 1). El
@@ -188,7 +189,7 @@ las vistas no son de esta spec (decisión 7): la página y la barra de estado no
 
 - [x] Todos los RF con su test en verde y la suite entera en verde.
 - [x] Todos los casos de la tabla de validación dentro de su tolerancia, cada uno con su test.
-- [ ] Demostración manual (capturas) de la página «Vuelco» y de la barra de estado con las dos generaciones, en los dos idiomas y los dos temas.
+- [x] Demostración manual (capturas) de la página «Vuelco» y de la barra de estado con las dos generaciones, en los dos idiomas y los dos temas.
 - [x] Lista UX marcada.
 
 ## Decisiones de la reevaluación (2026-12-09)
