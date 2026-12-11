@@ -56,7 +56,10 @@ def test_every_order_of_the_views_is_in_a_menu_says_why_when_off_and_the_search_
         assert menus.silent_disabled(window, window.actions_by_key) == []
         results = [a.data() for a in window.menus["results"].actions() if a.data()]
         assert results == ["show_min_fs", "table_columns", "result_filters", "clear_filter", "export_table",
-                           "export_all", "toppling_details", "stereonet", "kinematic_limits"]
+                           "export_all", "toppling_details", "stereonet", "kinematic_limits",
+                           # spec 011: the orders of the chart of a sensitivity analysis
+                           "change_chart_data", "copy_chart_data", "copy_chart_image", "export_chart_data",
+                           "zoom_chart", "close_chart"]
         assert "Stereonet" in commands.names(commands.find(window, "stereo"))
         assert "Result Filters…" in commands.names(commands.find(window, "filter"))
         # off with their reason: the 2D section outside the tab of an analysis, the contours of a dry model

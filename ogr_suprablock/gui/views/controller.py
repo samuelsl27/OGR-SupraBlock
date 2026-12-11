@@ -33,7 +33,7 @@ from ogr_suprablock.core.project.document import State
 from ogr_suprablock.core.views import filters as view_filters
 from ogr_suprablock.core.views.columns import context, rows
 from ogr_suprablock.gui.views.analysis_tab import AllAnalyses, AnalysisTab
-from ogr_suprablock.gui.views.common import ANALYSES, analysis_name, fs_title, is_dry, tab_title
+from ogr_suprablock.gui.views.common import ANALYSES, SENSITIVITY_TAB, analysis_name, fs_title, is_dry, tab_title
 from ogr_suprablock.gui.views.details import LegendPanel
 from ogr_suprablock.gui.views.table import ResultsTable, TopplingDetails, table_menu
 from ogr_suprablock.gui.views.workspace import ViewArea
@@ -54,6 +54,7 @@ class ViewState:
     sections: dict = field(default_factory=dict)  # failure → the 2D section shown
     signatures: dict = field(default_factory=dict)  # failure → (id, joints) of the row in view
     stereonet: bool = False
+    charts: dict = field(default_factory=dict)  # failure → the result of its sensitivity analysis shown (spec 011)
 
 
 class ViewsController(QObject):
@@ -70,6 +71,8 @@ class ViewsController(QObject):
         self.all = AllAnalyses()
         self.tabs: dict[str, AnalysisTab] = {}
         self.stereonet = None
+        #: failure → the tab of the chart of its sensitivity analysis (spec 011)
+        self.charts: dict = {}
         self.toppling_dialog: TopplingDetails | None = None
         self.table = ResultsTable()
         self.legend = LegendPanel()
@@ -275,6 +278,7 @@ class ViewsController(QObject):
             pane.set_active(analysis == self.state.active)
         self._show_table()
         self._show_stereonet()
+        self._show_charts()
         self._show_status()
         self.retranslate()
 
@@ -539,6 +543,10 @@ class ViewsController(QObject):
         if key == "stereonet":
             self.stereonet = None
             self.state.stereonet = False
+        if key.startswith(SENSITIVITY_TAB):
+            analysis = key[len(SENSITIVITY_TAB):]
+            self.charts.pop(analysis, None)
+            self.state.charts.pop(analysis, None)
         self.window.refresh_actions()
 
     def active_tab(self):
@@ -588,6 +596,80 @@ class ViewsController(QObject):
     def open_tab(self, key: str) -> None:
         if key == "stereonet":
             self.open_stereonet()
+
+    # ------------------------------------------------------------ the charts of the sensitivity analyses (spec 011)
+
+    def open_sensitivity(self, result: dict) -> None:
+        """RF-8: the chart of ``result`` (what ``sensitivity_run`` gave) in the closable tab of its failure; a new one of
+        the same failure takes its place."""
+
+        from ogr_suprablock.gui.sensitivity.chart import SensitivityTab
+
+        analysis = result["analysis"]
+        key = SENSITIVITY_TAB + analysis
+        tab = self.charts.get(analysis)
+        if tab is None:
+            tab = SensitivityTab(analysis, self.window.chart_actions())
+            tab.chart.status.connect(self._view_status)
+            self.charts[analysis] = tab
+            self.area.add(key, tab, tab_title(key), closable=True)
+        self.state.charts[analysis] = result
+        self._show_chart(analysis)
+        self.area.show_key(key)
+
+    def chart_data(self, result: dict):
+        """What the chart of ``result`` draws, in the units of the project and the language of the window (RF-8 to
+        RF-11): the values converted, the names written again, out of date if the model has changed."""
+
+        from ogr_suprablock.api.ops.sensitivity import TEXTS, block_title, shown, unit_symbol
+        from ogr_suprablock.core.messages import Term
+        from ogr_suprablock.core.project.fingerprint import model_fingerprint
+        from ogr_suprablock.gui.sensitivity.chart import ChartData, Curve
+
+        project = self.document().project
+        units = project.units
+        curves = []
+        for found in result["curves"]:
+            quantity, power = found["quantity"], found.get("power", 1.0)
+
+            def convert(value, quantity=quantity, power=power):
+                return shown(value, quantity, units, power)
+
+            name = found["name"]
+            fields = {k: Term(v) if k in name.get("terms", ()) else v for k, v in name["fields"].items()}
+            label = Said(name["code"], fields).render(tr)
+            curves.append(Curve(label, unit_symbol(units, quantity, power), [convert(v) for v in found["values"]],
+                                list(found["fs"]), list(found["states"]), [convert(v) for v in found["crossings"]],
+                                convert(found["from"]), convert(found["to"])))
+        analysis = result["analysis"]
+        name = analysis_name(analysis)
+        title = tr(TEXTS["one"]).format(variable=curves[0].label, analysis=name) if len(curves) == 1 else \
+            tr(TEXTS["many"]).format(analysis=name)
+        subtitle = block_title(analysis, {"id": result["block_id"], **result["block"]}, tr)
+        return ChartData(title, subtitle, curves, float(result["design_fs"]),
+                         int(self.views().display["decimals"]["chart"]),
+                         result["model_fingerprint"] != model_fingerprint(project))
+
+    def _show_chart(self, analysis: str) -> None:
+        tab = self.charts.get(analysis)
+        result = self.state.charts.get(analysis)
+        if tab is not None and result is not None:
+            tab.set_result(result, self.chart_data(result))
+
+    def _show_charts(self) -> None:
+        for analysis in list(self.charts):
+            self._show_chart(analysis)
+
+    def active_chart(self):
+        """The tab of the chart in view, or None."""
+
+        key = self.area.active_key() or ""
+        return self.charts.get(key[len(SENSITIVITY_TAB):]) if key.startswith(SENSITIVITY_TAB) else None
+
+    def close_chart(self) -> None:
+        tab = self.active_chart()
+        if tab is not None:
+            self.area.windows[SENSITIVITY_TAB + tab.analysis].close()
 
     def start_phreatic(self) -> bool:
         """RF-26: draw the phreatic surface on the section of the tab in view; from «All Analyses», the tab of the
@@ -670,6 +752,8 @@ class ViewsController(QObject):
         key = self.area.active_key()
         if key == "stereonet" and self.stereonet is not None:
             return self.stereonet.widget.render_image(800, 800)
+        if self.active_chart() is not None:  # spec 011, RF-14
+            return self.active_chart().chart.image()
         if key in self.tabs:
             tab = self.tabs[key]
             parts = [tab.pane.grab_image()]
@@ -717,6 +801,8 @@ class ViewsController(QObject):
                                stereonet=old.state.stereonet)
         if self.state.stereonet:
             self.open_stereonet()
+        for result in old.state.charts.values():  # spec 011: the charts open, in the new language
+            self.open_sensitivity(result)
 
     def retranslate(self) -> None:
         self.legend_toggle.setText(tr("Legend") + (" <<" if self.legend.isVisible() else " >>"))

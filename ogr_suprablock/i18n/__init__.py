@@ -5,7 +5,8 @@
 The key of every text is its English (``ogr_ui.i18n``: English is the reference). The dictionaries
 are split by where the texts are used: the messages of the core (``es_messages``), the window
 (``es_window``), the project and its settings (``es_project``) the slope (``es_slope``, spec 002) the joints (``es_joints``, spec 003), the wedge (``es_wedge``, spec 004), the planar failure
-(``es_planar``, spec 005), the toppling (``es_toppling``, spec 006), the water (``es_water``, spec 007), the loads (``es_loads``, spec 008) the support (``es_support``, spec 009) and the views (``es_views``, spec 010). :func:`install` gives them to
+(``es_planar``, spec 005), the toppling (``es_toppling``, spec 006), the water (``es_water``, spec 007), the loads (``es_loads``, spec 008) the support (``es_support``, spec 009), the views (``es_views``, spec 010) and the sensitivity analysis
+(``es_sensitivity``, spec 011). :func:`install` gives them to
 ``ogr_ui.i18n`` at start; a key OGR-GUI already translates keeps OGR-GUI's translation (the list of
 keys it would change must be empty: a test says so).
 """
@@ -17,6 +18,7 @@ from ogr_suprablock.i18n.es_loads import ES as _LOADS
 from ogr_suprablock.i18n.es_messages import ES as _MESSAGES
 from ogr_suprablock.i18n.es_planar import ES as _PLANAR
 from ogr_suprablock.i18n.es_project import ES as _PROJECT
+from ogr_suprablock.i18n.es_sensitivity import ES as _SENSITIVITY
 from ogr_suprablock.i18n.es_slope import ES as _SLOPE
 from ogr_suprablock.i18n.es_support import ES as _SUPPORT
 from ogr_suprablock.i18n.es_toppling import ES as _TOPPLING
@@ -30,7 +32,7 @@ def spanish() -> dict[str, str]:
     """Every Spanish text of the program, by its English key."""
 
     return {**_MESSAGES, **_WINDOW, **_PROJECT, **_SLOPE, **_JOINTS, **_WEDGE, **_PLANAR, **_TOPPLING, **_WATER, **_LOADS,
-            **_SUPPORT, **_VIEWS}
+            **_SUPPORT, **_VIEWS, **_SENSITIVITY}
 
 
 def install() -> list[str]:

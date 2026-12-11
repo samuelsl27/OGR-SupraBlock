@@ -243,8 +243,8 @@ def test_a_file_of_format_1_or_2_opens_with_the_default_joints_and_the_sample_of
 
     data_folder = Path(__file__).resolve().parent / "data"
     # 004 added the basal joint set, 005 the planar, 006 the toppling settings, 007 the water, 008 the loads, 009 the
-    # support, 010 the views
-    assert fileformat.CURRENT_VERSION == 10
+    # support, 010 the views, 011 the sensitivity analyses
+    assert fileformat.CURRENT_VERSION == 11
     with analyses():
         for version in (1, 2):
             loaded = fileformat.from_bytes((data_folder / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
@@ -255,5 +255,5 @@ def test_a_file_of_format_1_or_2_opens_with_the_default_joints_and_the_sample_of
         joints = loaded.project.section("joints")
         assert [f.name for f in joints.families] == ["Bedding", "Cross joints"]
         assert joints.families[1].included is False and joints.properties[1].model == "barton_bandis"
-        current = (data_folder / "format_v10.ogrsb").read_bytes()
+        current = (data_folder / "format_v11.ogrsb").read_bytes()
         assert fileformat.to_bytes(loaded.project, loaded.results, "0.0.0", "0.0.0") == current

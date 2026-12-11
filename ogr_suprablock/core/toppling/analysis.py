@@ -57,7 +57,7 @@ from ogr_coreblock.design import NONE, DesignStandard, design_joint, design_wate
 from ogr_coreblock.strength import PARAMETER_SLOTS, StrengthModel, instantaneous, shear_force
 from scipy.optimize import brentq
 
-from ogr_suprablock.core.joints.combinations import combinations
+from ogr_suprablock.core.joints.combinations import combinations, restricted
 from ogr_suprablock.core.joints.model import MODEL_KEYS, Joints
 from ogr_suprablock.core.loads.model import Loads
 from ogr_suprablock.core.loads.toppling import toppling_loads, toppling_moment
@@ -112,6 +112,8 @@ class TopplingOptions:
     #: anchored inside the blocks act as a couple when ``bolt_force_couple`` (RF-14); the shotcrete is not applied
     support: Support | None = None
     bolt_force_couple: bool = False
+    #: the joints to compute, None for all: a sensitivity analysis follows one joint (spec 011)
+    only: tuple[int, ...] | None = None
 
 
 class _Strength:
@@ -536,7 +538,7 @@ def toppling_results(slope: Slope, joints: Joints, options: TopplingOptions = To
     if geometry.problems:
         summary["reason"] = geometry.problems[0].as_dict()
         return summary
-    combos = combinations(slope, joints)
+    combos = restricted(combinations(slope, joints), joints=options.only)
     numbers = {n.number: n for n in combos.numbers}
     skipped = [_skipped(s.joints[0], s.reason) for s in combos.toppling_skipped]
     orientations = []

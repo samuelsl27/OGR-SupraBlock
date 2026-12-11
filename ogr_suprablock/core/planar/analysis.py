@@ -33,7 +33,7 @@ from ogr_coreblock.geometry import block
 from ogr_coreblock.mechanics import FailureMode, block_equilibrium
 from ogr_coreblock.strength import PARAMETER_SLOTS
 
-from ogr_suprablock.core.joints.combinations import combinations
+from ogr_suprablock.core.joints.combinations import combinations, restricted
 from ogr_suprablock.core.joints.model import Joints
 from ogr_suprablock.core.loads.blocks import loads_on_blocks
 from ogr_suprablock.core.loads.model import Loads
@@ -94,6 +94,8 @@ class PlanarOptions:
     support: Support | None = None
     #: give each bolt in the result (spec 009, RF-19); the optimization needs only the factors of safety
     bolt_details: bool = True
+    #: the joints to compute, None for all: a sensitivity analysis follows one block (spec 011)
+    only: tuple[int, ...] | None = None
 
 
 def _finite(value) -> float | None:
@@ -223,7 +225,7 @@ def planar_results(slope: Slope, joints: Joints, options: PlanarOptions = Planar
     if geometry.problems:
         summary["reason"] = geometry.problems[0].as_dict()
         return summary
-    combos = combinations(slope, joints)
+    combos = restricted(combinations(slope, joints), joints=options.only)
     numbers = {n.number: n for n in combos.numbers}
     shapes = planar_blocks(slope, geometry, [(n, numbers[n].dip, numbers[n].dip_direction) for n in combos.planar],
                            options.orientation)
