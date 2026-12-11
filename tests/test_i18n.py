@@ -23,6 +23,10 @@ from ogr_suprablock.api.ops.support import PATTERNS_STEP, PROPERTIES_STEP as BOL
 from ogr_suprablock.api.ops.support import SHOTCRETE_STEP, SPOT_BOLTS_STEP
 from ogr_suprablock.gui.support_dialogs import CHOICE_NAMES as SUPPORT_CHOICES
 from ogr_suprablock.core.messages import MESSAGES, TYPE_NAMES, FieldError
+from ogr_suprablock.core.views import columns as view_columns
+from ogr_suprablock.core.views.filters import QuickFilter
+from ogr_suprablock.api.ops import results as result_ops
+from ogr_suprablock.gui.views import display_dialog as display_names
 from ogr_suprablock.gui.actions import ACTIONS, MENUS
 from ogr_suprablock.gui.app import apply_saved_look
 from ogr_suprablock.gui.project_settings import PAGES
@@ -43,7 +47,14 @@ from ogr_suprablock.i18n import (
 GUI = Path(__file__).resolve().parent.parent / "ogr_suprablock" / "gui"
 
 #: texts of the census that are not interface, each with its reason
-EXCEPTIONS = {("main_window.py", "do_{}"): "the name of the method of an action, not a text"}
+EXCEPTIONS = {("main_window.py", "do_{}"): "the name of the method of an action, not a text",
+              ("main_window.py", "{}_icon"): "the key of a place of the status bar (spec 010)",
+              ("main_window.py", "data_tips_{}"): "the key of an action (spec 010)",
+              ("views/filters_dialog.py", "filters[{}]"): "the path of a field in a message (spec 010)",
+              ("views/scene.py", "{}:water"): "the key of a piece of the 3D view (spec 010)",
+              ("views/scene.py", "toppling:{}:{}"): "the key of a piece of the 3D view (spec 010)",
+              ("views/scene.py", "{}:bolts"): "the key of a piece of the 3D view (spec 010)",
+              ("views/scene.py", "{}:loads"): "the key of a piece of the 3D view (spec 010)"}
 #: entries that are the same in both languages, each a decision
 SAME = {
     "{name}[*] — OGR SupraBlock": "the name of the project and of the program",
@@ -54,6 +65,13 @@ SAME = {
     "z ({unit})": "the name of a coordinate and its unit (spec 007)",
     "Variable": "the same word in both languages (spec 008)",
     "Vector": "the same word in both languages (spec 008)",
+    "No": "the same word in both languages (spec 010)",
+    "Individual": "the same word in both languages (spec 010)",
+    "General": "the same word in both languages (spec 010)",
+    "Normal": "the same word in both languages (spec 010)",
+    "FS {fs}": "a symbol and a number (spec 010)",
+    "V {volume}": "a symbol and a number (spec 010)",
+    "x = {x}, z = {z}": "the names of two coordinates (spec 010)",
 }
 
 
@@ -72,6 +90,12 @@ def used_keys() -> set[str]:
     keys |= set(CHOICE_NAMES.values()) | set(FACE_NAMES.values())  # spec 008
     keys |= {PRESSURE_STEP, SEISMIC_STEP, POINT_LOADS_STEP, APPLICATION_STEP}
     keys |= set(SUPPORT_CHOICES.values()) | {BOLT_PROPERTIES_STEP, PATTERNS_STEP, SPOT_BOLTS_STEP, SHOTCRETE_STEP}  # 009
+    # spec 010: the titles and texts of the columns, the quick filter
+    keys |= {c.title for cs in view_columns.COLUMNS.values() for c in cs} | set(view_columns.TEXTS) | {QuickFilter.name}
+    keys |= set(result_ops.TITLES.values()) | {"∞ (stable)", "(filtered)", result_ops.COLUMNS_STEP,
+                                                result_ops.FILTERS_STEP, result_ops.DISPLAY_STEP}
+    keys |= set(display_names.DECIMAL_NAMES.values()) | set(display_names.COLOUR_NAMES.values())
+    keys |= set(display_names.OPTION_NAMES.values()) | set(display_names.DATA_TIP_NAMES.values())
     return keys
 
 
@@ -127,8 +151,8 @@ def test_the_language_changes_at_once_with_the_same_projects_and_histories():
         assert new is not old and new.project_id == old.project_id
         assert new.document.history.steps() == ["Project settings"]
         assert [a.text() for a in new.menuBar().actions()] == ["Archivo", "Editar", "Ver", "Análisis", "Talud",
-                                                              "Juntas", "Cargas", "Sostenimiento", "Ventana",
-                                                              "Ayuda"]
+                                                              "Juntas", "Cargas", "Sostenimiento", "Resultados",
+                                                              "Ventana", "Ayuda"]
         assert new.actions_by_key["undo"].text() == "Deshacer: Ajustes del proyecto"
         assert new.calc_label.text() == "Listo"
         assert new.size() == size, (new.size(), size)

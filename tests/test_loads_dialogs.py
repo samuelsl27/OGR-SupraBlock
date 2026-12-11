@@ -239,7 +239,9 @@ def test_a_dialog_of_the_loads_or_of_the_phreatic_surface_keeps_the_window_busy(
 
     with program() as app:
         window = app.new_project()
-        for open_it, name in ((window.do_seismic_load, "load_dialog"), (window.do_phreatic_add, "water_dialog")):
+        # the table of the phreatic surface: from spec 010 «Add» draws on the section and «t» opens the table (RF-26)
+        for open_it, name in ((window.do_seismic_load, "load_dialog"),
+                              (lambda: window.open_surface_table([]), "water_dialog")):
             open_it()
             dialog = getattr(window, name)
             assert dialog.isVisible() and window.busy(), name

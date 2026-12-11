@@ -114,7 +114,9 @@ def test_the_status_bar_gives_the_minimum_fs_of_the_toppling_after_the_planar():
                 elif item.layout() is not None:
                     yield from widgets(item.layout())
 
-        slots = [w for w in widgets(window.statusBar().layout()) if w in window.status_slots.values()]
+        # each with its icon before it since spec 010 (RF-22)
+        texts = [v for k, v in window.status_slots.items() if not k.endswith("_icon")]
+        slots = [w for w in widgets(window.statusBar().layout()) if w in texts]
         assert slots[:3] == [window.status_slots["wedge"], window.status_slots["planar"], slot]
 
 

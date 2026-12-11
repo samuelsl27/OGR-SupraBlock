@@ -1,0 +1,302 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The columns of the table of results, declared once (spec 010, RF-10, RF-13, RF-16, RF-17, RF-25; plan, «Catálogo de
+columnas declarado una vez»).
+
+Each failure has its rows (a wedge per pair of joints, a planar block per joint, a toppling joint per joint: specs
+004–006) and its columns, in the order of the batch output of the program of reference with the data of specs 004–006
+it lacks (decision 6). The table, the details of a block, the filter, the export and their units come from here. A
+value is read from the row of the result and, what the result does not keep (the height and angle of the slope, the
+unit weight), from the project (:func:`context`). A number is internal (m, m², m³, kN, kPa, kN/m³, degrees); a text
+is a :class:`Text`, an English key of the interface and its fields, which the window translates; ``None`` is a value
+the row does not have (a sliding direction of a wedge that falls).
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from typing import Any, Callable, Mapping
+
+#: the failures, in the order of the work flow (spec 001)
+ANALYSES = ("wedge", "planar", "toppling")
+#: the rows of each failure in its result (specs 004–006)
+ROWS_KEY = {"wedge": "wedges", "planar": "blocks", "toppling": "orientations"}
+#: the quantities of a column: those of OGR-CoreBlock 012 by their key, plus «id» and «text» (no unit)
+QUANTITIES = ("id", "text", "length", "area", "volume", "force", "weight", "force_per_length", "stress",
+              "unit_weight", "angle", "safety_factor", "scale", "dimensionless")
+
+
+@dataclass(frozen=True)
+class Text:
+    """A text of a cell: an English key of ``tr()`` and its fields («Joint {n}», n=3)."""
+
+    key: str
+    fields: Mapping[str, Any] = field(default_factory=dict)
+
+    def english(self) -> str:
+        return self.key.format(**self.fields)
+
+    def render(self, translate: Callable[[str], str]) -> str:
+        return translate(self.key).format(**self.fields)
+
+
+@dataclass(frozen=True)
+class Column:
+    """``key`` (stable: files, filters and the API name it), ``title`` (English, a key of ``tr()``; the unit is added
+    by whoever shows it), ``quantity`` (one of :data:`QUANTITIES`), whether it is shown ``default``, and ``read``
+    (row, context) → value."""
+
+    key: str
+    title: str
+    quantity: str
+    read: Callable[[Mapping, Mapping], Any]
+    default: bool = False
+
+    @property
+    def numeric(self) -> bool:
+        return self.quantity not in ("text",)
+
+
+def _get(*path: str) -> Callable[[Mapping, Mapping], Any]:
+    def read(row, _context):
+        value: Any = row
+        for key in path:
+            if value is None:
+                return None
+            value = value.get(key)
+        return value
+    return read
+
+
+def _context(key: str) -> Callable[[Mapping, Mapping], Any]:
+    return lambda _row, context: context.get(key)
+
+
+def _face(role: str, key: str) -> Callable[[Mapping, Mapping], Any]:
+    """A datum of the joint face of a wedge with ``role``; 0 when the wedge has no such face (a tetrahedral wedge has no
+    basal joint: the batch output of the reference writes 0)."""
+
+    def read(row, _context):
+        for face in row.get("faces", ()):
+            if face.get("role") == role:
+                return face.get(key)
+        return 0.0
+    return read
+
+
+def _joint_text(row, _context, role: str):
+    if role == "basal":
+        return None if row.get("basal") is None else Text("Basal joint {number}", {"number": row["basal"]})
+    joints = row.get("joints", ())
+    index = 0 if role == "joint_1" else 1
+    return Text("Joint {number}", {"number": joints[index]}) if len(joints) > index else None
+
+
+def _single_joint(row, _context):
+    return Text("Joint {number}", {"number": row["joint"]})
+
+
+def _wedge_columns() -> tuple[Column, ...]:
+    c = Column
+    columns = [
+        c("id", "ID", "id", _get("id"), True),
+        c("fs", "Factor of Safety", "safety_factor", _get("fs"), True),
+        c("volume", "Wedge Volume", "volume", _get("volume"), True),
+        c("weight", "Wedge Weight", "weight", _get("weight"), True),
+        c("height", "Wedge Height", "length", _get("height")),
+        c("area_joint_1", "Area (Joint 1)", "area", _face("joint_1", "area")),
+        c("area_joint_2", "Area (Joint 2)", "area", _face("joint_2", "area")),
+        c("area_basal", "Area (Basal Joint)", "area", _face("basal", "area")),
+        c("area_face", "Area (Slope Face)", "area", _get("areas", "face")),
+        c("area_upper_face", "Area (Upper Face)", "area", _get("areas", "upper_face")),
+        c("area_tension_crack", "Area (Tension Crack)", "area", _get("areas", "tension_crack")),
+        c("slope_height", "Slope Height", "length", _context("slope_height")),
+        c("slope_angle", "Slope Angle", "angle", _context("slope_angle")),
+        c("unit_weight", "Unit Weight", "unit_weight", _context("unit_weight")),
+        c("bench_width", "Bench Width", "length", _get("bench_width")),
+        c("backbreak", "Backbreak Distance", "length", _get("backbreak")),
+        c("force_joint_1", "Normal Force (Joint 1)", "force", _face("joint_1", "normal_force")),
+        c("force_joint_2", "Normal Force (Joint 2)", "force", _face("joint_2", "normal_force")),
+        c("force_basal", "Normal Force (Basal Joint)", "force", _face("basal", "normal_force")),
+        c("stress_joint_1", "Normal Stress (Joint 1)", "stress", _face("joint_1", "normal_stress")),
+        c("stress_joint_2", "Normal Stress (Joint 2)", "stress", _face("joint_2", "normal_stress")),
+        c("stress_basal", "Normal Stress (Basal Joint)", "stress", _face("basal", "normal_stress")),
+        c("strength_joint_1", "Shear Strength (Joint 1)", "stress", _face("joint_1", "shear_strength")),
+        c("strength_joint_2", "Shear Strength (Joint 2)", "stress", _face("joint_2", "shear_strength")),
+        c("strength_basal", "Shear Strength (Basal Joint)", "stress", _face("basal", "shear_strength")),
+        c("driving_force", "Driving Force", "force", _get("driving_force"), True),
+        c("resisting_force", "Resisting Force", "force", _get("resisting_force"), True),
+        c("required_pressure", "Required Support Pressure", "stress", _get("required_pressure"), True),
+        c("sliding_plunge", "Sliding Direction (Plunge)", "angle", _get("sliding", "plunge")),
+        c("sliding_trend", "Sliding Direction (Trend)", "angle", _get("sliding", "trend")),
+        c("intersection_plunge", "Line of Intersection (Plunge)", "angle", _get("intersection", "plunge")),
+        c("intersection_trend", "Line of Intersection (Trend)", "angle", _get("intersection", "trend")),
+        c("intersection_length", "Line of Intersection (Length)", "length", _get("intersection", "length")),
+        c("trace_joint_1", "Trace Length (Joint 1)", "length", _face("joint_1", "trace_length")),
+        c("trace_joint_2", "Trace Length (Joint 2)", "length", _face("joint_2", "trace_length")),
+        c("persistence_joint_1", "Persistence (Joint 1)", "length", _face("joint_1", "persistence")),
+        c("persistence_joint_2", "Persistence (Joint 2)", "length", _face("joint_2", "persistence")),
+        c("angle_face_j1_j2", "Intersection Angle Slope Face (J1/J2)", "angle", _get("angles", "face_j1_j2")),
+        c("angle_upper_j1_j2", "Intersection Angle Upper Face (J1/J2)", "angle", _get("angles", "upper_j1_j2")),
+        c("angle_face_j1_crest", "Intersection Angle Slope Face (J1/Crest)", "angle", _get("angles", "face_j1_crest")),
+        c("angle_upper_j1_crest", "Intersection Angle Upper Face (J1/Crest)", "angle",
+          _get("angles", "upper_j1_crest")),
+        c("angle_face_j2_crest", "Intersection Angle Slope Face (J2/Crest)", "angle", _get("angles", "face_j2_crest")),
+        c("angle_upper_j2_crest", "Intersection Angle Upper Face (J2/Crest)", "angle",
+          _get("angles", "upper_j2_crest")),
+        c("joint_1", "Joint 1", "text", lambda r, x: _joint_text(r, x, "joint_1"), True),
+        c("joint_2", "Joint 2", "text", lambda r, x: _joint_text(r, x, "joint_2"), True),
+        c("basal_joint", "Basal Joint", "text", lambda r, x: _joint_text(r, x, "basal")),
+        c("scale", "Scale Factor", "scale", _get("scale")),
+    ]
+    return tuple(columns)
+
+
+def _planar_columns() -> tuple[Column, ...]:
+    c = Column
+    return (
+        c("id", "ID", "id", _get("id"), True),
+        c("fs", "Factor of Safety", "safety_factor", _get("fs"), True),
+        c("volume", "Block Volume", "volume", _get("volume"), True),
+        c("weight", "Block Weight", "weight", _get("weight")),
+        c("height", "Block Height", "length", _get("height"), True),
+        c("slope_height", "Slope Height", "length", _get("slope_height")),
+        c("area_joint", "Area (Failure Plane)", "area", _get("areas", "joint")),
+        c("area_face", "Area (Slope Face)", "area", _get("areas", "face")),
+        c("area_upper_face", "Area (Upper Face)", "area", _get("areas", "upper_face")),
+        c("area_tension_crack", "Area (Tension Crack)", "area", _get("areas", "tension_crack")),
+        c("unit_weight", "Unit Weight", "unit_weight", _get("unit_weight")),
+        c("slope_angle", "Slope Angle", "angle", _get("angles", "face")),
+        c("plane_angle", "Failure Plane Angle", "angle", _get("angles", "plane")),
+        c("upper_angle", "Upper Face Angle", "angle", _get("angles", "upper_face")),
+        c("crack_angle", "Tension Crack Angle", "angle", _get("angles", "tension_crack")),
+        c("sliding_trend", "Sliding Direction (Trend)", "angle", _get("sliding", "trend")),
+        c("sliding_plunge", "Sliding Direction (Plunge)", "angle", _get("sliding", "plunge")),
+        c("waviness", "Waviness", "angle", _get("waviness")),
+        c("bench_width", "Bench Width", "length", _get("bench_width")),
+        c("backbreak", "Backbreak Distance", "length", _get("backbreak")),
+        c("plane_length", "Failure Plane Length", "length", _get("plane_length")),
+        c("slope_length", "Slope Length", "length", _get("slope_length")),
+        c("crack_length", "Tension Crack Length", "length", _get("crack_length")),
+        c("normal_force", "Normal Force", "force", _get("normal_force")),
+        c("normal_stress", "Normal Stress", "stress", _get("normal_stress")),
+        c("shear_strength", "Shear Strength", "stress", _get("shear_strength")),
+        c("driving_force", "Driving Force", "force", _get("driving_force"), True),
+        c("resisting_force", "Resisting Force", "force", _get("resisting_force"), True),
+        c("required_pressure", "Required Support Pressure", "stress", _get("required_pressure"), True),
+        c("joint", "Joint", "text", _single_joint, True),
+        c("scale", "Scale Factor", "scale", _get("scale")),
+    )
+
+
+def _toppling_columns() -> tuple[Column, ...]:
+    c = Column
+    return (
+        c("id", "ID", "id", _get("id"), True),
+        c("fs", "Factor of Safety", "safety_factor", _get("fs"), True),
+        c("volume_sliding", "Sliding Block Volume", "volume", _get("volumes", "sliding")),
+        c("volume_toppling", "Toppling Block Volume", "volume", _get("volumes", "toppling")),
+        c("volume_stable", "Stable Block Volume", "volume", _get("volumes", "stable")),
+        c("volume_failing", "Failing Block Volume", "volume", _get("volumes", "failing")),
+        c("volume", "Block Volume", "volume", _get("volumes", "total")),
+        c("weight_failing", "Failing Block Weight", "weight", _get("weights", "failing")),
+        c("weight", "Block Weight", "weight", _get("weights", "total")),
+        c("slope_height", "Slope Height", "length", _get("slope_height")),
+        c("slope_angle", "Slope Angle", "angle", _get("angles", "face")),
+        c("unit_weight", "Unit Weight", "unit_weight", _get("unit_weight")),
+        c("overall_base", "Overall Base Inclination", "angle", _get("angles", "overall_base")),
+        c("base_angle", "Block Base Angle", "angle", _get("angles", "base")),
+        c("joint_dip", "Joint Dip", "angle", _get("joint_dip")),
+        c("spacing", "Block Spacing", "length", _get("spacing")),
+        c("block_count", "Number of Blocks", "dimensionless", _get("block_count")),
+        c("joint", "Joint", "text", _single_joint, True),
+    )
+
+
+_TYPES = {"toe": "Toe", "group": "Group", "individual": "Individual"}
+_MODES = {"stable": "Stable", "toppling": "Toppling", "sliding": "Sliding"}
+
+
+def _toppling_block_columns() -> tuple[Column, ...]:
+    c = Column
+    return (
+        c("index", "Block", "id", _get("index"), True),
+        c("type", "Type", "text", lambda r, _x: Text(_TYPES.get(r["type"], r["type"])), True),
+        c("height", "Block Height", "length", _get("height"), True),
+        c("area", "Block Area", "area", _get("area"), True),
+        c("weight", "Block Weight", "force_per_length", _get("weight"), True),
+        c("fs", "Factor of Safety", "safety_factor", _get("fs"), True),
+        c("mode", "Mode", "text", lambda r, _x: Text(_MODES.get(r["mode"], r["mode"])), True),
+        c("toppling_force", "Force to Prevent Toppling", "force_per_length", _get("toppling_force"), True),
+        c("sliding_force", "Force to Prevent Sliding", "force_per_length", _get("sliding_force"), True),
+        c("normal_force", "Transmitted Force", "force_per_length", _get("normal_force"), True),
+        c("thrust_height", "Height of the Thrust", "length", _get("thrust_height"), True),
+        c("thrust_ratio", "Relative Height of the Thrust", "dimensionless", _get("thrust_ratio"), True),
+        c("joint_shear", "Shear on the Joint", "force_per_length", _get("joint_shear"), True),
+        c("base_normal", "Normal Force on the Base", "force_per_length", _get("base_normal"), True),
+        c("base_shear", "Shear Force on the Base", "force_per_length", _get("base_shear"), True),
+        c("base_tension", "Tension at the Base", "text",
+          lambda r, _x: Text("Yes" if r.get("base_tension") else "No"), True),
+    )
+
+
+#: failure → its columns, in their order (RF-10); «toppling_blocks»: the details of the toppling blocks (RF-25)
+COLUMNS: dict[str, tuple[Column, ...]] = {"wedge": _wedge_columns(), "planar": _planar_columns(),
+                                          "toppling": _toppling_columns(),
+                                          "toppling_blocks": _toppling_block_columns()}
+
+
+#: every text a cell may hold (the keys of :class:`Text`), for the test of texts (rule 2)
+TEXTS = ("Joint {number}", "Basal joint {number}", "Yes", "No", *_TYPES.values(), *_MODES.values())
+
+
+def column(analysis: str, key: str) -> Column | None:
+    return next((c for c in COLUMNS[analysis] if c.key == key), None)
+
+
+def default_columns(analysis: str) -> tuple[str, ...]:
+    """The keys of the columns shown by default (RF-10)."""
+
+    return tuple(c.key for c in COLUMNS[analysis] if c.default)
+
+
+def rows(analysis: str, data: Mapping | None) -> list[Mapping]:
+    """The rows of a result of ``analysis`` (none without a result)."""
+
+    if not data:
+        return []
+    return list(data.get(ROWS_KEY[analysis], ()))
+
+
+def context(project) -> dict:
+    """What the columns read from the project, not from the result (decision 12): the height and angle of the slope
+    face in section and the unit weight of the rock."""
+
+    from ogr_suprablock.core.views.geometry import slope_geometry
+
+    slope = project.section("slope")
+    return {"slope_height": slope.face.height, "slope_angle": slope_geometry(slope).face_angle,
+            "unit_weight": slope.material.unit_weight}
+
+
+def value(col: Column, row: Mapping, ctx: Mapping | None = None) -> Any:
+    """The value of ``col`` in ``row``: a number, a :class:`Text` or None."""
+
+    return col.read(row, ctx or {})
+
+
+def sort_key(found: Any, descending: bool = False) -> tuple:
+    """A key that sorts numbers, then texts, and keeps ∞ and the values a row lacks at the end whatever the sense
+    (spec 010, «Casos límite»): sort with ``reverse=descending`` and this key."""
+
+    last = 1 if not descending else 0
+    first = 0 if not descending else 1
+    if found is None:
+        return (last, 1, 0.0, "")
+    if isinstance(found, Text):
+        return (first, 0, 0.0, found.english())
+    number = float(found)
+    if math.isinf(number) and number > 0 or math.isnan(number):
+        return (last, 0, 0.0, "")
+    return (first, 0, number, "")

@@ -34,6 +34,12 @@ from ogr_suprablock.gui.actions import ACTIONS, TOOLBAR, gate, menus_in_use
 from ogr_suprablock.gui.history_dialog import HistoryDialog, step_names
 from ogr_suprablock.gui.joint_panel import JointPanel
 from ogr_suprablock.gui.project_settings import ProjectSettingsDialog
+from ogr_suprablock.gui.views.common import analysis_icon
+from ogr_suprablock.gui.views.controller import ViewsController
+
+
+#: how long after the window is shown the 3D views start loading (spec 010, decision 9): the window paints first
+LOAD_DELAY_MS = 300
 
 
 def text_of(said: Said) -> str:
@@ -57,8 +63,12 @@ class MainWindow(QMainWindow):
         self._build_toolbar()
         self._build_status_bar()
         self._build_joint_panel()
+        # spec 010: the tabs of the views, the table and the legend in the centre
+        self.views = ViewsController(self)
+        self.setCentralWidget(self.views.central)
+        self._shown_once = False
         self.reasons = disabled_reasons.install(self)
-        self.resize(1100, 700)
+        self.resize(1280, 800)
         self.refresh()
 
     # -------------------------------------------------------- what it shows
@@ -75,7 +85,8 @@ class MainWindow(QMainWindow):
             return True
         dialogs = (getattr(self, "settings_dialog", None), self.history_dialog, getattr(self, "slope_dialog", None),
                    getattr(self, "joint_dialog", None), getattr(self, "water_dialog", None),
-                   getattr(self, "load_dialog", None))
+                   getattr(self, "load_dialog", None), getattr(self, "support_dialog", None),
+                   getattr(self, "views_dialog", None), getattr(self, "contour_dialog", None))
         # a dialog deletes itself when it closes: what is left of it is no open dialog
         return any(dialog is not None and isValid(dialog) and dialog.isVisible() for dialog in dialogs)
 
@@ -126,6 +137,11 @@ class MainWindow(QMainWindow):
                 self._fill_recent()
         self.menus["window"].aboutToShow.connect(self._fill_window_menu)
         self._fill_window_menu()
+        # spec 010, B7: the orders of the 3D view in view, in the menu «View» (those of its context menu)
+        self.view3d_menu = QMenu(tr("3D View"), self)
+        self.view3d_menu.setObjectName("menu_view3d")
+        self.menus["view"].insertMenu(self.actions_by_key["show_section_2d"], self.view3d_menu)
+        self.view3d_menu.aboutToShow.connect(self._fill_view3d_menu)
 
     def _build_toolbar(self) -> None:
         self.toolbar = self.addToolBar(tr("Main"))
@@ -156,6 +172,15 @@ class MainWindow(QMainWindow):
         #: the places other specs fill (FS of each failure, block viewed, filter, coordinates: spec 010)
         self.status_slots: dict[str, QLabel] = {}
         self.actions_by_key["show_status_bar"].setChecked(True)
+        # spec 010, RF-22: the factor of safety of each failure with its icon, the block in view, the filter, what is
+        # under the pointer and the mode of the data tips, in this order
+        for key in ("wedge", "planar", "toppling"):
+            icon = self.status_slot(f"{key}_icon")
+            icon.setPixmap(analysis_icon(key))
+            icon.setVisible(False)
+            self.status_slot(key).setVisible(False)
+        for key in ("support", "viewing", "filter", "hover"):
+            self.status_slot(key).setVisible(False)
 
     def _build_joint_panel(self) -> None:
         """The orientations of the joints in a side panel (spec 003, RF-24)."""
@@ -214,6 +239,9 @@ class MainWindow(QMainWindow):
         self._show_calculation()
         if self.history_dialog is not None:
             self.history_dialog.refresh()
+        if hasattr(self, "views") and self.views.alive():
+            self.views.refresh()
+            self.refresh_actions()
 
     def _show_calculation(self, computing: bool = False) -> None:
         document = self.document
@@ -362,6 +390,8 @@ class MainWindow(QMainWindow):
         result = self.document.results.get(key)
         if states[key] is not State.CURRENT or result is None or result.data is None:
             self.status_slot(key).setVisible(False)
+            if f"{key}_icon" in self.status_slots:
+                self.status_slots[f"{key}_icon"].setVisible(False)
             return None
         return result.data
 
@@ -383,6 +413,8 @@ class MainWindow(QMainWindow):
         slot.setText(text)
         slot.setToolTip(tip)
         slot.setVisible(True)
+        if f"{key}_icon" in self.status_slots:
+            self.status_slots[f"{key}_icon"].setVisible(True)
 
     # -------------------------------------------------------- the API, and what follows a change
 
@@ -607,8 +639,17 @@ class MainWindow(QMainWindow):
     # -------------------------------------------------------- The phreatic surface (spec 007, RF-18 to RF-21)
 
     def do_phreatic_add(self) -> None:
-        """RF-18: the table with two points at the elevation of the groundwater, from the toe of the slope to one height
-        of the slope behind the crest."""
+        """Spec 010, RF-26: the points are clicked on the 2D section of the tab of an analysis (from «All Analyses»,
+        that of the active one); «t» opens the table of spec 007 (RF-18) with the two points at the elevation of the
+        groundwater."""
+
+        if not self.views.start_phreatic():
+            self._open_surface(self._default_surface())
+        self.refresh_actions()
+
+    def _default_surface(self) -> list:
+        """Spec 007, RF-18: two points at the elevation of the groundwater, from the toe of the slope to one height of
+        the slope behind the crest."""
 
         project = self.document.project
         slope = project.section("slope")
@@ -616,7 +657,7 @@ class MainWindow(QMainWindow):
         height = slope.face.height
         toe = -height / math.tan(math.radians(geometry.face_angle)) if geometry.face_angle is not None else -height
         elevation = project.section("water").groundwater.elevation
-        self._open_surface([(toe, elevation), (height, elevation)])
+        return [(toe, elevation), (height, elevation)]
 
     def do_phreatic_edit(self) -> None:
         self._open_surface(list(self.document.project.section("water").phreatic_surface))
@@ -787,12 +828,285 @@ class MainWindow(QMainWindow):
     def _fill_window_menu(self) -> None:
         menu = self.menus["window"]
         menu.clear()
+        # the orders of the table first (spec 010, RF-9), then the open projects
+        for spec in ACTIONS:
+            if spec.menu == "window":
+                if spec.separator_before:
+                    menu.addSeparator()
+                menu.addAction(self.actions_by_key[spec.key])
+        menu.addSeparator()
         for window in self.app.windows():
             action = menu.addAction(window.project_name())
             action.setCheckable(True)
             action.setChecked(window is self)
             action.setStatusTip(tr("Bring this project's window to the front"))
             action.triggered.connect(lambda _=False, w=window: self.app.activate(w))
+
+    # -------------------------------------------------------- Views and results (spec 010)
+
+    def setVisible(self, visible: bool) -> None:  # noqa: N802 (Qt API)
+        # the area of the tabs activates each tab as it is shown: that is not the user choosing one (RF-3)
+        views = getattr(self, "views", None)
+        if views is None or not isValid(views.area):
+            return super().setVisible(visible)
+        shown = views.area.active_key() or "all"
+        views._building = True
+        try:
+            super().setVisible(visible)
+        finally:
+            views._building = False
+        if visible and isValid(views.area):
+            views.area.show_key(shown)
+
+    def showEvent(self, event) -> None:  # noqa: N802 (Qt API)
+        super().showEvent(event)
+        if not self._shown_once:
+            self._shown_once = True
+            # VTK in the background once the window is on screen and has painted (decision 9)
+            self.views.schedule_loading(LOAD_DELAY_MS)
+
+    def _fill_view3d_menu(self) -> None:
+        menu = self.view3d_menu
+        menu.clear()
+        pane = self._active_pane()
+        if pane is None or pane.view is None:
+            empty = menu.addAction(tr("No 3D view"))
+            gate(empty, False, tr("The 3D view is being prepared, or the active tab has none"))
+            return
+        pane.view.fill_menu(menu)
+
+    def _active_pane(self):
+        key = self.views.area.active_key()
+        if key == "all":
+            return self.views.all.panes.get(self.views.state.active)
+        tab = self.views.tabs.get(key)
+        return tab.pane if tab is not None else None
+
+    def refresh_actions(self) -> None:
+        """What the orders of the views can do now, and why not (B6)."""
+
+        actions = self.actions_by_key
+        views = self.views
+        project = self.document.project
+        display = project.section("views").display
+        tab = views.active_tab()
+        section = actions["show_section_2d"]
+        gate(section, tab is not None, tr("Only in the tab of an analysis"))
+        section.setChecked(tab is not None and tab.section_shown())
+        for key in ("reset_block", "reset_all_blocks"):
+            gate(actions[key], views.loaded, tr("The 3D view is being prepared"))
+        from ogr_suprablock.gui.views.common import is_dry
+
+        dry = is_dry(project)
+        for key in ("water_contours", "contour_options"):
+            gate(actions[key], not dry, tr("The model is dry"))
+        actions["water_contours"].setChecked(bool(display["view3d"]["water_contours"]))
+        for mode in ("none", "min", "max"):
+            actions[f"data_tips_{mode}"].setChecked(display["data_tips"] == mode)
+        actions["kinematic_limits"].setChecked(bool(display["stereonet"]["kinematic_limits"]))
+        has_rows = bool(views.kept_rows(views.state.active))
+        gate(actions["show_min_fs"], has_rows, tr("The analysis in view has no block to show"))
+        has_table = views.current(views.state.active) is not None if views.state.active in views.tabs else False
+        for key in ("export_table", "export_all"):
+            gate(actions[key], has_table, tr("The analysis in view has no results that belong to the model"))
+        gate(actions["clear_filter"], project.section("views").active_filter() is not None, tr("No filter is applied"))
+        toppling = views.current("toppling")
+        gate(actions["toppling_details"], bool(toppling and toppling.get("orientations")),
+             tr("There is no toppling joint with blocks"))
+        gate(actions["load_layout"], views.has_layout(), tr("No layout has been saved yet"))
+        gate(actions["phreatic_add"], not project.section("water").phreatic_surface and not views.drawing(),
+             tr("There is already a phreatic surface: edit it with «Edit Phreatic Surface…»")
+             if project.section("water").phreatic_surface else tr("The phreatic surface is being drawn"))
+
+    def run_views(self, name: str, **arguments):
+        """An operation of the views (columns, filters, display options): one step, no calculation (RF-30)."""
+
+        if self.run(name, **arguments) is not None:
+            self.refresh()
+            return True
+        return False
+
+    def do_show_section_2d(self, shown: bool) -> None:
+        self.views.toggle_section(shown)
+
+    def do_reset_block(self) -> None:
+        self.views.reset_translation(every=False)
+
+    def do_reset_all_blocks(self) -> None:
+        self.views.reset_translation(every=True)
+
+    def do_water_contours(self, shown: bool) -> None:
+        self.run_views("display_options_set", display={"view3d": {"water_contours": bool(shown)}})
+
+    def do_kinematic_limits(self, shown: bool) -> None:
+        self.run_views("display_options_set", display={"stereonet": {
+            **dict(self.document.project.section("views").display["stereonet"]), "kinematic_limits": bool(shown)}})
+
+    def _data_tips(self, mode: str) -> None:
+        self.run_views("display_options_set", display={"data_tips": mode})
+
+    def do_data_tips_none(self, _checked=False) -> None:
+        self._data_tips("none")
+
+    def do_data_tips_min(self, _checked=False) -> None:
+        self._data_tips("min")
+
+    def do_data_tips_max(self, _checked=False) -> None:
+        self._data_tips("max")
+
+    def do_copy_view(self) -> None:
+        self.views.ensure_loaded()
+        self.views.copy()
+        self.statusBar().showMessage(tr("The view is in the clipboard"), 5000)
+
+    def do_display_options(self) -> None:
+        from ogr_coreblock.ui.editors.fields import EditorDialog
+
+        from ogr_suprablock.core.views.model import display_copy
+        from ogr_suprablock.gui.views.display_dialog import DisplayEditor
+
+        editor = DisplayEditor(display_copy(self.document.project.section("views")))
+        editor.make_default.connect(self.app.save_display_defaults)
+        editor.restore_factory.connect(self.app.forget_display_defaults)
+        self._open_views_dialog(editor, lambda: tr("Display Options"),
+                                lambda values: self.run_views("display_options_set", display=values))
+
+    def do_contour_options(self) -> None:
+        from ogr_ui.contours import ContourField, ContourSettings
+        from ogr_ui.dialogs.contour_options_dialog import ContourOptionsDialog
+
+        stored = dict(self.document.project.section("views").display["contours"])
+        settings = ContourSettings.from_dict(stored) if stored else ContourSettings.automatic("water_pressure")
+        settings.field = "water_pressure"
+        dialog = ContourOptionsDialog(settings, (ContourField("water_pressure", "Water pressure", fit_percentile=1.0),),
+                                      parent=self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.accepted.connect(lambda: self.run_views("display_options_set",
+                                                       display={"contours": dialog.settings.to_dict()}))
+        self.contour_dialog = dialog
+        dialog.open()
+
+    def _open_views_dialog(self, editor, title, apply) -> None:
+        from ogr_coreblock.ui.editors.fields import EditorDialog
+
+        dialog = EditorDialog(editor, title, self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.applied.connect(apply)
+        self.views_dialog = dialog
+        dialog.open()
+
+    def do_show_min_fs(self) -> None:
+        self.views.show_minimum()
+
+    def do_table_columns(self) -> None:
+        from ogr_suprablock.gui.views.columns_dialog import ColumnsEditor
+
+        views = self.document.project.section("views")
+        analysis = self.views.state.active if self.views.state.active in ("wedge", "planar", "toppling") else "wedge"
+        editor = ColumnsEditor({k: list(v) for k, v in views.columns.items()}, analysis)
+
+        def apply(values):
+            current = self.document.project.section("views").columns
+            for key, columns in values.items():
+                if list(current[key]) != columns:
+                    self.run("table_columns_set", analysis=key, columns=columns)
+            self.refresh()
+
+        self._open_views_dialog(editor, lambda: tr("Table Columns"), apply)
+
+    def do_result_filters(self) -> None:
+        from ogr_suprablock.core.views.section import VIEWS
+        from ogr_suprablock.gui.views.filters_dialog import FiltersEditor
+
+        got = self.run("views_get")
+        if got is None:
+            return
+        written = got["views"]
+
+        def counter(found):
+            return call(self.app.workspace, "filter_counts", project_id=self.project_id, filter=found)
+
+        editor = FiltersEditor(written["filters"], written["applied"], got["fields"], counter)
+        self._open_views_dialog(editor, lambda: tr("Result Filters"),
+                                lambda values: self.run_views("result_filters_set", **values))
+
+    def do_clear_filter(self) -> None:
+        self.run_views("result_filter_apply", filter_name=None)
+
+    def _export(self, filtered: bool) -> None:
+        analysis = self.views.state.active
+        name = {"wedge": tr("Wedge Results"), "planar": tr("Planar Results"),
+                "toppling": tr("Toppling Results")}.get(analysis, "results")
+        path = questions.table_file(self, name)
+        if not path:
+            return
+        done = self.run("results_export", analysis=analysis, path=path, filtered=filtered, translate=tr)
+        if done is not None:
+            self.statusBar().showMessage(tr("{rows} rows exported to {name}").format(rows=done["rows"],
+                                                                                     name=Path(path).name), 8000)
+
+    def do_export_table(self) -> None:
+        self._export(filtered=True)
+
+    def do_export_all(self) -> None:
+        self._export(filtered=False)
+
+    def do_toppling_details(self) -> None:
+        from ogr_suprablock.gui.views.table import TopplingDetails
+
+        if self.views.toppling_dialog is None:
+            dialog = TopplingDetails(self)
+            dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+            dialog.destroyed.connect(lambda *_: setattr(self.views, "toppling_dialog", None))
+            dialog.export_requested.connect(self._export_toppling)
+            self.views.toppling_dialog = dialog
+        try:
+            table = self.views.toppling_table()
+            self.views.toppling_dialog.set_table(table)
+        except ProjectError as error:
+            self.views.toppling_dialog.set_table(None, text_of(error.said))
+        self.views.toppling_dialog.show()
+        self.views.toppling_dialog.raise_()
+
+    def _export_toppling(self) -> None:
+        path = questions.table_file(self, tr("Toppling Block Details"))
+        if path:
+            self.run("toppling_blocks_export", path=path, orientation_id=self.views.state.viewed.get("toppling"),
+                     translate=tr)
+
+    def do_stereonet(self) -> None:
+        self.views.open_stereonet()
+        self.refresh_actions()
+
+    def do_tile_vertically(self) -> None:
+        self.views.area.tile(vertical=True)
+
+    def do_tile_horizontally(self) -> None:
+        self.views.area.tile(vertical=False)
+
+    def do_cascade(self) -> None:
+        self.views.area.cascade()
+
+    def do_reset_layout(self) -> None:
+        self.views.area.reset()
+
+    def do_save_layout(self) -> None:
+        self.views.save_layout()
+        self.refresh_actions()
+        self.statusBar().showMessage(tr("Layout saved"), 5000)
+
+    def do_load_layout(self) -> None:
+        self.views.load_layout()
+
+    def open_surface_table(self, points) -> None:
+        """«t» while drawing the phreatic surface (RF-26): the table of spec 007 with the points clicked, or the two of
+        RF-18 of spec 007 when there are fewer than two."""
+
+        if len(points) >= 2:
+            self._open_surface([tuple(p) for p in points])
+        else:
+            self._open_surface(self._default_surface())
+        self.refresh_actions()
 
     def do_about(self) -> None:
         box = QMessageBox(QMessageBox.Icon.Information, tr("About OGR SupraBlock"), self.app.about_text(),

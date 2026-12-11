@@ -39,7 +39,11 @@ def test_the_table_has_every_operation_of_spec_001():
     spec_007 = {"water_get", "phreatic_surface_set", "phreatic_surface_delete", "water_pressure"}
     spec_008 = {"loads_get", "pressure_loads_set", "seismic_load_set", "point_loads_set", "force_application_set"}
     spec_009 = {"support_get", "bolt_properties_set", "bolt_patterns_set", "spot_bolts_set", "shotcrete_set"}
-    assert set(OPERATIONS) == spec_001 | spec_002 | spec_003 | spec_007 | spec_008 | spec_009
+    spec_010 = {"results_table", "results_export", "result_details", "toppling_blocks", "toppling_blocks_export",
+                "block_view", "views_get", "filter_counts", "table_columns_set", "result_filters_set",
+                "result_filter_apply", "quick_filter_apply", "result_filter_export", "result_filter_import",
+                "display_options_set"}
+    assert set(OPERATIONS) == spec_001 | spec_002 | spec_003 | spec_007 | spec_008 | spec_009 | spec_010
     assert _error(call, workspace=Workspace(), name="explode").said.code == "api.unknown_operation"
 
 

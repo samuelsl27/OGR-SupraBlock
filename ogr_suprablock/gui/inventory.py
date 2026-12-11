@@ -38,6 +38,21 @@ MAPPED: dict[str, str] = {
     "bolt_patterns": "bolt_patterns_set",
     "spot_bolts": "spot_bolts_set",
     "shotcrete": "shotcrete_set",
+    # spec 010
+    "water_contours": "display_options_set",
+    "contour_options": "display_options_set",
+    "display_options": "display_options_set",
+    "data_tips_none": "display_options_set",
+    "data_tips_min": "display_options_set",
+    "data_tips_max": "display_options_set",
+    "show_min_fs": "results_table",
+    "table_columns": "table_columns_set",
+    "result_filters": "result_filters_set",
+    "clear_filter": "result_filter_apply",
+    "export_table": "results_export",
+    "export_all": "results_export",
+    "toppling_details": "toppling_blocks",
+    "kinematic_limits": "display_options_set",
 }
 
 UI_ONLY: dict[str, str] = {
@@ -50,4 +65,15 @@ UI_ONLY: dict[str, str] = {
     "auto_compute": "a preference of the user; the API computes after each edit when its workspace says so, "
                     "or when asked (compute)",
     "about": "the versions of the program are what project_summary and the package give",
+    "show_section_2d": "it shows or hides a part of the window; block_view gives the section",
+    "reset_block": "it moves a block drawn in a view; nothing of the project changes",
+    "reset_all_blocks": "it moves the blocks drawn in the views; nothing of the project changes",
+    "copy_view": "a picture of a view to the clipboard; block_view gives what it draws",
+    "stereonet": "it opens a tab of the window; the joints and the results are in joints_get and results_table",
+    "tile_vertically": "it arranges the tabs of the window",
+    "tile_horizontally": "it arranges the tabs of the window",
+    "cascade": "it arranges the tabs of the window",
+    "reset_layout": "it arranges the tabs of the window",
+    "save_layout": "the layout of the tabs is a preference of the user, not of a project",
+    "load_layout": "the layout of the tabs is a preference of the user, not of a project",
 }

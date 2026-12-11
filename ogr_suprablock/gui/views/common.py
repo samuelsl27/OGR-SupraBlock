@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""What the pieces of the views share (spec 010): the names of the failures, the letters and colours of the toppling
+modes and of the failure modes of the bolts (decision 11), the title of a view with its factor of safety (B5) and the
+icons of the status bar (RF-22)."""
+
+from __future__ import annotations
+
+import math
+
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QPolygonF
+
+from ogr_ui.i18n import tr
+from ogr_ui.numbers import format_number
+
+ANALYSES = ("wedge", "planar", "toppling")
+
+
+def analysis_name(analysis: str) -> str:
+    return {"wedge": tr("Wedge"), "planar": tr("Planar"), "toppling": tr("Toppling")}[analysis]
+
+
+def tab_title(analysis: str) -> str:
+    return {"all": tr("All Analyses"), "wedge": tr("Wedge"), "planar": tr("Planar"), "toppling": tr("Toppling"),
+            "stereonet": tr("Stereonet")}[analysis]
+
+
+#: the toppling modes: colour key of the display options and the letter of each (B4: never the colour alone)
+MODE_COLOURS = {"stable": "toppling_stable", "toppling": "toppling_toppling", "sliding": "toppling_sliding"}
+
+
+def mode_letter(mode: str) -> str:
+    """The letter of a toppling mode in each block and in the legend (decision 11)."""
+
+    return {"stable": tr("St"), "toppling": tr("To"), "sliding": tr("Sl")}.get(mode, "?")
+
+
+def mode_name(mode: str) -> str:
+    return {"stable": tr("Stable"), "toppling": tr("Toppling"), "sliding": tr("Sliding")}.get(mode, mode)
+
+
+#: the failure modes of the bolts and their colours (the help «Force Diagrams» of the reference; decision 11)
+BOLT_COLOURS = {"pullout": "#00a000", "tensile": "#e00000", "compression": "#00008b", "stripping": "#00c8c8",
+                "shear": "#d000d0", "simple_force": "#006400", "user_defined": "#d4b000", "": "#1060ff"}
+
+
+def bolt_mode_name(mode: str) -> str:
+    return {"pullout": tr("Pull-out"), "tensile": tr("Tensile"), "compression": tr("Compression"),
+            "stripping": tr("Stripping"), "shear": tr("Shear"), "simple_force": tr("Simple force"),
+            "user_defined": tr("User-defined"), "": tr("No failure")}.get(mode, mode)
+
+
+def fs_title(analysis: str, data, over_design: bool = False, decimals: int = 3) -> str:
+    """«Wedge FS: 0.989» of a result, or what it has instead (B5, B11; RF-2, RF-8)."""
+
+    name = analysis_name(analysis)
+    if data is None:
+        return name
+    fs = data.get("min_fs")
+    if fs is None:
+        return tr("{analysis}: no block is formed").format(analysis=name)
+    if math.isinf(fs):
+        return tr("{analysis}: stable without limit").format(analysis=name)
+    text = format_number(fs, decimals)
+    limited = data.get("limited")
+    if limited == "upper":
+        text = "≥ " + text
+    elif limited == "lower":
+        text = "≤ " + text
+    title = tr("{analysis} FS: {fs}").format(analysis=name, fs=text)
+    if over_design or data.get("over_design"):
+        title += " " + tr("(over-design factor)")
+    return title
+
+
+def is_dry(project) -> bool:
+    """No groundwater and no ponded water (spec 007): nothing for the water contours (RF-28)."""
+
+    water = project.section("water")
+    return water.groundwater.method == "dry" and not water.ponded.apply
+
+
+def analysis_icon(analysis: str, size: int = 14) -> QPixmap:
+    """A small drawing of each failure for the status bar (RF-22): a wedge, a block on a plane, two toppling
+    columns."""
+
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(QPen(QColor("#505050"), 1))
+    s = float(size)
+    if analysis == "wedge":
+        painter.setBrush(QColor("#ff8c00"))
+        painter.drawPolygon(QPolygonF([QPointF(1, 2), QPointF(s - 1, 2), QPointF(s / 2, s - 1)]))
+    elif analysis == "planar":
+        painter.drawLine(QPointF(1, s - 2), QPointF(s - 1, 3))
+        painter.setBrush(QColor("#ff8c00"))
+        painter.drawPolygon(QPolygonF([QPointF(3, s - 4), QPointF(s - 4, 4), QPointF(s - 2, 7), QPointF(6, s - 1)]))
+    else:
+        painter.setBrush(QColor("#7d9ec0"))
+        painter.drawRect(2, 4, 4, int(s) - 5)
+        painter.drawRect(8, 1, 4, int(s) - 2)
+    painter.end()
+    return pixmap

@@ -98,3 +98,36 @@ def reveal(folder) -> None:
     """«Open File Location»: the folder in the system's file explorer (RF-17)."""
 
     QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
+
+
+def table_file(window, name: str) -> str:
+    """Where to export a table (spec 010, RF-16, RF-25), or ''; CSV or Excel by the filter chosen or the extension."""
+
+    csv_filter, excel_filter = tr("CSV tables (*.csv)"), tr("Excel workbooks (*.xlsx)")
+    path, chosen = file_folders.get_save_file_name(window, tr("Export Table"), csv_filter + ";;" + excel_filter, name)
+    if path and not path.lower().endswith((".csv", ".xlsx")):
+        path += ".xlsx" if chosen == excel_filter else ".csv"
+    return path
+
+
+def filter_file(window, save: bool, name: str = "") -> str:
+    """A file of a filter of results to export or import (spec 010, RF-13), or ''."""
+
+    filters = tr("Filters of results (*.ogrsbfilter)")
+    if save:
+        path, _ = file_folders.get_save_file_name(window, tr("Export Filter"), filters, name)
+        if path and not path.lower().endswith(".ogrsbfilter"):
+            path += ".ogrsbfilter"
+        return path
+    path, _ = file_folders.get_open_file_name(window, tr("Import Filter"), filters + ";;" + tr("All files (*)"))
+    return path
+
+
+def colour(window, initial: str) -> str:
+    """A colour chosen from ``initial`` (spec 010, RF-23), ``#rrggbb``, or '' when cancelled."""
+
+    from PySide6.QtGui import QColor
+    from PySide6.QtWidgets import QColorDialog
+
+    chosen = QColorDialog.getColor(QColor(initial), window, tr("Choose a Colour"))
+    return chosen.name() if chosen.isValid() else ""
