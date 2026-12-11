@@ -39,7 +39,8 @@ from ogr_ui.themes import current_theme, theme_color
 from ogr_suprablock.api import units as unit_systems
 from ogr_suprablock.core.messages import ProjectError
 from ogr_suprablock.core.slope.geometry import slope_geometry
-from ogr_suprablock.core.slope.model import Slope, field_of
+from ogr_suprablock.core.probabilistic.distribution import of as distribution_of
+from ogr_suprablock.core.slope.model import DISTRIBUTED, Slope, field_of
 from ogr_suprablock.core.slope.section import SLOPE
 
 QUANTITIES = {"angle": Quantity.ANGLE, "length": Quantity.LENGTH, "area": Quantity.AREA,
@@ -333,14 +334,18 @@ class _Pointer(QObject):
 
 class SlopeGeometryEditor(QWidget):
     """The fields of «Slope Geometry» on the left, the figure on the right. ``slope`` is what
-    ``slope_get`` gives (written, internal units) and ``units`` the key of the project's system."""
+    ``slope_get`` gives (written, internal units) and ``units`` the key of the project's system. In a probabilistic
+    analysis (spec 012, RF-2) each datum that takes a distribution has its button beside it."""
 
     changed = Signal()
 
-    def __init__(self, slope: dict, units: str, parent=None) -> None:
+    def __init__(self, slope: dict, units: str, parent=None, probabilistic: bool = False) -> None:
         super().__init__(parent)
         self.units = units_of(units)
         self.slope = SLOPE.read(slope, "slope")
+        self.probabilistic = probabilistic
+        #: key → the button of the distribution of that datum (spec 012)
+        self.distributions: dict = {}
         self.focused = ""
         self.boxes: dict[str, ValueBox] = {}
         self.checks: dict[str, QCheckBox] = {}
@@ -436,6 +441,15 @@ class SlopeGeometryEditor(QWidget):
         self._watch(box, key)
         self.boxes[key] = box
         self.labels[key] = label
+        if self.probabilistic and key in DISTRIBUTED:  # spec 012, RF-2
+            from ogr_suprablock.gui.probabilistic.distribution import beside
+
+            row, button = beside(box, key, QUANTITIES[field_of(group, name).quantity], self.units,
+                                 distribution_of(self.slope.distributions, key), lambda label=label: label)
+            button.changed.connect(self.changed)
+            self.distributions[key] = button
+            form.addRow(label, row)
+            return
         form.addRow(label, box)
 
     def _check(self, form: QFormLayout, group: str, name: str, label: str) -> None:
@@ -473,7 +487,7 @@ class SlopeGeometryEditor(QWidget):
         geometry = None
         if not self._box_reason():
             try:
-                geometry = slope_geometry(SLOPE.merged(self.slope, self.values(), "slope"))
+                geometry = slope_geometry(SLOPE.merged(self.slope, self._shape(), "slope"))
             except ProjectError:
                 geometry = None
         if geometry is not None and not geometry.problems:
@@ -515,7 +529,16 @@ class SlopeGeometryEditor(QWidget):
         for key, box in self.checks.items():
             group, _, name = key.partition(".")
             out[group][name] = box.isChecked()
+        if self.distributions:  # spec 012, RF-2
+            from ogr_suprablock.gui.probabilistic.distribution import written
+
+            out["distributions"] = written(self.distributions)
         return out
+
+    def _shape(self) -> dict:
+        """The values without the distributions, which ``SLOPE.merged`` takes whole."""
+
+        return {k: v for k, v in self.values().items() if k != "distributions"}
 
     def invalid_reason(self) -> str:
         """Why the dialog cannot be applied: a value out of range (RF-16), or faces that make no slope
@@ -525,7 +548,7 @@ class SlopeGeometryEditor(QWidget):
         if reason:
             return reason
         try:
-            slope = SLOPE.merged(self.slope, self.values(), "slope")
+            slope = SLOPE.merged(self.slope, self._shape(), "slope")
         except ProjectError as error:
             return error.said.render(tr)
         problems = slope_geometry(slope).problems
@@ -535,6 +558,8 @@ class SlopeGeometryEditor(QWidget):
         self.units = units_of(units)
         for box in self.boxes.values():
             box.set_units(self.units)
+        for button in self.distributions.values():
+            button.set_units(self.units)
         self._update()
 
 
@@ -544,11 +569,13 @@ class SlopeGeometryEditor(QWidget):
 class SlopePropertiesEditor(QWidget):
     """«Slope Properties»: the unit weight of the rock on the page «Material Strength», and the water of the slope on
     the page «Water Parameters» (spec 007, RF-22; as the reference, capture 043). ``water`` is what ``slope_get``
-    gives; one step «Slope properties» takes both."""
+    gives; one step «Slope properties» takes both. In a probabilistic analysis the unit weight and the water have the
+    buttons of their distributions (spec 012, RF-2)."""
 
     changed = Signal()
 
-    def __init__(self, slope: dict, units: str, water: dict | None = None, parent=None) -> None:
+    def __init__(self, slope: dict, units: str, water: dict | None = None, parent=None,
+                 probabilistic: bool = False) -> None:
         super().__init__(parent)
         from ogr_suprablock.core.water.model import Water
         from ogr_suprablock.core.water.section import WATER
@@ -568,16 +595,32 @@ class SlopePropertiesEditor(QWidget):
         self.unit_weight = _number_box("material", "unit_weight", self.units, current.material.unit_weight)
         self.unit_weight.valueChanged.connect(self.changed)
         self.unit_weight.reason_changed.connect(self.changed)
-        form.addRow(tr("Unit weight"), self.unit_weight)
+        self.distributions: dict = {}
+        if probabilistic:  # spec 012, RF-2
+            from ogr_suprablock.gui.probabilistic.distribution import beside
+
+            row, button = beside(self.unit_weight, "material.unit_weight", Quantity.UNIT_WEIGHT, self.units,
+                                 distribution_of(current.distributions, "material.unit_weight"),
+                                 lambda: tr("Unit weight"))
+            button.changed.connect(self.changed)
+            self.distributions["material.unit_weight"] = button
+            form.addRow(tr("Unit weight"), row)
+        else:
+            form.addRow(tr("Unit weight"), self.unit_weight)
         page.addStretch(1)
         self.tabs.addTab(material, tr("Material Strength"))
         self.water = WaterEditor(water if water is not None else WATER.write(Water()), self.units,
-                                 current.tension_crack.exists)
+                                 current.tension_crack.exists, probabilistic=probabilistic)
         self.water.changed.connect(self.changed)
         self.tabs.addTab(self.water, tr("Water Parameters"))
 
     def values(self) -> dict:
-        return {"material": {"unit_weight": self.unit_weight.internal_value()}, "water": self.water.values()}
+        out = {"material": {"unit_weight": self.unit_weight.internal_value()}, "water": self.water.values()}
+        if self.distributions or self.water.distributions:  # spec 012, RF-2
+            from ogr_suprablock.gui.probabilistic.distribution import written
+
+            out["distributions"] = {**written(self.distributions), **written(self.water.distributions)}
+        return out
 
     def invalid_reason(self) -> str:
         reason = self.unit_weight.invalid_reason()

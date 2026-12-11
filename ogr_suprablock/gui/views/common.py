@@ -57,12 +57,28 @@ def bolt_mode_name(mode: str) -> str:
             "user_defined": tr("User-defined"), "": tr("No failure")}.get(mode, mode)
 
 
-def fs_title(analysis: str, data, over_design: bool = False, decimals: int = 3) -> str:
-    """«Wedge FS: 0.989» of a result, or what it has instead (B5, B11; RF-2, RF-8)."""
+def probability_text(value: float, percent: bool = False) -> str:
+    """A probability as a fraction («0.342») or a percentage («34.2 %») (spec 012, RF-15)."""
+
+    return f"{format_number(100.0 * value, 1)} %" if percent else format_number(value, 3)
+
+
+def fs_title(analysis: str, data, over_design: bool = False, decimals: int = 3, percent: bool = False) -> str:
+    """«Wedge FS: 0.989» of a result, or what it has instead (B5, B11; RF-2, RF-8); of a probabilistic one, its
+    probability of failure with its criterion, «Wedge PF (FS < 1): 0.342» (spec 012, RF-15)."""
 
     name = analysis_name(analysis)
     if data is None:
         return name
+    found = data.get("probabilistic")
+    if found:
+        summary = found["summary"]
+        design = f"{float(summary['design_fs']):g}"
+        if not summary["valid"]:
+            return tr("{analysis}: 0 valid blocks of {generated} generated").format(analysis=name,
+                                                                                   generated=summary["generated"])
+        return tr("{analysis} PF (FS < {design}): {probability}").format(
+            analysis=name, design=design, probability=probability_text(summary["probability_of_failure"], percent))
     fs = data.get("min_fs")
     if fs is None:
         return tr("{analysis}: no block is formed").format(analysis=name)

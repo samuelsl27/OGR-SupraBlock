@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from ogr_coreblock.water import WATER_UNIT_WEIGHT
 
 from ogr_suprablock.core.messages import FieldError, Said, say
+from ogr_suprablock.core.probabilistic.distribution import Pairs, pairs
 from ogr_suprablock.core.slope.model import NOT_NEGATIVE, POSITIVE, Field, Rule
 
 #: the methods of the groundwater (RF-1), in the order of the dialog
@@ -75,6 +76,11 @@ class Water:
     groundwater: Groundwater = field(default_factory=Groundwater)
     tension_crack: CrackWater = field(default_factory=CrackWater)
     phreatic_surface: tuple[tuple[float, float], ...] = ()
+    #: the distribution of each datum of :data:`DISTRIBUTED` that has one (spec 012, RF-2), sorted pairs
+    distributions: Pairs = ()
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "distributions", pairs(self.distributions))  # sorted, without «none»
 
     @property
     def method(self) -> str:
@@ -102,6 +108,9 @@ def _number(name: str, rule: Rule, quantity: str) -> Field:
 
 
 #: group → its fields, in the order of the file and of the dialog (the method is a choice: ``METHODS``)
+#: the data that take a distribution in a probabilistic analysis, as ``group.name`` (spec 012, RF-2)
+DISTRIBUTED: tuple[str, ...] = ("ponded.elevation", "groundwater.elevation", "groundwater.hu")
+
 FIELDS: dict[str, tuple[Field, ...]] = {
     "ponded": (Field("apply", "bool"), _number("elevation", ELEVATION_RULE, "coordinate"),
                _number("unit_weight", POSITIVE, "unit_weight")),

@@ -55,7 +55,10 @@ def test_every_order_of_the_views_is_in_a_menu_says_why_when_off_and_the_search_
         assert menus.unreachable(window, window.actions_by_key) == []
         assert menus.silent_disabled(window, window.actions_by_key) == []
         results = [a.data() for a in window.menus["results"].actions() if a.data()]
-        assert results == ["show_min_fs", "table_columns", "result_filters", "clear_filter", "export_table",
+        assert results == ["show_min_fs",
+                           # spec 012: the block of the means and the summary of a probabilistic analysis
+                           "show_mean_fs", "probabilistic_summary",
+                           "table_columns", "result_filters", "clear_filter", "export_table",
                            "export_all", "toppling_details", "stereonet", "kinematic_limits",
                            # spec 011: the orders of the chart of a sensitivity analysis
                            "change_chart_data", "copy_chart_data", "copy_chart_image", "export_chart_data",

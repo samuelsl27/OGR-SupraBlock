@@ -53,6 +53,7 @@ from ogr_suprablock.api.ops.results import (
     toppling_blocks_export,
     views_get,
 )
+from ogr_suprablock.api.ops.probabilistic import probabilistic_sample, probabilistic_summary, random_variables_get
 from ogr_suprablock.api.ops.settings import settings_get, settings_set
 from ogr_suprablock.api.ops.sensitivity import (
     sensitivity_export,
@@ -125,6 +126,10 @@ OPERATIONS: dict[str, Callable] = {
     "sensitivity_run": sensitivity_run,
     "sensitivity_table": sensitivity_table,
     "sensitivity_export": sensitivity_export,
+    # spec 012: the probabilistic analysis
+    "random_variables": random_variables_get,
+    "probabilistic_summary": probabilistic_summary,
+    "probabilistic_sample": probabilistic_sample,
     "history": history,
     "history_go_to": history_go_to,
     "undo": undo,

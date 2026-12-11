@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ogr_suprablock.core.messages import FieldError
+from ogr_suprablock.core.probabilistic.distribution import Pairs, pairs
 
 # ------------------------------------------------------------ the groups (RF-1, RF-2, RF-4, RF-9 to RF-11)
 
@@ -78,7 +79,8 @@ class Material:
 
 @dataclass(frozen=True)
 class Slope:
-    """The whole slope. ``origin``: the mid-point of the crest (m, RF-1)."""
+    """The whole slope. ``origin``: the mid-point of the crest (m, RF-1). ``distributions``: the distribution of each
+    datum of :data:`DISTRIBUTED` that has one, by its key (spec 012, RF-2), sorted pairs."""
 
     origin: tuple[float, float, float] = (0.0, 0.0, 0.0)
     face: SlopeFace = field(default_factory=SlopeFace)
@@ -86,10 +88,20 @@ class Slope:
     base: Base = field(default_factory=Base)
     tension_crack: TensionCrack = field(default_factory=TensionCrack)
     material: Material = field(default_factory=Material)
+    distributions: Pairs = ()
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "distributions", pairs(self.distributions))  # sorted, without «none»
 
 
 #: the groups in the order of the file and of the dialog
 GROUPS: tuple[str, ...] = ("face", "upper_face", "base", "tension_crack", "material")
+#: the data that take a distribution in a probabilistic analysis, as ``group.name`` (spec 012, RF-2, decision 7: the
+#: help of the reference program and its tutorial 5 give one to the dip of the face too)
+DISTRIBUTED: tuple[str, ...] = ("face.dip", "face.dip_direction", "face.height", "face.length", "upper_face.dip",
+                                "upper_face.dip_direction", "upper_face.bench_width", "base.inclination",
+                                "tension_crack.dip", "tension_crack.dip_direction", "tension_crack.distance",
+                                "material.unit_weight")
 #: group → the class of its value
 GROUP_TYPES = {"face": SlopeFace, "upper_face": UpperFace, "base": Base, "tension_crack": TensionCrack,
                "material": Material}

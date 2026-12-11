@@ -240,6 +240,12 @@ class MainWindow(QMainWindow):
         self._show_calculation()
         if self.history_dialog is not None:
             self.history_dialog.refresh()
+        summary = getattr(self, "summary_window", None)
+        if summary is not None:  # spec 012, RF-19: it follows the results
+            from shiboken6 import isValid
+
+            if isValid(summary) and summary.isVisible():
+                summary.refresh()
         if hasattr(self, "views") and self.views.alive():
             self.views.refresh()
             self.refresh_actions()
@@ -347,7 +353,10 @@ class MainWindow(QMainWindow):
             else:
                 text = tr("Toppling FS: {fs}").format(fs=fs)
             critical = next((o for o in data["orientations"] if o["id"] == data["critical"]), None)
-            if critical is not None:
+            if critical is not None and "blocks" not in critical:  # a sampled joint keeps no blocks (spec 012)
+                tip = tr("Critical toppling joint: {joint}, of sample {sample}").format(joint=critical["joint"],
+                                                                                      sample=critical.get("sample"))
+            elif critical is not None:
                 modes = [b["mode"] for b in critical["blocks"]]
                 tip = tr("Critical toppling joint: {joint}; blocks: {toppling} toppling, {sliding} sliding, "
                          "{stable} stable").format(joint=critical["joint"], toppling=modes.count("toppling"),
@@ -444,7 +453,9 @@ class MainWindow(QMainWindow):
         from ogr_suprablock.core.support.optimize import optimizing
 
         searching = optimizing(self.document.project)  # spec 009, RF-16: the search of the spacing may be long
-        long = [k for k in out if ANALYSES[k].may_be_long or searching]
+        # spec 012, RF-8: a probabilistic analysis is always long (in the background, with its progress and Cancel)
+        sampling = self.document.project.section("settings").probabilistic
+        long = [k for k in out if ANALYSES[k].may_be_long or searching or sampling]
         quick = [k for k in out if k not in long]
         self._show_calculation(computing=True)
         if quick:
@@ -594,7 +605,22 @@ class MainWindow(QMainWindow):
         self.settings_dialog = dialog
         dialog.open()
 
+    #: more samples than these ask first (spec 012, casos límite), with the time a sample takes on one process
+    MANY_SAMPLES, SECONDS_PER_SAMPLE = 100_000, 0.03
+
+    def probabilistic(self) -> bool:
+        """Whether the analysis of the project is probabilistic (spec 012)."""
+
+        return bool(self.document.project.section("settings").probabilistic)
+
     def apply_settings(self, values: dict) -> None:
+        samples = int(values.get("samples", 0) or 0)
+        if values.get("probabilistic") and samples > self.MANY_SAMPLES:
+            from ogr_suprablock.core.probabilistic.pool import workers
+
+            minutes = samples * self.SECONDS_PER_SAMPLE / workers() / 60.0
+            if not questions.ask_many_samples(self, samples, minutes):
+                return
         if self.run("settings_set", compute=False, **values) is not None:
             self.changed()
 
@@ -606,14 +632,16 @@ class MainWindow(QMainWindow):
     def do_slope_geometry(self) -> None:
         from ogr_suprablock.gui.slope_dialogs import SlopeGeometryEditor
 
-        self._open_slope(lambda got: SlopeGeometryEditor(got["slope"], got["units"]), lambda: tr("Slope Geometry"),
-                         "slope_geometry_set")
+        self._open_slope(lambda got: SlopeGeometryEditor(got["slope"], got["units"],
+                                                         probabilistic=got["probabilistic"]),
+                         lambda: tr("Slope Geometry"), "slope_geometry_set")
 
     def do_slope_properties(self) -> None:
         from ogr_suprablock.gui.slope_dialogs import SlopePropertiesEditor
 
         # the material and the water of the slope (spec 007, RF-22)
-        self._open_slope(lambda got: SlopePropertiesEditor(got["slope"], got["units"], got["water"]),
+        self._open_slope(lambda got: SlopePropertiesEditor(got["slope"], got["units"], got["water"],
+                                                           probabilistic=got["probabilistic"]),
                          lambda: tr("Slope Properties"), "slope_properties_set")
 
     def _open_slope(self, make, title, operation: str) -> None:
@@ -625,6 +653,7 @@ class MainWindow(QMainWindow):
         got = self.run("slope_get")
         if got is None:
             return
+        got = {**got, "probabilistic": self.probabilistic()}  # spec 012, RF-2: the buttons of the distributions
         dialog = EditorDialog(make(got), title, self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(lambda values: self.apply_slope(operation, values))
@@ -706,13 +735,15 @@ class MainWindow(QMainWindow):
         from ogr_suprablock.gui.load_dialogs import PointLoadsEditor
 
         height = self.document.project.section("slope").face.height
-        self._open_loads(lambda got, units: PointLoadsEditor(got["loads"], units, height, got["design"]),
+        self._open_loads(lambda got, units: PointLoadsEditor(got["loads"], units, height, got["design"],
+                                                             probabilistic=self.probabilistic()),
                          lambda: tr("Define Point Loads"), "point_loads_set")
 
     def do_force_application(self) -> None:
         from ogr_suprablock.gui.load_dialogs import ForceApplicationEditor
 
-        self._open_loads(lambda got, units: ForceApplicationEditor(got["loads"], units),
+        self._open_loads(lambda got, units: ForceApplicationEditor(got["loads"], units,
+                                                                   probabilistic=self.probabilistic()),
                          lambda: tr("Point of Force Application"), "force_application_set")
 
     def _open_loads(self, make, title, operation: str) -> None:
@@ -747,7 +778,8 @@ class MainWindow(QMainWindow):
     def do_bolt_patterns(self) -> None:
         from ogr_suprablock.gui.support_dialogs import BoltPatternsEditor
 
-        self._open_support(BoltPatternsEditor, lambda: tr("Bolt Patterns"), "bolt_patterns_set")
+        self._open_support(lambda got, units: BoltPatternsEditor(got, units, probabilistic=self.probabilistic()),
+                           lambda: tr("Bolt Patterns"), "bolt_patterns_set")
 
     def do_spot_bolts(self) -> None:
         from ogr_suprablock.gui.support_dialogs import SpotBoltsEditor
@@ -791,7 +823,8 @@ class MainWindow(QMainWindow):
         if got is not None:
             project = self.document.project
             basal = project.section("settings").block_shape == "basal_joint"  # spec 004, RF-18
-            self._open_joints(open_orientations(self, got, project.section("slope"), basal), "joint_orientations_set")
+            self._open_joints(open_orientations(self, got, project.section("slope"), basal, self.probabilistic()),
+                              "joint_orientations_set")
 
     def do_joint_properties(self) -> None:
         from ogr_suprablock.gui.joint_dialogs import open_properties
@@ -799,7 +832,7 @@ class MainWindow(QMainWindow):
         got = self.run("joints_get")
         if got is not None:
             method = self.document.project.section("water").groundwater.method  # spec 007, RF-23
-            self._open_joints(open_properties(self, got, method), "joint_properties_set")
+            self._open_joints(open_properties(self, got, method, self.probabilistic()), "joint_properties_set")
 
     def do_joint_import(self) -> None:
         from ogr_suprablock.gui.joint_dialogs import open_import
@@ -1000,6 +1033,45 @@ class MainWindow(QMainWindow):
     def do_show_min_fs(self) -> None:
         self.views.show_minimum()
 
+    def do_show_mean_fs(self) -> None:
+        """Spec 012, RF-16: the block of the means of the active failure."""
+
+        self.views.show_mean()
+        self.refresh_actions()
+
+    def do_joint_statistics(self) -> None:
+        """Spec 012, RF-5: the variables of every joint property in one table, applied as «Joint properties»."""
+
+        from ogr_coreblock.ui.editors.fields import EditorDialog
+
+        from ogr_suprablock.gui.probabilistic.joint_statistics import JointStatisticsEditor
+        from ogr_suprablock.gui.slope_dialogs import units_of
+
+        got = self.run("joints_get")
+        if got is None:
+            return
+        dialog = EditorDialog(JointStatisticsEditor(got["joints"], units_of(got["units"])),
+                              lambda: tr("Joint Statistics"), self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.applied.connect(lambda values: self.apply_joints("joint_properties_set", values))
+        self.joint_statistics_dialog = dialog
+        dialog.open()
+
+    def do_probabilistic_summary(self) -> None:
+        """Spec 012, RF-19: the summary of each failure, in a window that is not modal and follows the results."""
+
+        from ogr_suprablock.gui.probabilistic.summary import SummaryWindow
+
+        window = getattr(self, "summary_window", None)
+        from shiboken6 import isValid
+
+        if window is None or not isValid(window):
+            window = SummaryWindow(self)
+            self.summary_window = window
+        window.refresh()
+        window.show()
+        window.raise_()
+
     def do_table_columns(self) -> None:
         from ogr_suprablock.gui.views.columns_dialog import ColumnsEditor
 
@@ -1113,6 +1185,8 @@ class MainWindow(QMainWindow):
         """Why the analysis of ``analysis`` cannot be swept now, or an empty text (RF-1, B6)."""
 
         views = self.views
+        if self.probabilistic():  # spec 012, RF-18
+            return tr("Only in a deterministic analysis")
         if analysis not in views.tabs:
             return tr("No analysis is active")
         if views.current(analysis) is None:
@@ -1125,6 +1199,17 @@ class MainWindow(QMainWindow):
         actions = self.actions_by_key
         reason = self._sensitivity_reason(self.views.state.active)
         gate(actions["sensitivity"], not reason, reason)
+        # spec 012, RF-5, RF-16, RF-19: what only a probabilistic analysis has
+        probabilistic = self.probabilistic()
+        only = tr("Only in a probabilistic analysis: choose it in «Project Settings > Statistics»")
+        gate(actions["joint_statistics"], probabilistic, only)
+        data = self.views.current(self.views.state.active) if self.views.state.active in self.views.tabs else None
+        sampled = bool(data and "probabilistic" in data)
+        gate(actions["show_mean_fs"], sampled, only if not probabilistic else
+             tr("Compute first: the results in view do not belong to the model"))
+        summarised = any(self.views.current(a) and "probabilistic" in self.views.current(a) for a in self.views.tabs)
+        gate(actions["probabilistic_summary"], summarised, only if not probabilistic else
+             tr("Compute first: the results in view do not belong to the model"))
         chart = self.views.active_chart() is not None
         for key in ("change_chart_data", "copy_chart_data", "copy_chart_image", "export_chart_data", "zoom_chart",
                     "close_chart"):

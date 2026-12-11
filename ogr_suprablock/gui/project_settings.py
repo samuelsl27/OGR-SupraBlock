@@ -5,7 +5,8 @@
 A tree of pages on the left and the page on the right. Each spec adds its page to :data:`PAGES`;
 spec 001 brings «Units» and «Analysis», spec 004 the design factor of safety in «Analysis» and the pages
 «Wedge» and «Design standard» (RF-1, RF-16, RF-17), spec 005 the orientation definition of the planar
-failure in «Analysis» (RF-17), spec 006 the page «Toppling» (RF-1). A page with no field is not shown (with
+failure in «Analysis» (RF-17), spec 006 the page «Toppling» (RF-1), spec 012 the page «Statistics» (RF-1). A page
+with no field is not shown (with
 no analysis registered, «Analysis» has none); a page that depends on another one links to it when the dialog
 is built (``link``). The dialog edits a copy: accepting makes one step of the history,
 «Project settings» (RF-18). A page says it changed with ``changed`` and why it is not valid with
@@ -18,6 +19,7 @@ from typing import Callable
 
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
+    QButtonGroup,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -27,6 +29,8 @@ from PySide6.QtWidgets import (
     QLabel,
     QMenu,
     QPushButton,
+    QRadioButton,
+    QSpinBox,
     QStackedWidget,
     QTreeWidget,
     QTreeWidgetItem,
@@ -284,6 +288,100 @@ class TopplingPage(QWidget):
         return ""
 
 
+class SelectingNumber(QSpinBox):
+    """A whole number that selects its text when it takes the focus (B8)."""
+
+    def focusInEvent(self, event) -> None:  # noqa: N802 (Qt API)
+        super().focusInEvent(event)
+        from PySide6.QtCore import QTimer
+
+        QTimer.singleShot(0, self.selectAll)
+
+
+class StatisticsPage(QWidget):
+    """The analysis type, the sampling method, the number of samples and the seed of a probabilistic analysis (spec
+    012, RF-1, RF-9): the sampling grey, saying why, while the analysis is deterministic, and the seed while it is
+    variable."""
+
+    title = "Statistics"
+    changed = Signal()
+
+    def __init__(self, settings: dict) -> None:
+        super().__init__()
+        from ogr_suprablock.core.project.sections import MOST_SAMPLES
+
+        layout = QFormLayout(self)
+        self.kind = QComboBox()
+        self.kind.addItem(tr("Deterministic"), False)
+        self.kind.addItem(tr("Probabilistic"), True)
+        layout.addRow(tr("Analysis type:"), self.kind)
+        self.sampling = QComboBox()
+        self.sampling.addItem(tr("Latin Hypercube"), "latin_hypercube")
+        self.sampling.addItem(tr("Monte Carlo"), "monte_carlo")
+        layout.addRow(tr("Sampling method:"), self.sampling)
+        self.samples = SelectingNumber()
+        self.samples.setRange(1, MOST_SAMPLES)
+        self.samples.setGroupSeparatorShown(False)
+        layout.addRow(tr("Number of samples:"), self.samples)
+        self.constant = QRadioButton(tr("Constant seed:"))
+        self.variable = QRadioButton(tr("Variable seed based on time"))
+        group = QButtonGroup(self)
+        group.addButton(self.constant)
+        group.addButton(self.variable)
+        self.seed = SelectingNumber()
+        self.seed.setRange(0, 2 ** 31 - 1)
+        seed_row = QHBoxLayout()
+        seed_row.addWidget(self.constant)
+        seed_row.addWidget(self.seed, 1)
+        layout.addRow(tr("Random numbers:"), seed_row)
+        layout.addRow("", self.variable)
+        self.note = QLabel(tr("With the same seed and the same data the analysis gives the same results; the seed "
+                              "used is kept with them, also when it is variable."))
+        self.note.setWordWrap(True)
+        layout.addRow("", self.note)
+        for signal in (self.kind.currentIndexChanged, self.sampling.currentIndexChanged, self.samples.valueChanged,
+                       self.constant.toggled, self.seed.valueChanged):
+            signal.connect(self._gate)
+            signal.connect(self.changed)
+        self.set_values(settings)
+
+    def has_fields(self) -> bool:
+        """Only with a failure that can be sampled (specs 004–006)."""
+
+        return any(key in ANALYSES for key in ("wedge", "planar", "toppling"))
+
+    def _gate(self, *_args) -> None:
+        on = bool(self.kind.currentData())
+        reason = "" if on else tr("Only in a probabilistic analysis: choose it in «Analysis type»")
+        for widget in (self.sampling, self.samples, self.constant, self.variable):
+            widget.setEnabled(on)
+            widget.setToolTip(reason)
+            widget.setProperty("disabled_reason", reason)
+        seed_on = on and self.constant.isChecked()
+        why = reason or ("" if self.constant.isChecked() else tr("The seed is taken from the clock at each "
+                                                                 "calculation"))
+        self.seed.setEnabled(seed_on)
+        self.seed.setToolTip(why)
+        self.seed.setProperty("disabled_reason", why)
+
+    def set_values(self, settings: dict) -> None:
+        self.kind.setCurrentIndex(1 if settings.get("probabilistic", False) else 0)
+        self.sampling.setCurrentIndex(max(self.sampling.findData(settings.get("sampling", "latin_hypercube")), 0))
+        self.samples.setValue(int(settings.get("samples", 1000)))
+        constant = bool(settings.get("constant_seed", True))
+        self.constant.setChecked(constant)
+        self.variable.setChecked(not constant)
+        self.seed.setValue(int(settings.get("seed", 10116)))
+        self._gate()
+
+    def values(self) -> dict:
+        return {"probabilistic": bool(self.kind.currentData()), "sampling": self.sampling.currentData(),
+                "samples": self.samples.value(), "constant_seed": self.constant.isChecked(), "seed": self.seed.value()}
+
+    def problem(self) -> str:
+        return ""
+
+
 def _standard(data: dict, predefined: bool = True) -> DesignStandard:
     """A standard as the API writes it (``settings_get``)."""
 
@@ -344,11 +442,14 @@ class DesignStandardPage(QWidget):
 
 
 #: the pages of the dialog, in order; each spec adds its own
-PAGES: list[Callable[[dict], QWidget]] = [UnitsPage, AnalysisPage, WedgePage, TopplingPage, DesignStandardPage]
+PAGES: list[Callable[[dict], QWidget]] = [UnitsPage, AnalysisPage, WedgePage, TopplingPage, StatisticsPage,
+                                          DesignStandardPage]
 #: the factory settings «Restore original program defaults» puts back (RF-26; specs 004 to 006)
 FACTORY = {"units": unit_systems.DEFAULT_UNITS, "design_fs": 1.0, "design_standard": _written(NONE),
            "wedge_shape": "wedge", "socket_wedges": False, "orientation_definition": "true_dip",
-           "block_generation": "equal_area", "bolt_force_couple": False}
+           "block_generation": "equal_area", "bolt_force_couple": False,
+           # spec 012, RF-1
+           "probabilistic": False, "sampling": "latin_hypercube", "samples": 1000, "constant_seed": True, "seed": 10116}
 
 
 class ProjectSettingsDialog(QDialog):

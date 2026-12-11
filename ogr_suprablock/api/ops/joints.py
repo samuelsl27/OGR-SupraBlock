@@ -20,7 +20,7 @@ from ogr_suprablock.api.workspace import ApiError, Workspace
 from ogr_suprablock.core.joints.combinations import combinations
 from ogr_suprablock.core.joints.importing import ImportNames, ImportOptions, imported, read_joint_file
 from ogr_suprablock.core.joints.model import Joints, free_key
-from ogr_suprablock.core.joints.section import JOINTS
+from ogr_suprablock.core.joints.section import JOINTS, kept_property_statistics
 from ogr_suprablock.core.messages import say
 
 #: the names of the steps (texts of the interface, RF-20)
@@ -93,6 +93,7 @@ def joint_properties_set(workspace: Workspace, project_id: str, properties: Sequ
 
     joints = workspace.get(project_id).project.section("joints")
     properties, renamed = _renamed(list(properties), {p.key for p in joints.properties}, "p")
+    properties = [kept_property_statistics(joints, p) for p in properties]  # spec 012
     replacements = {old: renamed.get(new, new) for old, new in (replacements or {}).items()}
     kept = {p.get("key") for p in properties if isinstance(p, Mapping)}
     for prop in joints.properties:

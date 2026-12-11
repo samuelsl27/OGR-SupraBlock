@@ -374,12 +374,15 @@ class _ItemsEditor(QWidget):
 
 class BoltPatternsEditor(_ItemsEditor):
     """«Support > Bolt Patterns…» (RF-5, RF-7, RF-15, RF-18): the list of the patterns and the data of the one chosen,
-    with its optimization. :meth:`values` gives ``{"patterns": [...]}`` as ``bolt_patterns_set`` takes them."""
+    with its optimization. :meth:`values` gives ``{"patterns": [...]}`` as ``bolt_patterns_set`` takes them. In a
+    probabilistic analysis the optimization is off, saying why, and the spacing given is the one used (spec 012, RF-18;
+    decision 10)."""
 
     group = "pattern"
 
-    def __init__(self, got: dict, units, parent=None) -> None:
+    def __init__(self, got: dict, units, parent=None, probabilistic: bool = False) -> None:
         support = got["support"]
+        self.probabilistic = probabilistic
         super().__init__(support["patterns"], support["bolt_properties"], units, parent)
 
     def _extra_fields(self) -> None:
@@ -429,6 +432,9 @@ class BoltPatternsEditor(_ItemsEditor):
         if many and self.optimize.isChecked():
             self.optimize.setToolTip(tr("Only one bolt pattern can be optimized"))
         on = self.optimize.isChecked()
+        if getattr(self, "probabilistic", False):  # spec 012, RF-18
+            _enable(self.optimize, False, tr("Only in a deterministic analysis"))
+            on = False
         reason = tr("Tick «Use intelligent support optimization» to give it")
         _enable(self.layout_combo, on, reason)
         _enable(self.boxes["interval"], on, reason)

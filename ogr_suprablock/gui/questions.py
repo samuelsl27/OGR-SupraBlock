@@ -131,3 +131,17 @@ def colour(window, initial: str) -> str:
 
     chosen = QColorDialog.getColor(QColor(initial), window, tr("Choose a Colour"))
     return chosen.name() if chosen.isValid() else ""
+
+
+def ask_many_samples(window, samples: int, minutes: float) -> bool:
+    """Spec 012 (casos límite): whether to compute more than 100 000 samples, said by the time it may take."""
+
+    box = QMessageBox(QMessageBox.Icon.Question, tr("Many samples"),
+                      tr("{samples} samples may take about {minutes} minutes for each failure. Compute them?").format(
+                          samples=samples, minutes=f"{max(minutes, 1.0):.0f}"),
+                      QMessageBox.StandardButton.NoButton, window)
+    compute = box.addButton(tr("Compute"), QMessageBox.ButtonRole.AcceptRole)
+    box.addButton(tr("Cancel"), QMessageBox.ButtonRole.RejectRole)
+    box.setDefaultButton(compute)
+    box.exec()
+    return box.clickedButton() is compute

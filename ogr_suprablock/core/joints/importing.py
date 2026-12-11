@@ -27,10 +27,13 @@ Units: degrees.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from ogr_suprablock.core.joints.model import (
+    FISHER,
+    FISHER_K,
     Family,
     Joints,
     Orientation,
@@ -116,9 +119,11 @@ def read_joint_file(path) -> "JointImport":  # noqa: F821  (ogr_coreblock.io, im
         raise ProjectError(say("import.cannot_read", name=path.name, reason=error.strerror or str(error))) from error
 
 
-def _groups(data, options: ImportOptions) -> tuple[list[tuple[str, list[tuple[float, float]]]], Said | None]:
+def _groups(data, options: ImportOptions, ks: dict | None = None) \
+        -> tuple[list[tuple[str, list[tuple[float, float]]]], Said | None]:
     """(name, planes) of each set the import makes; with ``keep_sets`` false, a single group whose name
-    is not used. Or why there is nothing."""
+    is not used. Or why there is nothing. With the mean planes, ``ks`` gets the Fisher K of each (spec 012, RF-20;
+    OGR-CoreBlock 011, ``set_statistics``)."""
 
     names = options.names
     if options.planes == "means":
@@ -127,6 +132,11 @@ def _groups(data, options: ImportOptions) -> tuple[list[tuple[str, list[tuple[fl
         stats = data.set_statistics(weighted=options.terzaghi)
         groups = [(s.name or names.joint_set.format(n=s.id), [(float(stats.dip[i]), float(stats.dip_direction[i]))])
                   for i, s in enumerate(data.sets) if stats.valid[i]]
+        if ks is not None:
+            for i in range(len(data.sets)):
+                k = float(stats.k[i])
+                if stats.valid[i] and math.isfinite(k) and k > 0.0:
+                    ks[(round(float(stats.dip[i]), 9), round(float(stats.dip_direction[i]) % 360.0, 9))] = k
     elif options.planes == "user":
         if not data.user_planes:
             return [], say("import.no_user_planes")
@@ -175,7 +185,14 @@ def imported(joints: Joints, data, options: ImportOptions) -> ImportReport:
 
     left_out = dict(skipped=tuple(data.skipped), notices=tuple(data.notices), not_imported=tuple(data.not_imported))
     prop = options.property or joints.properties[0].key
-    groups, reason = _groups(data, options)
+    ks: dict = {}
+    groups, reason = _groups(data, options, ks)
+
+    def orientation(dip: float, direction: float) -> Orientation:
+        # spec 012, RF-20: a mean plane brings its Fisher K
+        return Orientation(dip, direction, prop, fisher=ks.get((round(dip, 9), round(direction % 360.0, 9))))
+
+    fisher = {"statistics": FISHER, "fisher_option": FISHER_K} if ks else {}
     if reason is None and not groups:
         reason = say("import.nothing")
     if reason is not None:
@@ -191,7 +208,7 @@ def imported(joints: Joints, data, options: ImportOptions) -> ImportReport:
             taken = {f.name for f in families}
             families.append(Family(free_key("f", (f.key for f in families)), _free_name(name, taken),
                                    free_colour(f.colour for f in families), base_property=prop,
-                                   orientations=tuple(Orientation(d, a, prop) for d, a in unique)))
+                                   orientations=tuple(orientation(d, a) for d, a in unique), **fisher))
             made += 1
             brought += len(unique)
     else:
@@ -205,14 +222,15 @@ def imported(joints: Joints, data, options: ImportOptions) -> ImportReport:
                 number += 1
             families.append(Family(free_key("f", (f.key for f in families)), options.names.joint_set.format(n=number),
                                    free_colour(f.colour for f in families), base_property=prop,
-                                   orientations=tuple(Orientation(d, a, prop) for d, a in unique)))
+                                   orientations=tuple(orientation(d, a) for d, a in unique), **fisher))
             made = 1
         else:
             target = families[index]
             existing = () if options.replace else [(o.dip, o.dip_direction) for o in target.orientations]
             unique, repeated = _unique(planes, existing)
             kept = () if options.replace else target.orientations
-            families[index] = replace(target, orientations=kept + tuple(Orientation(d, a, prop) for d, a in unique))
+            families[index] = replace(target, orientations=kept + tuple(orientation(d, a) for d, a in unique),
+                                      **(fisher if not kept else {}))
         brought = len(unique)
     if brought == 0:
         return ImportReport(None, 0, 0, repeated, reason=say("import.nothing"), **left_out)

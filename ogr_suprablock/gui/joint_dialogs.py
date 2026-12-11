@@ -107,13 +107,16 @@ class JointOrientationsEditor(QWidget):
     slope of the project (the direction of the face, RF-15, RF-16); ``basal``: the wedge has a basal
     joint, and the basal joint set is shown last in the list (spec 004, RF-18): never deleted, excluded,
     renamed nor moved, each with its reason. :meth:`values` gives the sets (and the basal joint set) as
-    the API takes them."""
+    the API takes them. In a probabilistic analysis the table shows the statistics of the set shown (spec 012, RF-3,
+    RF-20: ``set_statistics`` of the common table); the rows keep theirs in a deterministic one."""
 
     changed = Signal()
     COMMANDS = ("add", "delete", "move_up", "move_down", "import")
 
-    def __init__(self, joints: dict, units: str, slope, parent=None, basal: bool = False) -> None:
+    def __init__(self, joints: dict, units: str, slope, parent=None, basal: bool = False,
+                 probabilistic: bool = False) -> None:
         super().__init__(parent)
+        self.probabilistic = probabilistic
         held = JOINTS.read(joints, "joints")
         self.units = units_of(units)
         self.properties = held.properties
@@ -311,9 +314,22 @@ class JointOrientationsEditor(QWidget):
             box.set_internal(value)
             self._loaded[box] = (box.value(), value)
         self.base.setCurrentIndex(max(self.base.findData(family.base_property), 0))
-        self.table.set_rows([JointRow(o.dip, o.dip_direction, o.property) for o in family.orientations])
+        if self.probabilistic:  # spec 012, RF-3, RF-20
+            self.table.set_statistics(family.statistics, family.fisher_option)
+        self.table.set_rows([_row_of(o) for o in family.orientations])
         self._loading = False
         self._update()
+
+    def _orientations(self) -> tuple[Orientation, ...]:
+        return tuple(_orientation_of(r) for r in self.table.rows())
+
+    def _statistics(self, family: Family) -> dict:
+        """The method and the Fisher option the table shows, in a probabilistic analysis; else those of ``family``."""
+
+        if not self.probabilistic:
+            return {}
+        method, option = self.table.statistics()
+        return {"statistics": method, "fisher_option": option} if method != "none" else {}
 
     def _internal(self, box: ValueBox) -> float:
         """The datum of ``box``: the one loaded while the box shows it unchanged (a box shows 8 decimals
@@ -326,15 +342,15 @@ class JointOrientationsEditor(QWidget):
         """The set shown with what the fields show."""
 
         if self.on_basal():
-            return replace(self.basal, colour=self.colour.colour(),
-                           orientations=tuple(Orientation(r.dip, r.dip_direction, r.property) for r in self.table.rows()))
+            return replace(self.basal, colour=self.colour.colour(), orientations=self._orientations(),
+                           **self._statistics(self.basal))
         family = self.families[self._index]
         return replace(family, name=self.name.text(), colour=self.colour.colour(), included=self.include.isChecked(),
                        planar_lateral_limits=self._internal(self.planar_limits),
                        toppling_spacing=self._internal(self.spacing),
                        toppling_lateral_limits=self._internal(self.toppling_limits),
                        base_property=self.base.currentData() or family.base_property,
-                       orientations=tuple(Orientation(r.dip, r.dip_direction, r.property) for r in self.table.rows()))
+                       orientations=self._orientations(), **self._statistics(family))
 
     def _sync(self) -> None:
         """Keep what the fields show in the set shown (a box set from code emits nothing)."""
@@ -526,24 +542,64 @@ class JointOrientationsEditor(QWidget):
             QTreeWidgetItem(self.details, [tr("Planar") + ", " + tr("Toppling"), "", problem.render(tr)])
 
 
-def open_orientations(window, got: dict, slope, basal: bool = False) -> EditorDialog:
-    """The dialog of «Joints > Orientations…» over the joints the API gave; with ``basal``, the basal
-    joint set too (spec 004, RF-18)."""
+def _row_of(orientation: Orientation):
+    """An orientation as the common table takes it, with its statistics (spec 012, RF-3)."""
 
-    editor = JointOrientationsEditor(got["joints"], got["units"], slope, basal=basal)
+    import math
+
+    from ogr_suprablock.gui.probabilistic.distribution import to_value
+
+    return JointRow(orientation.dip, orientation.dip_direction, orientation.property,
+                    dip_stats=to_value(orientation.dip_stats, orientation.dip),
+                    dip_direction_stats=to_value(orientation.dip_direction_stats, orientation.dip_direction),
+                    dispersion=math.nan if orientation.fisher is None else float(orientation.fisher))
+
+
+def _orientation_of(row) -> Orientation:
+    """A row of the common table as an orientation of the model, with its statistics."""
+
+    import math
+
+    from ogr_suprablock.gui.probabilistic.distribution import of_value
+
+    dispersion = row.dispersion
+    return Orientation(row.dip, row.dip_direction, row.property, of_value(row.dip_stats),
+                       of_value(row.dip_direction_stats), None if math.isnan(dispersion) else float(dispersion))
+
+
+def open_orientations(window, got: dict, slope, basal: bool = False, probabilistic: bool = False) -> EditorDialog:
+    """The dialog of «Joints > Orientations…» over the joints the API gave; with ``basal``, the basal
+    joint set too (spec 004, RF-18); with ``probabilistic``, the statistics of the orientations (spec 012)."""
+
+    editor = JointOrientationsEditor(got["joints"], got["units"], slope, basal=basal, probabilistic=probabilistic)
     return EditorDialog(editor, lambda: tr("Joint orientations"), window)
 
 
 # ------------------------------------------------------------ the properties (RF-8, RF-9, RF-11)
 
 
-def _to_editor(prop):
-    """A property of this program as the common editor takes it."""
+#: the key of the waviness among the distributions of the common editor
+EDITOR_WAVINESS = "waviness_angle"
 
+
+def _to_editor(prop):
+    """A property of this program as the common editor takes it, with its distributions and correlation (spec 012,
+    RF-2, RF-4; each with the value of its parameter of the model in use as its mean)."""
+
+    from ogr_coreblock.strength import MODELS
     from ogr_coreblock.ui.editors.model import JointProperty as EditorProperty
 
+    from ogr_suprablock.core.joints.model import WAVINESS_KEY
+    from ogr_suprablock.gui.probabilistic.distribution import to_value
+
+    means = {p.key: v for p, v in zip(MODELS[MODEL_KEYS[prop.model]].parameters, prop.values())}
+    distributions = {(EDITOR_WAVINESS if key == WAVINESS_KEY else key):
+                     to_value(d, prop.waviness if key == WAVINESS_KEY else means.get(key, 0.0))
+                     for key, d in prop.distributions}
     return EditorProperty(prop.key, prop.name, prop.colour, MODEL_KEYS[prop.model],
                           {MODEL_KEYS[key]: tuple(values) for key, values in prop.parameters.items()}, prop.waviness,
+                          distributions=distributions, correlate=bool(prop.correlate),
+                          correlation=float(prop.correlation),
                           extra={"water": {"apply": bool(prop.apply_water), "pressure": float(prop.water_pressure)}})
 
 
@@ -575,8 +631,19 @@ def _from_editor(item, units, before=None) -> dict:
     if not water:
         water = ({"apply": bool(before.apply_water), "pressure": float(before.water_pressure)} if before is not None
                  else {"apply": True, "pressure": 0.0})
+    from ogr_suprablock.core.joints.model import WAVINESS_KEY
+    from ogr_suprablock.core.probabilistic.distribution import write_distribution
+    from ogr_suprablock.gui.probabilistic.distribution import of_value
+
+    distributions = {}
+    for key, value in dict(item.distributions).items():  # spec 012, RF-2
+        found = of_value(value)
+        if found is not None:
+            distributions[WAVINESS_KEY if key == EDITOR_WAVINESS else key] = write_distribution(found)
     return {"key": item.key, "name": item.name, "colour": item.colour, "model": names[item.model],
-            "parameters": parameters, "waviness": waviness, "water": water}
+            "parameters": parameters, "waviness": waviness, "water": water,
+            "statistics": {"distributions": distributions, "correlate": bool(item.correlate),
+                           "correlation": float(item.correlation)}}
 
 
 def _users_text(numbers, sets) -> str:
@@ -618,7 +685,7 @@ class JointPropertiesPage(QWidget):
 
     changed = Signal()
 
-    def __init__(self, joints: dict, units: str, parent=None, method: str = "dry") -> None:
+    def __init__(self, joints: dict, units: str, parent=None, method: str = "dry", probabilistic: bool = False) -> None:
         super().__init__(parent)
         from ogr_suprablock.gui.water_dialogs import JointWaterPage
 
@@ -630,7 +697,8 @@ class JointPropertiesPage(QWidget):
             numbers, bases = held.users(prop.key)
             if numbers or bases:
                 users[prop.key] = (numbers, tuple(held.family(k).name for k in bases))
-        self.editor = _properties_editor_class()([_to_editor(p) for p in held.properties], units=units_of(units))
+        self.editor = _properties_editor_class()([_to_editor(p) for p in held.properties], units=units_of(units),
+                                                 probabilistic=probabilistic)  # spec 012, RF-2, RF-4
         self.editor.users = users
         self.editor.set_used(users)
         # «Water Parameters» of each property (spec 007, RF-23): its page in the common editor
@@ -706,12 +774,13 @@ class JointPropertiesPage(QWidget):
         return self.editor.invalid_reason()
 
 
-def open_properties(window, got: dict, method: str = "dry") -> EditorDialog:
+def open_properties(window, got: dict, method: str = "dry", probabilistic: bool = False) -> EditorDialog:
     """The dialog of «Joints > Properties…» over the joints the API gave; ``method``, the groundwater method of the
-    project (spec 007, RF-23: only the custom pressure uses the pressure of a property)."""
+    project (spec 007, RF-23: only the custom pressure uses the pressure of a property); with ``probabilistic``, the
+    distributions of the parameters and their correlation (spec 012)."""
 
-    return EditorDialog(JointPropertiesPage(got["joints"], got["units"], method=method), lambda: tr("Joint properties"),
-                        window)
+    return EditorDialog(JointPropertiesPage(got["joints"], got["units"], method=method, probabilistic=probabilistic),
+                        lambda: tr("Joint properties"), window)
 
 
 # ------------------------------------------------------------ the import (RF-18, RF-18b)

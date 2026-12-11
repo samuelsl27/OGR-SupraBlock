@@ -57,8 +57,9 @@ SUFFIX = ".ogrsb"
 #: adds the design and wedge settings and the basal joint set; 5: spec 005 adds the planar analysis and its
 #: orientation definition; 6: spec 006 adds the toppling analysis and its block generation; 7: spec 007 adds
 #: the water and the water of each joint property; 8: spec 008 adds the loads; 9: spec 009 adds the support; 10: spec 010 adds the views;
-#: 11: spec 011 adds the sensitivity analyses)
-CURRENT_VERSION = 11
+#: 11: spec 011 adds the sensitivity analyses; 12: spec 012 adds the statistics of the settings, the distributions of
+#: the data and the option of the probability in the titles)
+CURRENT_VERSION = 12
 
 
 def _version_1_to_2(document: dict) -> dict:
@@ -219,11 +220,64 @@ def _version_10_to_11(document: dict) -> dict:
     return document
 
 
+def _version_11_to_12(document: dict) -> dict:
+    """Spec 012, RF-22: a file of version 11 is deterministic and no datum has a distribution: the statistics of the
+    settings by default, no distribution in the slope, the water, the loads and the point loads, the joint properties
+    without distributions nor correlation, the sets with their dip and dip direction apart and no orientation with
+    statistics, and the probability in the titles as a fraction."""
+
+    model = document.get("model")
+    if not isinstance(model, dict):
+        return document
+    model = dict(model)
+    settings = model.get("settings")
+    if isinstance(settings, dict) and "statistics" not in settings:
+        model["settings"] = {**settings,
+                             "statistics": SECTIONS["settings"].write(SECTIONS["settings"].default())["statistics"]}
+    for key in ("slope", "water", "loads"):
+        section = model.get(key)
+        if isinstance(section, dict) and "distributions" not in section:
+            section = {**section, "distributions": {}}
+            if key == "loads" and isinstance(section.get("point_loads"), list):
+                section["point_loads"] = [{**p, "distribution": None} if isinstance(p, dict) and "distribution" not in p
+                                          else p for p in section["point_loads"]]
+            model[key] = section
+    joints = model.get("joints")
+    if isinstance(joints, dict):
+        joints = dict(joints)
+        statistics = {"method": "dip_dip_direction", "fisher_option": "std"}
+
+        def family(item):
+            if not isinstance(item, dict):
+                return item
+            item = {**item}
+            item.setdefault("statistics", dict(statistics))
+            if isinstance(item.get("orientations"), list):
+                item["orientations"] = [{**o, "statistics": None} if isinstance(o, dict) and "statistics" not in o
+                                        else o for o in item["orientations"]]
+            return item
+
+        if isinstance(joints.get("properties"), list):
+            joints["properties"] = [{**p, "statistics": {"distributions": {}, "correlate": False, "correlation": -0.5}}
+                                    if isinstance(p, dict) and "statistics" not in p else p
+                                    for p in joints["properties"]]
+        if isinstance(joints.get("families"), list):
+            joints["families"] = [family(f) for f in joints["families"]]
+        if isinstance(joints.get("basal"), dict):
+            joints["basal"] = family(joints["basal"])
+        model["joints"] = joints
+    views = model.get("views")
+    if isinstance(views, dict) and isinstance(views.get("display"), dict) and "results" not in views["display"]:
+        model["views"] = {**views, "display": {**views["display"], "results": {"probability_percent": False}}}
+    document["model"] = model
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3, 3: _version_3_to_4,
                                                  4: _version_4_to_5, 5: _version_5_to_6, 6: _version_6_to_7,
                                                  7: _version_7_to_8, 8: _version_8_to_9,
-                                                 9: _version_9_to_10, 10: _version_10_to_11}
+                                                 9: _version_9_to_10, 10: _version_10_to_11, 11: _version_11_to_12}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")

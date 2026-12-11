@@ -1,0 +1,125 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""Spanish of the probabilistic analysis (spec 012): the messages, the settings, the distributions, the summary, the
+orders and the views."""
+
+ES: dict[str, str] = {
+    # the messages of the core
+    "{path}: «{found}» does not take a distribution": "{path}: «{found}» no admite distribución",
+    "the distribution is not defined with this mean ({name})": "la distribución no se define con esta media ({name})",
+    "this distribution needs a mean greater than 0": "esta distribución necesita una media mayor que 0",
+    "the standard deviation must be greater than 0": "la desviación estándar debe ser mayor que 0",
+    "with this mean the mode of the triangular falls outside its limits":
+        "con esta media la moda de la triangular cae fuera de sus límites",
+    "the mean and the deviation define no beta between its limits":
+        "la media y la desviación no definen una beta entre sus límites",
+    "there is no probability between its limits": "no hay probabilidad entre sus límites",
+    "a relative limit cannot be negative": "un límite relativo no puede ser negativo",
+    "its parameters must be finite numbers": "sus parámetros deben ser números finitos",
+    "The distribution of {variable} is not valid: {reason}": "La distribución de {variable} no es válida: {reason}",
+    "{path}: the number of samples must be a whole number from 1 to {most}, not {found}":
+        "{path}: el número de muestras debe ser un entero de 1 a {most}, no {found}",
+    "{path}: the seed must be a whole number from 0, not {found}":
+        "{path}: la semilla debe ser un entero desde 0, no {found}",
+    "No datum has a distribution that varies: every sample is the deterministic model":
+        "Ningún dato tiene una distribución que varíe: cada muestra es el modelo determinista",
+    "No sample forms a block: {reason}": "Ninguna muestra forma bloque: {reason}",
+    "Only in a deterministic analysis": "Solo en análisis determinista",
+    "The analysis is not probabilistic": "El análisis no es probabilístico",
+    "{analysis}: there is no probabilistic result of the model": "{analysis}: no hay resultado probabilístico del modelo",
+    "There is no sample {sample}: the samples go from 1 to {samples}":
+        "No hay muestra {sample}: las muestras van de 1 a {samples}",
+    "Joint property «{name}» · {what}": "Propiedad de junta «{name}» · {what}",
+    "Point load {number} · magnitude": "Carga puntual {number} · magnitud",
+    "Joint {number} · {what}": "Junta {number} · {what}",
+    "Basal joint B{row} · {what}": "Junta basal B{row} · {what}",
+    # the window
+    "{distribution}, σ = {deviation}": "{distribution}, σ = {deviation}",
+    "3σ": "3σ",
+    "Analysis type:": "Tipo de análisis:",
+    "Deterministic": "Determinista",
+    "Probabilistic": "Probabilístico",
+    "Sampling method:": "Método de muestreo:",
+    "Sampling method": "Método de muestreo",
+    "Latin Hypercube": "Hipercubo latino",
+    "Monte Carlo": "Montecarlo",
+    "Number of samples:": "Número de muestras:",
+    "Random numbers:": "Números aleatorios:",
+    "Constant seed:": "Semilla constante:",
+    "Variable seed based on time": "Semilla variable según la hora",
+    "With the same seed and the same data the analysis gives the same results; the seed used is kept with them, "
+    "also when it is variable.": "Con la misma semilla y los mismos datos el análisis da los mismos resultados; la "
+                                 "semilla usada se guarda con ellos, también cuando es variable.",
+    "Only in a probabilistic analysis: choose it in «Analysis type»":
+        "Solo en análisis probabilístico: elígelo en «Tipo de análisis»",
+    "Only in a probabilistic analysis: choose it in «Project Settings > Statistics»":
+        "Solo en análisis probabilístico: elígelo en «Ajustes del proyecto > Estadística»",
+    "The seed is taken from the clock at each calculation": "La semilla se toma del reloj en cada cálculo",
+    "Statistics": "Estadística",
+    "Many samples": "Muchas muestras",
+    "{samples} samples may take about {minutes} minutes for each failure. Compute them?":
+        "{samples} muestras pueden tardar unos {minutes} minutos por rotura. ¿Calcularlas?",
+    "Statistical distribution": "Distribución estadística",
+    "Magnitude distribution": "Distribución de la magnitud",
+    "Force magnitude": "Magnitud de la fuerza",
+    "Joint Statistics": "Estadística de juntas",
+    "Joint Statistics…": "Estadística de juntas…",
+    "The distributions of the parameters of every joint property, in one table":
+        "Las distribuciones de los parámetros de todas las propiedades de junta, en una tabla",
+    "The variables of the joint properties. The mean is the value of each parameter, given in «Joints > "
+    "Properties…»; the minimum and the maximum are relative to it.":
+        "Las variables de las propiedades de junta. La media es el valor de cada parámetro, dado en «Juntas > "
+        "Propiedades…»; el mínimo y el máximo son relativos a ella.",
+    "Joint property": "Propiedad de junta",
+    "Parameter": "Parámetro",
+    "Distribution": "Distribución",
+    "Mean": "Media",
+    "Std. Dev.": "Desv. est.",
+    "Rel. min": "Mín. rel.",
+    "Rel. max": "Máx. rel.",
+    "Both relative limits three standard deviations from the mean":
+        "Los dos límites relativos a tres desviaciones estándar de la media",
+    "Give it in «Joints > Properties…»": "Dalo en «Juntas > Propiedades…»",
+    "{field}: write numbers in the deviation and the limits": "{field}: escribe números en la desviación y los límites",
+    "Critical toppling joint: {joint}, of sample {sample}": "Junta de vuelco crítica: {joint}, de la muestra {sample}",
+    "{analysis} PF (FS < {design}): {probability}": "{analysis} PR (FS < {design}): {probability}",
+    "{analysis}: 0 valid blocks of {generated} generated": "{analysis}: 0 bloques válidos de {generated} generados",
+    "{title} (mean block)": "{title} (bloque medio)",
+    "Show the probability of failure as a percentage": "Mostrar la probabilidad de rotura en tanto por ciento",
+    "Show Mean FS Block": "Ver el bloque de FS medio",
+    "Show the block of the means of the data, the deterministic model of a probabilistic analysis":
+        "Muestra el bloque de las medias de los datos, el modelo determinista de un análisis probabilístico",
+    "Probabilistic Summary": "Resumen probabilístico",
+    "Probabilistic Summary…": "Resumen probabilístico…",
+    "Probability of failure, counts, statistics of the factor of safety and reliability index of each failure":
+        "Probabilidad de rotura, recuentos, estadísticas del factor de seguridad e índice de fiabilidad de cada rotura",
+    "Probability of failure (FS < {design})": "Probabilidad de rotura (FS < {design})",
+    "Probability of sliding (failed / valid)": "Probabilidad de deslizamiento (fallan / válidos)",
+    "Blocks generated": "Bloques generados",
+    "Valid blocks": "Bloques válidos",
+    "Invalid blocks": "Bloques inválidos",
+    "Failed blocks": "Bloques que fallan",
+    "Stable blocks": "Bloques estables",
+    "Stable without limit": "Estables sin límite",
+    "Mean FS": "FS medio",
+    "Standard deviation of FS": "Desviación estándar del FS",
+    "Minimum FS": "FS mínimo",
+    "Maximum FS": "FS máximo",
+    "{name} (finite factors)": "{name} (factores finitos)",
+    "{name} (capped at {cap})": "{name} (recortado a {cap})",
+    "Reliability index (normal)": "Índice de fiabilidad (normal)",
+    "Reliability index (lognormal)": "Índice de fiabilidad (lognormal)",
+    "Samples": "Muestras",
+    "Seed used": "Semilla usada",
+    "Statistics with the factor of safety capped at": "Estadísticas con el factor de seguridad recortado a",
+    "There is no probabilistic result of the model: compute it first":
+        "No hay resultado probabilístico del modelo: calcúlalo primero",
+    "The blocks generated are every combination of joints of every sample; the statistics of the factor of safety "
+    "leave out the blocks stable without limit unless they are capped.":
+        "Los bloques generados son todas las combinaciones de juntas de todas las muestras; las estadísticas del factor "
+        "de seguridad dejan fuera los bloques estables sin límite salvo con el recorte.",
+    "Wedge: samples": "Cuña: muestras",
+    "Planar: samples": "Plana: muestras",
+    "Toppling: samples": "Vuelco: muestras",
+    "Sample": "Muestra",
+}

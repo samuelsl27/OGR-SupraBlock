@@ -2,8 +2,9 @@
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
 """The host of the calculation (spec 001, RF-12, RF-19, RF-21, RF-22, RF-27).
 
-Each analysis (wedge, planar, toppling: specs 004–006; probabilistic: 012) registers itself here
-with its key, its name, whether it may take long and its ``compute``. The engine computes the active
+Each analysis (wedge, planar, toppling: specs 004–006) registers itself here with its key, its name, whether it may
+take long and its ``compute``; in a probabilistic analysis (spec 012) the host samples them instead
+(``core.probabilistic.run``). The engine computes the active
 ones, keeps the error of each apart, and stamps every result with the fingerprint of the model and
 the versions of the program and of OGR-CoreBlock that made it. A result whose stamp differs from the
 model in use, or from the versions in use, is out of date (decision of the owner of 2026-12-06).
@@ -110,12 +111,23 @@ def compute(project: Project, keys: tuple[str, ...] | None = None, cancelled: Ca
     program, core = versions()
     chosen = [k for k in active_analyses(project) if keys is None or k in keys]
     results = {}
+    # spec 012, RF-7, RF-9: a probabilistic analysis samples the failures of specs 004–006, all with the same seed (a
+    # variable one is chosen once, here)
+    probabilistic = getattr(project.section("settings"), "probabilistic", False) if "settings" in project.sections \
+        else False
+    if probabilistic:
+        from ogr_suprablock.core.probabilistic import run as probabilistic_run
+
+        seeded = probabilistic_run.chosen_seed(project)
     for key in chosen:
         analysis = ANALYSES[key]
         if cancelled():
             raise CalculationCancelled()
         try:
-            data = analysis.compute(project, cancelled, progress)
+            if probabilistic and key in probabilistic_run.FAILURES:
+                data = probabilistic_run.run(seeded, key, cancelled, progress)
+            else:
+                data = analysis.compute(project, cancelled, progress)
         except CalculationCancelled:
             raise
         except Exception as exc:  # noqa: BLE001  (RF-21: one failing analysis does not stop the others)

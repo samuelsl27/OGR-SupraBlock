@@ -111,14 +111,16 @@ class _Editor(QWidget):
         self.boxes: dict[str, ValueBox] = {}
         self.labels: dict[str, str] = {}
 
-    def _number(self, form: QFormLayout, key: str, group: str, name: str, label: str, value: float) -> ValueBox:
+    def _number(self, form: QFormLayout, key: str, group: str, name: str, label: str, value: float,
+                in_form: bool = True) -> ValueBox:
         box = _box(group, name, self.units, value)
         box.setObjectName(key)
         box.valueChanged.connect(self._changed)
         box.reason_changed.connect(self._changed)
         self.boxes[key] = box
         self.labels[key] = label
-        form.addRow(label, box)
+        if in_form:
+            form.addRow(label, box)
         return box
 
     def _changed(self, *_args) -> None:
@@ -291,18 +293,29 @@ class SeismicEditor(_Editor):
 
 
 class ForceApplicationEditor(_Editor):
-    """«Point of Force Application»: the ratio of a sliding block above."""
+    """«Point of Force Application»: the ratio of a sliding block above; in a probabilistic analysis with the button of
+    its distribution (spec 012, RF-2)."""
 
-    def __init__(self, loads: dict, units, parent=None) -> None:
+    def __init__(self, loads: dict, units, parent=None, probabilistic: bool = False) -> None:
         super().__init__(parent)
         self.units = units
         self.loads = LOADS.read(loads, "loads")
+        self.distributions: dict = {}
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         form = QFormLayout()
         layout.addLayout(form)
-        self._number(form, "sliding", "application", "sliding", tr("Sliding block point"),
-                     self.loads.application.sliding)
+        box = self._number(form, "sliding", "application", "sliding", tr("Sliding block point"),
+                           self.loads.application.sliding, in_form=not probabilistic)
+        if probabilistic:
+            from ogr_suprablock.core.probabilistic.distribution import of
+            from ogr_suprablock.gui.probabilistic.distribution import beside
+
+            row, button = beside(box, "application.sliding", Quantity.DIMENSIONLESS, self.units,
+                                 of(self.loads.distributions, "application.sliding"), lambda: tr("Sliding block point"))
+            button.changed.connect(self.changed)
+            self.distributions["application.sliding"] = button
+            form.addRow(tr("Sliding block point"), row)
         note = QLabel(tr("Toppling: the ratio of the height of the joint with the block above at which a sliding block "
                          "pushes the one below, from 0.5 to 1. A toppling block pushes at the top of the joint. The "
                          "ratios of shearing and flexural blocks come with the block flexure toppling."))
@@ -312,10 +325,16 @@ class ForceApplicationEditor(_Editor):
         layout.addStretch(1)
 
     def values(self) -> dict:
-        return {"sliding": self.boxes["sliding"].internal_value()}
+        out = {"sliding": self.boxes["sliding"].internal_value()}
+        if self.distributions:  # spec 012, RF-2
+            from ogr_suprablock.gui.probabilistic.distribution import written
+
+            out["distributions"] = written(self.distributions)
+        return out
 
     def invalid_reason(self) -> str:
-        return self._boxes_reason() or self._merged_reason({"application": self.values()})
+        return self._boxes_reason() or self._merged_reason(
+            {"application": {"sliding": self.boxes["sliding"].internal_value()}})
 
 
 # ------------------------------------------------------------ the point loads (RF-11, RF-14, RF-15)
@@ -337,13 +356,16 @@ def default_row() -> dict:
 class PointLoadsEditor(QWidget):
     """The table of the point loads (RF-11): ``loads`` as ``loads_get`` gives them, ``units`` of the project,
     ``height`` the height of the slope (m: a point below the toe is not on the slope face, RF-14) and ``design``
-    whether the project has a design standard (RF-15)."""
+    whether the project has a design standard (RF-15). Each row keeps the distribution of its magnitude (spec 012, RF-2),
+    and in a probabilistic analysis a last column has the button that gives it."""
 
     changed = Signal()
 
-    def __init__(self, loads: dict, units, height: float, design: bool = False, parent=None) -> None:
+    def __init__(self, loads: dict, units, height: float, design: bool = False, parent=None,
+                 probabilistic: bool = False) -> None:
         super().__init__(parent)
         self.units, self.height, self.design = units, height, design
+        self.probabilistic = probabilistic
         self.loads = LOADS.read(loads, "loads")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -353,7 +375,7 @@ class PointLoadsEditor(QWidget):
                          "horizontal distance from the crest."))
         note.setWordWrap(True)
         layout.addWidget(note)
-        self.table = QTableWidget(0, len(COLUMNS))
+        self.table = QTableWidget(0, len(COLUMNS) + (1 if probabilistic else 0))
         self.table.setObjectName("point_loads_table")
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         self.table.horizontalHeader().setStretchLastSection(True)
@@ -403,7 +425,7 @@ class PointLoadsEditor(QWidget):
             tr("Force magnitude ({unit})").format(unit=force), tr("Apply to"),
             tr("Height below crest ({unit})").format(unit=length),
             tr("Horizontal distance from crest ({unit})").format(unit=length), tr("Load action"), tr("Load effect"),
-            tr("Note")])
+            tr("Note")] + ([tr("Magnitude distribution")] if self.probabilistic else []))
 
     # ---- the rows
     def _number_item(self, value: float, quantity: Quantity) -> QTableWidgetItem:
@@ -416,6 +438,10 @@ class PointLoadsEditor(QWidget):
         self.table.insertRow(row)
         for column, (name, quantity) in enumerate(NUMBERS):
             self.table.setItem(row, column, self._number_item(data[name], quantity))
+        # spec 012, RF-2: the distribution of the magnitude goes with its cell (and so with its row)
+        self.table.item(row, 2).setData(Qt.ItemDataRole.UserRole, data.get("distribution"))
+        if self.probabilistic:
+            self._distribution_button(row, data.get("distribution"))
         self.table.setItem(row, HEIGHT, self._number_item(data["height_below_crest"], Quantity.LENGTH))
         self.table.setItem(row, DISTANCE, self._number_item(data["distance_from_crest"], Quantity.LENGTH))
         for column, (name, values, names) in ((3, ("face", FACES, FACE_NAMES)), (6, ("action", ACTIONS, ACTION_NAMES)),
@@ -426,6 +452,29 @@ class PointLoadsEditor(QWidget):
         note = QTableWidgetItem("")
         note.setFlags(Qt.ItemFlag.ItemIsEnabled)
         self.table.setItem(row, len(COLUMNS) - 1, note)
+
+    def _distribution_button(self, row: int, written) -> None:
+        from ogr_suprablock.core.probabilistic.distribution import read_optional, write_optional
+        from ogr_suprablock.gui.probabilistic.distribution import DistributionButton
+
+        def mean() -> float:
+            try:
+                return self.units.internal(float(self._text(self._row_of(button), 2).replace(",", ".")), Quantity.FORCE)
+            except ValueError:
+                return 0.0
+
+        def applied() -> None:
+            self.table.item(self._row_of(button), 2).setData(Qt.ItemDataRole.UserRole,
+                                                             write_optional(button.distribution))
+            self._edited()
+
+        button = DistributionButton(f"point_loads.{row}.magnitude", Quantity.FORCE, mean, self.units,
+                                    read_optional(written, "distribution"), lambda: tr("Force magnitude"))
+        button.changed.connect(applied)
+        self.table.setCellWidget(row, len(COLUMNS), button)
+
+    def _row_of(self, button) -> int:
+        return next(r for r in range(self.table.rowCount()) if self.table.cellWidget(r, len(COLUMNS)) is button)
 
     def set_rows(self, rows) -> None:
         """The table with ``rows`` as the file writes the point loads (internal units)."""
@@ -540,6 +589,7 @@ class PointLoadsEditor(QWidget):
                 continue
             for column, name in ((3, "face"), (6, "action"), (7, "effect")):
                 data[name] = self.table.cellWidget(row, column).currentData()
+            data["distribution"] = self.table.item(row, 2).data(Qt.ItemDataRole.UserRole)  # spec 012
             out.append(data)
         return out
 

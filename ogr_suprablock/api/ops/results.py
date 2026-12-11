@@ -28,7 +28,16 @@ from ogr_suprablock.api.workspace import ApiError, Workspace
 from ogr_suprablock.core.messages import Said, Term, say
 from ogr_suprablock.core.project.compute import ANALYSES
 from ogr_suprablock.core.project.document import State
-from ogr_suprablock.core.views.columns import COLUMNS, Column, Text, column, context, rows, value
+from ogr_suprablock.core.views.columns import (
+    COLUMNS,
+    Column,
+    Text,
+    column,
+    context,
+    probabilistic_columns,
+    rows,
+    value,
+)
 from ogr_suprablock.core.views.filters import (
     NamedFilter,
     QuickFilter,
@@ -158,10 +167,14 @@ def _column_cells(col: Column, found: list, units: str, decimals: Decimals, tran
     return values, out
 
 
-def _table(project, analysis: str, table_rows: list[Mapping], keys: list[str], translate: Translate, ctx) -> dict:
+def _table(project, analysis: str, table_rows: list[Mapping], keys: list[str], translate: Translate, ctx,
+           extra: tuple[Column, ...] = ()) -> dict:
     units = project.units
     decimals = decimals_of(project)
     cols = [column(analysis, k) for k in keys]
+    if extra:  # spec 012, RF-16: the sample after the identifier, the values sampled at the end
+        at = keys.index("id") + 1 if "id" in keys else 0
+        cols = cols[:at] + list(extra[:1]) + cols[at:] + list(extra[1:])
     columns_cells = [_column_cells(col, [value(col, row, ctx) for row in table_rows], units, decimals, translate)
                      for col in cols]
     out_rows = []
@@ -189,7 +202,8 @@ def results_table(workspace: Workspace, project_id: str, analysis: str, columns:
     ctx = context(project)
     found = rows(analysis, data)
     shown = [r for r in found if active is None or active.matches(analysis, r, ctx)]
-    out = _table(project, analysis, shown, _column_keys(project, analysis, columns), translate, ctx)
+    out = _table(project, analysis, shown, _column_keys(project, analysis, columns), translate, ctx,
+                 probabilistic_columns(data, translate))
     message = None
     if not found:
         reason = data.get("reason")
@@ -242,7 +256,7 @@ def result_details(workspace: Workspace, project_id: str, analysis: str, block_i
     ctx = context(project)
     decimals = decimals_of(project)
     items = []
-    for col in COLUMNS[analysis]:
+    for col in COLUMNS[analysis] + probabilistic_columns(data, translate):  # spec 012: the sample and its values
         v, text = cell(col, value(col, row, ctx), project.units, decimals, translate)
         items.append({"key": col.key, "name": translate(col.title), "value": v, "text": text,
                       "unit": unit_of(col, project.units)})
@@ -261,6 +275,10 @@ def toppling_blocks(workspace: Workspace, project_id: str, orientation_id: int |
         raise ApiError(say("views.no_toppling"))
     orientation_id = data.get("critical") if orientation_id is None else orientation_id
     orientation = _find(data, "toppling", orientation_id)
+    if "probabilistic" in data:  # spec 012, decision 1: a sampled joint has its blocks computed again
+        from ogr_suprablock.core.probabilistic.run import full_row
+
+        orientation = full_row(project, data, "toppling", orientation)
     keys = [c.key for c in COLUMNS["toppling_blocks"]]
     table = _table(project, "toppling_blocks", list(orientation["blocks"]), keys, translate, {})
     return {"orientation": orientation_id, "joint": orientation["joint"], "title": translate(TITLES["toppling_blocks"]),

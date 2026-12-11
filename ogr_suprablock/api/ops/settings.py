@@ -23,7 +23,8 @@ def settings_get(workspace: Workspace, project_id: str) -> dict:
     socket wedges are included; from spec 005, the orientation definition of the planar failure
     (``"true_dip"`` or ``"apparent_dip"``); from spec 006, the generation of the toppling blocks
     (``"equal_area"`` or ``"goodman_bray"``); from spec 009, whether the bolts inside the toppling blocks act as a
-    force couple (``bolt_force_couple``)."""
+    force couple (``bolt_force_couple``); from spec 012, the statistics: ``probabilistic``, ``sampling``
+    (``latin_hypercube`` or ``monte_carlo``), ``samples``, ``constant_seed`` and ``seed``."""
 
     project = workspace.get(project_id).project
     written = SETTINGS.write(project.section("settings"))
@@ -35,7 +36,7 @@ def settings_get(workspace: Workspace, project_id: str) -> dict:
             "wedge_shape": written["wedge"]["block_shape"], "socket_wedges": written["wedge"]["socket_wedges"],
             "orientation_definition": written["planar"]["orientation_definition"],
             "block_generation": written["toppling"]["block_generation"],
-            "bolt_force_couple": written["toppling"]["bolt_force_couple"]}
+            "bolt_force_couple": written["toppling"]["bolt_force_couple"], **written["statistics"]}
 
 
 def settings_set(workspace: Workspace, project_id: str, units: str | None = None,
@@ -44,7 +45,8 @@ def settings_set(workspace: Workspace, project_id: str, units: str | None = None
                  user_standards: Sequence[Mapping[str, Any]] | None = None, wedge_shape: str | None = None,
                  socket_wedges: bool | None = None, orientation_definition: str | None = None,
                  block_generation: str | None = None, bolt_force_couple: bool | None = None,
-                 compute: bool | None = None) -> dict:
+                 probabilistic: bool | None = None, sampling: str | None = None, samples: int | None = None,
+                 constant_seed: bool | None = None, seed: int | None = None, compute: bool | None = None) -> dict:
     """One step of the history for everything changed at once (RF-23, RF-26: «Project settings»).
     The unit system changes no internal value (RF-25) and leaves the results current (decision 5);
     all analyses unticked is refused (RF-24). The fields of specs 004 to 006 are written as
@@ -68,7 +70,11 @@ def settings_set(workspace: Workspace, project_id: str, units: str | None = None
                                (socket_wedges, "wedge", "socket_wedges"),
                                (orientation_definition, "planar", "orientation_definition"),
                                (block_generation, "toppling", "block_generation"),
-                               (bolt_force_couple, "toppling", "bolt_force_couple")):
+                               (bolt_force_couple, "toppling", "bolt_force_couple"),
+                               # spec 012, RF-1
+                               (probabilistic, "statistics", "probabilistic"), (sampling, "statistics", "sampling"),
+                               (samples, "statistics", "samples"), (constant_seed, "statistics", "constant_seed"),
+                               (seed, "statistics", "seed")):
         if value is not None:
             written[group][name] = list(value) if name == "user_standards" else value
             changed = True

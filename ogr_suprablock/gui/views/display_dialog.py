@@ -166,6 +166,10 @@ class DisplayEditor(QWidget):
         self.kinematic = QCheckBox(tr("Show the kinematic limits in the stereonet"))
         self.kinematic.toggled.connect(lambda *_: self.changed.emit())
         form.addRow(self.kinematic)
+        # spec 012, RF-15: the probability of failure in the titles of the views
+        self.percent = QCheckBox(tr("Show the probability of failure as a percentage"))
+        self.percent.toggled.connect(lambda *_: self.changed.emit())
+        form.addRow(self.percent)
         self.tabs.addTab(page, tr("General"))
         self.defaults = QToolButton()
         self.defaults.setText(tr("Defaults…"))
@@ -205,6 +209,7 @@ class DisplayEditor(QWidget):
             widget.blockSignals(False)
         self.data_tips.setCurrentIndex(max(0, self.data_tips.findData(display["data_tips"])))
         self.kinematic.setChecked(bool(display["stereonet"]["kinematic_limits"]))
+        self.percent.setChecked(bool(display.get("results", {}).get("probability_percent", False)))
         self.changed.emit()
 
     def _factory(self) -> None:
@@ -227,6 +232,7 @@ class DisplayEditor(QWidget):
                 out[group][name] = widget.value()
         out["data_tips"] = self.data_tips.currentData()
         out["stereonet"] = {**out["stereonet"], "kinematic_limits": self.kinematic.isChecked()}
+        out["results"] = {**out.get("results", {}), "probability_percent": self.percent.isChecked()}
         return out
 
     def invalid_reason(self) -> str:

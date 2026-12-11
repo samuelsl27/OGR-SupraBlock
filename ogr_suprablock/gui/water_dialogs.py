@@ -94,15 +94,19 @@ def text_of(said: Said) -> str:
 
 class WaterEditor(QWidget):
     """«Water Parameters» of the slope. ``water`` is what ``slope_get`` gives (written, internal units), ``units`` the
-    project's :class:`Units` and ``crack`` whether the slope has a tension crack."""
+    project's :class:`Units` and ``crack`` whether the slope has a tension crack. In a probabilistic analysis the
+    elevations and Hu have the buttons of their distributions (spec 012, RF-2)."""
 
     changed = Signal()
 
-    def __init__(self, water: dict, units, crack: bool = True, parent=None) -> None:
+    def __init__(self, water: dict, units, crack: bool = True, parent=None, probabilistic: bool = False) -> None:
         super().__init__(parent)
         self.units = units
         self.water = WATER.read(water, "water")
         self.crack = crack
+        self.probabilistic = probabilistic
+        #: key → the button of the distribution of that datum (spec 012)
+        self.distributions: dict = {}
         self.boxes: dict[str, ValueBox] = {}
         self.labels: dict[str, str] = {}
         layout = QVBoxLayout(self)
@@ -160,6 +164,18 @@ class WaterEditor(QWidget):
         key = f"{group}.{name}"
         self.boxes[key] = box
         self.labels[key] = label
+        from ogr_suprablock.core.water.model import DISTRIBUTED
+
+        if self.probabilistic and key in DISTRIBUTED:  # spec 012, RF-2
+            from ogr_suprablock.core.probabilistic.distribution import of
+            from ogr_suprablock.gui.probabilistic.distribution import beside
+
+            row, button = beside(box, key, QUANTITIES[field_of(group, name).quantity], self.units,
+                                 of(self.water.distributions, key), lambda label=label: label)
+            button.changed.connect(self.changed)
+            self.distributions[key] = button
+            form.addRow(label, row)
+            return
         form.addRow(label, box)
 
     def method_key(self) -> str:
@@ -230,6 +246,8 @@ class WaterEditor(QWidget):
         self.units = units
         for box in self.boxes.values():
             box.set_units(units)
+        for button in self.distributions.values():
+            button.set_units(units)
 
 
 # ------------------------------------------------------------ the water of a joint property (RF-23)
