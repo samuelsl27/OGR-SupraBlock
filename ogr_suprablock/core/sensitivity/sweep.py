@@ -1,0 +1,159 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The sweep of a sensitivity analysis (spec 011, RF-7, RF-9 to RF-11, RF-13; plan, «Cada punto es un modelo con el dato
+cambiado», «Solo la combinación del bloque», «El sostenimiento se resuelve una vez»).
+
+The range of each variable is divided into the number of intervals; at each of the intervals + 1 values the model
+with that datum changed (the project is an immutable value: the one given never changes, RF-13) is computed by the
+analysis of the block with the options its ``compute`` gives (the settings, the water, the loads, the support), for the
+joints of the block only. The support whose spacing is optimized is resolved once, with the model given, and stays
+the same at every point.
+
+Each point says its state: ``ok`` with its factor of safety; ``none`` when the block is not formed; ``invalid`` when
+the value is outside the range of its datum (an open end, the friction angle at 90°: RF-10); ``stable`` when the block
+is stable without limit, or the toppling search stops at its upper limit (spec 006): out of the scale (RF-11, B11).
+The values at which a curve crosses the design factor of safety are interpolated linearly between two points with a
+value (RF-9).
+
+Units: internal, as the analyses.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import replace
+from typing import Callable, Sequence
+
+from ogr_suprablock.core.messages import FieldError, Term
+from ogr_suprablock.core.project.compute import CalculationCancelled
+from ogr_suprablock.core.project.fingerprint import model_fingerprint
+from ogr_suprablock.core.sensitivity.rows import (  # noqa: F401  (the rows and their checks are also said from here)
+    DEFAULT_INTERVALS,
+    FEWEST_INTERVALS,
+    MOST_INTERVALS,
+    Row,
+    check_intervals,
+    check_row,
+    values,
+)
+from ogr_suprablock.core.sensitivity.variables import Block, apply, find, variable
+
+#: the states of a point (RF-10, RF-11)
+OK, NONE, INVALID, STABLE = "ok", "none", "invalid", "stable"
+
+
+def _options(project, block: Block, support):
+    """The options the ``compute`` of the analysis of ``block`` gives, for its joints only and the support given."""
+
+    settings = project.section("settings")
+    common = {"water": project.section("water"), "loads": project.section("loads"), "support": support,
+              "bolt_details": False}
+    if block.analysis == "wedge":
+        from ogr_suprablock.core.wedge.analysis import options_of
+
+        return replace(options_of(settings), only=(tuple(block.joints),), **common)
+    if block.analysis == "planar":
+        from ogr_suprablock.core.planar.analysis import options_of
+
+        return replace(options_of(settings), only=(block.joint,), **common)
+    from ogr_suprablock.core.toppling.analysis import options_of
+
+    common.pop("bolt_details")  # the toppling gives no bolt one by one
+    return replace(options_of(settings), only=(block.joint,), **common)
+
+
+def _results(project, block: Block, support) -> dict:
+    slope, joints = project.section("slope"), project.section("joints")
+    options = _options(project, block, support)
+    if block.analysis == "wedge":
+        from ogr_suprablock.core.wedge.analysis import wedge_results
+
+        return wedge_results(slope, joints, options)
+    if block.analysis == "planar":
+        from ogr_suprablock.core.planar.analysis import planar_results
+
+        return planar_results(slope, joints, options)
+    from ogr_suprablock.core.toppling.analysis import toppling_results
+
+    return toppling_results(slope, joints, options)
+
+
+def evaluate(project, block: Block, support) -> tuple[float | None, str]:
+    """The factor of safety of ``block`` in ``project`` and the state of the point."""
+
+    row = find(_results(project, block, support), block)
+    if row is None:
+        return None, NONE
+    fs = row.get("fs")
+    if fs is None or not math.isfinite(fs) or row.get("limited") == "upper":
+        return None, STABLE
+    return float(fs), OK
+
+
+def crossings(xs: Sequence[float], fs: Sequence[float | None], level: float) -> list[float]:
+    """The values at which a curve crosses ``level``: linear between two consecutive points with a value (RF-9)."""
+
+    out: list[float] = []
+    for i in range(len(xs)):
+        a = fs[i]
+        if a is None:
+            continue
+        if a == level and (not out or out[-1] != xs[i]):
+            out.append(float(xs[i]))
+        if i + 1 < len(xs) and fs[i + 1] is not None:
+            b = fs[i + 1]
+            if (a - level) * (b - level) < 0.0:
+                t = (level - a) / (b - a)
+                out.append(float(xs[i] + t * (xs[i + 1] - xs[i])))
+    return out
+
+
+def sweep(project, block: Block, rows: Sequence[Row], intervals: int = DEFAULT_INTERVALS,
+          cancelled: Callable[[], bool] = lambda: False, progress: Callable[[int, int], None] | None = None,
+          translate: Callable[[str], str] = lambda text: text) -> dict:
+    """The curves of ``block`` for ``rows`` (RF-7, RF-9 to RF-11). Raises :class:`FieldError` for a bad row and
+    :class:`CalculationCancelled` when ``cancelled()`` becomes true (RF-12); ``project`` never changes (RF-13).
+    ``translate`` writes the names of the variables (the window gives ``tr``)."""
+
+    from ogr_suprablock.core.support.optimize import resolved_support
+
+    check_intervals(intervals, "intervals")
+    if not rows:
+        raise FieldError("sensitivity.no_rows", "rows")
+    found = []
+    for i, row in enumerate(rows):
+        check_row(row, f"rows[{i}]")
+        var = variable(project, block, row.variable)
+        if var is None:
+            raise FieldError("sensitivity.no_variable", f"rows[{i}].variable", found=row.variable)
+        found.append(var)
+    design_fs = float(project.section("settings").design_fs)
+    support, _optimization = resolved_support(project, cancelled)
+    total, done = len(rows) * (intervals + 1), 0
+    curves = []
+    for row, var in zip(rows, found):
+        xs = values(float(row.start), float(row.stop), intervals)
+        fs, states = [], []
+        for x in xs:
+            if cancelled():
+                raise CalculationCancelled()
+            if var.valid(x):
+                value, state = evaluate(apply(project, var.key, x), block, support)
+            else:
+                value, state = None, INVALID
+            fs.append(value)
+            states.append(state)
+            done += 1
+            if progress is not None:
+                progress(done, total)
+        # the name as a message, with the fields that are texts of the interface: the window writes it again in its
+        # language (a chart kept when the language changes)
+        name = {**var.name.as_dict(), "terms": sorted(k for k, v in var.name.fields.items() if isinstance(v, Term))}
+        curves.append({"variable": var.key, "name": name, "label": var.name.render(translate),
+                       "quantity": var.quantity, "power": var.power, "from": float(row.start), "to": float(row.stop),
+                       "current": var.current, "values": xs, "fs": fs, "states": states,
+                       "crossings": crossings(xs, fs, design_fs),
+                       "missing": sum(s in (NONE, INVALID) for s in states),
+                       "stable": sum(s == STABLE for s in states)})
+    return {"analysis": block.analysis, "block": block.as_dict(), "design_fs": design_fs, "intervals": intervals,
+            "model_fingerprint": model_fingerprint(project), "curves": curves}

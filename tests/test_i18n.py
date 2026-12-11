@@ -26,6 +26,8 @@ from ogr_suprablock.core.messages import MESSAGES, TYPE_NAMES, FieldError
 from ogr_suprablock.core.views import columns as view_columns
 from ogr_suprablock.core.views.filters import QuickFilter
 from ogr_suprablock.api.ops import results as result_ops
+from ogr_suprablock.api.ops import sensitivity as sensitivity_ops
+from ogr_suprablock.core.sensitivity.variables import TERMS as SENSITIVITY_TERMS
 from ogr_suprablock.gui.views import display_dialog as display_names
 from ogr_suprablock.gui.actions import ACTIONS, MENUS
 from ogr_suprablock.gui.app import apply_saved_look
@@ -72,6 +74,7 @@ SAME = {
     "FS {fs}": "a symbol and a number (spec 010)",
     "V {volume}": "a symbol and a number (spec 010)",
     "x = {x}, z = {z}": "the names of two coordinates (spec 010)",
+    "{variable} = {value} · FS {fs}": "a name, a number and a symbol (spec 011)",
 }
 
 
@@ -96,6 +99,8 @@ def used_keys() -> set[str]:
                                                 result_ops.FILTERS_STEP, result_ops.DISPLAY_STEP}
     keys |= set(display_names.DECIMAL_NAMES.values()) | set(display_names.COLOUR_NAMES.values())
     keys |= set(display_names.OPTION_NAMES.values()) | set(display_names.DATA_TIP_NAMES.values())
+    # spec 011: the fields of the names of the variables, the step, the titles and the table
+    keys |= set(SENSITIVITY_TERMS) | {sensitivity_ops.STEP} | set(sensitivity_ops.TEXTS.values())
     return keys
 
 

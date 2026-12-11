@@ -86,7 +86,8 @@ class MainWindow(QMainWindow):
         dialogs = (getattr(self, "settings_dialog", None), self.history_dialog, getattr(self, "slope_dialog", None),
                    getattr(self, "joint_dialog", None), getattr(self, "water_dialog", None),
                    getattr(self, "load_dialog", None), getattr(self, "support_dialog", None),
-                   getattr(self, "views_dialog", None), getattr(self, "contour_dialog", None))
+                   getattr(self, "views_dialog", None), getattr(self, "contour_dialog", None),
+                   getattr(self, "sensitivity_dialog", None))
         # a dialog deletes itself when it closes: what is left of it is no open dialog
         return any(dialog is not None and isValid(dialog) and dialog.isVisible() for dialog in dialogs)
 
@@ -914,6 +915,7 @@ class MainWindow(QMainWindow):
         gate(actions["toppling_details"], bool(toppling and toppling.get("orientations")),
              tr("There is no toppling joint with blocks"))
         gate(actions["load_layout"], views.has_layout(), tr("No layout has been saved yet"))
+        self._gate_sensitivity()
         gate(actions["phreatic_add"], not project.section("water").phreatic_surface and not views.drawing(),
              tr("There is already a phreatic surface: edit it with «Edit Phreatic Surface…»")
              if project.section("water").phreatic_surface else tr("The phreatic surface is being drawn"))
@@ -1097,6 +1099,153 @@ class MainWindow(QMainWindow):
 
     def do_load_layout(self) -> None:
         self.views.load_layout()
+
+    # -------------------------------------------------------- the sensitivity analysis (spec 011)
+
+    def chart_actions(self) -> list:
+        """The orders of a chart, for the bar and the context menu of its tab (RF-14)."""
+
+        keys = ("change_chart_data", None, "copy_chart_data", "copy_chart_image", "export_chart_data", None,
+                "zoom_chart", "close_chart")
+        return [self.actions_by_key[k] if k else None for k in keys]
+
+    def _sensitivity_reason(self, analysis: str) -> str:
+        """Why the analysis of ``analysis`` cannot be swept now, or an empty text (RF-1, B6)."""
+
+        views = self.views
+        if analysis not in views.tabs:
+            return tr("No analysis is active")
+        if views.current(analysis) is None:
+            return tr("Compute first: the results in view do not belong to the model")
+        if views.viewed_row(analysis) is None:
+            return tr("The analysis in view has no block to analyse")
+        return ""
+
+    def _gate_sensitivity(self) -> None:
+        actions = self.actions_by_key
+        reason = self._sensitivity_reason(self.views.state.active)
+        gate(actions["sensitivity"], not reason, reason)
+        chart = self.views.active_chart() is not None
+        for key in ("change_chart_data", "copy_chart_data", "copy_chart_image", "export_chart_data", "zoom_chart",
+                    "close_chart"):
+            gate(actions[key], chart, tr("Only in the tab of a sensitivity chart"))
+
+    def _sensitivity_choices(self) -> dict:
+        """What the dialog offers: the variables of the block in view of each failure that can be swept (RF-3)."""
+
+        choices = {}
+        for analysis in self.views.analyses():
+            if self._sensitivity_reason(analysis):
+                continue
+            try:
+                choices[analysis] = call(self.app.workspace, "sensitivity_variables", project_id=self.project_id,
+                                         analysis=analysis, block_id=self.views.viewed_row(analysis)["id"], translate=tr)
+            except ProjectError:
+                continue
+        return choices
+
+    def open_sensitivity_dialog(self, analysis: str, initial: dict | None = None):
+        """The dialog of the sensitivity analysis of ``analysis`` (RF-3), with ``initial`` rows if given (RF-14)."""
+
+        from ogr_coreblock.ui.editors.fields import EditorDialog
+        from ogr_coreblock.units.display import Decimals
+
+        from ogr_suprablock.gui.sensitivity.dialog import SensitivityEditor
+        from ogr_suprablock.gui.slope_dialogs import units_of
+
+        choices = self._sensitivity_choices()
+        if not choices:
+            self.statusBar().showMessage(self._sensitivity_reason(analysis), 8000)
+            return None
+        project = self.document.project
+        units = units_of(project.units)
+        units = type(units)(system=units.system, decimals=Decimals(**dict(project.section("views").display["decimals"])))
+        editor = SensitivityEditor(choices, analysis, units, initial)
+        dialog = EditorDialog(editor, lambda: tr("Sensitivity Analysis"), self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.applied.connect(self.run_sensitivity)
+        self.sensitivity_dialog = dialog
+        dialog.open()
+        return dialog
+
+    def do_sensitivity(self) -> None:
+        self.open_sensitivity_dialog(self.views.state.active)
+
+    def run_sensitivity(self, values: dict) -> bool:
+        """The sweep in the background with progress and Cancel (RF-12), and its chart (RF-8); a cancelled one changes
+        nothing."""
+
+        def sweep(progress):
+            return call(self.app.workspace, "sensitivity_run", project_id=self.project_id, analysis=values["analysis"],
+                        variables=values["rows"], intervals=values["intervals"], block_id=values["block_id"],
+                        progress=progress, translate=tr)
+
+        try:
+            result = run_task(self, sweep, tr("Sensitivity Analysis"))
+        except TaskCancelled:
+            self.statusBar().showMessage(tr("The sensitivity analysis was cancelled: nothing has changed"), 10000)
+            return False
+        except ProjectError as error:
+            self.statusBar().showMessage(text_of(error.said), 10000)
+            return False
+        self.refresh()
+        self.views.open_sensitivity(result)
+        self.refresh_actions()
+        return True
+
+    def do_change_chart_data(self) -> None:
+        tab = self.views.active_chart()
+        if tab is None:
+            return
+        result = tab.result
+        initial = {"intervals": result["intervals"],
+                   "rows": [{"variable": c["variable"], "from": c["from"], "to": c["to"]} for c in result["curves"]]}
+        self.open_sensitivity_dialog(tab.analysis, initial)
+
+    def _chart_table(self):
+        tab = self.views.active_chart()
+        if tab is None:
+            return None, None
+        return tab, self.run("sensitivity_table", chart=tab.result, translate=tr)
+
+    def do_copy_chart_data(self) -> None:
+        from PySide6.QtGui import QGuiApplication
+
+        _tab, table = self._chart_table()
+        if table is None:
+            return
+        lines = ["\t".join(table["header"])] + ["\t".join(row) for row in table["texts"]]
+        QGuiApplication.clipboard().setText("\n".join(lines) + "\n")
+        self.statusBar().showMessage(tr("The data of the chart are in the clipboard"), 5000)
+
+    def do_copy_chart_image(self) -> None:
+        from PySide6.QtGui import QGuiApplication
+
+        tab = self.views.active_chart()
+        if tab is not None:
+            QGuiApplication.clipboard().setImage(tab.chart.image())
+            self.statusBar().showMessage(tr("The chart is in the clipboard"), 5000)
+
+    def do_export_chart_data(self) -> None:
+        tab = self.views.active_chart()
+        if tab is None:
+            return
+        path = questions.table_file(self, tr("Sensitivity"))
+        if not path:
+            return
+        done = self.run("sensitivity_export", chart=tab.result, path=path, translate=tr)
+        if done is not None:
+            self.statusBar().showMessage(tr("{rows} rows exported to {name}").format(rows=done["rows"],
+                                                                                     name=Path(path).name), 8000)
+
+    def do_zoom_chart(self) -> None:
+        tab = self.views.active_chart()
+        if tab is not None:
+            tab.chart.zoom_all()
+
+    def do_close_chart(self) -> None:
+        self.views.close_chart()
+        self.refresh_actions()
 
     def open_surface_table(self, points) -> None:
         """«t» while drawing the phreatic surface (RF-26): the table of spec 007 with the points clicked, or the two of

@@ -32,7 +32,7 @@ from ogr_coreblock.mechanics import FailureMode, block_equilibrium, sliding_dire
 from ogr_coreblock.orientation import intersection_line
 from ogr_coreblock.strength import MODELS, PARAMETER_SLOTS, shear_strength
 
-from ogr_suprablock.core.joints.combinations import combinations
+from ogr_suprablock.core.joints.combinations import combinations, restricted
 from ogr_suprablock.core.joints.model import MODEL_KEYS, Joints
 from ogr_suprablock.core.loads.blocks import BlockLoads, favours, loads_on_blocks
 from ogr_suprablock.core.loads.model import Loads
@@ -98,6 +98,8 @@ class WedgeOptions:
     support: Support | None = None
     #: give each bolt in the result (spec 009, RF-19); the optimization needs only the factors of safety
     bolt_details: bool = True
+    #: the pairs of joints to compute, None for all: a sensitivity analysis follows one wedge (spec 011)
+    only: tuple[tuple[int, int], ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -479,8 +481,17 @@ def _shapes(slope, geometry, joints, combos, normals, options) -> tuple[list[_Ca
 _SHAPES: dict[str, tuple] = {}
 
 
+def _shape_key(slope, joints, options) -> str:
+    """What the shapes of the wedges depend on: the slope without its material and the planes of the joints, not their
+    properties (a sensitivity analysis sweeps a strength or the unit weight over the same shapes, spec 011)."""
+
+    planes = tuple((f.included, tuple((o.dip, o.dip_direction) for o in f.orientations)) for f in joints.families)
+    basal = tuple((o.dip, o.dip_direction) for o in joints.basal_set().orientations)
+    return repr((replace(slope, material=None), planes, basal, options.block_shape, options.socket_wedges, options.only))
+
+
 def _cached_shapes(slope, geometry, joints, combos, normals, options):
-    key = repr((slope, joints, options.block_shape, options.socket_wedges))
+    key = _shape_key(slope, joints, options)
     if key not in _SHAPES:
         if len(_SHAPES) >= 2:
             _SHAPES.pop(next(iter(_SHAPES)))
@@ -501,7 +512,7 @@ def wedge_results(slope: Slope, joints: Joints, options: WedgeOptions = WedgeOpt
     if geometry.problems:
         summary["reason"] = geometry.problems[0].as_dict()
         return summary
-    combos = combinations(slope, joints)
+    combos = restricted(combinations(slope, joints), pairs=options.only)
     numbers = {n.number: n for n in combos.numbers}
     normals = {n.number: upward(n.dip, n.dip_direction) for n in combos.numbers}
     candidates, skipped = _cached_shapes(slope, geometry, joints, combos, normals, options)

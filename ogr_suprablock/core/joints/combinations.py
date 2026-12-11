@@ -27,7 +27,7 @@ Units: angles in degrees, the spacing in m.
 from __future__ import annotations
 
 import itertools
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from ogr_coreblock.orientation import azimuth_difference, intersection_line, plane_normal
@@ -102,6 +102,24 @@ class Combinations:
                          "skipped": skipped(self.toppling_skipped, "joint")},
             "problems": [p.as_dict() for p in self.problems],
         }
+
+
+def restricted(combos: Combinations, pairs=None, joints=None) -> Combinations:
+    """``combos`` with only the wedge ``pairs`` and the planar and toppling ``joints`` given (None: all of them): what a
+    sensitivity analysis computes, the block it follows (spec 011, plan «Solo la combinación del bloque»)."""
+
+    changes = {}
+    if pairs is not None:
+        pairs = {tuple(p) for p in pairs}
+        changes.update(wedge=tuple(p for p in combos.wedge if p in pairs),
+                       wedge_skipped=tuple(s for s in combos.wedge_skipped if tuple(s.joints) in pairs))
+    if joints is not None:
+        joints = set(joints)
+        changes.update(planar=tuple(n for n in combos.planar if n in joints),
+                       planar_skipped=tuple(s for s in combos.planar_skipped if s.joints[0] in joints),
+                       toppling=tuple(t for t in combos.toppling if t.joint in joints),
+                       toppling_skipped=tuple(s for s in combos.toppling_skipped if s.joints[0] in joints))
+    return replace(combos, **changes) if changes else combos
 
 
 def _angle(value: float) -> str:

@@ -54,6 +54,12 @@ from ogr_suprablock.api.ops.results import (
     views_get,
 )
 from ogr_suprablock.api.ops.settings import settings_get, settings_set
+from ogr_suprablock.api.ops.sensitivity import (
+    sensitivity_export,
+    sensitivity_run,
+    sensitivity_table,
+    sensitivity_variables,
+)
 from ogr_suprablock.api.ops.support import (
     bolt_patterns_set,
     bolt_properties_set,
@@ -114,6 +120,11 @@ OPERATIONS: dict[str, Callable] = {
     "result_filter_export": result_filter_export,
     "result_filter_import": result_filter_import,
     "display_options_set": display_options_set,
+    # spec 011: the sensitivity analysis
+    "sensitivity_variables": sensitivity_variables,
+    "sensitivity_run": sensitivity_run,
+    "sensitivity_table": sensitivity_table,
+    "sensitivity_export": sensitivity_export,
     "history": history,
     "history_go_to": history_go_to,
     "undo": undo,

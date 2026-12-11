@@ -21,7 +21,13 @@ def analysis_name(analysis: str) -> str:
     return {"wedge": tr("Wedge"), "planar": tr("Planar"), "toppling": tr("Toppling")}[analysis]
 
 
+#: the key of the tab of the chart of a sensitivity analysis of a failure (spec 011): «sensitivity:wedge»…
+SENSITIVITY_TAB = "sensitivity:"
+
+
 def tab_title(analysis: str) -> str:
+    if analysis.startswith(SENSITIVITY_TAB):  # spec 011, RF-8: «Sensitivity (wedge)»
+        return tr("Sensitivity ({analysis})").format(analysis=analysis_name(analysis[len(SENSITIVITY_TAB):]).lower())
     return {"all": tr("All Analyses"), "wedge": tr("Wedge"), "planar": tr("Planar"), "toppling": tr("Toppling"),
             "stereonet": tr("Stereonet")}[analysis]
 

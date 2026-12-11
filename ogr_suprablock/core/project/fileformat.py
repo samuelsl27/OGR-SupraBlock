@@ -26,7 +26,8 @@ Version 4: spec 004 (``settings.design``, ``settings.wedge``, ``joints.basal``).
 (``settings.planar``, and the planar analysis among ``settings.analyses``). Version 6: spec 006
 (``settings.toppling``, and the toppling analysis among ``settings.analyses``). Version 7: spec 007
 (``water``, and ``water`` in each joint property). Version 8: spec 008 (``loads``). Version 9: spec 009 (``support``,
-and ``settings.toppling.bolt_force_couple``). Version 10: spec 010 (``views``).
+and ``settings.toppling.bolt_force_couple``). Version 10: spec 010 (``views``). Version 11: spec 011
+(``sensitivity``).
 """
 
 from __future__ import annotations
@@ -55,8 +56,9 @@ SUFFIX = ".ogrsb"
 #: the version this program writes (2: spec 002 adds the slope; 3: spec 003 adds the joints; 4: spec 004
 #: adds the design and wedge settings and the basal joint set; 5: spec 005 adds the planar analysis and its
 #: orientation definition; 6: spec 006 adds the toppling analysis and its block generation; 7: spec 007 adds
-#: the water and the water of each joint property; 8: spec 008 adds the loads; 9: spec 009 adds the support; 10: spec 010 adds the views)
-CURRENT_VERSION = 10
+#: the water and the water of each joint property; 8: spec 008 adds the loads; 9: spec 009 adds the support; 10: spec 010 adds the views;
+#: 11: spec 011 adds the sensitivity analyses)
+CURRENT_VERSION = 11
 
 
 def _version_1_to_2(document: dict) -> dict:
@@ -208,11 +210,20 @@ def _version_9_to_10(document: dict) -> dict:
     return document
 
 
+def _version_10_to_11(document: dict) -> dict:
+    """Spec 011, RF-15: a file of version 10 had no sensitivity analysis: none for any failure."""
+
+    model = document.get("model")
+    if isinstance(model, dict) and "sensitivity" not in model:
+        document["model"] = {**model, "sensitivity": SECTIONS["sensitivity"].write(SECTIONS["sensitivity"].default())}
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3, 3: _version_3_to_4,
                                                  4: _version_4_to_5, 5: _version_5_to_6, 6: _version_6_to_7,
                                                  7: _version_7_to_8, 8: _version_8_to_9,
-                                                 9: _version_9_to_10}
+                                                 9: _version_9_to_10, 10: _version_10_to_11}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")

@@ -53,6 +53,11 @@ MAPPED: dict[str, str] = {
     "export_all": "results_export",
     "toppling_details": "toppling_blocks",
     "kinematic_limits": "display_options_set",
+    # spec 011
+    "sensitivity": "sensitivity_run",
+    "change_chart_data": "sensitivity_run",
+    "copy_chart_data": "sensitivity_table",
+    "export_chart_data": "sensitivity_export",
 }
 
 UI_ONLY: dict[str, str] = {
@@ -76,4 +81,7 @@ UI_ONLY: dict[str, str] = {
     "reset_layout": "it arranges the tabs of the window",
     "save_layout": "the layout of the tabs is a preference of the user, not of a project",
     "load_layout": "the layout of the tabs is a preference of the user, not of a project",
+    "copy_chart_image": "a picture of a chart to the clipboard; sensitivity_run gives what it draws",
+    "zoom_chart": "it frames a chart of the window; nothing of the project changes",
+    "close_chart": "it closes a tab of the window; nothing of the project changes",
 }

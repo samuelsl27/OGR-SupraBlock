@@ -74,7 +74,8 @@ con `ogr_coreblock.testing.header` y `ogr_coreblock.testing.rule9`.
 | `ogr_suprablock/core/planar/` | Rotura plana (spec 005) |
 | `ogr_suprablock/core/toppling/` | Vuelco de bloques y por flexión (spec 006) |
 | `ogr_suprablock/core/water/, core/loads/, core/support/` | Agua, cargas y sostenimiento del talud (specs 007–009) |
-| `ogr_suprablock/core/probabilistic/` | Sensibilidad, probabilístico, persistencia y banco (specs 011–013) |
+| `ogr_suprablock/core/sensitivity/` | Análisis de sensibilidad (spec 011) |
+| `ogr_suprablock/core/probabilistic/` | Probabilístico, persistencia y banco (specs 012–013) |
 | `ogr_suprablock/core/project/` | Modelo por secciones, fichero `.ogrsb`, huellas, historial y anfitrión del cálculo (`compute.py`) (spec 001) |
 | `ogr_suprablock/api/` | Operaciones con nombre sin ventana. No importa PySide6, `gui` ni `mcp` |
 | `ogr_suprablock/mcp_server/` | Servidor MCP: una herramienta por operación de la API |
