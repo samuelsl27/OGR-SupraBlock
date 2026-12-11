@@ -13,7 +13,7 @@ Block i (from 0 at the toe) spans u ∈ [i·Δx, (i+1)·Δx] and rises from its 
 the step, to its top at i·b + yᵢ.
 
 **Why a joint makes none** (RF-5), in this order: the face is not steeper than the overall base; the base
-of the blocks is not less inclined than the overall base; the upper face is not less inclined than the
+of the blocks is more inclined than the overall base (as inclined is a step of nil: spec 008, RF-18); the upper face is not less inclined than the
 overall base (it never meets it); the upper face dips into the slope as much as the joint or more; an
 overhanging face leans past the normal to the joint (θ ≥ 90° + α). The first four are the limits of the
 theory of toppling of the program of reference; the fifth keeps the face a function of u.
@@ -219,7 +219,7 @@ def toppling_section(slope: Slope, geometry: SlopeGeometry, joint: int, dip: flo
     alpha = 90.0 - dip
     if face <= base:
         return say("toppling.face_not_above_base", joint=joint, face=_angle(face), base=_angle(base))
-    if alpha >= base:
+    if alpha > base:  # equal: a step of nil, which the theory of the reference admits (spec 008, RF-18)
         return say("toppling.blocks_not_below_base", joint=joint, block_base=_angle(alpha), base=_angle(base))
     if upper >= base:
         return say("toppling.upper_not_below_base", joint=joint, upper=_angle(upper), base=_angle(base))

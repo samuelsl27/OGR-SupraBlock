@@ -74,7 +74,8 @@ class MainWindow(QMainWindow):
         if getattr(self, "task_worker", None) is not None:
             return True
         dialogs = (getattr(self, "settings_dialog", None), self.history_dialog, getattr(self, "slope_dialog", None),
-                   getattr(self, "joint_dialog", None))
+                   getattr(self, "joint_dialog", None), getattr(self, "water_dialog", None),
+                   getattr(self, "load_dialog", None))
         # a dialog deletes itself when it closes: what is left of it is no open dialog
         return any(dialog is not None and isValid(dialog) and dialog.isVisible() for dialog in dialogs)
 
@@ -232,6 +233,11 @@ class MainWindow(QMainWindow):
                 notes.append(text_of(document.results[key].error))
         # what the water says while it is computed: the phreatic surface missing (spec 007, RF-13)
         notes += [text_of(said) for said in water_problems(document.project.section("water"))]
+        # what the toppling warns: upslope toppling, point loads left out (spec 008, RF-14, RF-17)
+        toppling = document.results.get("toppling")
+        if states.get("toppling") is State.CURRENT and toppling is not None and toppling.data:
+            for orientation in toppling.data.get("orientations", []):
+                notes += [text_of(Said(w["code"], w.get("fields", {}))) for w in orientation.get("warnings", [])]
         self.notes_label.setText(" · ".join(notes))
         self.notes_label.setVisible(bool(notes))
         self._show_wedge(states)
@@ -601,6 +607,53 @@ class MainWindow(QMainWindow):
         """RF-20: without confirmation; Undo brings it back (B9)."""
 
         if self.run("phreatic_surface_delete", compute=False) is not None:
+            self.changed()
+
+    # -------------------------------------------------------- Loading (spec 008, RF-22)
+
+    def do_pressure_loads(self) -> None:
+        from ogr_suprablock.gui.load_dialogs import PressureEditor
+
+        self._open_loads(lambda got, units: PressureEditor(got["loads"], units, got["design"]),
+                         lambda: tr("Pressure Loading"), "pressure_loads_set")
+
+    def do_seismic_load(self) -> None:
+        from ogr_suprablock.gui.load_dialogs import SeismicEditor
+
+        self._open_loads(lambda got, units: SeismicEditor(got["loads"], units), lambda: tr("Seismic Loading"),
+                         "seismic_load_set")
+
+    def do_point_loads(self) -> None:
+        from ogr_suprablock.gui.load_dialogs import PointLoadsEditor
+
+        height = self.document.project.section("slope").face.height
+        self._open_loads(lambda got, units: PointLoadsEditor(got["loads"], units, height, got["design"]),
+                         lambda: tr("Define Point Loads"), "point_loads_set")
+
+    def do_force_application(self) -> None:
+        from ogr_suprablock.gui.load_dialogs import ForceApplicationEditor
+
+        self._open_loads(lambda got, units: ForceApplicationEditor(got["loads"], units),
+                         lambda: tr("Point of Force Application"), "force_application_set")
+
+    def _open_loads(self, make, title, operation: str) -> None:
+        """The editor in the dialog of OGR-CoreBlock 016, modal to this window, applied through the API (RF-21)."""
+
+        from ogr_coreblock.ui.editors.fields import EditorDialog
+
+        from ogr_suprablock.gui.slope_dialogs import units_of
+
+        got = self.run("loads_get")
+        if got is None:
+            return
+        dialog = EditorDialog(make(got, units_of(got["units"])), title, self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.applied.connect(lambda values: self.apply_loads(operation, values))
+        self.load_dialog = dialog
+        dialog.open()
+
+    def apply_loads(self, operation: str, values: dict) -> None:
+        if self.run(operation, compute=False, **values) is not None:
             self.changed()
 
     # -------------------------------------------------------- Joints (spec 003, RF-1 to RF-23)

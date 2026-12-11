@@ -112,8 +112,8 @@ def test_each_refusal_names_the_field_or_the_version():
         newer = _refused(_file(format_version=fileformat.CURRENT_VERSION + 1))
         assert newer.said.code == "file.newer" and "later OGR SupraBlock" in newer.said.english
         assert _refused(_file(format_version="1")).said.code == "field.version"
-        unknown = _refused(_file(model__loads={"items": []}))  # a section of a later spec (008)
-        assert isinstance(unknown, FieldError) and unknown.path == "model.loads"
+        unknown = _refused(_file(model__support={"items": []}))  # a section of a later spec (009)
+        assert isinstance(unknown, FieldError) and unknown.path == "model.support"
         missing = _refused(_file(written_by=_DELETE))
         assert isinstance(missing, FieldError) and missing.path == "written_by"
         deep = _refused(_file(model__settings__analyses__wedge="yes"))

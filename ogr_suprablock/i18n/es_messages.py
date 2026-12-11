@@ -93,9 +93,9 @@ ES: dict[str, str] = {
         "La junta {joint} no forma bloques de vuelco: la cara del talud ({face}° en sección) no es más inclinada "
         "que la base general ({base}°)",
     "Joint {joint} forms no toppling blocks: the base of its blocks ({block_base}°, perpendicular to the joint) is "
-    "not less inclined than the overall base ({base}°)":
+    "more inclined than the overall base ({base}°)":
         "La junta {joint} no forma bloques de vuelco: la base de sus bloques ({block_base}°, perpendicular a la "
-        "junta) no es menos inclinada que la base general ({base}°)",
+        "junta) es más inclinada que la base general ({base}°)",
     "Joint {joint} forms no toppling blocks: the upper face ({upper}° in section) is not less inclined than the "
     "overall base ({base}°), so it never meets it":
         "La junta {joint} no forma bloques de vuelco: la cara superior ({upper}° en sección) no es menos inclinada "
@@ -109,6 +109,10 @@ ES: dict[str, str] = {
         "La junta {joint} no forma bloques de vuelco: la cara en voladizo ({face}° en sección) pasa de la normal a "
         "la junta ({limit}°)",
     "Joint {joint} forms no toppling block with the slope": "La junta {joint} no forma bloques de vuelco con el talud",
+    # the loads (spec 008)
+    "The blocks of joint {joint} may topple upslope": "Los bloques de la junta {joint} pueden volcar talud arriba",
+    "Joint {joint}: the point loads {rows} fall on no toppling block and are left out of its toppling":
+        "Junta {joint}: las cargas puntuales {rows} no caen sobre ningún bloque de vuelco y no entran en su vuelco",
     # the slope (spec 002)
     "The slope face and the upper face are parallel: they have no crest and do not form a slope":
         "La cara del talud y la cara superior son paralelas: no tienen cresta y no forman un talud",

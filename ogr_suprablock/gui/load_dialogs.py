@@ -1,0 +1,598 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The loads in the window (spec 008, RF-4, RF-6 to RF-9, RF-11, RF-14 to RF-16, RF-22; plan, «Ventana»).
+
+Four editors, each put in the ``EditorDialog`` of OGR-CoreBlock 016 (Apply, OK and Cancel, grey with the reason while a
+datum is bad) by «Loading»:
+
+- :class:`PressureEditor`: the pressure on the slope face and on the upper face, each with its box;
+- :class:`SeismicEditor`: the way of the direction of the seismic load and its data;
+- :class:`PointLoadsEditor`: the table of the point loads, with rows added one or several at a time, copied, pasted and
+  deleted;
+- :class:`ForceApplicationEditor`: the ratio of the point of application of a sliding block in the toppling.
+
+The numbers are ``ValueBox`` of OGR-CoreBlock 016 in the units of the project, with the ranges of the core
+(``core.loads.model.FIELDS``), checked while they are written (B8). What is not used is off and says why (B6): the
+data of a pressure unticked, those of the ways of the seismic load not chosen, the class of a load without a design
+standard (RF-15). The choices are translated texts with their value in ``itemData``.
+"""
+
+from __future__ import annotations
+
+import re
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QGuiApplication, QKeySequence, QShortcut
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QCheckBox,
+    QComboBox,
+    QFormLayout,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QPushButton,
+    QSpinBox,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ogr_coreblock.ui.editors.fields import ValueBox
+from ogr_coreblock.units import Quantity
+from ogr_ui.i18n import tr
+from ogr_ui.themes import theme_color
+from ogr_suprablock.core.loads.model import (
+    ACTIONS,
+    DIRECTIONS,
+    EFFECTS,
+    FACES,
+    MODELS,
+    SLOPE,
+    SLOPE_FACE,
+    TREND_PLUNGE,
+    UPPER_FACE,
+    VECTOR,
+    Loads,
+    PointLoad,
+    field_of,
+)
+from ogr_suprablock.core.loads.section import LOADS
+from ogr_suprablock.core.messages import ProjectError
+from ogr_suprablock.gui.water_dialogs import _enable, _heading, text_of
+
+QUANTITIES = {"angle": Quantity.ANGLE, "stress": Quantity.STRESS, "force": Quantity.FORCE, "length": Quantity.LENGTH,
+              "": Quantity.DIMENSIONLESS}
+#: the English names of the choices (texts of the interface), by their values
+MODEL_NAMES = {"active": "Active", "passive": "Passive"}
+ACTION_NAMES = {"permanent": "Permanent", "variable": "Variable"}
+EFFECT_NAMES = {"unfavourable": "Unfavourable", "favourable": "Favourable", "neutral": "Neutral"}
+DIRECTION_NAMES = {SLOPE: "Slope direction / Vertical coefficient", TREND_PLUNGE: "Trend / Plunge", VECTOR: "Vector"}
+FACE_NAMES = {SLOPE_FACE: "Slope", UPPER_FACE: "Upper slope"}
+CHOICE_NAMES = {**MODEL_NAMES, **ACTION_NAMES, **EFFECT_NAMES, **DIRECTION_NAMES}
+
+
+def no_standard_reason() -> str:
+    return tr("Only with a design standard: choose it in «Analysis > Project Settings…»")
+
+
+def _box(group: str, name: str, units, value: float) -> ValueBox:
+    info = field_of(group, name)
+    rule = info.rule
+    box = ValueBox(quantity=QUANTITIES[info.quantity], units=units, minimum=rule.low, maximum=rule.high,
+                   include_minimum=rule.include_low, include_maximum=rule.include_high)
+    box.set_internal(value)
+    box.setObjectName(f"{group}.{name}")
+    return box
+
+
+def _key(group: str, name: str) -> str:
+    """The key of a field, ``group.name``: the object name of its widget."""
+
+    return f"{group}.{name}"
+
+
+def _combo(values, names, current: str) -> QComboBox:
+    combo = QComboBox()
+    for value in values:
+        combo.addItem(tr(names[value]), value)  # translated text, value in itemData
+    combo.setCurrentIndex(list(values).index(current))
+    return combo
+
+
+class _Editor(QWidget):
+    """What the four editors share: their boxes with labels, and the first bad one said."""
+
+    changed = Signal()
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self.boxes: dict[str, ValueBox] = {}
+        self.labels: dict[str, str] = {}
+
+    def _number(self, form: QFormLayout, key: str, group: str, name: str, label: str, value: float) -> ValueBox:
+        box = _box(group, name, self.units, value)
+        box.setObjectName(key)
+        box.valueChanged.connect(self._changed)
+        box.reason_changed.connect(self._changed)
+        self.boxes[key] = box
+        self.labels[key] = label
+        form.addRow(label, box)
+        return box
+
+    def _changed(self, *_args) -> None:
+        self._update()
+        self.changed.emit()
+
+    def _update(self) -> None:
+        pass
+
+    def _boxes_reason(self) -> str:
+        for key, box in self.boxes.items():
+            if not box.isEnabled():
+                continue
+            reason = box.invalid_reason()
+            if reason:
+                return tr("{field}: {reason}").format(field=self.labels[key], reason=reason)
+        return ""
+
+    def _merged_reason(self, changes: dict) -> str:
+        try:
+            LOADS.merged(self.loads, changes, "loads")
+        except ProjectError as error:
+            return text_of(error.said)
+        return ""
+
+    def set_units(self, units) -> None:
+        self.units = units
+        for box in self.boxes.values():
+            box.set_units(units)
+
+
+# ------------------------------------------------------------ the pressures (RF-4 to RF-6, RF-15)
+
+
+class PressureEditor(_Editor):
+    """«Pressure Loading»: ``loads`` is what ``loads_get`` gives (written, internal units), ``units`` the project's
+    :class:`Units` and ``design`` whether the project has a design standard (RF-15)."""
+
+    def __init__(self, loads: dict, units, design: bool = False, parent=None) -> None:
+        super().__init__(parent)
+        self.units, self.design = units, design
+        self.loads = LOADS.read(loads, "loads")
+        self.apply: dict[str, QCheckBox] = {}
+        self.choices: dict[str, QComboBox] = {}
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        row = QHBoxLayout()
+        layout.addLayout(row)
+        for face, title in ((SLOPE_FACE, tr("Slope face")), (UPPER_FACE, tr("Upper slope face"))):
+            pressure = getattr(self.loads, face)
+            column = QVBoxLayout()
+            row.addLayout(column)
+            box = QCheckBox(title)
+            box.setObjectName(_key(face, "apply"))
+            box.setChecked(pressure.apply)
+            box.toggled.connect(self._changed)
+            self.apply[face] = box
+            column.addWidget(box)
+            form = QFormLayout()
+            column.addLayout(form)
+            self._number(form, _key(face, "trend"), "pressure", "trend", tr("Trend"), pressure.trend)
+            self._number(form, _key(face, "plunge"), "pressure", "plunge", tr("Plunge"), pressure.plunge)
+            self._number(form, _key(face, "pressure"), "pressure", "pressure", tr("Pressure"), pressure.pressure)
+            for name, values, names, label in (("model", MODELS, MODEL_NAMES, tr("Model")),
+                                               ("action", ACTIONS, ACTION_NAMES, tr("Load action")),
+                                               ("effect", EFFECTS, EFFECT_NAMES, tr("Load effect"))):
+                combo = _combo(values, names, getattr(pressure, name))
+                combo.setObjectName(f"{face}.{name}")
+                combo.currentIndexChanged.connect(self._changed)
+                self.choices[f"{face}.{name}"] = combo
+                form.addRow(label, combo)
+            column.addStretch(1)
+        note = QLabel(tr("The direction is that of the force on the face. In the toppling the pressure acts on the tops "
+                         "of the blocks of each face as an external force of the block, whatever its model."))
+        note.setObjectName("toppling_note")
+        note.setWordWrap(True)
+        note.setStyleSheet(f"color: {theme_color('muted')};")
+        layout.addWidget(note)
+        self._update()
+
+    def _update(self) -> None:
+        for face, box in self.apply.items():
+            on = box.isChecked()
+            reason = tr("Tick the face to give its pressure")
+            for name in ("trend", "plunge", "pressure"):
+                _enable(self.boxes[f"{face}.{name}"], on, reason)
+            _enable(self.choices[_key(face, "model")], on, reason)
+            for name in ("action", "effect"):
+                combo = self.choices[f"{face}.{name}"]
+                _enable(combo, on and self.design, no_standard_reason() if on else reason)
+
+    def values(self) -> dict:
+        """The pressures as ``pressure_loads_set`` takes them (internal units)."""
+
+        out = {}
+        for face, box in self.apply.items():
+            part = {"apply": box.isChecked()}
+            for name in ("trend", "plunge", "pressure"):
+                part[name] = self.boxes[f"{face}.{name}"].internal_value()
+            for name in ("model", "action", "effect"):
+                part[name] = self.choices[f"{face}.{name}"].currentData()
+            out[face] = part
+        return out
+
+    def invalid_reason(self) -> str:
+        return self._boxes_reason() or self._merged_reason({"pressure": self.values()})
+
+
+# ------------------------------------------------------------ the seismic load (RF-7 to RF-10)
+
+
+class SeismicEditor(_Editor):
+    """«Seismic Loading»: the way of its direction and the data each way uses; the others are off and say why."""
+
+    def __init__(self, loads: dict, units, parent=None) -> None:
+        super().__init__(parent)
+        self.units = units
+        self.loads = LOADS.read(loads, "loads")
+        seismic = self.loads.seismic
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        form = QFormLayout()
+        layout.addLayout(form)
+        self.direction = _combo(DIRECTIONS, DIRECTION_NAMES, seismic.direction)
+        self.direction.setObjectName("seismic.direction")
+        self.direction.currentIndexChanged.connect(self._changed)
+        form.addRow(tr("Direction"), self.direction)
+        self._number(form, "horizontal", "seismic", "horizontal", tr("Horizontal coefficient"), seismic.horizontal)
+        self._number(form, "vertical", "seismic", "vertical", tr("Vertical coefficient"), seismic.vertical)
+        self._number(form, "coefficient", "seismic", "coefficient", tr("Seismic coefficient"), seismic.coefficient)
+        self._number(form, "trend", "seismic", "trend", tr("Trend"), seismic.trend)
+        self._number(form, "plunge", "seismic", "plunge", tr("Plunge"), seismic.plunge)
+        for i, (key, label) in enumerate((("vector_x", tr("Vector east")), ("vector_y", tr("Vector north")),
+                                          ("vector_z", tr("Vector up")))):
+            self._number(form, key, "seismic", "horizontal", label, seismic.vector[i])
+        note = QLabel(tr("The seismic force on each block is the coefficient times its weight, through its centre of "
+                         "gravity. Horizontal positive out of the slope and vertical positive downwards; a negative "
+                         "coefficient acts the other way."))
+        note.setWordWrap(True)
+        note.setStyleSheet(f"color: {theme_color('muted')};")
+        layout.addWidget(note)
+        layout.addStretch(1)
+        self._update()
+
+    def _update(self) -> None:
+        way = self.direction.currentData()
+        for key in ("horizontal", "vertical"):
+            _enable(self.boxes[key], way == SLOPE, tr("Only the direction «Slope direction / Vertical coefficient» uses "
+                                                       "it"))
+        _enable(self.boxes["coefficient"], way != SLOPE, tr("The direction of the slope takes its two coefficients"))
+        for key in ("trend", "plunge"):
+            _enable(self.boxes[key], way == TREND_PLUNGE, tr("Only the direction «Trend / Plunge» uses it"))
+        for key in ("vector_x", "vector_y", "vector_z"):
+            _enable(self.boxes[key], way == VECTOR, tr("Only the direction «Vector» uses it"))
+
+    def values(self) -> dict:
+        """The seismic load as ``seismic_load_set`` takes it."""
+
+        out = {"direction": self.direction.currentData()}
+        for key in ("horizontal", "vertical", "coefficient", "trend", "plunge"):
+            out[key] = self.boxes[key].internal_value()
+        out["vector"] = [self.boxes[k].internal_value() for k in ("vector_x", "vector_y", "vector_z")]
+        return out
+
+    def invalid_reason(self) -> str:
+        return self._boxes_reason() or self._merged_reason({"seismic": self.values()})
+
+
+# ------------------------------------------------------------ the point of application (RF-16)
+
+
+class ForceApplicationEditor(_Editor):
+    """«Point of Force Application»: the ratio of a sliding block above."""
+
+    def __init__(self, loads: dict, units, parent=None) -> None:
+        super().__init__(parent)
+        self.units = units
+        self.loads = LOADS.read(loads, "loads")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        form = QFormLayout()
+        layout.addLayout(form)
+        self._number(form, "sliding", "application", "sliding", tr("Sliding block point"),
+                     self.loads.application.sliding)
+        note = QLabel(tr("Toppling: the ratio of the height of the joint with the block above at which a sliding block "
+                         "pushes the one below, from 0.5 to 1. A toppling block pushes at the top of the joint. The "
+                         "ratios of shearing and flexural blocks come with the block flexure toppling."))
+        note.setWordWrap(True)
+        note.setStyleSheet(f"color: {theme_color('muted')};")
+        layout.addWidget(note)
+        layout.addStretch(1)
+
+    def values(self) -> dict:
+        return {"sliding": self.boxes["sliding"].internal_value()}
+
+    def invalid_reason(self) -> str:
+        return self._boxes_reason() or self._merged_reason({"application": self.values()})
+
+
+# ------------------------------------------------------------ the point loads (RF-11, RF-14, RF-15)
+
+#: the columns of the table: (field, quantity) of the numbers, the choices by their field
+NUMBERS = (("trend", Quantity.ANGLE), ("plunge", Quantity.ANGLE), ("magnitude", Quantity.FORCE))
+HEIGHT, DISTANCE = 4, 5
+COLUMNS = ("trend", "plunge", "magnitude", "face", "height_below_crest", "distance_from_crest", "action", "effect",
+           "note")
+_SPLIT = re.compile(r"[\t;]")
+
+
+def default_row() -> dict:
+    """A new point load as the file writes it."""
+
+    return LOADS.write(Loads(point_loads=(PointLoad(),)))["point_loads"][0]
+
+
+class PointLoadsEditor(QWidget):
+    """The table of the point loads (RF-11): ``loads`` as ``loads_get`` gives them, ``units`` of the project,
+    ``height`` the height of the slope (m: a point below the toe is not on the slope face, RF-14) and ``design``
+    whether the project has a design standard (RF-15)."""
+
+    changed = Signal()
+
+    def __init__(self, loads: dict, units, height: float, design: bool = False, parent=None) -> None:
+        super().__init__(parent)
+        self.units, self.height, self.design = units, height, design
+        self.loads = LOADS.read(loads, "loads")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        note = QLabel(tr("In the wedge and the planar failure a point load acts on every block with its face, through "
+                         "its centre of gravity, as an active bolt. In the toppling it acts per metre of slope on the "
+                         "block under its point: on the slope face, its height below the crest; on the upper face, its "
+                         "horizontal distance from the crest."))
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        self.table = QTableWidget(0, len(COLUMNS))
+        self.table.setObjectName("point_loads_table")
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        self.table.horizontalHeader().setStretchLastSection(True)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.itemChanged.connect(self._edited)
+        layout.addWidget(self.table, 1)
+        # its nine columns read whole at 1366 × 768 (B12)
+        self.setMinimumWidth(1000)
+        row = QHBoxLayout()
+        self.add_button = QPushButton(tr("Add Row"))
+        self.add_button.clicked.connect(lambda: self.add_rows(1))
+        self.count = QSpinBox()
+        self.count.setRange(1, 100)
+        self.count.setValue(5)
+        self.count.setObjectName("rows_to_add")
+        self.add_many_button = QPushButton(tr("Add Rows"))
+        self.add_many_button.clicked.connect(lambda: self.add_rows(self.count.value()))
+        self.copy_button = QPushButton(tr("Copy"))
+        self.copy_button.clicked.connect(self.copy)
+        self.paste_button = QPushButton(tr("Paste"))
+        self.paste_button.clicked.connect(self.paste)
+        self.delete_button = QPushButton(tr("Delete Row"))
+        self.delete_button.clicked.connect(self.delete_rows)
+        for widget in (self.add_button, self.count, self.add_many_button, self.copy_button, self.paste_button,
+                       self.delete_button):
+            row.addWidget(widget)
+        row.addStretch(1)
+        layout.addLayout(row)
+        self.reason = QLabel()
+        self.reason.setObjectName("point_loads_reason")
+        self.reason.setWordWrap(True)
+        self.reason.setStyleSheet(f"color: {theme_color('error')};")
+        layout.addWidget(self.reason)
+        QShortcut(QKeySequence.StandardKey.Paste, self.table, self.paste,
+                  context=Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        QShortcut(QKeySequence.StandardKey.Copy, self.table, self.copy,
+                  context=Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        self._filling = False
+        self._headers()
+        self.set_rows([LOADS.write(self.loads)["point_loads"][i] for i in range(len(self.loads.point_loads))])
+
+    def _headers(self) -> None:
+        force, length = self.units.symbol(Quantity.FORCE), self.units.symbol(Quantity.LENGTH)
+        angle = self.units.symbol(Quantity.ANGLE)
+        self.table.setHorizontalHeaderLabels([
+            tr("Trend ({unit})").format(unit=angle), tr("Plunge ({unit})").format(unit=angle),
+            tr("Force magnitude ({unit})").format(unit=force), tr("Apply to"),
+            tr("Height below crest ({unit})").format(unit=length),
+            tr("Horizontal distance from crest ({unit})").format(unit=length), tr("Load action"), tr("Load effect"),
+            tr("Note")])
+
+    # ---- the rows
+    def _number_item(self, value: float, quantity: Quantity) -> QTableWidgetItem:
+        item = QTableWidgetItem(f"{self.units.shown(value, quantity):.10g}")
+        item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        return item
+
+    def _append(self, data: dict) -> None:
+        row = self.table.rowCount()
+        self.table.insertRow(row)
+        for column, (name, quantity) in enumerate(NUMBERS):
+            self.table.setItem(row, column, self._number_item(data[name], quantity))
+        self.table.setItem(row, HEIGHT, self._number_item(data["height_below_crest"], Quantity.LENGTH))
+        self.table.setItem(row, DISTANCE, self._number_item(data["distance_from_crest"], Quantity.LENGTH))
+        for column, (name, values, names) in ((3, ("face", FACES, FACE_NAMES)), (6, ("action", ACTIONS, ACTION_NAMES)),
+                                              (7, ("effect", EFFECTS, EFFECT_NAMES))):
+            combo = _combo(values, names, data[name])
+            combo.currentIndexChanged.connect(self._edited)
+            self.table.setCellWidget(row, column, combo)
+        note = QTableWidgetItem("")
+        note.setFlags(Qt.ItemFlag.ItemIsEnabled)
+        self.table.setItem(row, len(COLUMNS) - 1, note)
+
+    def set_rows(self, rows) -> None:
+        """The table with ``rows`` as the file writes the point loads (internal units)."""
+
+        self._filling = True
+        self.table.setRowCount(0)
+        for data in rows:
+            self._append(data)
+        self._filling = False
+        self._edited()
+
+    def add_rows(self, count: int) -> None:
+        """RF-11: ``count`` rows of the default load after the last one."""
+
+        default = default_row()
+        self._filling = True
+        for _ in range(count):
+            self._append(default)
+        self._filling = False
+        self._edited()
+
+    def delete_rows(self) -> None:
+        rows = sorted({index.row() for index in self.table.selectedIndexes()}, reverse=True)
+        if not rows and self.table.rowCount():
+            rows = [self.table.rowCount() - 1]
+        self._filling = True
+        for row in rows:
+            self.table.removeRow(row)
+        self._filling = False
+        self._edited()
+
+    # ---- copy and paste (RF-11)
+    def copy(self) -> None:
+        """The selected rows (or all) to the clipboard, one per line, tab-separated, in the units of the project."""
+
+        QGuiApplication.clipboard().setText(self.text_of_rows())
+
+    def text_of_rows(self) -> str:
+        rows = sorted({index.row() for index in self.table.selectedIndexes()}) or range(self.table.rowCount())
+        lines = []
+        for row in rows:
+            cells = [self._text(row, c) for c in (0, 1, 2)] + [self.table.cellWidget(row, 3).currentData()]
+            cells += [self._text(row, HEIGHT), self._text(row, DISTANCE)]
+            cells += [self.table.cellWidget(row, c).currentData() for c in (6, 7)]
+            lines.append("\t".join(cells))
+        return "\n".join(lines)
+
+    def paste(self) -> None:
+        self.take_text(QGuiApplication.clipboard().text())
+
+    def take_text(self, text: str) -> None:
+        """Rows of the text appended: per line trend, plunge and magnitude (in the units of the project), and
+        optionally the face, the height below the crest, the distance from the crest, the action and the effect, as
+        :meth:`copy` writes them; lines without three numbers, such as a header, are skipped."""
+
+        rows = []
+        for line in text.splitlines():
+            fields = [f.strip() for f in (_SPLIT.split(line) if _SPLIT.search(line) else line.split())]
+            try:
+                numbers = [float(f.replace(",", ".")) for f in fields[:3]]
+            except ValueError:
+                continue
+            if len(numbers) < 3:
+                continue
+            data = default_row()
+            data["trend"] = self.units.internal(numbers[0], Quantity.ANGLE)
+            data["plunge"] = self.units.internal(numbers[1], Quantity.ANGLE)
+            data["magnitude"] = self.units.internal(numbers[2], Quantity.FORCE)
+            rest = fields[3:]
+            if rest and rest[0] in FACES:
+                data["face"] = rest[0]
+            for key, index in (("height_below_crest", 1), ("distance_from_crest", 2)):
+                if len(rest) > index:
+                    try:
+                        data[key] = self.units.internal(float(rest[index].replace(",", ".")), Quantity.LENGTH)
+                    except ValueError:
+                        pass
+            if len(rest) > 3 and rest[3] in ACTIONS:
+                data["action"] = rest[3]
+            if len(rest) > 4 and rest[4] in EFFECTS:
+                data["effect"] = rest[4]
+            rows.append(data)
+        if not rows:
+            self.reason.setText(tr("No row of three numbers was found to make point loads"))
+            return
+        self._filling = True
+        for data in rows:
+            self._append(data)
+        self._filling = False
+        self._edited()
+
+    # ---- what the dialog asks
+    def _text(self, row: int, column: int) -> str:
+        item = self.table.item(row, column)
+        return (item.text() if item else "").strip()
+
+    def rows(self, strict: bool = True) -> list[dict]:
+        """The point loads of the table in internal units; with ``strict`` a cell that is not a number raises
+        ``ValueError`` with its row."""
+
+        out = []
+        for row in range(self.table.rowCount()):
+            data = {}
+            try:
+                for column, (name, quantity) in enumerate(NUMBERS):
+                    data[name] = self.units.internal(float(self._text(row, column).replace(",", ".")), quantity)
+                for column, name in ((HEIGHT, "height_below_crest"), (DISTANCE, "distance_from_crest")):
+                    data[name] = self.units.internal(float(self._text(row, column).replace(",", ".")), Quantity.LENGTH)
+            except ValueError:
+                if strict:
+                    raise ValueError(row) from None
+                continue
+            for column, name in ((3, "face"), (6, "action"), (7, "effect")):
+                data[name] = self.table.cellWidget(row, column).currentData()
+            out.append(data)
+        return out
+
+    def _edited(self, *_args) -> None:
+        if self._filling:
+            return
+        self._update()
+        self.reason.setText(self.invalid_reason())
+        self.changed.emit()
+
+    def _update(self) -> None:
+        """The cell the face does not use, off (B6); the class without a standard, off; the note of a point off the
+        slope face (RF-14)."""
+
+        self._filling = True
+        for row in range(self.table.rowCount()):
+            face = self.table.cellWidget(row, 3).currentData()
+            for column, used in ((HEIGHT, face == SLOPE_FACE), (DISTANCE, face == UPPER_FACE)):
+                item = self.table.item(row, column)
+                flags = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
+                item.setFlags(flags | Qt.ItemFlag.ItemIsEditable if used else Qt.ItemFlag.ItemIsSelectable)
+                item.setToolTip("" if used else (tr("Only a load on the slope face uses it") if column == HEIGHT
+                                                 else tr("Only a load on the upper face uses it")))
+            for column in (6, 7):
+                _enable(self.table.cellWidget(row, column), self.design, no_standard_reason())
+            note = ""
+            if face == SLOPE_FACE:
+                try:
+                    height = self.units.internal(float(self._text(row, HEIGHT).replace(",", ".")), Quantity.LENGTH)
+                except ValueError:
+                    height = 0.0
+                if height > self.height:
+                    note = tr("Below the toe: not on the slope face; the toppling leaves it out")
+            self.table.item(row, len(COLUMNS) - 1).setText(note)
+        self._filling = False
+
+    def invalid_reason(self) -> str:
+        try:
+            rows = self.rows()
+        except ValueError as error:
+            return tr("Row {row}: write numbers in trend, plunge, magnitude and the distances").format(
+                row=error.args[0] + 1)
+        try:
+            LOADS.merged(self.loads, {"point_loads": rows}, "loads")
+        except ProjectError as error:
+            return text_of(error.said)
+        return ""
+
+    def values(self) -> dict:
+        return {"loads": self.rows()}
+
+    def set_units(self, units) -> None:
+        rows = self.rows(strict=False)
+        self.units = units
+        self._headers()
+        self.set_rows(rows)

@@ -18,10 +18,12 @@ from ogr_suprablock.api.ops.joints import IMPORT_STEP, ORIENTATION_STEP, ORIENTA
 from ogr_suprablock.api.ops.joints import PROPERTIES_STEP as JOINT_PROPERTIES_STEP
 from ogr_suprablock.api.ops.slope import GEOMETRY_STEP, PROPERTIES_STEP
 from ogr_suprablock.api.ops.water import DELETE_SURFACE_STEP, SURFACE_STEP
+from ogr_suprablock.api.ops.loads import APPLICATION_STEP, POINT_LOADS_STEP, PRESSURE_STEP, SEISMIC_STEP
 from ogr_suprablock.core.messages import MESSAGES, TYPE_NAMES, FieldError
 from ogr_suprablock.gui.actions import ACTIONS, MENUS
 from ogr_suprablock.gui.app import apply_saved_look
 from ogr_suprablock.gui.project_settings import PAGES
+from ogr_suprablock.gui.load_dialogs import CHOICE_NAMES, FACE_NAMES
 from ogr_suprablock.gui.water_dialogs import METHOD_NAMES
 from ogr_suprablock.i18n import (
     es_joints,
@@ -47,6 +49,8 @@ SAME = {
     "Hu": "the factor of the water pressure, a symbol (spec 007)",
     "x ({unit})": "the name of a coordinate and its unit (spec 007)",
     "z ({unit})": "the name of a coordinate and its unit (spec 007)",
+    "Variable": "the same word in both languages (spec 008)",
+    "Vector": "the same word in both languages (spec 008)",
 }
 
 
@@ -62,6 +66,8 @@ def used_keys() -> set[str]:
     keys |= {ORIENTATIONS_STEP, JOINT_PROPERTIES_STEP, ORIENTATION_STEP, IMPORT_STEP}  # spec 003
     keys |= {page.title for page in PAGES}  # the titles of the pages of «Project Settings» (spec 004)
     keys |= set(METHOD_NAMES.values()) | {SURFACE_STEP, DELETE_SURFACE_STEP}  # spec 007
+    keys |= set(CHOICE_NAMES.values()) | set(FACE_NAMES.values())  # spec 008
+    keys |= {PRESSURE_STEP, SEISMIC_STEP, POINT_LOADS_STEP, APPLICATION_STEP}
     return keys
 
 
@@ -117,7 +123,7 @@ def test_the_language_changes_at_once_with_the_same_projects_and_histories():
         assert new is not old and new.project_id == old.project_id
         assert new.document.history.steps() == ["Project settings"]
         assert [a.text() for a in new.menuBar().actions()] == ["Archivo", "Editar", "Ver", "Análisis", "Talud",
-                                                              "Juntas", "Ventana", "Ayuda"]
+                                                              "Juntas", "Cargas", "Ventana", "Ayuda"]
         assert new.actions_by_key["undo"].text() == "Deshacer: Ajustes del proyecto"
         assert new.calc_label.text() == "Listo"
         assert new.size() == size, (new.size(), size)

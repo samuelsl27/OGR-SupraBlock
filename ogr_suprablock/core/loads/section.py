@@ -1,0 +1,161 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The ``loads`` section of the project (spec 008, RF-1 to RF-3; plan, «Una sección `loads` nueva»).
+
+Written in the order of the dialogs, in internal units::
+
+    {"pressure": {"slope_face": {"apply", "trend", "plunge", "pressure", "model", "action", "effect"},
+                  "upper_face": {…}},
+     "seismic": {"direction", "horizontal", "vertical", "coefficient", "trend", "plunge", "vector": [e, n, up]},
+     "point_loads": [{"trend", "plunge", "magnitude", "face", "height_below_crest", "distance_from_crest",
+                      "action", "effect"}, …],
+     "application": {"sliding"}}
+
+The fingerprint of the model leaves out what no result uses: a pressure unticked, and the data of the ways of the
+seismic load that are not chosen. The section appeared in format version 8: a file of an earlier version takes the
+defaults, without loads (``fileformat``).
+"""
+
+from __future__ import annotations
+
+from typing import Any, Mapping
+
+from ogr_suprablock.core.loads.model import (
+    CHOICES,
+    FIELDS,
+    SLOPE,
+    TREND_PLUNGE,
+    Application,
+    FacePressure,
+    Loads,
+    PointLoad,
+    Seismic,
+    check_loads,
+)
+from ogr_suprablock.core.messages import TYPE_NAMES, FieldError, Term
+from ogr_suprablock.core.project.sections import (
+    expect_bool,
+    expect_choice,
+    expect_number,
+    expect_object,
+    register,
+)
+
+_KEYS = ("pressure", "seismic", "point_loads", "application")
+_FACES = ("slope_face", "upper_face")
+
+
+def _list(data: Any, path: str) -> list:
+    if not isinstance(data, list):
+        found = Term(TYPE_NAMES.get(type(data), type(data).__name__)) if data is not None else "null"
+        raise FieldError("field.type", path, expected=Term(TYPE_NAMES[list]), found=found)
+    return data
+
+
+def _group(data: Any, group: str, path: str) -> dict:
+    """The fields of ``group`` read from ``data``, checked by their paths."""
+
+    given = expect_object(data, path, tuple(f.name for f in FIELDS[group]))
+    read: dict[str, Any] = {}
+    for f in FIELDS[group]:
+        where = f"{path}.{f.name}"
+        if f.kind == "bool":
+            read[f.name] = expect_bool(given[f.name], where)
+        elif f.kind == "choice":
+            read[f.name] = expect_choice(given[f.name], where, CHOICES[f.name])
+        elif f.kind == "vector":
+            items = _list(given[f.name], where)
+            if len(items) != 3:
+                raise FieldError("field.count", where, count=3, found=len(items))
+            read[f.name] = tuple(expect_number(v, f"{where}[{i}]") for i, v in enumerate(items))
+        else:
+            read[f.name] = expect_number(given[f.name], where)
+    return read
+
+
+def _write_group(value, group: str) -> dict:
+    out: dict[str, Any] = {}
+    for f in FIELDS[group]:
+        item = getattr(value, f.name)
+        if f.kind == "bool":
+            out[f.name] = bool(item)
+        elif f.kind == "choice":
+            out[f.name] = str(item)
+        elif f.kind == "vector":
+            out[f.name] = [float(v) for v in item]
+        else:
+            out[f.name] = float(item)
+    return out
+
+
+class LoadsSection:
+    key = "loads"
+    since = 8
+
+    def default(self) -> Loads:
+        return Loads()
+
+    # -------------------------------------------------------- reading (RF-2, RF-3)
+
+    def read(self, data: Any, path: str) -> Loads:
+        data = expect_object(data, path, _KEYS)
+        pressure = expect_object(data["pressure"], f"{path}.pressure", _FACES)
+        faces = {face: FacePressure(**_group(pressure[face], "pressure", f"{path}.pressure.{face}")) for face in _FACES}
+        seismic = Seismic(**_group(data["seismic"], "seismic", f"{path}.seismic"))
+        points = tuple(PointLoad(**_group(item, "point_load", f"{path}.point_loads[{i}]"))
+                       for i, item in enumerate(_list(data["point_loads"], f"{path}.point_loads")))
+        application = Application(**_group(data["application"], "application", f"{path}.application"))
+        loads = Loads(faces["slope_face"], faces["upper_face"], seismic, points, application)
+        check_loads(loads, path)
+        return loads
+
+    # -------------------------------------------------------- writing
+
+    def write(self, value: Loads) -> dict:
+        return {"pressure": {"slope_face": _write_group(value.slope_face, "pressure"),
+                             "upper_face": _write_group(value.upper_face, "pressure")},
+                "seismic": _write_group(value.seismic, "seismic"),
+                "point_loads": [_write_group(p, "point_load") for p in value.point_loads],
+                "application": _write_group(value.application, "application")}
+
+    def fingerprint_data(self, value: Loads) -> dict:
+        data = self.write(value)
+        for face in _FACES:
+            if not data["pressure"][face]["apply"]:
+                data["pressure"][face] = {"apply": False}
+        seismic = data["seismic"]
+        if value.seismic.direction == SLOPE:
+            keep = ("direction", "horizontal", "vertical")
+        elif value.seismic.direction == TREND_PLUNGE:
+            keep = ("direction", "coefficient", "trend", "plunge")
+        else:
+            keep = ("direction", "coefficient", "vector")
+        data["seismic"] = {k: seismic[k] for k in keep}
+        return data
+
+    # -------------------------------------------------------- a change (RF-21, RF-23)
+
+    def merged(self, value: Loads, changes: Mapping[str, Any], path: str = "loads") -> Loads:
+        """``value`` with ``changes``: ``pressure`` by face and ``seismic`` and ``application`` in part
+        (``{"seismic": {"horizontal": 0.1}}``), ``point_loads`` whole. The whole is read again, so a change is
+        checked as a file is, by its path."""
+
+        data = self.write(value)
+        for key, change in changes.items():
+            if key == "pressure" and isinstance(change, Mapping):
+                for face, part in change.items():
+                    if face in _FACES and isinstance(part, Mapping):
+                        data["pressure"][face] = {**data["pressure"][face], **part}
+                    else:
+                        data["pressure"][face] = part  # read() names it
+            elif key in ("seismic", "application") and isinstance(change, Mapping):
+                data[key] = {**data[key], **change}
+            elif key == "point_loads" and isinstance(change, (list, tuple)):
+                data[key] = [dict(p) if isinstance(p, Mapping) else p for p in change]
+            else:
+                data[key] = change  # an unknown key or a group that is not an object: read() names it
+        return self.read(data, path)
+
+
+LOADS = LoadsSection()
+register(LOADS)

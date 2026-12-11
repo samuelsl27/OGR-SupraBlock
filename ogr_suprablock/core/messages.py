@@ -88,7 +88,7 @@ MESSAGES: dict[str, str] = {
     "toppling.face_not_above_base": "Joint {joint} forms no toppling blocks: the slope face ({face}° in section) "
                                     "is not steeper than the overall base inclination ({base}°)",
     "toppling.blocks_not_below_base": "Joint {joint} forms no toppling blocks: the base of its blocks ({block_base}°, "
-                                      "perpendicular to the joint) is not less inclined than the overall base "
+                                      "perpendicular to the joint) is more inclined than the overall base "
                                       "({base}°)",
     "toppling.upper_not_below_base": "Joint {joint} forms no toppling blocks: the upper face ({upper}° in section) "
                                      "is not less inclined than the overall base ({base}°), so it never meets it",
@@ -97,6 +97,10 @@ MESSAGES: dict[str, str] = {
     "toppling.face_beyond_joint_normal": "Joint {joint} forms no toppling blocks: the overhanging face ({face}° in "
                                          "section) leans past the normal to the joint ({limit}°)",
     "toppling.no_block": "Joint {joint} forms no toppling block with the slope",
+    # the loads (spec 008, RF-14, RF-17)
+    "toppling.upslope": "The blocks of joint {joint} may topple upslope",
+    "loads.point_off_blocks": "Joint {joint}: the point loads {rows} fall on no toppling block and are left out of its "
+                              "toppling",
     # the slope (spec 002, RF-17)
     "slope.no_crest": "The slope face and the upper face are parallel: they have no crest and do not form a slope",
     "slope.not_a_slope": "The slope face rises from the crest: the upper face dips more than the slope face in "

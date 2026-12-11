@@ -148,7 +148,7 @@ def _reason(slope, dip, spacing=2.0):
 def test_a_joint_that_forms_no_toppling_blocks_says_why_in_order():
     base = Slope()  # face 65°, overall base 36°, upper face 0°
     assert _reason(replace(base, base=Base(70.0)), 60.0) == "toppling.face_not_above_base"
-    assert _reason(base, 50.0) == "toppling.blocks_not_below_base"  # base of the blocks 40° ≥ 36°
+    assert _reason(base, 50.0) == "toppling.blocks_not_below_base"  # base of the blocks 40° > 36°
     steep_upper = replace(base, upper_face=UpperFace(40.0, 185.0, True, 7.5), face=SlopeFace(80.0, 185.0, 15.0))
     assert _reason(steep_upper, 60.0) == "toppling.upper_not_below_base"
     into = replace(base, upper_face=UpperFace(70.0, 5.0, True, 7.5))  # dips 70° into the slope

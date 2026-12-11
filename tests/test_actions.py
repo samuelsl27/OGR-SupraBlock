@@ -26,8 +26,8 @@ def test_the_menus_follow_the_work_flow_and_none_is_empty():
     assert [title for _, title in MENUS] == ["File", "Edit", "View", "Analysis", "Slope", "Joints", "Loading",
                                              "Support", "Results", "Window", "Help"]
     shown = [key for key, _ in menus_in_use()]
-    # «Slope» since spec 002, «Joints» since spec 003
-    assert shown == ["file", "edit", "view", "analysis", "slope", "joints", "window", "help"]
+    # «Slope» since spec 002, «Joints» since spec 003, «Loading» since spec 008
+    assert shown == ["file", "edit", "view", "analysis", "slope", "joints", "loading", "window", "help"]
     order = [key for key, _ in MENUS]
     assert shown == sorted(shown, key=order.index)
 
