@@ -101,6 +101,19 @@ MESSAGES: dict[str, str] = {
     "toppling.upslope": "The blocks of joint {joint} may topple upslope",
     "loads.point_off_blocks": "Joint {joint}: the point loads {rows} fall on no toppling block and are left out of its "
                               "toppling",
+    # the support (spec 009, RF-2, RF-12, RF-17, RF-18)
+    "support.no_property": "{path}: at least one bolt property is needed",
+    "support.unknown_property": "{path}: there is no bolt property «{key}»",
+    "support.bad_table": "{path}: the table of a user-defined bolt needs two points or more, with growing distances "
+                         "and no negative value",
+    "support.property_in_use": "The bolt property «{name}» is used by the bolt patterns {patterns} and the spot bolts "
+                               "{spots}: give them another one first",
+    "support.shotcrete_toppling": "Shotcrete is not applied to the toppling",
+    "support.optimize_many": "Only one bolt pattern can be optimized",
+    "support.not_found": "No spacing of the bolt pattern reaches the design factor of safety {design}: the least, "
+                         "{horizontal} × {vertical} m, is applied, with a factor of safety of {fs}",
+    "support.without_bolts": "The design factor of safety {design} is reached without bolts: the largest spacing "
+                             "searched, {horizontal} × {vertical} m, is applied",
     # the slope (spec 002, RF-17)
     "slope.no_crest": "The slope face and the upper face are parallel: they have no crest and do not form a slope",
     "slope.not_a_slope": "The slope face rises from the crest: the upper face dips more than the slope face in "

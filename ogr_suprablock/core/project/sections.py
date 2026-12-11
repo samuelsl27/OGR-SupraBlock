@@ -147,7 +147,8 @@ class Settings:
     safety, the design standard of OGR-CoreBlock 009 (with the standards of the user, kept so that the
     editor does not lose them) and the shape of the wedge (spec 004, RF-1, RF-16, RF-17); the orientation
     definition of the planar failure, ``"true_dip"`` or ``"apparent_dip"`` (spec 005, RF-17); the generation of
-    the toppling blocks, ``"equal_area"`` or ``"goodman_bray"`` (spec 006, RF-1).
+    the toppling blocks, ``"equal_area"`` or ``"goodman_bray"`` (spec 006, RF-1); whether the bolts anchored inside
+    the toppling blocks act as a force couple (spec 009, RF-14).
 
     The other pages of «Project Settings» bring their fields with their specs (012: statistics)."""
 
@@ -159,6 +160,7 @@ class Settings:
     socket_wedges: bool = False
     orientation_definition: str = TRUE_DIP
     block_generation: str = EQUAL_AREA
+    bolt_force_couple: bool = False
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "analyses", MappingProxyType(dict(self.analyses)))
@@ -233,14 +235,15 @@ class SettingsSection:
                                for i, item in enumerate(users))
         wedge = expect_object(data["wedge"], f"{path}.wedge", ("block_shape", "socket_wedges"))
         planar = expect_object(data["planar"], f"{path}.planar", ("orientation_definition",))
-        toppling = expect_object(data["toppling"], f"{path}.toppling", ("block_generation",))
+        toppling = expect_object(data["toppling"], f"{path}.toppling", ("block_generation", "bolt_force_couple"))
         settings = Settings(values, design_fs, standard, user_standards,
                             expect_choice(wedge["block_shape"], f"{path}.wedge.block_shape", BLOCK_SHAPES),
                             expect_bool(wedge["socket_wedges"], f"{path}.wedge.socket_wedges"),
                             expect_choice(planar["orientation_definition"], f"{path}.planar.orientation_definition",
                                           ORIENTATIONS),
                             expect_choice(toppling["block_generation"], f"{path}.toppling.block_generation",
-                                          GENERATIONS))
+                                          GENERATIONS),
+                            expect_bool(toppling["bolt_force_couple"], f"{path}.toppling.bolt_force_couple"))
         check_settings(settings, path)
         return settings
 
@@ -251,7 +254,8 @@ class SettingsSection:
                            "user_standards": [_write_standard(s, False) for s in value.user_standards]},
                 "wedge": {"block_shape": value.block_shape, "socket_wedges": bool(value.socket_wedges)},
                 "planar": {"orientation_definition": value.orientation_definition},
-                "toppling": {"block_generation": value.block_generation}}
+                "toppling": {"block_generation": value.block_generation,
+                             "bolt_force_couple": bool(value.bolt_force_couple)}}
 
     def fingerprint_data(self, value: Settings) -> dict:
         """Without the names of the standards and those not chosen: only what moves a result."""
@@ -261,7 +265,8 @@ class SettingsSection:
                 "over_design": bool(value.design_standard.over_design),
                 "wedge": {"block_shape": value.block_shape, "socket_wedges": bool(value.socket_wedges)},
                 "planar": {"orientation_definition": value.orientation_definition},
-                "toppling": {"block_generation": value.block_generation}}
+                "toppling": {"block_generation": value.block_generation,
+                             "bolt_force_couple": bool(value.bolt_force_couple)}}
 
 
 def check_settings(settings: Settings, path: str = "model.settings") -> None:
@@ -285,8 +290,10 @@ SETTINGS = SettingsSection()
 register(SETTINGS)
 
 # The sections of the other specs register themselves when imported, after ``settings``, in the order
-# of the work flow (spec 002: the slope; spec 003: the joints; spec 007: the water; spec 008: the loads). Imported here so that whoever reads a project knows them all.
+# of the work flow (spec 002: the slope; spec 003: the joints; spec 007: the water; spec 008: the loads; spec 009: the
+# support). Imported here so that whoever reads a project knows them all.
 from ogr_suprablock.core.slope import section as _slope_section  # noqa: E402,F401  (registers «slope»)
 from ogr_suprablock.core.joints import section as _joints_section  # noqa: E402,F401  (registers «joints»)
 from ogr_suprablock.core.water import section as _water_section  # noqa: E402,F401  (registers «water», spec 007)
 from ogr_suprablock.core.loads import section as _loads_section  # noqa: E402,F401  (registers «loads», spec 008)
+from ogr_suprablock.core.support import section as _support_section  # noqa: E402,F401  (registers «support», 009)

@@ -113,6 +113,25 @@ ES: dict[str, str] = {
     "The blocks of joint {joint} may topple upslope": "Los bloques de la junta {joint} pueden volcar talud arriba",
     "Joint {joint}: the point loads {rows} fall on no toppling block and are left out of its toppling":
         "Junta {joint}: las cargas puntuales {rows} no caen sobre ningún bloque de vuelco y no entran en su vuelco",
+    # the support (spec 009)
+    "{path}: at least one bolt property is needed": "{path}: hace falta al menos una propiedad de bulón",
+    "{path}: there is no bolt property «{key}»": "{path}: no hay ninguna propiedad de bulón «{key}»",
+    "{path}: the table of a user-defined bolt needs two points or more, with growing distances and no negative value":
+        "{path}: la tabla de un bulón definido por el usuario necesita dos puntos o más, con distancias crecientes y "
+        "ningún valor negativo",
+    "The bolt property «{name}» is used by the bolt patterns {patterns} and the spot bolts {spots}: give them another "
+    "one first": "La propiedad de bulón «{name}» la usan las mallas {patterns} y los bulones sueltos {spots}: dales "
+                 "otra antes",
+    "Shotcrete is not applied to the toppling": "La gunita no se aplica al vuelco",
+    "Only one bolt pattern can be optimized": "Solo se puede optimizar una malla",
+    "No spacing of the bolt pattern reaches the design factor of safety {design}: the least, {horizontal} × {vertical} "
+    "m, is applied, with a factor of safety of {fs}":
+        "Ningún espaciado de la malla alcanza el FS de diseño {design}: se aplica el menor, {horizontal} × {vertical} m, "
+        "con un FS de {fs}",
+    "The design factor of safety {design} is reached without bolts: the largest spacing searched, {horizontal} × "
+    "{vertical} m, is applied":
+        "El FS de diseño {design} se alcanza sin bulones: se aplica el mayor espaciado buscado, {horizontal} × "
+        "{vertical} m",
     # the slope (spec 002)
     "The slope face and the upper face are parallel: they have no crest and do not form a slope":
         "La cara del talud y la cara superior son paralelas: no tienen cresta y no forman un talud",

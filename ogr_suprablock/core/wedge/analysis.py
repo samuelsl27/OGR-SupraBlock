@@ -28,7 +28,7 @@ from typing import Callable
 import numpy as np
 from ogr_coreblock.design import NONE, DesignStandard, design_joint, design_water, design_weight
 from ogr_coreblock.geometry import block, face_angle
-from ogr_coreblock.mechanics import FailureMode, block_equilibrium
+from ogr_coreblock.mechanics import FailureMode, block_equilibrium, sliding_direction
 from ogr_coreblock.orientation import intersection_line
 from ogr_coreblock.strength import MODELS, PARAMETER_SLOTS, shear_strength
 
@@ -40,6 +40,15 @@ from ogr_suprablock.core.loads.section import LOADS
 from ogr_suprablock.core.messages import Said, say
 from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.slope.model import Slope
+from ogr_suprablock.core.support.blocks import (
+    Bolted,
+    Shotcreted,
+    bolts_on_blocks,
+    shotcrete_on_blocks,
+    support_data,
+)
+from ogr_suprablock.core.support.model import Support
+from ogr_suprablock.core.support.section import SUPPORT
 from ogr_suprablock.core.water.blocks import BlockWater, block_water
 from ogr_suprablock.core.water.model import Water, water_problems
 from ogr_suprablock.core.water.section import WATER
@@ -51,6 +60,7 @@ from ogr_suprablock.core.wedge.geometry import (
     FACE,
     JOINT_1,
     JOINT_2,
+    KINDS,
     UPPER,
     WedgeShape,
     tetrahedra,
@@ -84,6 +94,10 @@ class WedgeOptions:
     water: Water | None = None
     #: the loads of the slope (spec 008): pressures, point loads and the seismic load, active or passive
     loads: Loads | None = None
+    #: the support of the slope (spec 009): bolts, active or passive, and shotcrete on the slope face
+    support: Support | None = None
+    #: give each bolt in the result (spec 009, RF-19); the optimization needs only the factors of safety
+    bolt_details: bool = True
 
 
 @dataclass(frozen=True)
@@ -205,6 +219,53 @@ def loads_favoured(found: BlockLoads, n: int, trend: float, plunge: float) -> li
     return out
 
 
+#: above this many bolts in all the blocks of a failure, each bolt is given only for its critical block (the others
+#: keep their sums): the results are saved with the project (spec 009, plan «Resultados»)
+MOST_BOLTS = 5000
+
+
+def kept_bolts(blocks: list[dict], critical) -> None:
+    """Keep each bolt only in the critical block when the blocks carry more than :data:`MOST_BOLTS`."""
+
+    if sum(len(b["support"]["bolts"]) for b in blocks) <= MOST_BOLTS:
+        return
+    for b in blocks:
+        if b["id"] != critical:
+            b["support"]["bolt_count"] = len(b["support"]["bolts"])
+            b["support"]["bolts"] = []
+            b["support"]["bolts_omitted"] = True
+
+
+def support_summary(support: Support | None) -> dict:
+    """The support a failure was computed with (spec 009, RF-19), as the file writes it. Shared with the planar
+    failure and the toppling."""
+
+    return SUPPORT.write(support if support is not None else Support())
+
+
+def support_favoured(bolted: Bolted | None, shotcreted: Shotcreted | None, n: int, trend: float,
+                     plunge: float) -> list[str]:
+    """The support that holds block ``n`` (B11; spec 009, RF-20): the passive bolts and the shotcrete always add to
+    the resisting force; the active bolts when they push against the movement."""
+
+    out = []
+    if bolted is not None and np.any(bolted.passive[n]):
+        out.append("passive_support")
+    if bolted is not None and favours(bolted.active[n], trend, plunge):
+        out.append("active_bolts")
+    if shotcreted is not None and np.any(shotcreted.force[n]):
+        out.append("shotcrete")
+    return out
+
+
+def movement_without_bolts(normals, weight, active) -> np.ndarray:
+    """The direction of movement of blocks (N, 3), NaN when stable, with the active forces without the active bolts:
+    what the forces of the bolts need (OGR-CoreBlock 008, ``bolt_forces``; spec 009, decision 8). Shared with the
+    planar failure."""
+
+    return np.asarray(sliding_direction(normals, weight, active).direction, dtype=float)
+
+
 def ponded_favours(ponded, trend, plunge) -> bool:
     """Whether the ponded water pushes against the movement of a block (B11; spec 007, RF-26): its force against the
     sliding direction (trend, plunge in degrees)."""
@@ -254,14 +315,33 @@ def _measure(group: list[_Candidate], slope: Slope, geometry, joints: Joints, nu
                     for c in group]
     water, water_force_design = water_of(options.water, slope, geometry, roles, result, keys_by_slot, joints,
                                          options.standard)
+    # the shotcrete on the slope face of every wedge (spec 009, RF-11): its weight joins that of the wedge
+    kinds = [int(KINDS[r]) for r in roles]
+    shotcreted = shotcrete_on_blocks(options.support, roles, kinds, result, options.standard)
+    block_weight = unit_weight * result.volume + shotcreted.weight
     # the loads on every wedge of the group (spec 008, RF-5, RF-10, RF-12): active and passive forces
     loads = loads_on_blocks(options.loads, geometry.facing_vector, roles, result.face_area,
-                            design_weight(unit_weight * result.volume, options.standard).value, options.standard)
+                            design_weight(block_weight, options.standard).value, options.standard)
     # the joints each wedge rests on: those that are faces of it (a basal plane may not be)
     present = [tuple(s for s in joint_slots if result.face_area[n, s] > _NO_FACE * result.face_area[n].max())
                for n in range(len(group))]
+    # first the forces without the bolts and the movement they give (spec 009, decision 8), then the bolts
+    bolting = options.support is not None and options.support.has_bolts()
+    prepared, movement = {}, np.full((len(group), 3), np.nan)
     for faces in sorted(set(present)):
         rows = [n for n in range(len(group)) if present[n] == faces]
+        design_w = design_weight(block_weight[rows], options.standard).value
+        active = 0.0 if options.active is None else np.asarray(options.active([group[n].shape for n in rows], result, rows),
+                                                                 dtype=float)
+        active = active + water_force_design[rows] + loads.active[rows]
+        prepared[faces] = (rows, design_w, active)
+        if bolting:
+            movement[rows] = movement_without_bolts(unit[rows][:, list(faces)], design_w, active)
+    bolted = None
+    if bolting:
+        bolted = bolts_on_blocks(options.support, geometry, origin, roles, kinds, group[0].shape.layout, normals, ds,
+                                 result, movement, options.standard, options.bolt_details)
+    for faces, (rows, design_w, active) in prepared.items():
         keys = []
         for n in rows:
             keys += [_property_key(group[n], roles[s], joints, numbers) for s in faces]
@@ -269,19 +349,19 @@ def _measure(group: list[_Candidate], slope: Slope, geometry, joints: Joints, nu
         designed = design_joint(model, params, waviness, options.standard)
         k = len(faces)
         weight = unit_weight * result.volume[rows]
-        design_w = design_weight(weight, options.standard).value
-        active = 0.0 if options.active is None else np.asarray(options.active([group[n].shape for n in rows], result, rows),
-                                                                 dtype=float)
-        active = active + water_force_design[rows] + loads.active[rows]
+        passive = loads.passive[rows] + shotcreted.force[rows]
+        if bolted is not None:
+            active = active + bolted.active[rows]
+            passive = passive + bolted.passive[rows]
         equilibrium = block_equilibrium(
             unit[rows][:, list(faces)], result.face_area[rows][:, list(faces)], model.reshape(-1, k),
             designed.params.reshape(-1, k, PARAMETER_SLOTS), designed.waviness.reshape(-1, k), design_w, active,
-            loads.passive[rows], strength_factor=designed.strength_factor.reshape(-1, k))
+            passive, strength_factor=designed.strength_factor.reshape(-1, k))
         strengths = shear_strengths(model, designed, equilibrium.normal_force, equilibrium.normal_stress).reshape(-1, k)
         for i, n in enumerate(rows):
             out[n] = _wedge_data(group[n], roles, result, n, equilibrium, strengths[i], i, faces, weight[i],
                                  favourable[i * k:(i + 1) * k], angles, line, origin, back, slope, options,
-                                 numbers, water, water_force_design[n], loads)
+                                 numbers, water, water_force_design[n], loads, bolted, shotcreted)
     return out
 
 
@@ -293,7 +373,8 @@ def _property_key(candidate: _Candidate, role: str, joints: Joints, numbers: dic
 
 
 def _wedge_data(candidate, roles, result, n, equilibrium, strengths, i, faces, weight, favourable, angles, line, origin, back,
-                slope, options, numbers, water: BlockWater | None, water_total, loads: BlockLoads) -> dict:
+                slope, options, numbers, water: BlockWater | None, water_total, loads: BlockLoads,
+                bolted: Bolted | None = None, shotcreted: Shotcreted | None = None) -> dict:
     shape = candidate.shape
     area = result.face_area[n]
     face_area = float(area[roles.index(FACE)])
@@ -338,6 +419,7 @@ def _wedge_data(candidate, roles, result, n, equilibrium, strengths, i, faces, w
     if ponded_favours(ponded, float(equilibrium.trend[i]), float(equilibrium.plunge[i])):
         favoured.append("ponded_water")  # spec 007, RF-26
     favoured += loads_favoured(loads, n, float(equilibrium.trend[i]), float(equilibrium.plunge[i]))  # spec 008
+    favoured += support_favoured(bolted, shotcreted, n, float(equilibrium.trend[i]), float(equilibrium.plunge[i]))
     return {
         "joints": list(candidate.joints), "basal": candidate.basal, "code": shape.code,
         "fs": fs, "mode": mode, "sliding_on": on,
@@ -361,6 +443,8 @@ def _wedge_data(candidate, roles, result, n, equilibrium, strengths, i, faces, w
                   "ponded": [float(v) for v in ponded]},
         # the design forces of the loads on the wedge (spec 008, RF-19)
         "loads": loads_data(loads, n),
+        # its bolts and its shotcrete (spec 009, RF-19)
+        "support": support_data(bolted, shotcreted, n),
     }
 
 
@@ -390,6 +474,21 @@ def _shapes(slope, geometry, joints, combos, normals, options) -> tuple[list[_Ca
     return candidates, skipped
 
 
+#: the shapes of the last slopes and joints (spec 009: the optimization computes the same wedges again and again with
+#: other bolts; the shapes are 3/4 of the time of a large project)
+_SHAPES: dict[str, tuple] = {}
+
+
+def _cached_shapes(slope, geometry, joints, combos, normals, options):
+    key = repr((slope, joints, options.block_shape, options.socket_wedges))
+    if key not in _SHAPES:
+        if len(_SHAPES) >= 2:
+            _SHAPES.pop(next(iter(_SHAPES)))
+        _SHAPES[key] = _shapes(slope, geometry, joints, combos, normals, options)
+    candidates, skipped = _SHAPES[key]
+    return list(candidates), list(skipped)
+
+
 def wedge_results(slope: Slope, joints: Joints, options: WedgeOptions = WedgeOptions()) -> dict:
     """Every wedge of ``slope`` and ``joints`` (values in range) with ``options`` (RF-2 to RF-15)."""
 
@@ -397,14 +496,15 @@ def wedge_results(slope: Slope, joints: Joints, options: WedgeOptions = WedgeOpt
     summary = {"block_shape": options.block_shape, "design_fs": options.design_fs,
                "over_design": bool(options.standard.over_design), "wedges": [], "skipped": [], "critical": None,
                "min_fs": None, "reason": None, "problems": [p.as_dict() for p in geometry.problems],
-               "water": water_summary(options.water), "loads": loads_summary(options.loads)}
+               "water": water_summary(options.water), "loads": loads_summary(options.loads),
+               "support": support_summary(options.support), "optimization": None}
     if geometry.problems:
         summary["reason"] = geometry.problems[0].as_dict()
         return summary
     combos = combinations(slope, joints)
     numbers = {n.number: n for n in combos.numbers}
     normals = {n.number: upward(n.dip, n.dip_direction) for n in combos.numbers}
-    candidates, skipped = _shapes(slope, geometry, joints, combos, normals, options)
+    candidates, skipped = _cached_shapes(slope, geometry, joints, combos, normals, options)
     skipped = [_skipped(s.joints, None, s.reason) for s in combos.wedge_skipped] + skipped
     groups: dict[tuple[str, ...], list[int]] = {}
     for index, candidate in enumerate(candidates):
@@ -424,6 +524,7 @@ def wedge_results(slope: Slope, joints: Joints, options: WedgeOptions = WedgeOpt
         lowest = min(w["fs"] for w in wedges)
         critical = next(w for w in wedges if w["fs"] <= lowest + _TIE * abs(lowest))
         summary["critical"], summary["min_fs"] = critical["id"], critical["fs"]
+        kept_bolts(wedges, critical["id"])
     elif summary["skipped"]:
         codes = Counter(s["reason"]["code"] for s in summary["skipped"])
         common = codes.most_common(1)[0][0]
@@ -441,9 +542,14 @@ def options_of(settings) -> WedgeOptions:
 def compute(project, cancelled, progress) -> dict:
     """The analysis «wedge» of the host of the calculation (spec 001)."""
 
+    from ogr_suprablock.core.support.optimize import resolved_support
+
+    support, optimization = resolved_support(project, cancelled, progress)  # spec 009, RF-15
     options = replace(options_of(project.section("settings")), water=project.section("water"),
-                      loads=project.section("loads"))
-    return wedge_results(project.section("slope"), project.section("joints"), options)
+                      loads=project.section("loads"), support=support)
+    data = wedge_results(project.section("slope"), project.section("joints"), options)
+    data["optimization"] = optimization
+    return data
 
 
 # registered in the host of the calculation (spec 001) when the sections are imported

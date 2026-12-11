@@ -221,8 +221,9 @@ class WedgePage(QWidget):
 
 
 class TopplingPage(QWidget):
-    """The generation of the toppling blocks (spec 006, RF-1): grey, saying why, while the toppling analysis
-    is not ticked in «Analysis»."""
+    """The generation of the toppling blocks (spec 006, RF-1) and whether the bolts inside the blocks act as a force
+    couple (spec 009, RF-14): grey, saying why, while the toppling analysis is not ticked in «Analysis», and the box of
+    the couple while the project has no bolt (``settings["has_bolts"]``, which the window adds)."""
 
     title = "Toppling"
     changed = Signal()
@@ -239,8 +240,13 @@ class TopplingPage(QWidget):
                               "which may jump when the spacing changes."))
         self.note.setWordWrap(True)
         layout.addRow("", self.note)
+        self.couple = QCheckBox(tr("Internal bolts act as a force couple"))
+        layout.addRow("", self.couple)
+        self.has_bolts = bool(settings.get("has_bolts", True))
         self.generation.currentIndexChanged.connect(self.changed)
+        self.couple.toggled.connect(self.changed)
         self.set_values(settings)
+        self.gate(True)
 
     def has_fields(self) -> bool:
         return "toppling" in ANALYSES
@@ -259,13 +265,20 @@ class TopplingPage(QWidget):
         reason = "" if on else tr("Only the toppling analysis uses it: tick «Toppling» in «Analysis»")
         self.generation.setToolTip(reason)
         self.generation.setProperty("disabled_reason", reason)
+        # the couple moves nothing without bolts (rule 7; spec 009, RF-14)
+        couple = on and self.has_bolts
+        why = reason or ("" if self.has_bolts else tr("Only with bolts: add them in «Support»"))
+        self.couple.setEnabled(couple)
+        self.couple.setToolTip(why)
+        self.couple.setProperty("disabled_reason", why)
 
     def set_values(self, settings: dict) -> None:
         index = self.generation.findData(settings.get("block_generation", "equal_area"))
         self.generation.setCurrentIndex(max(index, 0))
+        self.couple.setChecked(bool(settings.get("bolt_force_couple", False)))
 
     def values(self) -> dict:
-        return {"block_generation": self.generation.currentData()}
+        return {"block_generation": self.generation.currentData(), "bolt_force_couple": self.couple.isChecked()}
 
     def problem(self) -> str:
         return ""
@@ -335,7 +348,7 @@ PAGES: list[Callable[[dict], QWidget]] = [UnitsPage, AnalysisPage, WedgePage, To
 #: the factory settings «Restore original program defaults» puts back (RF-26; specs 004 to 006)
 FACTORY = {"units": unit_systems.DEFAULT_UNITS, "design_fs": 1.0, "design_standard": _written(NONE),
            "wedge_shape": "wedge", "socket_wedges": False, "orientation_definition": "true_dip",
-           "block_generation": "equal_area"}
+           "block_generation": "equal_area", "bolt_force_couple": False}
 
 
 class ProjectSettingsDialog(QDialog):

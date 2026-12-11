@@ -42,6 +42,7 @@ from ogr_suprablock.core.planar.geometry import (
     CRACK,
     FACE,
     JOINT,
+    KINDS,
     TRUE_DIP,
     UPPER,
     PlanarShape,
@@ -50,16 +51,22 @@ from ogr_suprablock.core.planar.geometry import (
 )
 from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.slope.model import Slope
+from ogr_suprablock.core.support.blocks import bolts_on_blocks, shotcrete_on_blocks, support_data
+from ogr_suprablock.core.support.model import Support
 from ogr_suprablock.core.water.model import Water
 from ogr_suprablock.core.wedge.analysis import (
     MODES,
     loads_data,
     loads_favoured,
     loads_summary,
+    kept_bolts,
+    movement_without_bolts,
     ponded_favours,
     property_arrays,
     required_pressure,
     shear_strengths,
+    support_favoured,
+    support_summary,
     water_of,
     water_summary,
 )
@@ -83,6 +90,10 @@ class PlanarOptions:
     water: Water | None = None
     #: the loads of the slope (spec 008): pressures, point loads and the seismic load, active or passive
     loads: Loads | None = None
+    #: the support of the slope (spec 009): bolts, active or passive, and shotcrete on the slope face
+    support: Support | None = None
+    #: give each bolt in the result (spec 009, RF-19); the optimization needs only the factors of safety
+    bolt_details: bool = True
 
 
 def _finite(value) -> float | None:
@@ -111,7 +122,10 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
     model, params, waviness, favourable = property_arrays(joints, keys)
     designed = design_joint(model, params, waviness, options.standard)
     weight = slope.material.unit_weight * result.volume
-    design_w = design_weight(weight, options.standard).value
+    # the shotcrete on the slope face (spec 009, RF-11): its weight joins that of the block
+    kinds = [int(KINDS[r]) for r in roles]
+    shotcreted = shotcrete_on_blocks(options.support, roles, kinds, result, options.standard)
+    design_w = design_weight(weight + shotcreted.weight, options.standard).value
     rows = list(range(len(group)))
     active = 0.0 if options.active is None else np.asarray(options.active(shapes, result, rows), dtype=float)
     # the water on every block of the group (spec 007): its force joins the active ones
@@ -121,10 +135,19 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
     # the loads on every block of the group (spec 008, RF-5, RF-10, RF-12): active and passive forces
     loads = loads_on_blocks(options.loads, geometry.facing_vector, roles, result.face_area, design_w, options.standard)
     active = active + water_design + loads.active
+    passive = loads.passive + shotcreted.force
+    # the bolts, for the movement without them (spec 009, RF-8, decision 8)
+    bolted = None
+    if options.support is not None and options.support.has_bolts():
+        movement = movement_without_bolts(unit[:, [joint]], design_w, active)
+        bolted = bolts_on_blocks(options.support, geometry, np.array(slope.origin, dtype=float), roles, kinds,
+                                 shapes[0].layout, normals, ds, result, movement, options.standard,
+                                 options.bolt_details)
+        active, passive = active + bolted.active, passive + bolted.passive
     equilibrium = block_equilibrium(
         unit[:, [joint]], result.face_area[:, [joint]], model.reshape(-1, 1),
         designed.params.reshape(-1, 1, PARAMETER_SLOTS), designed.waviness.reshape(-1, 1), design_w, active,
-        loads.passive, strength_factor=designed.strength_factor.reshape(-1, 1))
+        passive, strength_factor=designed.strength_factor.reshape(-1, 1))
 
     strengths = shear_strengths(model, designed, equilibrium.normal_force, equilibrium.normal_stress)
     origin = np.array(slope.origin, dtype=float)
@@ -147,6 +170,7 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
         if ponded_favours(ponded, float(equilibrium.trend[i]), float(equilibrium.plunge[i])):
             favoured.append("ponded_water")  # spec 007, RF-26
         favoured += loads_favoured(loads, i, float(equilibrium.trend[i]), float(equilibrium.plunge[i]))  # spec 008
+        favoured += support_favoured(bolted, shotcreted, i, float(equilibrium.trend[i]), float(equilibrium.plunge[i]))
         out.append({
             "joint": number, "fs": fs, "mode": mode,
             "volume": float(result.volume[i]), "weight": float(weight[i]),
@@ -180,6 +204,8 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
                       "ponded": [float(v) for v in ponded]},
             # the design forces of the loads on the block (spec 008, RF-19)
             "loads": loads_data(loads, i),
+            # its bolts and its shotcrete (spec 009, RF-19)
+            "support": support_data(bolted, shotcreted, i),
         })
     return out
 
@@ -192,7 +218,8 @@ def planar_results(slope: Slope, joints: Joints, options: PlanarOptions = Planar
                "design_fs": options.design_fs, "over_design": bool(options.standard.over_design), "blocks": [],
                "skipped": [], "critical": None, "min_fs": None, "reason": None,
                "problems": [p.as_dict() for p in geometry.problems], "water": water_summary(options.water),
-               "loads": loads_summary(options.loads)}
+               "loads": loads_summary(options.loads), "support": support_summary(options.support),
+               "optimization": None}
     if geometry.problems:
         summary["reason"] = geometry.problems[0].as_dict()
         return summary
@@ -220,6 +247,7 @@ def planar_results(slope: Slope, joints: Joints, options: PlanarOptions = Planar
         lowest = min(b["fs"] for b in blocks)
         critical = next(b for b in blocks if b["fs"] <= lowest + _TIE * abs(lowest))
         summary["critical"], summary["min_fs"] = critical["id"], critical["fs"]
+        kept_bolts(blocks, critical["id"])
     elif summary["skipped"]:
         codes = Counter(s["reason"]["code"] for s in summary["skipped"])
         common = codes.most_common(1)[0][0]
@@ -237,9 +265,14 @@ def options_of(settings) -> PlanarOptions:
 def compute(project, cancelled, progress) -> dict:
     """The analysis «planar» of the host of the calculation (spec 001)."""
 
+    from ogr_suprablock.core.support.optimize import resolved_support
+
+    support, optimization = resolved_support(project, cancelled, progress)  # spec 009, RF-15
     options = replace(options_of(project.section("settings")), water=project.section("water"),
-                      loads=project.section("loads"))
-    return planar_results(project.section("slope"), project.section("joints"), options)
+                      loads=project.section("loads"), support=support)
+    data = planar_results(project.section("slope"), project.section("joints"), options)
+    data["optimization"] = optimization
+    return data
 
 
 # registered in the host of the calculation (spec 001) when the sections are imported

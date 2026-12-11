@@ -19,6 +19,9 @@ from ogr_suprablock.api.ops.joints import PROPERTIES_STEP as JOINT_PROPERTIES_ST
 from ogr_suprablock.api.ops.slope import GEOMETRY_STEP, PROPERTIES_STEP
 from ogr_suprablock.api.ops.water import DELETE_SURFACE_STEP, SURFACE_STEP
 from ogr_suprablock.api.ops.loads import APPLICATION_STEP, POINT_LOADS_STEP, PRESSURE_STEP, SEISMIC_STEP
+from ogr_suprablock.api.ops.support import PATTERNS_STEP, PROPERTIES_STEP as BOLT_PROPERTIES_STEP
+from ogr_suprablock.api.ops.support import SHOTCRETE_STEP, SPOT_BOLTS_STEP
+from ogr_suprablock.gui.support_dialogs import CHOICE_NAMES as SUPPORT_CHOICES
 from ogr_suprablock.core.messages import MESSAGES, TYPE_NAMES, FieldError
 from ogr_suprablock.gui.actions import ACTIONS, MENUS
 from ogr_suprablock.gui.app import apply_saved_look
@@ -68,6 +71,7 @@ def used_keys() -> set[str]:
     keys |= set(METHOD_NAMES.values()) | {SURFACE_STEP, DELETE_SURFACE_STEP}  # spec 007
     keys |= set(CHOICE_NAMES.values()) | set(FACE_NAMES.values())  # spec 008
     keys |= {PRESSURE_STEP, SEISMIC_STEP, POINT_LOADS_STEP, APPLICATION_STEP}
+    keys |= set(SUPPORT_CHOICES.values()) | {BOLT_PROPERTIES_STEP, PATTERNS_STEP, SPOT_BOLTS_STEP, SHOTCRETE_STEP}  # 009
     return keys
 
 
@@ -123,7 +127,8 @@ def test_the_language_changes_at_once_with_the_same_projects_and_histories():
         assert new is not old and new.project_id == old.project_id
         assert new.document.history.steps() == ["Project settings"]
         assert [a.text() for a in new.menuBar().actions()] == ["Archivo", "Editar", "Ver", "Análisis", "Talud",
-                                                              "Juntas", "Cargas", "Ventana", "Ayuda"]
+                                                              "Juntas", "Cargas", "Sostenimiento", "Ventana",
+                                                              "Ayuda"]
         assert new.actions_by_key["undo"].text() == "Deshacer: Ajustes del proyecto"
         assert new.calc_label.text() == "Listo"
         assert new.size() == size, (new.size(), size)

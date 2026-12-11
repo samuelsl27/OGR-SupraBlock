@@ -122,10 +122,12 @@ def test_the_three_ways_of_giving_the_direction_of_the_seismic_load():
 # ------------------------------------------------------------ T2: the section and format 8
 
 
-def test_the_loads_section_is_registered_last_and_reads_back():
-    """RF-3: the section ``loads`` (since version 8), written in internal units and read back the same."""
+def test_the_loads_section_is_registered_after_the_water_and_reads_back():
+    """RF-3: the section ``loads`` (since version 8; the support of spec 009 comes after it), written in internal
+    units and read back the same."""
 
-    assert list(SECTIONS)[-1] == "loads" and LOADS.since == 8
+    keys = list(SECTIONS)
+    assert keys.index("loads") == keys.index("water") + 1 and LOADS.since == 8
     written = LOADS.write(SOME)
     assert written["pressure"]["slope_face"] == {"apply": True, "trend": 225.0, "plunge": 15.0, "pressure": 30.0,
                                                  "model": "active", "action": "variable", "effect": "neutral"}
@@ -179,17 +181,18 @@ def test_the_merged_change_is_read_again_whole():
 
 def test_the_files_of_earlier_versions_open_without_loads():
     """RF-3: versions 1 to 7 open converted, without loads; the sample of version 8 is the conversion of that of
-    version 7 and opens as it is."""
+    version 7 (from spec 009 it opens converted to version 9)."""
 
     for version in range(1, 6):
         loaded = fileformat.from_bytes((DATA / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
         assert loaded.converted_from == version and loaded.project.section("loads") == Loads()
-    assert fileformat.CURRENT_VERSION == 8
+    assert fileformat.CURRENT_VERSION >= 8
     with analyses():  # the samples of versions 6 and 7 were written with no analysis registered
         for version in (6, 7):
             loaded = fileformat.from_bytes((DATA / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
             assert loaded.converted_from == version and loaded.project.section("loads") == Loads()
-        current = (DATA / "format_v8.ogrsb").read_bytes()
-        assert fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
+        eight = fileformat.from_bytes((DATA / "format_v8.ogrsb").read_bytes(), UNIT_KEYS)
+        assert eight.converted_from == 8 and eight.project.section("loads") == Loads()
         seven = fileformat.from_bytes((DATA / "format_v7.ogrsb").read_bytes(), UNIT_KEYS)
-        assert fileformat.to_bytes(seven.project, seven.results, "0.0.0", "0.0.0") == current
+        assert fileformat.to_bytes(seven.project, seven.results, "0.0.0", "0.0.0") == \
+            fileformat.to_bytes(eight.project, eight.results, "0.0.0", "0.0.0")

@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 #: The menus in the order of the work flow (RF-31). A menu with no action yet is not shown: its spec
-#: brings it (002: Slope, done; 003: Joints, done; 008: Loading, done; 009: Support; 010: Results).
+#: brings it (002: Slope, done; 003: Joints, done; 008: Loading, done; 009: Support, done; 010: Results).
 MENUS: tuple[tuple[str, str], ...] = (
     ("file", "File"),
     ("edit", "Edit"),
@@ -98,6 +98,15 @@ ACTIONS: tuple[ActionSpec, ...] = (
     ActionSpec("point_loads", "Point Loads…", "loading", "", "Point loads with their direction and where they act"),
     ActionSpec("force_application", "Point of Force Application…", "loading", "",
                "Toppling: the height at which a sliding block pushes the one below", separator_before=True),
+    # spec 009: the support (RF-23)
+    ActionSpec("bolt_properties", "Bolt Properties…", "support", "",
+               "Types of bolt, their capacities, active or passive, efficiency and shear"),
+    ActionSpec("bolt_patterns", "Bolt Patterns…", "support", "",
+               "Patterns of bolts on the slope face or the upper face, and the optimization of their spacing",
+               separator_before=True),
+    ActionSpec("spot_bolts", "Spot Bolts…", "support", "", "Single bolts at a point of the slope face or the upper face"),
+    ActionSpec("shotcrete", "Shotcrete…", "support", "", "Shotcrete on the slope face: thickness, shear strength and "
+               "unit weight", separator_before=True),
     ActionSpec("about", "About OGR SupraBlock", "help", "", "The versions of the program and of its parts"),
 )
 
