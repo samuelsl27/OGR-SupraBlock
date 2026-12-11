@@ -35,6 +35,8 @@ from ogr_coreblock.strength import PARAMETER_SLOTS
 
 from ogr_suprablock.core.joints.combinations import combinations
 from ogr_suprablock.core.joints.model import Joints
+from ogr_suprablock.core.loads.blocks import loads_on_blocks
+from ogr_suprablock.core.loads.model import Loads
 from ogr_suprablock.core.messages import Said
 from ogr_suprablock.core.planar.geometry import (
     CRACK,
@@ -51,6 +53,9 @@ from ogr_suprablock.core.slope.model import Slope
 from ogr_suprablock.core.water.model import Water
 from ogr_suprablock.core.wedge.analysis import (
     MODES,
+    loads_data,
+    loads_favoured,
+    loads_summary,
     ponded_favours,
     property_arrays,
     required_pressure,
@@ -76,6 +81,8 @@ class PlanarOptions:
     active: Callable | None = None
     #: the water of the slope (spec 007): its force on the faces of each block joins the active forces
     water: Water | None = None
+    #: the loads of the slope (spec 008): pressures, point loads and the seismic load, active or passive
+    loads: Loads | None = None
 
 
 def _finite(value) -> float | None:
@@ -111,11 +118,13 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
     water, water_design = water_of(options.water, slope, geometry, roles, result,
                                    [[key if role == JOINT else "" for role in roles] for key in keys], joints,
                                    options.standard)
-    active = active + water_design
+    # the loads on every block of the group (spec 008, RF-5, RF-10, RF-12): active and passive forces
+    loads = loads_on_blocks(options.loads, geometry.facing_vector, roles, result.face_area, design_w, options.standard)
+    active = active + water_design + loads.active
     equilibrium = block_equilibrium(
         unit[:, [joint]], result.face_area[:, [joint]], model.reshape(-1, 1),
         designed.params.reshape(-1, 1, PARAMETER_SLOTS), designed.waviness.reshape(-1, 1), design_w, active,
-        strength_factor=designed.strength_factor.reshape(-1, 1))
+        loads.passive, strength_factor=designed.strength_factor.reshape(-1, 1))
 
     strengths = shear_strengths(model, designed, equilibrium.normal_force, equilibrium.normal_stress)
     origin = np.array(slope.origin, dtype=float)
@@ -137,6 +146,7 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
         favoured = ["cohesion"] if favourable[i] else []
         if ponded_favours(ponded, float(equilibrium.trend[i]), float(equilibrium.plunge[i])):
             favoured.append("ponded_water")  # spec 007, RF-26
+        favoured += loads_favoured(loads, i, float(equilibrium.trend[i]), float(equilibrium.plunge[i]))  # spec 008
         out.append({
             "joint": number, "fs": fs, "mode": mode,
             "volume": float(result.volume[i]), "weight": float(weight[i]),
@@ -168,6 +178,8 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
                       "tension_crack_pressure": float(water.joint_pressure[i, crack])
                       if water is not None and crack >= 0 else 0.0,
                       "ponded": [float(v) for v in ponded]},
+            # the design forces of the loads on the block (spec 008, RF-19)
+            "loads": loads_data(loads, i),
         })
     return out
 
@@ -179,7 +191,8 @@ def planar_results(slope: Slope, joints: Joints, options: PlanarOptions = Planar
     summary = {"orientation_definition": options.orientation, "per_metre": bool(slope.face.use_default_length),
                "design_fs": options.design_fs, "over_design": bool(options.standard.over_design), "blocks": [],
                "skipped": [], "critical": None, "min_fs": None, "reason": None,
-               "problems": [p.as_dict() for p in geometry.problems], "water": water_summary(options.water)}
+               "problems": [p.as_dict() for p in geometry.problems], "water": water_summary(options.water),
+               "loads": loads_summary(options.loads)}
     if geometry.problems:
         summary["reason"] = geometry.problems[0].as_dict()
         return summary
@@ -224,7 +237,8 @@ def options_of(settings) -> PlanarOptions:
 def compute(project, cancelled, progress) -> dict:
     """The analysis «planar» of the host of the calculation (spec 001)."""
 
-    options = replace(options_of(project.section("settings")), water=project.section("water"))
+    options = replace(options_of(project.section("settings")), water=project.section("water"),
+                      loads=project.section("loads"))
     return planar_results(project.section("slope"), project.section("joints"), options)
 
 

@@ -21,7 +21,7 @@ S_j and S_b are the shear forces of the toppling joint and of the base for a nor
 mobilized. The block is stable if neither force is positive (it passes 0 down), topples if the toppling one
 is the larger and slides otherwise. A block that topples pushes the one below at the top of their contact,
 one that slides at 0.75 of that height (the ratio of the point of application of the reference program;
-spec 008 will make it editable). The toe has no block below: its forces are those of a support on its face
+spec 008 makes it a datum of the loads, RF-16). The toe has no block below: its forces are those of a support on its face
 without shear (the toppling one over its height, for the report only).
 
 **Factor of safety** (RF-14; decision 5): the toe of a group fails at F when it needs a positive force. The
@@ -30,6 +30,15 @@ or tension that is the root of a continuous function; with them, the cohesion of
 force leaves 0 and the need of the toe jumps, and the search looks just before every jump. A block that stands
 alone fails at the smaller of its toppling and sliding factors, in closed form. The factor of the joint is
 the least of all, from 0.1 to 25, and says when it stopped at a limit.
+
+**Upslope toppling** (spec 008, RF-17; its decision 1): with external forces the blocks may turn the other way. As
+the theory of toppling of the program of reference checks it, a warning, not a factor: a group that reaches the last
+block is walked from its toe up, each block turning about the upper corner of its base under its weight, its external
+forces, the push R of the block below at the top of their contact L and the shear S_j(R) of that joint (the front
+face rises against the block below: the shear holds it back), with the design strength not reduced (F = 1):
+P = [L·R − S_j(R)·Δx − ½W(y sin α + Δx cos α) − T·2Δx/3 + Mₑ] / M, M the top of its contact with the block above
+(its height for the last one), and max(P, 0) passes up; the last block needing P > 0 from behind topples upslope.
+Goodman and Bray (1976) mirrored about the joints.
 
 Units: lengths in m, areas in m² (of the section), volumes in m³, forces in kN per metre of slope, the totals
 of weight in kN, stresses in kPa, angles in degrees, the unit weight in kN/m³; with an automatic slope length,
@@ -50,13 +59,15 @@ from scipy.optimize import brentq
 
 from ogr_suprablock.core.joints.combinations import combinations
 from ogr_suprablock.core.joints.model import MODEL_KEYS, Joints
-from ogr_suprablock.core.messages import Said
+from ogr_suprablock.core.loads.model import Loads
+from ogr_suprablock.core.loads.toppling import toppling_loads, toppling_moment
+from ogr_suprablock.core.messages import Said, say
 from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.slope.model import Slope
 from ogr_suprablock.core.toppling.geometry import EQUAL_AREA, TOE, TopplingSection, toppling_section
 from ogr_suprablock.core.water.model import Water
 from ogr_suprablock.core.water.toppling import toppling_water
-from ogr_suprablock.core.wedge.analysis import property_arrays, water_summary
+from ogr_suprablock.core.wedge.analysis import loads_summary, property_arrays, water_summary
 
 #: the limits of the factor of safety (the theory of toppling of the program of reference; decision 5)
 LOWEST, HIGHEST = 0.1, 25.0
@@ -92,6 +103,9 @@ class TopplingOptions:
     active: Callable[[int, TopplingSection], list[list[Force]]] | None = None
     #: the water of the slope (spec 007, RF-15, RF-16): its forces join the external forces of each block
     water: Water | None = None
+    #: the loads of the slope (spec 008): their forces join the external forces of each block, and their ratio of the
+    #: point of application, when given, is the one used (RF-16)
+    loads: Loads | None = None
 
 
 class _Strength:
@@ -171,7 +185,8 @@ class _Blocks:
         a = math.radians(section.base_angle)
         self.sin, self.cos = math.sin(a), math.cos(a)
         count = len(section.heights)
-        self.external = [self._external(i, forces[i] if forces else []) for i in range(count)]
+        self.forces = [list(forces[i]) if forces else [] for i in range(count)]
+        self.external = [self._external(i, self.forces[i]) for i in range(count)]
         # what does not change with F, block by block: the moment of its weight and of the external forces
         # about its pivot, the forces along and across its base, and its contacts
         dx = section.spacing
@@ -319,6 +334,29 @@ class _Blocks:
             return found
         return self._first(lo, hi, m, at_m, b, at_b)
 
+    def upslope(self, lo: int, hi: int) -> float:
+        """The force the top block of the group (lo, hi) needs from behind not to turn upslope, kN/m, walking the
+        group from its toe up at F = 1 (spec 008, RF-17); positive: it topples upslope."""
+
+        s, dx, sin, cos = self.section, self.section.spacing, self.sin, self.cos
+        tension = self.base.tension * dx * 0.5 * 2.0 * dx / 3.0
+        push = need = 0.0
+        for i in range(lo, hi + 1):
+            y, w = s.heights[i], self.weights[i]
+            rear, level = (i + 1) * dx, s.base_level(i)
+            moment = -0.5 * w * (y * sin + dx * cos) - tension
+            for fx, fz, x, z in self.forces[i]:
+                u, v = x * cos + z * sin, -x * sin + z * cos
+                fu, fv = fx * cos + fz * sin, -fx * sin + fz * cos
+                moment += (v - level) * fu - (u - rear) * fv
+            if i > lo and push > 0.0:
+                contact = self.lower[i]
+                moment += contact * push - self.joint.shear(push, contact) * dx
+            lever = self.top[i] if i < hi else y
+            need = moment / lever if lever > 0.0 else math.inf
+            push = need if need > 0.0 else 0.0
+        return need
+
     def single_fs(self, i: int) -> tuple[float, float]:
         """The toppling and the sliding factors of a block that stands alone (RF-14), in closed form."""
 
@@ -346,7 +384,7 @@ def _skipped(joint: int, said: Said) -> dict:
 
 
 def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_key: str,
-                 section: TopplingSection, options: TopplingOptions) -> dict:
+                 section: TopplingSection, options: TopplingOptions, geometry) -> dict:
     """The result of one toppling joint (RF-16 to RF-18)."""
 
     joint = _Strength(joints.property(prop_key), options.standard)
@@ -363,7 +401,14 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
     if any(water):
         forces = [list(forces[i] if forces else []) + [(w.fx, w.fz, w.x, w.z) for w in water[i]]
                   for i in range(len(areas))]
-    blocks = _Blocks(section, design, joint, base, options.sliding_point, forces)
+    # the loads of each block (spec 008, RF-6, RF-10, RF-13), with the partial factors of the standard
+    loads = toppling_loads(options.loads, section, design, geometry.back_vector, geometry.facing_vector,
+                           1.0 if slope.face.use_default_length else slope.face.length, options.standard)
+    if any(loads.forces):
+        forces = [list(forces[i] if forces else []) + [(f.fx, f.fz, f.x, f.z) for f in loads.forces[i]]
+                  for i in range(len(areas))]
+    ratio = options.loads.application.sliding if options.loads is not None else options.sliding_point
+    blocks = _Blocks(section, design, joint, base, ratio, forces)
 
     groups, alone = section.groups()
     group_fs = {group: blocks.group_fs(*group) for group in groups}
@@ -394,7 +439,9 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
         data = {"index": i + 1, "type": types[i], "height": section.heights[i], "area": area, "weight": weight,
                 "mode": modes[i], "corners": [list(p) for p in section.corners(i)],
                 # its water forces (spec 007, RF-25): the face, the force and its point in the section
-                "water_forces": [{"face": w.face, "force": [w.fx, w.fz], "point": [w.x, w.z]} for w in water[i]]}
+                "water_forces": [{"face": w.face, "force": [w.fx, w.fz], "point": [w.x, w.z]} for w in water[i]],
+                # the forces of the loads (spec 008, RF-19): the kind, the force and its point in the section
+                "load_forces": [{"kind": f.kind, "force": [f.fx, f.fz], "point": [f.x, f.z]} for f in loads.forces[i]]}
         if i in rows:
             row = rows[i]
             lower = section.lower_contact(i)
@@ -426,6 +473,19 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
     # the ponded water pushes the blocks into the slope (B11; spec 007, RF-26)
     if sum(w.ponded_fx * cos + w.ponded_fz * sin for block in water for w in block) > 1e-9:
         favoured.append("ponded_water")
+    # the loads whose moment, over the blocks, resists their toppling (B11; spec 008, RF-20)
+    for kind, key in (("pressure", "pressure"), ("point_load", "point_loads"), ("seismic", "seismic")):
+        moments = [toppling_moment(section, i, f) for i, block in enumerate(loads.forces) for f in block if f.kind == kind]
+        if moments and sum(moments) < -1e-9 * sum(abs(m) for m in moments):
+            favoured.append(key)
+    # upslope toppling of a group that reaches the last block (spec 008, RF-17), and the point loads left out (RF-14)
+    last = len(areas) - 1
+    upslope = any(blocks.upslope(lo, hi) > 1e-9 * max(design[hi], 1.0) for lo, hi in groups if hi == last)
+    warnings = []
+    if loads.ignored:
+        warnings.append(say("loads.point_off_blocks", joint=number, rows=", ".join(str(r) for r in loads.ignored)))
+    if upslope:
+        warnings.append(say("toppling.upslope", joint=number))
     return {
         "joint": number, "fs": fs, "limited": limited, "spacing": dx, "joint_dip": section.joint_dip,
         "angles": {"base": section.base_angle, "face": section.face_angle, "upper_face": section.upper_angle,
@@ -439,6 +499,8 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
         "weights": {"failing": unit_weight * failing, "total": unit_weight * total},
         "blocks": out_blocks, "thrust_line": thrust_line,
         "favourable": favoured,
+        "upslope_toppling": upslope, "ignored_point_loads": loads.ignored,
+        "warnings": [w.as_dict() for w in warnings],
     }
 
 
@@ -449,7 +511,8 @@ def toppling_results(slope: Slope, joints: Joints, options: TopplingOptions = To
     summary = {"generation": options.generation, "per_metre": bool(slope.face.use_default_length),
                "over_design": bool(options.standard.over_design), "orientations": [], "skipped": [],
                "critical": None, "min_fs": None, "limited": None, "reason": None,
-               "problems": [p.as_dict() for p in geometry.problems], "water": water_summary(options.water)}
+               "problems": [p.as_dict() for p in geometry.problems], "water": water_summary(options.water),
+               "loads": loads_summary(options.loads)}
     if geometry.problems:
         summary["reason"] = geometry.problems[0].as_dict()
         return summary
@@ -464,7 +527,7 @@ def toppling_results(slope: Slope, joints: Joints, options: TopplingOptions = To
             skipped.append(_skipped(tried.joint, section))
             continue
         orientations.append(_orientation(slope, joints, tried.joint, joint.property, tried.base_property, section,
-                                         options))
+                                         options, geometry))
     orientations.sort(key=lambda o: o["joint"])
     for number, data in enumerate(orientations, start=1):
         data["id"] = number
@@ -490,7 +553,8 @@ def options_of(settings) -> TopplingOptions:
 def compute(project, cancelled, progress) -> dict:
     """The analysis «toppling» of the host of the calculation (spec 001)."""
 
-    options = replace(options_of(project.section("settings")), water=project.section("water"))
+    options = replace(options_of(project.section("settings")), water=project.section("water"),
+                      loads=project.section("loads"))
     return toppling_results(project.section("slope"), project.section("joints"), options)
 
 

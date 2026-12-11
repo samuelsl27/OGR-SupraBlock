@@ -14,7 +14,6 @@ necesita para construirse (dependencia dura).
 | Spec | Qué | OGR-CoreBlock | Fase | Estado |
 |---|---|---|---|---|
 | 010 | Vistas y resultados | C-003, C-014, C-015 | 3 | borrador |
-| 008 | Cargas | C-006 | 4 | borrador |
 | 009 | Sostenimiento del talud | C-006, C-008, C-016b | 4 | borrador |
 | 015 | Filtro de modos y escala | C-006, C-013 | 4 | borrador |
 | 016 | Informe y exportación | — | 5 | borrador |
@@ -36,3 +35,4 @@ necesita para construirse (dependencia dura).
 | 005 | Rotura plana | C-004, C-005, C-006 | 3 | **Hecho** (2026-12-08), con OGR-CoreBlock `v0.1.2` fijada; en [`spec/completed/005-rotura-plana/`](../completed/005-rotura-plana/) |
 | 006 | Rotura por vuelco (de bloques, Goodman y Bray) | C-005 | 4 | **Hecho** (2026-12-10), con OGR-CoreBlock `v0.1.2` fijada; en [`spec/completed/006-rotura-por-vuelco/`](../completed/006-rotura-por-vuelco/) |
 | 007 | Agua | C-005, C-006, C-007 | 4 | **Hecho** (2026-12-11), con OGR-CoreBlock `v0.1.2` fijada; en [`spec/completed/007-agua/`](../completed/007-agua/); las vistas y los contornos pasan a la 010 |
+| 008 | Cargas | C-006 | 4 | **Hecho** (2026-12-11), con OGR-CoreBlock `v0.1.2` fijada; en [`spec/completed/008-cargas/`](../completed/008-cargas/); el vuelco talud arriba y el escalón nulo, aquí (cambia el RF-5 de la 006); las flechas pasan a la 010 |

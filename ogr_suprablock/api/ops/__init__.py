@@ -21,6 +21,13 @@ from ogr_suprablock.api.ops.joints import (
     joints_get,
     joints_import,
 )
+from ogr_suprablock.api.ops.loads import (
+    force_application_set,
+    loads_get,
+    point_loads_set,
+    pressure_loads_set,
+    seismic_load_set,
+)
 from ogr_suprablock.api.ops.project import (
     project_close,
     project_new,
@@ -56,6 +63,11 @@ OPERATIONS: dict[str, Callable] = {
     "joint_properties_set": joint_properties_set,
     "joint_orientation_set": joint_orientation_set,
     "joints_import": joints_import,
+    "loads_get": loads_get,
+    "pressure_loads_set": pressure_loads_set,
+    "seismic_load_set": seismic_load_set,
+    "point_loads_set": point_loads_set,
+    "force_application_set": force_application_set,
     "compute": compute,
     "history": history,
     "history_go_to": history_go_to,

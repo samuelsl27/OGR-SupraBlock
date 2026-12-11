@@ -30,6 +30,10 @@ MAPPED: dict[str, str] = {
     "joint_orientations": "joint_orientations_set",
     "joint_properties": "joint_properties_set",
     "joint_import": "joints_import",
+    "pressure_loads": "pressure_loads_set",
+    "seismic_load": "seismic_load_set",
+    "point_loads": "point_loads_set",
+    "force_application": "force_application_set",
 }
 
 UI_ONLY: dict[str, str] = {

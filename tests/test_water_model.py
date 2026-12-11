@@ -128,7 +128,7 @@ TUTORIAL_3 = Water(Ponded(True, -10.0, 9.81), Groundwater(WATER_SURFACE, -5.0, 9
 def test_the_water_section_is_registered_after_the_joints_and_reads_back():
     """RF-5: the section ``water`` (since version 7), written in internal units and read back the same."""
 
-    assert list(SECTIONS)[-1] == "water" and WATER.since == 7
+    assert list(SECTIONS)[list(SECTIONS).index("joints") + 1] == "water" and WATER.since == 7
     written = WATER.write(TUTORIAL_3)
     assert written == {"ponded": {"apply": True, "elevation": -10.0, "unit_weight": 9.81},
                        "groundwater": {"method": "water_surface", "elevation": -5.0, "unit_weight": 9.81, "hu": 1.0},
@@ -191,7 +191,8 @@ def test_the_water_of_each_joint_property_is_written_with_it():
 
 def test_the_files_of_earlier_versions_open_dry_with_the_water_applied_to_the_joints():
     """RF-5: versions 1 to 6 open converted (dry, every property with the water applied and no pressure);
-    version 7 opens as it is, and it is the conversion of the sample of version 6."""
+    the sample of version 7 is the conversion of that of version 6 (spec 008 made version 8 the current one: both
+    are converted to the same file)."""
 
     def opened(version: int):
         loaded = fileformat.from_bytes((DATA / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
@@ -201,10 +202,11 @@ def test_the_files_of_earlier_versions_open_dry_with_the_water_applied_to_the_jo
 
     for version in range(1, 6):
         opened(version)
-    assert fileformat.CURRENT_VERSION == 7
+    assert fileformat.CURRENT_VERSION == 8
     with analyses():  # the sample of version 6 was written with no analysis registered
         opened(6)
-        current = (DATA / "format_v7.ogrsb").read_bytes()
-        assert fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
+        seven = fileformat.from_bytes((DATA / "format_v7.ogrsb").read_bytes(), UNIT_KEYS)
+        assert seven.converted_from == 7
+        current = fileformat.to_bytes(seven.project, seven.results, "0.0.0", "0.0.0")
         old = fileformat.from_bytes((DATA / "format_v6.ogrsb").read_bytes(), UNIT_KEYS)
         assert fileformat.to_bytes(old.project, old.results, "0.0.0", "0.0.0") == current
