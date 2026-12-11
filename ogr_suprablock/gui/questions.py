@@ -86,6 +86,14 @@ def joint_file(window) -> str:
     return path
 
 
+def points_file(window) -> str:
+    """The text or CSV file of the points of the phreatic surface to import (spec 007, RF-19), or ''."""
+
+    path, _ = file_folders.get_open_file_name(window, tr("Import Phreatic Surface"),
+                                              tr("Text and CSV files (*.txt *.csv)") + ";;" + tr("All files (*)"))
+    return path
+
+
 def reveal(folder) -> None:
     """«Open File Location»: the folder in the system's file explorer (RF-17)."""
 

@@ -27,6 +27,8 @@ from ogr_suprablock.api.ops import call
 from ogr_suprablock.core.messages import ProjectError, Said, Term, say
 from ogr_suprablock.core.project.compute import ANALYSES
 from ogr_suprablock.core.project.document import State
+from ogr_suprablock.core.slope.geometry import slope_geometry
+from ogr_suprablock.core.water.model import water_problems
 from ogr_suprablock.gui import questions
 from ogr_suprablock.gui.actions import ACTIONS, TOOLBAR, gate, menus_in_use
 from ogr_suprablock.gui.history_dialog import HistoryDialog, step_names
@@ -199,6 +201,13 @@ class MainWindow(QMainWindow):
             gate(self.actions_by_key["compute"], bool(document.out_of_date()),
                  tr("The results already belong to the model"))
         self.actions_by_key["auto_compute"].setChecked(self.app.auto_compute)
+        # the phreatic surface (spec 007, RF-21): added once, then edited and deleted
+        surface = bool(document.project.section("water").phreatic_surface)
+        gate(self.actions_by_key["phreatic_add"], not surface,
+             tr("There is already a phreatic surface: edit it with «Edit Phreatic Surface…»"))
+        for key in ("phreatic_edit", "phreatic_delete"):
+            gate(self.actions_by_key[key], surface, tr("There is no phreatic surface: add it with «Add Phreatic "
+                                                       "Surface…»"))
         if hasattr(self, "joint_panel"):
             self.joint_panel.refresh()
         self._show_calculation()
@@ -221,6 +230,8 @@ class MainWindow(QMainWindow):
                 notes.append(text_of(say("compute.disabled", analysis=Term(ANALYSES[key].name))))
             elif s is State.FAILED:
                 notes.append(text_of(document.results[key].error))
+        # what the water says while it is computed: the phreatic surface missing (spec 007, RF-13)
+        notes += [text_of(said) for said in water_problems(document.project.section("water"))]
         self.notes_label.setText(" · ".join(notes))
         self.notes_label.setVisible(bool(notes))
         self._show_wedge(states)
@@ -519,12 +530,15 @@ class MainWindow(QMainWindow):
     def do_slope_geometry(self) -> None:
         from ogr_suprablock.gui.slope_dialogs import SlopeGeometryEditor
 
-        self._open_slope(SlopeGeometryEditor, lambda: tr("Slope Geometry"), "slope_geometry_set")
+        self._open_slope(lambda got: SlopeGeometryEditor(got["slope"], got["units"]), lambda: tr("Slope Geometry"),
+                         "slope_geometry_set")
 
     def do_slope_properties(self) -> None:
         from ogr_suprablock.gui.slope_dialogs import SlopePropertiesEditor
 
-        self._open_slope(SlopePropertiesEditor, lambda: tr("Slope Properties"), "slope_properties_set")
+        # the material and the water of the slope (spec 007, RF-22)
+        self._open_slope(lambda got: SlopePropertiesEditor(got["slope"], got["units"], got["water"]),
+                         lambda: tr("Slope Properties"), "slope_properties_set")
 
     def _open_slope(self, make, title, operation: str) -> None:
         """The dialog of OGR-CoreBlock 016 around the editor, modal to this window (RF-19: the model
@@ -535,7 +549,7 @@ class MainWindow(QMainWindow):
         got = self.run("slope_get")
         if got is None:
             return
-        dialog = EditorDialog(make(got["slope"], got["units"]), title, self)
+        dialog = EditorDialog(make(got), title, self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(lambda values: self.apply_slope(operation, values))
         self.slope_dialog = dialog
@@ -545,6 +559,48 @@ class MainWindow(QMainWindow):
         """Apply or OK: one step of the history through the API (RF-18), then compute and show."""
 
         if self.run(operation, compute=False, **values) is not None:
+            self.changed()
+
+    # -------------------------------------------------------- The phreatic surface (spec 007, RF-18 to RF-21)
+
+    def do_phreatic_add(self) -> None:
+        """RF-18: the table with two points at the elevation of the groundwater, from the toe of the slope to one height
+        of the slope behind the crest."""
+
+        project = self.document.project
+        slope = project.section("slope")
+        geometry = slope_geometry(slope)
+        height = slope.face.height
+        toe = -height / math.tan(math.radians(geometry.face_angle)) if geometry.face_angle is not None else -height
+        elevation = project.section("water").groundwater.elevation
+        self._open_surface([(toe, elevation), (height, elevation)])
+
+    def do_phreatic_edit(self) -> None:
+        self._open_surface(list(self.document.project.section("water").phreatic_surface))
+
+    def _open_surface(self, points) -> None:
+        """The table of the points in the dialog of OGR-CoreBlock 016, modal to this window, applied through the API."""
+
+        from ogr_coreblock.ui.editors.fields import EditorDialog
+
+        from ogr_suprablock.gui.slope_dialogs import units_of
+        from ogr_suprablock.gui.water_dialogs import PhreaticSurfaceEditor
+
+        editor = PhreaticSurfaceEditor(points, units_of(self.document.project.units))
+        dialog = EditorDialog(editor, lambda: tr("Phreatic Surface"), self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.applied.connect(lambda values: self.apply_surface(values))
+        self.water_dialog = dialog
+        dialog.open()
+
+    def apply_surface(self, values: dict) -> None:
+        if self.run("phreatic_surface_set", compute=False, **values) is not None:
+            self.changed()
+
+    def do_phreatic_delete(self) -> None:
+        """RF-20: without confirmation; Undo brings it back (B9)."""
+
+        if self.run("phreatic_surface_delete", compute=False) is not None:
             self.changed()
 
     # -------------------------------------------------------- Joints (spec 003, RF-1 to RF-23)
@@ -566,7 +622,8 @@ class MainWindow(QMainWindow):
 
         got = self.run("joints_get")
         if got is not None:
-            self._open_joints(open_properties(self, got), "joint_properties_set")
+            method = self.document.project.section("water").groundwater.method  # spec 007, RF-23
+            self._open_joints(open_properties(self, got, method), "joint_properties_set")
 
     def do_joint_import(self) -> None:
         from ogr_suprablock.gui.joint_dialogs import open_import

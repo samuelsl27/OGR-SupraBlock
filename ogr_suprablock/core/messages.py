@@ -101,6 +101,12 @@ MESSAGES: dict[str, str] = {
     "slope.no_crest": "The slope face and the upper face are parallel: they have no crest and do not form a slope",
     "slope.not_a_slope": "The slope face rises from the crest: the upper face dips more than the slope face in "
                          "its direction, and the two faces do not form a slope",
+    # the water (spec 007, RF-3, RF-13)
+    "water.surface_points": "{path}: a phreatic surface needs two points or more, not {found}",
+    "water.surface_order": "{path}: the x of each point of the phreatic surface must be greater than that of the "
+                           "point before ({previous}), not {found}",
+    "water.no_surface": "Missing phreatic surface: the joints are computed dry",
+    "water.nothing_to_delete": "There is no phreatic surface to delete",
     # importing joints (spec 003, RF-18; the reasons of OGR-CoreBlock 011)
     "import.not_a_joint_file": "{name} is not a file of joints this program reads {found}",
     "import.version_unknown": "{name}: this program does not read the version {found} of the file",

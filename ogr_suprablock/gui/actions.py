@@ -77,7 +77,14 @@ ACTIONS: tuple[ActionSpec, ...] = (
     # spec 002: the slope (RF-13, RF-15)
     ActionSpec("slope_geometry", "Geometry…", "slope", "",
                "Slope face, upper face, overall base inclination and tension crack, with a figure"),
-    ActionSpec("slope_properties", "Properties…", "slope", "", "Unit weight of the rock of the slope"),
+    ActionSpec("slope_properties", "Properties…", "slope", "", "Unit weight of the rock and water of the slope"),
+    # spec 007: the phreatic surface (RF-18 to RF-21)
+    ActionSpec("phreatic_add", "Add Phreatic Surface…", "slope", "",
+               "Give the points of the phreatic surface, which the method «Water surface» uses", separator_before=True),
+    ActionSpec("phreatic_edit", "Edit Phreatic Surface…", "slope", "",
+               "The points of the phreatic surface in a table, with paste and import"),
+    ActionSpec("phreatic_delete", "Delete Phreatic Surface", "slope", "", "Delete the phreatic surface (Undo brings it "
+               "back)"),
     # spec 003: the joints (RF-23)
     ActionSpec("joint_orientations", "Orientations…", "joints", "",
                "Joint sets, their orientations and their settings for planar and toppling failure"),

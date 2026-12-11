@@ -57,13 +57,14 @@ def test_the_slope_menu_has_its_two_orders_and_the_search_finds_them():
         window = app.new_project()
         titles = [a.text() for a in window.menuBar().actions()]
         assert titles == ["File", "Edit", "View", "Analysis", "Slope", "Joints", "Window", "Help"]
-        assert [a.text() for a in window.menus["slope"].actions()] == ["Geometry…", "Properties…"]
+        # the first two; spec 007 adds those of the phreatic surface after a separator
+        assert [a.text() for a in window.menus["slope"].actions()][:2] == ["Geometry…", "Properties…"]
         assert menus.unreachable(window, window.actions_by_key) == []
         assert menus.silent_disabled(window, window.actions_by_key) == []
         assert "Geometry…" in commands.names(commands.find(window, "geometry"))
         set_language("es")
         window = app.new_project()
-        assert [a.text() for a in window.menus["slope"].actions()] == ["Geometría…", "Propiedades…"]
+        assert [a.text() for a in window.menus["slope"].actions()][:2] == ["Geometría…", "Propiedades…"]
         assert "Geometría…" in commands.names(commands.find(window, "geometria"))
 
 

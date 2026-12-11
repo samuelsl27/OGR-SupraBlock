@@ -174,3 +174,22 @@ Al reevaluar la 006 (su decisión 7) pasaron aquí:
 - [NECESITA ACLARACIÓN: el filtro de selección de la referencia («Selection Filter») no está documentado; ¿se necesita?]
 - [NECESITA ACLARACIÓN: los colores por defecto de los modos del vuelco (verde estable, azul vuelco, amarillo deslizamiento, grises corte y flexión) deben pasar el contraste del tema oscuro; ¿se mantienen o se toma la paleta de OGR-GUI?]
 - [NECESITA ACLARACIÓN: ¿la sección 2D de la cuña es la vertical por la línea de intersección o por la dirección de buzamiento del talud?]
+
+## Recibido de la spec 007 (2026-12-11)
+
+Decisión de la propietaria al reevaluar la 007 (su decisión 1): lo que necesita las vistas pasa aquí.
+
+- Dibujar la superficie freática con clics en la sección 2D de la ventana del análisis activo, terminando con
+  Intro o el menú contextual («Add Phreatic Surface» / «Añadir superficie freática»; con la tecla «t», la tabla
+  de coordenadas de la 007), y su prolongación horizontal más allá del primer y último punto con trazo
+  discontinuo.
+- Con la vista activa «Todos los análisis», añadir y editar la superficie abriendo la ventana de un análisis,
+  en vez de dejar la orden gris sin explicar (B6).
+- «Show Water Contours» / «Mostrar contornos de agua»: la presión del agua sobre las juntas y la grieta del
+  bloque visto y la del agua encharcada sobre las caras, con su leyenda «Presión de agua» en la unidad del
+  proyecto; gris con «El modelo está en seco» sin agua. La presión en cualquier punto la da la API de la 007
+  (`water_pressure`). Validación: el tutorial 3 da 0–147,15 kPa en 8 intervalos (captura 181).
+- «Contour Options» / «Opciones de contornos»: rango automático o dado, tamaño o número de intervalos (8 por
+  defecto), tabla de colores (la de OGR-GUI) y vista previa, con la pieza de contornos de `ogr_ui`.
+- Las fuerzas de agua de cada cara y de cada bloque de vuelco (su punto y su cara) las da el resultado de la 007
+  (su RF-25) para dibujarlas en la sección 2D (RF-5 de esta spec).

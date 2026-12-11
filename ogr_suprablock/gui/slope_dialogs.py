@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QSizePolicy,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -541,28 +542,50 @@ class SlopeGeometryEditor(QWidget):
 
 
 class SlopePropertiesEditor(QWidget):
-    """«Slope Properties»: the unit weight of the rock (spec 006 adds its internal strength)."""
+    """«Slope Properties»: the unit weight of the rock on the page «Material Strength», and the water of the slope on
+    the page «Water Parameters» (spec 007, RF-22; as the reference, capture 043). ``water`` is what ``slope_get``
+    gives; one step «Slope properties» takes both."""
 
     changed = Signal()
 
-    def __init__(self, slope: dict, units: str, parent=None) -> None:
+    def __init__(self, slope: dict, units: str, water: dict | None = None, parent=None) -> None:
         super().__init__(parent)
+        from ogr_suprablock.core.water.model import Water
+        from ogr_suprablock.core.water.section import WATER
+        from ogr_suprablock.gui.water_dialogs import WaterEditor
+
         self.units = units_of(units)
         current = SLOPE.read(slope, "slope") if slope else Slope()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(_heading(tr("Material strength")))
+        self.tabs = QTabWidget()
+        layout.addWidget(self.tabs)
+        material = QWidget()
+        page = QVBoxLayout(material)
+        page.addWidget(_heading(tr("Material strength")))
         form = QFormLayout()
-        layout.addLayout(form)
+        page.addLayout(form)
         self.unit_weight = _number_box("material", "unit_weight", self.units, current.material.unit_weight)
         self.unit_weight.valueChanged.connect(self.changed)
         self.unit_weight.reason_changed.connect(self.changed)
         form.addRow(tr("Unit weight"), self.unit_weight)
-        layout.addStretch(1)
+        page.addStretch(1)
+        self.tabs.addTab(material, tr("Material Strength"))
+        self.water = WaterEditor(water if water is not None else WATER.write(Water()), self.units,
+                                 current.tension_crack.exists)
+        self.water.changed.connect(self.changed)
+        self.tabs.addTab(self.water, tr("Water Parameters"))
 
     def values(self) -> dict:
-        return {"material": {"unit_weight": self.unit_weight.internal_value()}}
+        return {"material": {"unit_weight": self.unit_weight.internal_value()}, "water": self.water.values()}
 
     def invalid_reason(self) -> str:
         reason = self.unit_weight.invalid_reason()
-        return tr("{field}: {reason}").format(field=tr("Unit weight"), reason=reason) if reason else ""
+        if reason:
+            return tr("{field}: {reason}").format(field=tr("Unit weight"), reason=reason)
+        return self.water.invalid_reason()
+
+    def set_units(self, units: str) -> None:
+        self.units = units_of(units)
+        self.unit_weight.set_units(self.units)
+        self.water.set_units(self.units)

@@ -5,6 +5,7 @@ RF-35)."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -75,6 +76,11 @@ def project_new(workspace: Workspace, defaults: Mapping[str, Any] | None = None,
     ``joint_property`` (spec 003, decision 9); English without them."""
 
     project = default_project(unit_systems.DEFAULT_UNITS, _check_defaults(defaults))
+    # the water of a new project takes the unit weight of the water of its unit system (spec 007, RF-2)
+    weight = unit_systems.system(project.units).water_unit_weight
+    water = project.section("water")
+    project = project.with_section("water", replace(water, ponded=replace(water.ponded, unit_weight=weight),
+                                                    groundwater=replace(water.groundwater, unit_weight=weight)))
     if names:
         project = project.with_section("joints", default_joints(**{k: v for k, v in names.items()
                                                                    if k in ("joint_set", "joint_property")}))

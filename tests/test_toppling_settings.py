@@ -70,8 +70,9 @@ def test_the_block_generation_is_in_the_fingerprint_and_moves_the_result():
 
 
 def test_the_files_of_earlier_versions_open_with_the_toppling_analysis_and_the_equal_area():
-    """RF-2: versions 1 to 5 open converted (the toppling analysis active, equal area); version 6 opens as it
-    is, and it is the conversion of the sample of version 5."""
+    """RF-2: versions 1 to 5 open converted (the toppling analysis active, equal area); version 6 keeps them, and
+    it is the conversion of the sample of version 5 (spec 007 made version 7 the current one: both are converted
+    to the same file)."""
 
     for version in (1, 2, 3, 4, 5):
         loaded = fileformat.from_bytes((DATA / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
@@ -79,10 +80,11 @@ def test_the_files_of_earlier_versions_open_with_the_toppling_analysis_and_the_e
         assert loaded.converted_from == version and dict(settings.analyses) == ALL
         assert settings.block_generation == "equal_area"
     with analyses():
-        current = (DATA / "format_v6.ogrsb").read_bytes()
-        assert fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
+        six = fileformat.from_bytes((DATA / "format_v6.ogrsb").read_bytes(), UNIT_KEYS)
+        assert six.converted_from == 6 and six.project.section("settings").block_generation == "equal_area"
         old = fileformat.from_bytes((DATA / "format_v5.ogrsb").read_bytes(), UNIT_KEYS)
-        assert fileformat.to_bytes(old.project, old.results, "0.0.0", "0.0.0") == current
+        assert fileformat.to_bytes(old.project, old.results, "0.0.0", "0.0.0") == \
+            fileformat.to_bytes(six.project, six.results, "0.0.0", "0.0.0")
 
 
 def test_a_file_keeps_the_generation_of_goodman_and_bray_and_its_result():
