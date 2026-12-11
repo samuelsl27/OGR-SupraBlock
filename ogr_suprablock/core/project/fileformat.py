@@ -26,7 +26,7 @@ Version 4: spec 004 (``settings.design``, ``settings.wedge``, ``joints.basal``).
 (``settings.planar``, and the planar analysis among ``settings.analyses``). Version 6: spec 006
 (``settings.toppling``, and the toppling analysis among ``settings.analyses``). Version 7: spec 007
 (``water``, and ``water`` in each joint property). Version 8: spec 008 (``loads``). Version 9: spec 009 (``support``,
-and ``settings.toppling.bolt_force_couple``).
+and ``settings.toppling.bolt_force_couple``). Version 10: spec 010 (``views``).
 """
 
 from __future__ import annotations
@@ -55,8 +55,8 @@ SUFFIX = ".ogrsb"
 #: the version this program writes (2: spec 002 adds the slope; 3: spec 003 adds the joints; 4: spec 004
 #: adds the design and wedge settings and the basal joint set; 5: spec 005 adds the planar analysis and its
 #: orientation definition; 6: spec 006 adds the toppling analysis and its block generation; 7: spec 007 adds
-#: the water and the water of each joint property; 8: spec 008 adds the loads; 9: spec 009 adds the support)
-CURRENT_VERSION = 9
+#: the water and the water of each joint property; 8: spec 008 adds the loads; 9: spec 009 adds the support; 10: spec 010 adds the views)
+CURRENT_VERSION = 10
 
 
 def _version_1_to_2(document: dict) -> dict:
@@ -198,10 +198,21 @@ def _version_8_to_9(document: dict) -> dict:
     return document
 
 
+def _version_9_to_10(document: dict) -> dict:
+    """Spec 010, RF-30: a file of version 9 had no views: the default columns, no filter and the default display
+    options."""
+
+    model = document.get("model")
+    if isinstance(model, dict) and "views" not in model:
+        document["model"] = {**model, "views": SECTIONS["views"].write(SECTIONS["views"].default())}
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3, 3: _version_3_to_4,
                                                  4: _version_4_to_5, 5: _version_5_to_6, 6: _version_6_to_7,
-                                                 7: _version_7_to_8, 8: _version_8_to_9}
+                                                 7: _version_7_to_8, 8: _version_8_to_9,
+                                                 9: _version_9_to_10}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")

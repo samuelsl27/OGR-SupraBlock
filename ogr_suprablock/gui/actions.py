@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 #: The menus in the order of the work flow (RF-31). A menu with no action yet is not shown: its spec
-#: brings it (002: Slope, done; 003: Joints, done; 008: Loading, done; 009: Support, done; 010: Results).
+#: brings it (002: Slope, done; 003: Joints, done; 008: Loading, done; 009: Support, done; 010: Results, done).
 MENUS: tuple[tuple[str, str], ...] = (
     ("file", "File"),
     ("edit", "Edit"),
@@ -69,6 +69,26 @@ ACTIONS: tuple[ActionSpec, ...] = (
     # spec 003, RF-24: the orientations of the joints always at hand (B3)
     ActionSpec("show_joint_panel", "Joints Panel", "view", "", "Show or hide the panel of the joint orientations",
                checkable=True),
+    # spec 010: the views (RF-4, RF-7, RF-22 to RF-24, RF-28, RF-29)
+    ActionSpec("show_section_2d", "2D Section", "view", "", "Show or hide the 2D section beside the 3D view of the "
+               "tab of an analysis", checkable=True, separator_before=True),
+    ActionSpec("reset_block", "Reset Block Translation", "view", "", "Put the blocks of the active view back in their "
+               "place"),
+    ActionSpec("reset_all_blocks", "Reset All Block Translation", "view", "", "Put the blocks of every view back in "
+               "their place"),
+    ActionSpec("water_contours", "Show Water Contours", "view", "", "Colour the faces of the block with the pressure "
+               "of the water", checkable=True, separator_before=True),
+    ActionSpec("contour_options", "Contour Options…", "view", "", "Range, intervals and colour table of the water "
+               "contours"),
+    ActionSpec("display_options", "Display Options…", "view", "", "Decimals, colours and what the 3D and 2D views "
+               "draw", separator_before=True),
+    ActionSpec("data_tips_none", "Data Tips: None", "view", "", "Say nothing of what is under the pointer",
+               checkable=True),
+    ActionSpec("data_tips_min", "Data Tips: Minimum", "view", "", "Name what is under the pointer", checkable=True),
+    ActionSpec("data_tips_max", "Data Tips: Maximum", "view", "", "Give the data of what is under the pointer",
+               checkable=True),
+    ActionSpec("copy_view", "Copy to Clipboard", "view", "Ctrl+Shift+C", "Copy the active view as a picture",
+               separator_before=True),
     ActionSpec("compute", "Compute", "analysis", "F9", "Compute the results that do not belong to the model"),
     ActionSpec("auto_compute", "Auto Compute", "analysis", "",
                "Compute again after every change of the model", checkable=True),
@@ -107,6 +127,31 @@ ACTIONS: tuple[ActionSpec, ...] = (
     ActionSpec("spot_bolts", "Spot Bolts…", "support", "", "Single bolts at a point of the slope face or the upper face"),
     ActionSpec("shotcrete", "Shotcrete…", "support", "", "Shotcrete on the slope face: thickness, shear strength and "
                "unit weight", separator_before=True),
+    # spec 010: the results (RF-10, RF-12, RF-13, RF-16, RF-19, RF-21, RF-25)
+    ActionSpec("show_min_fs", "Show Minimum FS Block", "results", "", "Show the block of least factor of safety among "
+               "those the filter lets pass"),
+    ActionSpec("table_columns", "Table Columns…", "results", "", "Choose and order the columns of the table of each "
+               "analysis", separator_before=True),
+    ActionSpec("result_filters", "Result Filters…", "results", "", "Named filters of the results, with conditions on "
+               "any column"),
+    ActionSpec("clear_filter", "Clear Filter", "results", "", "Show every block again"),
+    ActionSpec("export_table", "Export Table…", "results", "", "The rows of the table that pass the filter to CSV or "
+               "Excel", separator_before=True),
+    ActionSpec("export_all", "Export All Rows…", "results", "", "Every row of the table to CSV or Excel, whatever the "
+               "filter"),
+    ActionSpec("toppling_details", "Toppling Block Details…", "results", "", "Every block of the toppling joint in "
+               "view, from the toe"),
+    ActionSpec("stereonet", "Stereonet", "results", "", "The stereonet of the slope, the joints and the failures in a "
+               "tab", separator_before=True),
+    ActionSpec("kinematic_limits", "Show Kinematic Limits", "results", "", "The lateral limits and the friction cones "
+               "in the stereonet", checkable=True),
+    # spec 010: the layout of the tabs (RF-9)
+    ActionSpec("tile_vertically", "Tile Vertically", "window", "", "The tabs side by side"),
+    ActionSpec("tile_horizontally", "Tile Horizontally", "window", "", "The tabs one above the other"),
+    ActionSpec("cascade", "Cascade", "window", "", "The tabs one over the other, shifted"),
+    ActionSpec("reset_layout", "Reset Layout", "window", "", "Back to one tab at a time"),
+    ActionSpec("save_layout", "Save Layout", "window", "", "Keep the layout of the tabs for later", separator_before=True),
+    ActionSpec("load_layout", "Load Layout", "window", "", "Put back the layout kept"),
     ActionSpec("about", "About OGR SupraBlock", "help", "", "The versions of the program and of its parts"),
 )
 

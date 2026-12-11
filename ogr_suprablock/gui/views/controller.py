@@ -1,0 +1,747 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The views of one window and what keeps them together (spec 010; plan, «Estado de la vista por ventana»).
+
+The centre of the window: the tabs (``ViewArea``) with «All Analyses», a tab per active failure and the stereonet, and
+under them the table of the failure active and the legend. The state of the views (the failure active, the block in
+view of each one) belongs to the window, not to the model: it is copied when the window is rebuilt in another language.
+Choosing a row draws its block in the views of its failure, its section, its details and the stereonet, and the status
+bar says it (RF-11). After every calculation each failure shows the block of least factor of safety among those that
+pass the filter, unless the one chosen is still there (decision 13).
+
+VTK is imported in a thread once the window is shown (decision 9): until then the views say they are being prepared,
+and the table, the sections and the stereonet already work.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import threading
+from dataclasses import dataclass, field
+
+from PySide6.QtCore import QObject, QPoint, Qt, QTimer
+from PySide6.QtGui import QGuiApplication, QImage, QPainter
+from PySide6.QtWidgets import QScrollArea, QSplitter, QToolButton, QVBoxLayout, QWidget
+
+from ogr_ui.i18n import tr
+
+from ogr_suprablock.api import units as unit_systems
+from ogr_suprablock.api.ops import call
+from ogr_suprablock.core.messages import ProjectError, Said
+from ogr_suprablock.core.project.document import State
+from ogr_suprablock.core.views import filters as view_filters
+from ogr_suprablock.core.views.columns import context, rows
+from ogr_suprablock.gui.views.analysis_tab import AllAnalyses, AnalysisTab
+from ogr_suprablock.gui.views.common import ANALYSES, analysis_name, fs_title, is_dry, tab_title
+from ogr_suprablock.gui.views.details import LegendPanel
+from ogr_suprablock.gui.views.table import ResultsTable, TopplingDetails, table_menu
+from ogr_suprablock.gui.views.workspace import ViewArea
+
+LAYOUT_KEY = "view_layout"
+#: load VTK in the background once a window is shown (decision 9); the tests of the window turn it off and load it
+#: when they need it (``ensure_loaded``), so that no import runs under the cleaning of the runner (rule 5)
+BACKGROUND = True
+_VIEW3D = "ogr_coreblock.ui.view3d"
+
+
+@dataclass
+class ViewState:
+    """What the views show, kept by the window (RF-3, RF-11)."""
+
+    active: str = "wedge"
+    viewed: dict = field(default_factory=dict)  # failure → id of the row in view
+    sections: dict = field(default_factory=dict)  # failure → the 2D section shown
+    signatures: dict = field(default_factory=dict)  # failure → (id, joints) of the row in view
+    stereonet: bool = False
+
+
+class ViewsController(QObject):
+    def __init__(self, window) -> None:
+        super().__init__(window)
+        self.window = window
+        self.state = ViewState()
+        self.loaded = False
+        self._loader: threading.Thread | None = None
+        self._poll = QTimer(self)
+        self._poll.setInterval(50)
+        self._poll.timeout.connect(self._check_loaded)
+        self.area = ViewArea()
+        self.all = AllAnalyses()
+        self.tabs: dict[str, AnalysisTab] = {}
+        self.stereonet = None
+        self.toppling_dialog: TopplingDetails | None = None
+        self.table = ResultsTable()
+        self.legend = LegendPanel()
+        self.legend_toggle = QToolButton()
+        self.legend_toggle.setCheckable(True)
+        self.legend_toggle.setObjectName("legend_toggle")
+        self.legend_toggle.toggled.connect(self._toggle_legend)
+        self.legend.hide()
+        legend_box = QWidget()
+        side = QVBoxLayout(legend_box)
+        side.setContentsMargins(0, 0, 0, 0)
+        side.addWidget(self.legend_toggle, 0, Qt.AlignmentFlag.AlignTop)
+        self.legend_scroll = QScrollArea()
+        self.legend_scroll.setWidgetResizable(True)
+        self.legend_scroll.setMinimumWidth(240)
+        self.legend_scroll.setWidget(self.legend)
+        self.legend_scroll.hide()
+        side.addWidget(self.legend_scroll, 1)
+        self.bottom = QSplitter(Qt.Orientation.Horizontal)
+        self.bottom.addWidget(self.table)
+        self.bottom.addWidget(legend_box)
+        self.bottom.setStretchFactor(0, 4)
+        self.central = QSplitter(Qt.Orientation.Vertical)
+        self.central.setObjectName("views_centre")
+        self.central.addWidget(self.area)
+        self.central.addWidget(self.bottom)
+        self.central.setStretchFactor(0, 3)
+        self.central.setStretchFactor(1, 2)
+        self.area.add("all", self.all, tab_title("all"))
+        self.area.activated.connect(self._tab_activated)
+        self.area.closed.connect(self._tab_closed)
+        self.table.chosen.connect(lambda block_id: self.choose(self.state.active, block_id))
+        self.table.context_requested.connect(self._table_menu)
+        self.table.filters.applied.connect(self._quick_filter)
+        self.table.filters.cleared.connect(lambda: self.window.do_clear_filter())
+        self._data: dict = {}
+        self._kept: dict = {}
+        self._stale_tabs: set = set()
+        self._hover = ""
+        self.retranslate()
+
+    # ------------------------------------------------------------ VTK in the background (decision 9)
+
+    def schedule_loading(self, delay_ms: int) -> None:
+        """Load VTK ``delay_ms`` after now (the window is shown), unless the background loading is off."""
+
+        if BACKGROUND:
+            QTimer.singleShot(delay_ms, self, self.start_loading)
+
+    def start_loading(self) -> None:
+        if self.loaded or self._loader is not None or not BACKGROUND or not self.alive():
+            return
+        if _VIEW3D in sys.modules:
+            self._attach()
+            return
+
+        def load():
+            try:
+                __import__(_VIEW3D)
+            except Exception:  # noqa: BLE001 (the view says it cannot draw; the rest goes on)
+                pass
+
+        # a daemon: closing the program at once does not wait for VTK (the tests do not load it in the background)
+        self._loader = threading.Thread(target=load, name="load-vtk", daemon=True)
+        self._loader.start()
+        self._poll.start()
+
+    def _check_loaded(self) -> None:
+        if self._loader is not None and not self._loader.is_alive():
+            self._poll.stop()
+            if self.alive():
+                self._attach()
+
+    def ensure_loaded(self) -> None:
+        """Load VTK now and put the 3D views in place (a test, or a copy to the clipboard)."""
+
+        if self.loaded:
+            return
+        if self._loader is not None:
+            self._loader.join()
+            self._poll.stop()
+        self._attach()
+
+    def _attach(self) -> None:
+        if not self.alive():
+            return
+        try:
+            __import__(_VIEW3D)
+        except Exception:  # noqa: BLE001
+            return
+        self.loaded = True
+        for pane in self.panes():
+            self._attach_pane(pane)
+        self.refresh()
+
+    def _attach_pane(self, pane) -> None:
+        pane.attach_view()  # a click on its canvas makes it active through the pane (RF-3)
+
+    def panes(self) -> list:
+        return list(self.all.panes.values()) + [t.pane for t in self.tabs.values()]
+
+    # ------------------------------------------------------------ what there is
+
+    def document(self):
+        return self.window.document
+
+    def views(self):
+        return self.document().project.section("views")
+
+    def analyses(self) -> list[str]:
+        """The failures of the views that are registered and active (RF-1)."""
+
+        states = self.document().states()
+        return [a for a in ANALYSES if a in states and states[a] is not State.DISABLED]
+
+    def current(self, analysis: str):
+        document = self.document()
+        if document.state_of(analysis) is not State.CURRENT:
+            return None
+        result = document.results.get(analysis)
+        return result.data if result is not None else None
+
+    def write(self, value, quantity: str) -> str:
+        project = self.document().project
+        from ogr_coreblock.units.display import Decimals
+
+        decimals = Decimals(**dict(self.views().display["decimals"]))
+        return unit_systems.write(value, quantity, project.units, decimals)
+
+    def kept_rows(self, analysis: str) -> list:
+        """The rows of ``analysis`` that pass the filter applied (RF-14)."""
+
+        return self._kept.get(analysis, [])
+
+    def viewed_row(self, analysis: str):
+        block_id = self.state.viewed.get(analysis)
+        return next((r for r in self.kept_rows(analysis) if r.get("id") == block_id), None)
+
+    # ------------------------------------------------------------ refreshing
+
+    def alive(self) -> bool:
+        """The window still shows an open project (a timer or a calculation may finish after it is closed)."""
+
+        from shiboken6 import isValid
+
+        return isValid(self.area) and isValid(self.window) and \
+            self.window.project_id in self.window.app.workspace.documents
+
+    def refresh(self) -> None:
+        """Everything again: the tabs, the block in view of each failure, the table, the legend, the stereonet."""
+
+        if not self.alive():
+            return
+        document = self.document()
+        project = document.project
+        views = self.views()
+        active = self.analyses()
+        shown = self.area.active_key()
+        self._building = True
+        for pane in self.all.set_analyses(active):
+            self._connect_pane(pane)
+            if self.loaded:
+                self._attach_pane(pane)
+        for analysis in list(self.tabs):
+            if analysis not in active:
+                self.area.remove(analysis)
+                self.tabs.pop(analysis)
+        for analysis in active:
+            if analysis not in self.tabs:
+                tab = AnalysisTab(analysis)
+                self._connect_pane(tab.pane)
+                tab.section.status.connect(self._section_status)
+                tab.section.surface_drawn.connect(lambda points: self.window.apply_surface({"points": points}))
+                tab.section.table_requested.connect(self.window.open_surface_table)
+                tab.section.drawing_finished.connect(self.window.refresh_actions)
+                tab.show_section(self.state.sections.get(analysis, True))
+                self.tabs[analysis] = tab
+                self.area.add(analysis, tab, tab_title(analysis))
+                if self.loaded:
+                    self._attach_pane(tab.pane)
+        self._building = False
+        if shown is None or shown not in self.area.windows:
+            shown = "all"
+        if self.area.active_key() != shown:
+            self.area.show_key(shown)
+        if self.state.active not in active and active:
+            self.state.active = active[0]
+        ctx = context(project) if "slope" in project.sections else {}
+        selected = view_filters_active(views)
+        self._data, self._kept = {}, {}
+        for analysis in active:
+            data = self.current(analysis)
+            self._data[analysis] = data
+            self._kept[analysis] = view_filters.passing(selected, analysis, data, ctx) if data else []
+            kept = self._kept[analysis]
+            if not any(signature(r) == self.state.signatures.get(analysis) for r in kept):
+                lowest = least(kept)
+                self.state.viewed[analysis] = lowest["id"] if lowest is not None else None
+                self.state.signatures[analysis] = signature(lowest)
+        for analysis in active:
+            self._show(analysis)
+        for analysis, pane in self.all.panes.items():
+            pane.set_active(analysis == self.state.active)
+        self._show_table()
+        self._show_stereonet()
+        self._show_status()
+        self.retranslate()
+
+    def _connect_pane(self, pane) -> None:
+        pane.activated.connect(self.activate)
+        pane.opened.connect(self.open_or_back)
+        pane.status.connect(self._view_status)
+
+    def _message(self, analysis: str) -> str:
+        """Why a failure draws no block (RF-8, RF-15)."""
+
+        document = self.document()
+        state = document.state_of(analysis)
+        if state is State.FAILED:
+            return document.results[analysis].error.render(tr)
+        if state in (State.STALE, State.MISSING):
+            return tr("Results not computed")
+        data = self._data.get(analysis)
+        if data is None:
+            return ""
+        if not rows(analysis, data):
+            reason = data.get("reason")
+            text = tr("No block is formed")
+            return f"{text}: {Said(reason['code'], reason.get('fields', {})).render(tr)}" if reason else text
+        if not self.kept_rows(analysis):
+            return tr("All blocks are filtered out")
+        return ""
+
+    def _title(self, analysis: str) -> str:
+        data = self._data.get(analysis)
+        return fs_title(analysis, data, decimals=int(self.views().display["decimals"]["safety_factor"])) \
+            if data else analysis_name(analysis)
+
+    def _footer(self, analysis: str) -> str:
+        block_id = self.state.viewed.get(analysis)
+        if block_id is None:
+            return ""
+        return tr("Joint {id}").format(id=block_id) if analysis == "toppling" else tr("Block {id}").format(id=block_id)
+
+    def _tip(self, analysis: str, row) -> str:
+        if row is None:
+            return ""
+        mode = self.views().display["data_tips"]
+        name = tr("{analysis} block {id}").format(analysis=analysis_name(analysis), id=row["id"])
+        if mode != "max":
+            return name
+        parts = [name, tr("FS {fs}").format(fs=self.write(row["fs"], "safety_factor"))
+                 if row.get("fs") is not None else ""]
+        if row.get("volume") is not None:
+            parts.append(tr("V {volume}").format(volume=self.write(row["volume"], "volume")))
+        if row.get("weight") is not None:
+            parts.append(tr("W {weight}").format(weight=self.write(row["weight"], "weight")))
+        return " · ".join(p for p in parts if p)
+
+    def tab(self, analysis: str) -> AnalysisTab:
+        """The tab of ``analysis`` with its section and its details up to date, shown or not."""
+
+        if analysis in self._stale_tabs:
+            self._show(analysis, force=True)
+        return self.tabs[analysis]
+
+    def _show(self, analysis: str, force: bool = False) -> None:
+        """The views, the section and the details of one failure (those of a tab not shown, when it is shown)."""
+
+        project = self.document().project
+        views = self.views()
+        row = self.viewed_row(analysis)
+        title = self._title(analysis)
+        message = self._message(analysis)
+        footer = self._footer(analysis) if row is not None else ""
+        data3d = None
+        solid = None
+        tab = self.tabs.get(analysis)
+        update_tab = tab is not None and (force or self.area.active_key() == analysis)
+        if row is not None and analysis in ("wedge", "planar") and (self.loaded or update_tab):
+            from ogr_suprablock.core.views import geometry
+
+            try:
+                solid = geometry.wedge_polyhedron(project, row) if analysis == "wedge" else \
+                    geometry.planar_polyhedron(project, row)
+            except Exception:  # noqa: BLE001 (a fake analysis of a test)
+                solid = None
+        if self.loaded:
+            from ogr_suprablock.gui.views import scene
+
+            try:
+                data3d = scene.build(project, analysis, row, views, title, self._tip(analysis, row), solid)
+            except Exception:  # noqa: BLE001 (a fake analysis of a test, a slope that makes none)
+                data3d = scene.build(project, analysis, None, views, title)
+        targets = [p for p in (self.all.panes.get(analysis), self.tabs[analysis].pane if analysis in self.tabs
+                               else None) if p is not None]
+        for pane in targets:
+            pane.set_data(data3d, title, footer, message)
+            pane.set_edges(bool(views.display["view3d"]["edges"]))
+        if tab is None:
+            return
+        if not update_tab:
+            self._stale_tabs.add(analysis)  # its section and its details when it is shown (spec 001, «Rendimiento»)
+            return
+        self._stale_tabs.discard(analysis)
+        tab.section.set_section(self.section_of(analysis, row, solid), views.display, self.write)
+        details = None
+        if row is not None:
+            try:
+                details = call(self.window.app.workspace, "result_details", project_id=self.window.project_id,
+                               analysis=analysis, block_id=row["id"], translate=tr)
+            except ProjectError:
+                details = None
+        tab.details.set_details(details, title + (f" — {footer}" if footer else ""))
+
+    def section_of(self, analysis: str, row, solid=None):
+        from ogr_suprablock.core.views import section2d
+
+        project = self.document().project
+        try:
+            if row is None:
+                return section2d.slope_section(project)
+            if analysis == "toppling":
+                return section2d.toppling_section(project, row)
+            return section2d.block_section(project, analysis, row, solid)
+        except Exception:  # noqa: BLE001 (a fake analysis of a test)
+            return section2d.slope_section(project)
+
+    def _show_table(self) -> None:
+        analysis = self.state.active
+        views = self.views()
+        selection = views.display["colours"]["selection"]
+        table = None
+        message = ""
+        if analysis in self._data and self._data[analysis] is not None:
+            try:
+                table = call(self.window.app.workspace, "results_table", project_id=self.window.project_id,
+                             analysis=analysis, translate=tr)
+            except ProjectError as error:
+                message = error.said.render(tr)
+        elif analysis in self._data:
+            message = self._message(analysis)
+        self.table.set_table(table, self.state.viewed.get(analysis), selection, message)
+        if table is None:
+            self.table.title.setText(tr("{analysis}: no table").format(analysis=analysis_name(analysis))
+                                     if analysis in ANALYSES else "")
+        units = self.document().project.units
+        from ogr_coreblock.units import Quantity
+
+        system = unit_systems.system(units)
+        self.table.filters.set_units("", system.symbol(Quantity.VOLUME), system.symbol(Quantity.WEIGHT),
+                                     toppling=analysis == "toppling")
+        quick = views.quick
+        if quick is not None:
+            from ogr_coreblock.units.convert import from_internal
+
+            def shown(pair, q):
+                return tuple(None if v is None else float(from_internal(v, q, system)) for v in pair)
+
+            self.table.filters.show_values({"fs": quick.fs, "volume": shown(quick.volume, Quantity.VOLUME),
+                                            "weight": shown(quick.weight, Quantity.WEIGHT)})
+        self._show_legend()
+
+    def _show_legend(self) -> None:
+        views = self.views()
+        project = self.document().project
+        toppling = bool(self.viewed_row("toppling"))
+        row = self.viewed_row(self.state.active) if self.state.active in ("wedge", "planar") else None
+        bolts = bool(row and row.get("support", {}).get("bolts"))
+        water = None
+        pane = self.tabs.get(self.state.active).pane if self.state.active in self.tabs else None
+        data = pane.data() if pane is not None else None
+        if data is not None and getattr(data, "fields", ()):
+            item = data.fields[0]
+            water = (item.settings, item.title)
+        self.legend.set_legend(views.display, toppling, bolts, water, is_dry(project))
+
+    def _show_stereonet(self) -> None:
+        if self.stereonet is None:
+            return
+        from ogr_suprablock.core.views.stereo import stereo_data
+
+        project = self.document().project
+        viewed = {a: self.viewed_row(a) for a in self._data if self.viewed_row(a) is not None}
+        found = stereo_data(project, {a: d for a, d in self._data.items()}, view_filters_active(self.views()),
+                            viewed, context(project))
+        self.stereonet.set_stereo(found, self.views().display)
+
+    def _show_status(self) -> None:
+        window = self.window
+        analysis = self.state.active
+        block_id = self.state.viewed.get(analysis)
+        viewing = window.status_slot("viewing")
+        if analysis in ANALYSES and block_id is not None:
+            text = tr("Viewing: {analysis} joint {id}") if analysis == "toppling" else \
+                tr("Viewing: {analysis} block {id}")
+            viewing.setText(text.format(analysis=analysis_name(analysis).lower(), id=block_id))
+            viewing.setVisible(True)
+        else:
+            viewing.setVisible(False)
+        slot = window.status_slot("filter")
+        selected = view_filters_active(self.views())
+        if selected is not None:
+            name = tr(selected.name) if isinstance(selected, view_filters.QuickFilter) else selected.name
+            slot.setText(tr("Filter applied: {name}").format(name=name))
+            slot.setVisible(True)
+        else:
+            slot.setVisible(False)
+        hover = window.status_slot("hover")
+        hover.setVisible(bool(self._hover) and self.views().display["data_tips"] != "none")
+
+    # ------------------------------------------------------------ the user
+
+    def activate(self, analysis: str) -> None:
+        """A click on a view: its failure is the active one; the table shows it (RF-3)."""
+
+        if analysis not in ANALYSES:
+            return
+        self.state.active = analysis
+        for key, pane in self.all.panes.items():
+            pane.set_active(key == analysis)
+        self._show_table()
+        self._show_status()
+        self.window.refresh_actions()
+
+    def open_or_back(self, analysis: str) -> None:
+        """A double click: from «All Analyses» to the tab of the failure; in that tab, back (RF-3)."""
+
+        if self.area.active_key() == analysis:
+            self.area.show_key("all")
+        else:
+            self.activate(analysis)
+            self.area.show_key(analysis)
+
+    def choose(self, analysis: str, block_id) -> None:
+        """A row chosen: its block in the views of its failure, its section, its details, the stereonet (RF-11)."""
+
+        if block_id is None or self.state.viewed.get(analysis) == block_id or \
+                not any(r.get("id") == block_id for r in self.kept_rows(analysis)):
+            return
+        self.state.viewed[analysis] = block_id
+        self.state.signatures[analysis] = signature(next(r for r in self.kept_rows(analysis) if r.get("id") == block_id))
+        self._show(analysis)
+        self.table.set_viewed(block_id)
+        self._show_stereonet()
+        self._show_status()
+        self._show_legend()
+
+    def show_minimum(self) -> None:
+        """«Show Minimum FS Block» (RF-12): the least FS of the rows that pass the filter."""
+
+        lowest = least(self.kept_rows(self.state.active))
+        if lowest is not None:
+            self.choose(self.state.active, lowest["id"])
+
+    def _tab_activated(self, key: str) -> None:
+        if getattr(self, "_building", False) or self.window.closing_quietly or \
+                self.window.project_id not in self.window.app.workspace.documents:
+            return
+        if key in ANALYSES:
+            if key in self._stale_tabs:
+                self._show(key)
+            self.activate(key)
+        self.window.refresh_actions()
+
+    def _tab_closed(self, key: str) -> None:
+        if key == "stereonet":
+            self.stereonet = None
+            self.state.stereonet = False
+        self.window.refresh_actions()
+
+    def active_tab(self):
+        key = self.area.active_key()
+        return self.tabs.get(key) if key in ANALYSES else None
+
+    def toggle_section(self, shown: bool) -> None:
+        tab = self.active_tab()
+        if tab is not None:
+            tab.show_section(shown)
+            self.state.sections[tab.analysis] = shown
+
+    def reset_translation(self, every: bool) -> None:
+        """RF-7: the block back in place in the active view, or in every view."""
+
+        if every:
+            for pane in self.panes():
+                pane.reset_translation()
+            return
+        key = self.area.active_key()
+        if key == "all":
+            pane = self.all.panes.get(self.state.active)
+            if pane is not None:
+                pane.reset_translation()
+        elif key in self.tabs:
+            self.tabs[key].pane.reset_translation()
+
+    def open_stereonet(self) -> None:
+        """RF-19: the stereonet as a closable tab."""
+
+        if self.stereonet is None:
+            from ogr_suprablock.gui.views.stereonet_tab import StereonetTab
+
+            self.stereonet = StereonetTab()
+            self.stereonet.widget.status_text.connect(self._view_status)
+            self.stereonet.widget.options_changed.connect(self._stereonet_options)
+            self.area.add("stereonet", self.stereonet, tab_title("stereonet"), closable=True)
+            self.state.stereonet = True
+            self._show_stereonet()
+        self.area.show_key("stereonet")
+
+    def _stereonet_options(self, options) -> None:
+        self.window.run_views("display_options_set",
+                              display={"stereonet": {**dict(self.views().display["stereonet"]),
+                                                     "options": options.to_dict()}})
+
+    def open_tab(self, key: str) -> None:
+        if key == "stereonet":
+            self.open_stereonet()
+
+    def start_phreatic(self) -> bool:
+        """RF-26: draw the phreatic surface on the section of the tab in view; from «All Analyses», the tab of the
+        active failure is opened first (B6)."""
+
+        tab = self.active_tab()
+        if tab is None:
+            analysis = self.state.active if self.state.active in self.tabs else next(iter(self.tabs), None)
+            if analysis is None:
+                return False
+            self.area.show_key(analysis)
+            tab = self.tabs[analysis]
+        tab.show_section(True)
+        self.state.sections[tab.analysis] = True
+        tab.section.start_drawing()
+        return True
+
+    def drawing(self) -> bool:
+        return any(t.section.drawing is not None for t in self.tabs.values())
+
+    # ------------------------------------------------------------ status bar (RF-22)
+
+    def _view_status(self, text: str) -> None:
+        mode = self.views().display["data_tips"]
+        if mode == "none":
+            text = ""
+        elif mode == "min":
+            text = text.split(" · ")[0].split("\n")[0]
+        self._hover = text
+        slot = self.window.status_slot("hover")
+        slot.setText(text)
+        slot.setVisible(bool(text))
+
+    def _section_status(self, text: str) -> None:
+        self._hover = text
+        slot = self.window.status_slot("hover")
+        slot.setText(text)
+        slot.setVisible(bool(text) and self.views().display["data_tips"] != "none")
+
+    # ------------------------------------------------------------ table
+
+    def _table_menu(self, where: QPoint) -> None:
+        actions = self.window.actions_by_key
+        menu = table_menu(self.table, [actions["show_min_fs"], None, actions["table_columns"],
+                                       actions["result_filters"], actions["clear_filter"], None,
+                                       actions["export_table"], actions["export_all"]])
+        menu.popup(where)
+
+    def _quick_filter(self, values: dict) -> None:
+        from ogr_coreblock.units import Quantity
+        from ogr_coreblock.units.convert import to_internal
+
+        system = unit_systems.system(self.document().project.units)
+
+        def internal(pair, q):
+            return [None if v is None else float(to_internal(v, q, system)) for v in pair]
+
+        self.window.run_views("quick_filter_apply", fs=list(values["fs"]),
+                              volume=internal(values["volume"], Quantity.VOLUME),
+                              weight=internal(values["weight"], Quantity.WEIGHT))
+
+    def _toggle_legend(self, shown: bool) -> None:
+        self.legend.setVisible(shown)
+        self.legend_scroll.setVisible(shown)
+        self.retranslate()
+
+    # ------------------------------------------------------------ the details of the toppling blocks (RF-25)
+
+    def toppling_table(self):
+        block_id = self.state.viewed.get("toppling")
+        return call(self.window.app.workspace, "toppling_blocks", project_id=self.window.project_id,
+                    orientation_id=block_id, translate=tr)
+
+    # ------------------------------------------------------------ copy, layout, language
+
+    def image(self) -> QImage:
+        """The active tab as a picture (RF-24): the views of «All Analyses» side by side, the 3D view and the section
+        of a failure, the stereonet."""
+
+        key = self.area.active_key()
+        if key == "stereonet" and self.stereonet is not None:
+            return self.stereonet.widget.render_image(800, 800)
+        if key in self.tabs:
+            tab = self.tabs[key]
+            parts = [tab.pane.grab_image()]
+            if tab.section_shown():
+                parts.append(tab.section.render_image(max(tab.section.width(), 400), max(tab.section.height(), 300)))
+        else:
+            parts = [pane.grab_image() for pane in self.all.panes.values()]
+        width = sum(p.width() for p in parts) or 1
+        height = max((p.height() for p in parts), default=1)
+        out = QImage(width, height, QImage.Format.Format_ARGB32)
+        out.fill(Qt.GlobalColor.white)
+        painter = QPainter(out)
+        x = 0
+        for part in parts:
+            painter.drawImage(x, 0, part)
+            x += part.width()
+        painter.end()
+        return out
+
+    def copy(self) -> QImage:
+        image = self.image()
+        QGuiApplication.clipboard().setImage(image)
+        return image
+
+    def save_layout(self) -> None:
+        self.window.app._set(LAYOUT_KEY, json.dumps(self.area.layout_state()))
+
+    def has_layout(self) -> bool:
+        return bool(self.window.app._get(LAYOUT_KEY))
+
+    def load_layout(self) -> None:
+        text = self.window.app._get(LAYOUT_KEY)
+        try:
+            state = json.loads(text) if text else None
+        except (TypeError, ValueError):
+            state = None
+        if isinstance(state, dict):
+            self.area.restore_layout(state, self.open_tab)
+
+    def adopt(self, old: "ViewsController") -> None:
+        """The state of the views of the window this one replaces (a change of language, spec 001)."""
+
+        self.state = ViewState(active=old.state.active, viewed=dict(old.state.viewed),
+                               sections=dict(old.state.sections), signatures=dict(old.state.signatures),
+                               stereonet=old.state.stereonet)
+        if self.state.stereonet:
+            self.open_stereonet()
+
+    def retranslate(self) -> None:
+        self.legend_toggle.setText(tr("Legend") + (" <<" if self.legend.isVisible() else " >>"))
+        for key in self.area.windows:
+            self.area.set_title(key, tab_title(key))
+
+
+def signature(row):
+    """What says that a row is still the same block after a calculation: its id and its joints (plan)."""
+
+    if row is None:
+        return None
+    return row.get("id"), tuple(row.get("joints") or ()), row.get("basal"), row.get("joint")
+
+
+def least(found):
+    """The row of least factor of safety, the first one of a tie, as the analyses choose their critical one (specs
+    004–006: two factors within 1e-9 relative are equal)."""
+
+    numbered = [r for r in found if r.get("fs") is not None]
+    if not numbered:
+        return None
+    lowest = min(r["fs"] for r in numbered)
+    return next(r for r in numbered if r["fs"] <= lowest + 1e-9 * abs(lowest))
+
+
+def view_filters_active(views):
+    return views.active_filter()

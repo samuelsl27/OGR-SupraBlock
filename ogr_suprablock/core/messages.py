@@ -114,6 +114,19 @@ MESSAGES: dict[str, str] = {
                          "{horizontal} × {vertical} m, is applied, with a factor of safety of {fs}",
     "support.without_bolts": "The design factor of safety {design} is reached without bolts: the largest spacing "
                              "searched, {horizontal} × {vertical} m, is applied",
+    # the views and the results (spec 010, RF-8, RF-13, RF-15, RF-30)
+    "views.unknown_field": "{path}: there is no column «{found}» to filter by",
+    "views.text_operator": "{path}: a text can only be compared with = or ≠, not {found}",
+    "views.filter_name": "{path}: a filter needs a name",
+    "views.filter_repeated": "{path}: there is already a filter called «{name}»",
+    "views.no_filter": "There is no filter called «{name}»",
+    "views.unknown_column": "{path}: the failure «{analysis}» has no column «{found}»",
+    "views.no_columns": "{path}: at least one column must be shown",
+    "views.not_a_filter": "{name} is not a file of a filter of results of OGR SupraBlock",
+    "views.no_result": "{analysis}: there is no result that belongs to the model",
+    "views.no_block": "{analysis}: there is no block {block}",
+    "views.all_filtered": "All blocks are filtered out",
+    "views.no_toppling": "There is no toppling joint to detail",
     # the slope (spec 002, RF-17)
     "slope.no_crest": "The slope face and the upper face are parallel: they have no crest and do not form a slope",
     "slope.not_a_slope": "The slope face rises from the crest: the upper face dips more than the slope face in "

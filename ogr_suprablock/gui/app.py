@@ -38,6 +38,8 @@ FILE_STEM = "ogr-suprablock"
 RECENT_KEY, RECENT_MAX = "recent_files", 8
 AUTO_COMPUTE_KEY = "auto_compute"
 DEFAULTS_KEY = "project_defaults"
+#: the display options the user made the default (spec 010, RF-23, decision 4), apart from the settings
+DISPLAY_DEFAULTS_KEY = "display_defaults"
 #: how often an exit or a new language waiting for a window looks again (a cancelled calculation
 #: returns at its next step; a dialog closes when the user closes it)
 WAIT_MS = 100
@@ -95,13 +97,30 @@ class SupraBlockApp:
     def remove_recent(self, path) -> None:
         self._set(RECENT_KEY, [p for p in self.recent_files() if p != str(path)])
 
-    def user_defaults(self) -> dict | None:
-        text = self._get(DEFAULTS_KEY)
+    def _json(self, key: str) -> dict | None:
+        text = self._get(key)
         try:
             value = json.loads(text) if text else None
         except (TypeError, ValueError):
             return None
         return value if isinstance(value, dict) else None
+
+    def user_defaults(self) -> dict | None:
+        """The settings and the display options the user made the default (spec 001, RF-26; spec 010, RF-23)."""
+
+        value = self._json(DEFAULTS_KEY)
+        display = self._json(DISPLAY_DEFAULTS_KEY)
+        if display is not None:
+            value = {**(value or {}), "views": {"display": display}}
+        return value
+
+    def save_display_defaults(self, display: dict) -> None:
+        """«Make current settings the default» of the display options (spec 010, RF-23)."""
+
+        self._set(DISPLAY_DEFAULTS_KEY, json.dumps(display))
+
+    def forget_display_defaults(self) -> None:
+        self._set(DISPLAY_DEFAULTS_KEY, None)
 
     def save_user_defaults(self, values: dict) -> None:
         """«Make current settings the default» with the values of the dialog (RF-26)."""
@@ -263,6 +282,8 @@ class SupraBlockApp:
             new.actions_by_key["show_status_bar"].setChecked(old.statusBar().isVisible())
             new.joint_panel.setVisible(not old.joint_panel.isHidden())
             new.actions_by_key["show_joint_panel"].setChecked(not old.joint_panel.isHidden())
+            new.views.adopt(old.views)  # the failure active and the block in view of each (spec 010)
+            new.refresh()
             self._windows[self._windows.index(old)] = new
             if old.isVisible():
                 new.show()

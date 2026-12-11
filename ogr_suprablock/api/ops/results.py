@@ -1,0 +1,442 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The table of results, its export, the details of a block, the views of the project and the geometry of a block
+(spec 010, RF-10 to RF-17, RF-23, RF-25, RF-30, RF-31; plan, «API»).
+
+The table is the catalogue of :mod:`ogr_suprablock.core.views.columns` applied to the current result of a failure:
+the cells in the unit system of the project (the value converted, and its text with the decimals of the display
+options), the header with its unit, the filter applied (RF-14) and the critical row (RF-12). Texts are English unless
+the caller gives ``translate`` (the window gives ``tr``). A change of the views is one step of the history with its
+name and never leaves a result out of date (RF-30). Spec 017 exposes these by MCP.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import replace
+from pathlib import Path
+from typing import Any, Callable, Mapping, Sequence
+
+import numpy as np
+from ogr_coreblock.units import Quantity
+from ogr_coreblock.units.convert import from_internal
+from ogr_coreblock.units.display import Decimals, write
+
+from ogr_suprablock.api import units as unit_systems
+from ogr_suprablock.api.ops.project import project_summary
+from ogr_suprablock.api.workspace import ApiError, Workspace
+from ogr_suprablock.core.messages import Said, Term, say
+from ogr_suprablock.core.project.compute import ANALYSES
+from ogr_suprablock.core.project.document import State
+from ogr_suprablock.core.views.columns import COLUMNS, Column, Text, column, context, rows, value
+from ogr_suprablock.core.views.filters import (
+    NamedFilter,
+    QuickFilter,
+    check_names,
+    counts,
+    filter_fields,
+    filter_file,
+    read_filter,
+    read_filter_file,
+    write_filter,
+)
+from ogr_suprablock.core.views.model import Views, check_views, display_copy, read_display
+from ogr_suprablock.core.views.section import VIEWS
+
+#: the names of the steps (texts of the interface, RF-30)
+COLUMNS_STEP = "Table columns"
+FILTERS_STEP = "Result filters"
+DISPLAY_STEP = "Display options"
+#: the title of the table of each failure (RF-10)
+TITLES = {"wedge": "Wedge Results", "planar": "Planar Results", "toppling": "Toppling Results",
+          "toppling_blocks": "Toppling Block Details"}
+#: the English names of the failures
+NAMES = {"wedge": "Wedge", "planar": "Planar", "toppling": "Toppling"}
+
+Translate = Callable[[str], str]
+
+
+def _same(text: str) -> str:
+    return text
+
+
+def _views(project) -> Views:
+    return project.section("views")
+
+
+def decimals_of(project) -> Decimals:
+    return Decimals(**dict(_views(project).display["decimals"]))
+
+
+def _quantity(name: str) -> Quantity | None:
+    return None if name in ("id", "text") else Quantity[name.upper()]
+
+
+def unit_of(col: Column, units: str) -> str:
+    q = _quantity(col.quantity)
+    return unit_systems.system(units).symbol(q) if q is not None else ""
+
+
+def header_of(col: Column, units: str, translate: Translate = _same) -> str:
+    """The title of a column with its unit («Wedge Volume (m³)»)."""
+
+    unit = unit_of(col, units)
+    return f"{translate(col.title)} ({unit})" if unit else translate(col.title)
+
+
+def cell(col: Column, found: Any, units: str, decimals: Decimals, translate: Translate = _same) -> tuple[Any, str]:
+    """(value in the units of the project, its text) of a cell: ∞ is «∞ (stable)» (B11), a value the row lacks is «—»
+    and empty, a text is translated."""
+
+    if found is None:
+        return None, "—"
+    if isinstance(found, Text):
+        text = found.render(translate)
+        return text, text
+    if col.quantity == "id":
+        return int(found), str(int(found))
+    number = float(found)
+    if math.isinf(number) and number > 0:
+        return number, translate("∞ (stable)")
+    q = _quantity(col.quantity)
+    converted = float(from_internal(number, q, unit_systems.system(units)))
+    return converted, str(write(converted, decimals.of(q), ""))
+
+
+def current_data(document, analysis: str) -> Mapping:
+    """The result of ``analysis`` if it belongs to the model, or why there is none."""
+
+    state = document.state_of(analysis) if analysis in ANALYSES else None
+    result = document.results.get(analysis)
+    if state is not State.CURRENT or result is None or result.data is None:
+        raise ApiError(say("views.no_result", analysis=Term(NAMES.get(analysis, analysis))))
+    return result.data
+
+
+def _column_keys(project, analysis: str, columns) -> list[str]:
+    if columns == "all":
+        return [c.key for c in COLUMNS[analysis]]
+    if columns is None:
+        return list(_views(project).columns[analysis])
+    for key in columns:
+        if column(analysis, key) is None:
+            raise ApiError(say("views.unknown_column", path="columns", analysis=analysis, found=key))
+    return list(columns)
+
+
+def _critical(found: list[Mapping]) -> int | None:
+    numbers = [r for r in found if r.get("fs") is not None]
+    if not numbers:
+        return None
+    least = min(r["fs"] for r in numbers)
+    lowest = next(r for r in numbers if r["fs"] <= least + 1e-9 * abs(least))  # a tie: the first (specs 004–006)
+    return lowest.get("id", lowest.get("index"))
+
+
+def _column_cells(col: Column, found: list, units: str, decimals: Decimals, translate: Translate) -> tuple[list, list]:
+    """The values and texts of a whole column at once (one conversion per column: spec 010, «Rendimiento»)."""
+
+    q = _quantity(col.quantity)
+    if q is None:
+        pairs = [cell(col, v, units, decimals, translate) for v in found]
+        return [p[0] for p in pairs], [p[1] for p in pairs]
+    numbers = np.array([np.nan if v is None or isinstance(v, Text) else float(v) for v in found], dtype=float)
+    converted = np.asarray(from_internal(numbers, q, unit_systems.system(units)), dtype=float).reshape(-1)
+    texts = list(np.asarray(write(converted, decimals.of(q), "")).reshape(-1)) if len(found) else []
+    values, out = [], []
+    stable = translate("∞ (stable)")
+    for v, number, text in zip(found, converted, texts):
+        if v is None:
+            values.append(None)
+            out.append("—")
+        elif math.isinf(float(v)) and float(v) > 0:
+            values.append(math.inf)
+            out.append(stable)
+        else:
+            values.append(float(number))
+            out.append(str(text))
+    return values, out
+
+
+def _table(project, analysis: str, table_rows: list[Mapping], keys: list[str], translate: Translate, ctx) -> dict:
+    units = project.units
+    decimals = decimals_of(project)
+    cols = [column(analysis, k) for k in keys]
+    columns_cells = [_column_cells(col, [value(col, row, ctx) for row in table_rows], units, decimals, translate)
+                     for col in cols]
+    out_rows = []
+    for i, row in enumerate(table_rows):
+        out_rows.append({"id": row.get("id", row.get("index")), "cells": [c[0][i] for c in columns_cells],
+                         "texts": [c[1][i] for c in columns_cells]})
+    return {"units": units, "columns": [{"key": c.key, "title": translate(c.title), "unit": unit_of(c, units),
+                                         "header": header_of(c, units, translate), "quantity": c.quantity}
+                                        for c in cols],
+            "rows": out_rows}
+
+
+def results_table(workspace: Workspace, project_id: str, analysis: str, columns: Sequence[str] | str | None = None,
+                  filtered: bool = True, translate: Translate | None = None) -> dict:
+    """RF-10, RF-12, RF-14, RF-15: the table of the current result of ``analysis``: its columns (those of the views by
+    default, ``"all"`` for every one) with their units, its rows (those that pass the filter applied unless
+    ``filtered`` is false), the critical row of the whole result and of the rows shown, and why there is no row."""
+
+    translate = translate or _same
+    document = workspace.get(project_id)
+    project = document.project
+    data = current_data(document, analysis)
+    views = _views(project)
+    active = views.active_filter() if filtered else None
+    ctx = context(project)
+    found = rows(analysis, data)
+    shown = [r for r in found if active is None or active.matches(analysis, r, ctx)]
+    out = _table(project, analysis, shown, _column_keys(project, analysis, columns), translate, ctx)
+    message = None
+    if not found:
+        reason = data.get("reason")
+        message = Said(reason["code"], reason.get("fields", {})).render(translate) if reason else None
+    elif not shown:
+        message = say("views.all_filtered").render(translate)
+    title = translate(TITLES[analysis])
+    if active is not None:
+        title += " " + translate("(filtered)")
+    return {"analysis": analysis, "title": title, **out, "critical": data.get("critical"),
+            "critical_shown": _critical(shown), "total": len(found), "shown": len(shown),
+            "filter": (translate(active.name) if isinstance(active.name, Term) else active.name)
+            if active is not None else None, "message": message, "min_fs": data.get("min_fs")}
+
+
+def results_export(workspace: Workspace, project_id: str, analysis: str, path: str, kind: str | None = None,
+                   filtered: bool = True, columns: Sequence[str] | str | None = None,
+                   translate: Translate | None = None) -> dict:
+    """RF-16: the table to CSV or to Excel (by ``kind`` or by the suffix of ``path``), the whole values in the units of
+    the project and the units in the header."""
+
+    table = results_table(workspace, project_id, analysis, columns, filtered, translate)
+    header = [c["header"] for c in table["columns"]]
+    cells = [[c if not (isinstance(c, float) and math.isinf(c)) else t for c, t in zip(r["cells"], r["texts"])]
+             for r in table["rows"]]
+    from ogr_suprablock.api.export import write_table  # imported when used: not at start (spec 001, «Rendimiento»)
+
+    written = write_table(path, header, cells, kind, table["title"])
+    return {"path": str(written), "rows": len(cells), "columns": len(header)}
+
+
+def _find(data: Mapping, analysis: str, block_id) -> Mapping:
+    for row in rows(analysis, data):
+        if row.get("id") == block_id:
+            return row
+    raise ApiError(say("views.no_block", analysis=Term(NAMES[analysis]), block=block_id))
+
+
+def result_details(workspace: Workspace, project_id: str, analysis: str, block_id: int | None = None,
+                   translate: Translate | None = None) -> dict:
+    """RF-17: every datum of a block (the critical one by default), with its name, its value, its text and its unit,
+    and what in it is favourable (B11)."""
+
+    translate = translate or _same
+    document = workspace.get(project_id)
+    project = document.project
+    data = current_data(document, analysis)
+    block_id = data.get("critical") if block_id is None else block_id
+    row = _find(data, analysis, block_id)
+    ctx = context(project)
+    decimals = decimals_of(project)
+    items = []
+    for col in COLUMNS[analysis]:
+        v, text = cell(col, value(col, row, ctx), project.units, decimals, translate)
+        items.append({"key": col.key, "name": translate(col.title), "value": v, "text": text,
+                      "unit": unit_of(col, project.units)})
+    return {"analysis": analysis, "block": block_id, "items": items, "favourable": list(row.get("favourable", ()))}
+
+
+def toppling_blocks(workspace: Workspace, project_id: str, orientation_id: int | None = None,
+                    translate: Translate | None = None) -> dict:
+    """RF-25: the blocks of a toppling joint (the critical one by default), one row per block from the toe."""
+
+    translate = translate or _same
+    document = workspace.get(project_id)
+    project = document.project
+    data = current_data(document, "toppling")
+    if not rows("toppling", data):
+        raise ApiError(say("views.no_toppling"))
+    orientation_id = data.get("critical") if orientation_id is None else orientation_id
+    orientation = _find(data, "toppling", orientation_id)
+    keys = [c.key for c in COLUMNS["toppling_blocks"]]
+    table = _table(project, "toppling_blocks", list(orientation["blocks"]), keys, translate, {})
+    return {"orientation": orientation_id, "joint": orientation["joint"], "title": translate(TITLES["toppling_blocks"]),
+            **table}
+
+
+def toppling_blocks_export(workspace: Workspace, project_id: str, path: str, orientation_id: int | None = None,
+                           kind: str | None = None, translate: Translate | None = None) -> dict:
+    table = toppling_blocks(workspace, project_id, orientation_id, translate)
+    header = [c["header"] for c in table["columns"]]
+    cells = [r["cells"] for r in table["rows"]]
+    from ogr_suprablock.api.export import write_table
+
+    written = write_table(path, header, cells, kind, table["title"])
+    return {"path": str(written), "rows": len(cells), "columns": len(header)}
+
+
+# ------------------------------------------------------------ the views of the project (RF-13, RF-23, RF-30)
+
+
+def views_get(workspace: Workspace, project_id: str) -> dict:
+    """The views as the file writes them, the fields a filter may name and, for the filter applied, how many rows of
+    each current result pass (RF-13: «Matching blocks»)."""
+
+    document = workspace.get(project_id)
+    project = document.project
+    views = _views(project)
+    results = {a: document.results[a].data for a in ANALYSES
+               if document.state_of(a) is State.CURRENT and document.results.get(a) is not None}
+    return {"views": VIEWS.write(views), "fields": filter_fields(),
+            "counts": counts(views.active_filter(), results, context(project))}
+
+
+def filter_counts(workspace: Workspace, project_id: str, filter: Mapping) -> dict:
+    """How many rows of each current result a filter (as the file writes it) lets pass, before it is saved."""
+
+    document = workspace.get(project_id)
+    found = read_filter(dict(filter), "filter")
+    results = {a: document.results[a].data for a in ANALYSES
+               if document.state_of(a) is State.CURRENT and document.results.get(a) is not None}
+    return counts(found, results, context(document.project))
+
+
+def _edit(workspace: Workspace, project_id: str, step: str, views: Views) -> dict:
+    document = workspace.get(project_id)
+    check_views(views)
+    document.edit(step, document.project.with_section("views", views))
+    return {**project_summary(workspace, project_id), "views": VIEWS.write(views)}
+
+
+def table_columns_set(workspace: Workspace, project_id: str, analysis: str, columns: Sequence[str]) -> dict:
+    """RF-10, RF-30: the columns shown of ``analysis``, in their order, as one step «Table columns»."""
+
+    views = _views(workspace.get(project_id).project)
+    keys = _column_keys(workspace.get(project_id).project, analysis, list(columns))
+    return _edit(workspace, project_id, COLUMNS_STEP, replace(views, columns={**views.columns, analysis: tuple(keys)}))
+
+
+def result_filters_set(workspace: Workspace, project_id: str, filters: Sequence[Mapping],
+                       applied: str | None = None) -> dict:
+    """RF-13, RF-30: the named filters (as the file writes them) and, if given, the one applied ("" none), as one step
+    «Result filters»; the filter applied that is no longer there stops being applied."""
+
+    views = _views(workspace.get(project_id).project)
+    read = tuple(read_filter(dict(f), f"filters[{i}]") for i, f in enumerate(filters))
+    check_names(read, "filters")
+    name = views.applied if applied is None else applied
+    if name and not any(f.name == name for f in read):
+        if applied is not None:
+            raise ApiError(say("views.no_filter", name=name))
+        name = ""
+    quick = views.quick if applied is None else None
+    return _edit(workspace, project_id, FILTERS_STEP, replace(views, filters=read, applied=name, quick=quick))
+
+
+def result_filter_apply(workspace: Workspace, project_id: str, filter_name: str | None) -> dict:
+    """RF-13, RF-14: apply the named filter ``filter_name`` (None or "" clears the filter), as one step «Result
+    filters»."""
+
+    views = _views(workspace.get(project_id).project)
+    name = filter_name or ""
+    if name and views.filter(name) is None:
+        raise ApiError(say("views.no_filter", name=name))
+    return _edit(workspace, project_id, FILTERS_STEP, replace(views, applied=name, quick=None))
+
+
+def quick_filter_apply(workspace: Workspace, project_id: str, fs: Sequence | None = None,
+                       volume: Sequence | None = None, weight: Sequence | None = None) -> dict:
+    """RF-13: the quick filter, closed intervals [low, high] in internal units with None for an open end; all None
+    clears it. One step «Result filters»."""
+
+    views = _views(workspace.get(project_id).project)
+    ends = {k: tuple(v) if v is not None else (None, None) for k, v in (("fs", fs), ("volume", volume),
+                                                                       ("weight", weight))}
+    quick = QuickFilter(**ends)
+    return _edit(workspace, project_id, FILTERS_STEP,
+                 replace(views, quick=None if quick.is_empty() else quick, applied="" if not quick.is_empty()
+                         else views.applied))
+
+
+def result_filter_export(workspace: Workspace, project_id: str, filter_name: str, path: str) -> dict:
+    """RF-13: the named filter ``filter_name`` to a ``.ogrsbfilter`` file."""
+
+    found = _views(workspace.get(project_id).project).filter(filter_name)
+    if found is None:
+        raise ApiError(say("views.no_filter", name=filter_name))
+    Path(path).write_bytes(filter_file(found))
+    return {"path": str(path), "filter": write_filter(found)}
+
+
+def result_filter_import(workspace: Workspace, project_id: str, path: str) -> dict:
+    """RF-13: the filter of a ``.ogrsbfilter`` file added to the project (renamed «name (2)»… if the name is taken),
+    as one step «Result filters»."""
+
+    path = Path(path)
+    try:
+        data = path.read_bytes()
+    except OSError as error:
+        raise ApiError(say("file.cannot_read", name=path.name, reason=error.strerror or str(error))) from None
+    found = read_filter_file(data, path.name)
+    views = _views(workspace.get(project_id).project)
+    taken = {f.name for f in views.filters}
+    name, n = found.name, 2
+    while name in taken:
+        name, n = f"{found.name} ({n})", n + 1
+    added = NamedFilter(name, found.root)
+    out = _edit(workspace, project_id, FILTERS_STEP, replace(views, filters=views.filters + (added,)))
+    return {**out, "imported": name}
+
+
+def display_options_set(workspace: Workspace, project_id: str, display: Mapping) -> dict:
+    """RF-23, RF-30: the display options (the whole group, as the file writes it; a group or a field it lacks keeps its
+    value), as one step «Display options»."""
+
+    views = _views(workspace.get(project_id).project)
+    merged = display_copy(views)
+    for group, given in dict(display).items():
+        if isinstance(given, Mapping) and isinstance(merged.get(group), dict) and group not in ("contours",):
+            merged[group] = {**merged[group], **given}
+        else:
+            merged[group] = given
+    read = read_display(merged, "display")
+    return _edit(workspace, project_id, DISPLAY_STEP, replace(views, display=read))
+
+
+def block_view(workspace: Workspace, project_id: str, analysis: str, block_id: int | None = None) -> dict:
+    """RF-31: the geometry of a block (the critical one by default) to draw it: its polyhedron (or the toppling blocks)
+    in global axes and its 2D section in the frame of spec 007, internal units."""
+
+    from ogr_suprablock.core.views import geometry, section2d
+
+    document = workspace.get(project_id)
+    project = document.project
+    data = current_data(document, analysis)
+    block_id = data.get("critical") if block_id is None else block_id
+    row = _find(data, analysis, block_id)
+
+    def solid(p):
+        return {"vertices": p.vertices.tolist(), "faces": [list(f) for f in p.faces], "roles": list(p.roles),
+                "volume": p.volume}
+
+    if analysis == "toppling":
+        blocks = [{"index": b.index, "mode": b.mode, **solid(b.polyhedron)}
+                  for b in geometry.toppling_blocks(project, row)]
+        section = section2d.toppling_section(project, row)
+        found: dict = {"blocks": blocks}
+    else:
+        polyhedron = geometry.wedge_polyhedron(project, row) if analysis == "wedge" else \
+            geometry.planar_polyhedron(project, row)
+        section = section2d.block_section(project, analysis, row, polyhedron)
+        found = {"block": solid(polyhedron)}
+    return {"analysis": analysis, "id": block_id, **found,
+            "section": {"blocks": [{"mode": m, "outline": list(o)} for m, o in section.blocks],
+                        "profile": list(section.profile),
+                        "dimensions": [{"title": d.title, "value": d.value, "quantity": d.quantity}
+                                       for d in section.dimensions],
+                        "forces": [{"kind": f.kind, "point": list(f.point), "vector": list(f.vector)}
+                                   for f in section.forces],
+                        "thrust_line": list(section.thrust_line)}}

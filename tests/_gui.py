@@ -31,6 +31,7 @@ def program():
     from ogr_ui.i18n import current_language, set_language
 
     from ogr_suprablock.gui.app import SupraBlockApp, preferences
+    from ogr_suprablock.gui.views import controller as views_controller
     from ogr_suprablock.i18n import install
 
     application = qapp()
@@ -39,9 +40,13 @@ def program():
     prefs = preferences()
     prefs.settings().clear()
     controller = SupraBlockApp(application, prefs)
+    # spec 010: no VTK loaded in the background under a test (a test that needs the 3D views loads it), and VTK does
+    # not paint off screen (the views keep their data; the captures of the validation paint)
+    background, views_controller.BACKGROUND = views_controller.BACKGROUND, False
     try:
         yield controller
     finally:
+        views_controller.BACKGROUND = background
         for window in controller.windows():
             window.closing_quietly = True
             window.close()

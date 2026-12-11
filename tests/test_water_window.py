@@ -61,13 +61,20 @@ def test_without_a_surface_edit_and_delete_are_off_and_with_one_add_is():
 
 def test_add_opens_two_points_at_the_elevation_of_the_groundwater_and_ok_puts_the_surface():
     """RF-18: from the toe of the slope to one height of the slope behind the crest, at the elevation of the
-    groundwater; OK is one step «Phreatic surface»."""
+    groundwater; OK is one step «Phreatic surface». From spec 010 (RF-26) «Add» draws on the 2D section and «t»
+    opens this table."""
+
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
 
     with program() as app:
         window = app.new_project()
         window.run("slope_properties_set", water={"groundwater": {"method": "water_surface", "elevation": -4.0}},
                    compute=False)
         window.do_phreatic_add()
+        tab = window.views.active_tab()
+        assert tab is not None and tab.section.drawing == []
+        QTest.keyClick(tab.section, Qt.Key.Key_T)
         dialog = window.water_dialog
         toe = -15.0 / math.tan(math.radians(65.0))
         points = dialog.editor.points()

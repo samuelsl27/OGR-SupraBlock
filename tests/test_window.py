@@ -43,7 +43,7 @@ def test_the_program_starts_with_the_default_project_and_every_action_in_a_menu(
         assert menus.silent_disabled(window, window.actions_by_key) == []
         assert menus.silent_disabled(window) == []
         assert _menu_titles(window) == ["File", "Edit", "View", "Analysis", "Slope", "Joints", "Loading", "Support",
-                                        "Window", "Help"]
+                                        "Results", "Window", "Help"]  # «Results» since spec 010
         file_menu = [a.text() for a in window.menus["file"].actions() if not a.isSeparator()]
         assert file_menu == ["New", "Open…", "Open Recent", "Open File Location", "Save", "Save As…", "Close",
                              "Preferences…", "Exit"]
@@ -157,7 +157,12 @@ def test_a_file_already_open_brings_its_window_and_the_window_menu_lists_the_pro
         assert app.open_paths([path]) == [window] and len(app.windows()) == 1
         second = app.new_project()
         second._fill_window_menu()
-        entries = [(a.text(), a.isChecked()) for a in second.menus["window"].actions()]
+        # after the orders of the layout of the tabs (spec 010, RF-9)
+        layout = [a.data() for a in second.menus["window"].actions() if a.data()]
+        assert layout == ["tile_vertically", "tile_horizontally", "cascade", "reset_layout", "save_layout",
+                          "load_layout"]
+        entries = [(a.text(), a.isChecked()) for a in second.menus["window"].actions()
+                   if not a.isSeparator() and not a.data()]
         assert entries == [("a.ogrsb", False), ("Project 2", True)]
 
 
