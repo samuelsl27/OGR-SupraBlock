@@ -113,6 +113,9 @@ ACTIONS: tuple[ActionSpec, ...] = (
     ActionSpec("joint_orientations", "Orientations…", "joints", "",
                "Joint sets, their orientations and their settings for planar and toppling failure"),
     ActionSpec("joint_properties", "Properties…", "joints", "", "Strength of the joints: model, parameters and waviness"),
+    # spec 012: the variables of the joint properties in one table (RF-5)
+    ActionSpec("joint_statistics", "Joint Statistics…", "joints", "",
+               "The distributions of the parameters of every joint property, in one table"),
     ActionSpec("joint_import", "Import…", "joints", "",
                "Joint orientations from a file of a stereonet program or a CSV table", separator_before=True),
     # spec 008: the loads (RF-22)
@@ -134,6 +137,11 @@ ACTIONS: tuple[ActionSpec, ...] = (
     # spec 010: the results (RF-10, RF-12, RF-13, RF-16, RF-19, RF-21, RF-25)
     ActionSpec("show_min_fs", "Show Minimum FS Block", "results", "", "Show the block of least factor of safety among "
                "those the filter lets pass"),
+    # spec 012: the block of the means and the summary of a probabilistic analysis (RF-16, RF-19)
+    ActionSpec("show_mean_fs", "Show Mean FS Block", "results", "", "Show the block of the means of the data, the "
+               "deterministic model of a probabilistic analysis"),
+    ActionSpec("probabilistic_summary", "Probabilistic Summary…", "results", "", "Probability of failure, counts, "
+               "statistics of the factor of safety and reliability index of each failure"),
     ActionSpec("table_columns", "Table Columns…", "results", "", "Choose and order the columns of the table of each "
                "analysis", separator_before=True),
     ActionSpec("result_filters", "Result Filters…", "results", "", "Named filters of the results, with conditions on "

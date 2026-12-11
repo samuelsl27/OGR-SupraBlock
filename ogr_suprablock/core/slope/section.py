@@ -23,8 +23,9 @@ from dataclasses import replace
 from typing import Any, Mapping
 
 from ogr_suprablock.core.messages import FieldError
+from ogr_suprablock.core.probabilistic.distribution import read_distributions, write_distributions
 from ogr_suprablock.core.project.sections import expect_bool, expect_number, expect_object, register
-from ogr_suprablock.core.slope.model import FIELDS, GROUP_TYPES, GROUPS, Slope, check_slope
+from ogr_suprablock.core.slope.model import DISTRIBUTED, FIELDS, GROUP_TYPES, GROUPS, Slope, check_slope
 
 
 class SlopeSection:
@@ -37,7 +38,7 @@ class SlopeSection:
     # -------------------------------------------------------- reading (RF-16, RF-21)
 
     def read(self, data: Any, path: str) -> Slope:
-        data = expect_object(data, path, ("origin",) + GROUPS)
+        data = expect_object(data, path, ("origin",) + GROUPS + ("distributions",))
         origin = data["origin"]
         if not isinstance(origin, list) or len(origin) != 3:
             raise FieldError("field.count", f"{path}.origin", count=3,
@@ -53,6 +54,8 @@ class SlopeSection:
                 read[f.name] = expect_bool(given[f.name], where) if f.kind == "bool" else \
                     expect_number(given[f.name], where)
             values[group] = GROUP_TYPES[group](**read)
+        # spec 012, RF-2: the distributions of the data that take one
+        values["distributions"] = read_distributions(data["distributions"], f"{path}.distributions", DISTRIBUTED)
         slope = Slope(**values)
         check_slope(slope, path)
         return slope
@@ -65,10 +68,12 @@ class SlopeSection:
             values = getattr(value, group)
             written[group] = {f.name: (bool if f.kind == "bool" else float)(getattr(values, f.name))
                               for f in FIELDS[group]}
+        written["distributions"] = write_distributions(value.distributions)
         return written
 
     def fingerprint_data(self, value: Slope) -> dict:
         data = self.write(value)
+        del data["distributions"]  # spec 012: the fingerprint of the model takes them when probabilistic
         if value.face.use_default_length:
             del data["face"]["length"]
         if value.upper_face.use_default_bench_width:
@@ -82,9 +87,9 @@ class SlopeSection:
     # -------------------------------------------------------- a change (RF-22)
 
     def merged(self, value: Slope, changes: Mapping[str, Any], path: str = "slope") -> Slope:
-        """``value`` with ``changes``: ``origin`` (three numbers) and any group given in part
-        (``{"face": {"dip": 70}}``). The whole is read again, so a change is checked as a file
-        is, by its path."""
+        """``value`` with ``changes``: ``origin`` (three numbers), any group given in part
+        (``{"face": {"dip": 70}}``) and ``distributions`` whole (spec 012). The whole is read again, so a change is
+        checked as a file is, by its path."""
 
         data = self.write(value)
         for key, change in changes.items():

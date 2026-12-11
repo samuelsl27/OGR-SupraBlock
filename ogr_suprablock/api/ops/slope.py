@@ -37,6 +37,19 @@ def slope_get(workspace: Workspace, project_id: str) -> dict:
             "water": WATER.write(water), "water_problems": [p.as_dict() for p in water_problems(water)]}
 
 
+def merged_distributions(current: dict, given: Mapping[str, Any] | None) -> dict:
+    """The distributions of a section as the file writes them, ``current``, with those ``given`` by the key of their
+    datum: a distribution as the file writes it, or None to take it away (spec 012, RF-2, RF-21)."""
+
+    out = dict(current)
+    for key, value in (given or {}).items():
+        if value is None:
+            out.pop(key, None)
+        else:
+            out[key] = dict(value) if isinstance(value, Mapping) else value  # read() names what is wrong
+    return out
+
+
 def _change(workspace: Workspace, project_id: str, step: str, changes: Mapping[str, Any], check_shape: bool,
             compute: bool | None) -> dict:
     document = workspace.get(project_id)
@@ -54,28 +67,48 @@ def _change(workspace: Workspace, project_id: str, step: str, changes: Mapping[s
 def slope_geometry_set(workspace: Workspace, project_id: str, origin: Sequence[float] | None = None,
                        face: Mapping[str, Any] | None = None, upper_face: Mapping[str, Any] | None = None,
                        base: Mapping[str, Any] | None = None, tension_crack: Mapping[str, Any] | None = None,
-                       compute: bool | None = None) -> dict:
+                       distributions: Mapping[str, Any] | None = None, compute: bool | None = None) -> dict:
     """«Slope > Geometry…»: one step «Slope geometry» for everything changed at once (RF-18); none
     when nothing changes. A value out of range (RF-16) or faces that make no slope (RF-17) are
-    refused, and the model is left as it was."""
+    refused, and the model is left as it was. ``distributions``: those of the data of the slope by their key
+    (``face.dip``), each as the file writes it or None to take it away (spec 012, RF-2)."""
 
     given = {"origin": origin, "face": face, "upper_face": upper_face, "base": base, "tension_crack": tension_crack}
+    if distributions is not None:
+        current = SLOPE.write(workspace.get(project_id).project.section("slope"))["distributions"]
+        given["distributions"] = merged_distributions(current, distributions)
     return _change(workspace, project_id, GEOMETRY_STEP, {k: v for k, v in given.items() if v is not None},
                    True, compute)
 
 
 def slope_properties_set(workspace: Workspace, project_id: str, material: Mapping[str, Any] | None = None,
-                         water: Mapping[str, Any] | None = None, compute: bool | None = None) -> dict:
+                         water: Mapping[str, Any] | None = None, distributions: Mapping[str, Any] | None = None,
+                         compute: bool | None = None) -> dict:
     """«Slope > Properties…»: the unit weight of the rock (RF-11) and the water (spec 007, RF-22: the ponded water,
     the groundwater and the water of the crack, each group in part; the phreatic surface has its own operations), as
-    one step «Slope properties». A value out of range is refused by its path and the model is left as it was."""
+    one step «Slope properties». A value out of range is refused by its path and the model is left as it was.
+    ``distributions``: those of the unit weight (``material.unit_weight``) and of the water (``ponded.elevation``,
+    ``groundwater.elevation``, ``groundwater.hu``), each as the file writes it or None (spec 012, RF-2)."""
+
+    from ogr_suprablock.core.water.model import DISTRIBUTED as WATER_DISTRIBUTED
 
     document = workspace.get(project_id)
     project = document.project
-    slope = SLOPE.merged(project.section("slope"), {"material": material} if material is not None else {}, "slope")
+    changes: dict[str, Any] = {"material": material} if material is not None else {}
+    water_changes: dict[str, Any] = dict(water) if water is not None else {}
+    if distributions is not None:
+        of_water = {k: v for k, v in distributions.items() if k in WATER_DISTRIBUTED}
+        of_slope = {k: v for k, v in distributions.items() if k not in WATER_DISTRIBUTED}
+        if of_slope:
+            changes["distributions"] = merged_distributions(SLOPE.write(project.section("slope"))["distributions"],
+                                                            of_slope)
+        if of_water:
+            water_changes["distributions"] = merged_distributions(
+                WATER.write(project.section("water"))["distributions"], of_water)
+    slope = SLOPE.merged(project.section("slope"), changes, "slope")
     changed = project.with_section("slope", slope)
-    if water is not None:
-        changed = changed.with_section("water", WATER.merged(project.section("water"), water, "water"))
+    if water_changes:
+        changed = changed.with_section("water", WATER.merged(project.section("water"), water_changes, "water"))
     document.edit(PROPERTIES_STEP, changed)
     recompute(workspace, project_id, compute)
     return {**project_summary(workspace, project_id), "slope": slope_get(workspace, project_id)}

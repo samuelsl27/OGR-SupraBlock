@@ -26,7 +26,15 @@ def _digest(value: Any) -> str:
 
 
 def model_fingerprint(project) -> str:
-    return _digest({key: SECTIONS[key].fingerprint_data(value) for key, value in project.sections.items()})
+    """Of the model; in a probabilistic analysis also of its statistics and distributions (spec 012), which a
+    deterministic one leaves out, so that its fingerprint is the one of format 11."""
+
+    data = {key: SECTIONS[key].fingerprint_data(value) for key, value in project.sections.items()}
+    if "settings" in project.sections and getattr(project.section("settings"), "probabilistic", False):
+        from ogr_suprablock.core.probabilistic.variables import fingerprint_data
+
+        data["probabilistic"] = fingerprint_data(project)
+    return _digest(data)
 
 
 def document_fingerprint(project) -> str:

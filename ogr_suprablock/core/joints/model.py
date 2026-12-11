@@ -23,6 +23,7 @@ from typing import Mapping
 from ogr_coreblock.strength import MODELS, WAVINESS, StrengthModel
 
 from ogr_suprablock.core.messages import FieldError
+from ogr_suprablock.core.probabilistic.distribution import Distribution, Pairs, pairs
 from ogr_suprablock.core.slope.model import ANGLE, AZIMUTH, NOT_NEGATIVE, POSITIVE, Rule
 
 #: The colours a new set or property takes, in order, the first not in use: the palette of Okabe and Ito
@@ -49,6 +50,21 @@ BASAL_COLOUR = "#999999"
 
 #: the lateral limits, in degrees (spec 003, RF-2)
 LATERAL_LIMITS = Rule(0.0, 90.0)
+#: how the orientations of a set vary in a probabilistic analysis (spec 012, RF-3; decision 5): their dip and dip
+#: direction sampled apart, or Fisher (1953) about each one; the Fisher dispersion as a deviation in degrees or a K
+DIP_DIP_DIRECTION, FISHER = "dip_dip_direction", "fisher"
+ORIENTATION_STATISTICS = (DIP_DIP_DIRECTION, FISHER)
+FISHER_STD, FISHER_K = "std", "k"
+FISHER_OPTIONS = (FISHER_STD, FISHER_K)
+#: the correlation of cohesion and friction by default (spec 012, RF-4; OGR-CoreBlock 010, ``DEFAULT_CORRELATION``)
+DEFAULT_CORRELATION = -0.5
+#: the data of a property that take a distribution: the parameters of the three models and the waviness (spec 012,
+#: RF-2); a key two models share (the cohesion of Mohr-Coulomb and of the power curve) shares its distribution, as in the
+#: common editor of OGR-CoreBlock 016: only the parameters of the model in use are sampled
+WAVINESS_KEY = "waviness"
+PROPERTY_DISTRIBUTED: tuple[str, ...] = tuple(dict.fromkeys(
+    p.key for info in MODELS.values() for p in info.parameters)) + (WAVINESS_KEY,)
+CORRELATION = Rule(-1.0, 1.0)
 _COLOUR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
@@ -63,7 +79,9 @@ class JointProperty:
     """A joint property: ``key``, ``name``, ``colour`` (``#rrggbb``), its ``model`` (a key of
     :data:`MODEL_KEYS`), the ``parameters`` of each model in the order of ``MODELS[model].parameters``
     and the ``waviness`` angle (degrees); whether the groundwater reaches its joints (``apply_water``) and their
-    pressure with the method «custom pressure» (``water_pressure``, kPa; spec 007, RF-4)."""
+    pressure with the method «custom pressure» (``water_pressure``, kPa; spec 007, RF-4); and in a probabilistic
+    analysis (spec 012, RF-2, RF-4) the ``distributions`` of its parameters and waviness by their key, and whether its
+    cohesion and friction of Mohr-Coulomb are correlated, with which coefficient."""
 
     key: str
     name: str
@@ -73,6 +91,12 @@ class JointProperty:
     waviness: float = 0.0
     apply_water: bool = True
     water_pressure: float = 0.0
+    distributions: Pairs = ()
+    correlate: bool = False
+    correlation: float = DEFAULT_CORRELATION
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "distributions", pairs(self.distributions))  # sorted, without «none»
 
     def values(self) -> tuple[float, ...]:
         """The parameters of its model."""
@@ -83,18 +107,25 @@ class JointProperty:
 @dataclass(frozen=True)
 class Orientation:
     """One orientation of a set: dip and dip direction of its plane (degrees) and the key of its joint
-    property."""
+    property; in a probabilistic analysis (spec 012, RF-3) the distributions of its dip and dip direction, or its
+    Fisher dispersion (a deviation in degrees or a K, as its set says; None or 0: fixed)."""
 
     dip: float = NEW_ORIENTATION[0]
     dip_direction: float = NEW_ORIENTATION[1]
     property: str = ""
+    dip_stats: Distribution | None = None
+    dip_direction_stats: Distribution | None = None
+    fisher: float | None = None
+
+    def has_statistics(self) -> bool:
+        return self.dip_stats is not None or self.dip_direction_stats is not None or self.fisher is not None
 
 
 @dataclass(frozen=True)
 class Family:
     """A joint set: ``key``, ``name``, ``colour``, whether it is ``included`` in the analysis, its
     lateral limits of planar sliding (degrees), its spacing (m), lateral limits (degrees) and base
-    property for toppling, and its ``orientations``."""
+    property for toppling, its ``orientations``, and how they vary in a probabilistic analysis (spec 012, RF-3)."""
 
     key: str
     name: str
@@ -105,6 +136,8 @@ class Family:
     toppling_lateral_limits: float = TOPPLING_LATERAL_LIMITS
     base_property: str = ""
     orientations: tuple[Orientation, ...] = ()
+    statistics: str = DIP_DIP_DIRECTION
+    fisher_option: str = FISHER_STD
 
 
 def default_basal(properties) -> Family:
@@ -269,6 +302,7 @@ def check_property(prop: JointProperty, path: str) -> None:
             _number(value, _rule(info), f"{path}.parameters.{key}[{slot}]")
     _number(prop.waviness, _rule(WAVINESS), f"{path}.waviness")
     _number(prop.water_pressure, NOT_NEGATIVE, f"{path}.water.pressure")  # spec 007, RF-4
+    _number(prop.correlation, CORRELATION, f"{path}.statistics.correlation")  # spec 012, RF-4
 
 
 def check_joints(joints: Joints, path: str = "model.joints") -> None:
@@ -287,6 +321,7 @@ def check_joints(joints: Joints, path: str = "model.joints") -> None:
     known = {p.key for p in joints.properties}
     for index, family in enumerate(joints.families):
         where = f"{path}.families[{index}]"
+        _check_statistics(family, where)
         _colour(family.colour, f"{where}.colour")
         _number(family.planar_lateral_limits, LATERAL_LIMITS, f"{where}.planar.lateral_limits")
         _number(family.toppling_spacing, POSITIVE, f"{where}.toppling.spacing")
@@ -300,6 +335,7 @@ def check_joints(joints: Joints, path: str = "model.joints") -> None:
             if orientation.property not in known:
                 raise FieldError("joints.unknown_property", f"{at}.property", key=orientation.property)
     basal = joints.basal_set()
+    _check_statistics(basal, f"{path}.basal")
     _colour(basal.colour, f"{path}.basal.colour")
     if not basal.orientations:
         raise FieldError("joints.empty_basal", f"{path}.basal.orientations")
@@ -314,6 +350,20 @@ def check_joints(joints: Joints, path: str = "model.joints") -> None:
     for index, family in enumerate(joints.families):
         if family.included and not family.orientations:
             raise FieldError("joints.empty_set", f"{path}.families[{index}].orientations", name=family.name)
+
+
+def _check_statistics(family: Family, where: str) -> None:
+    """Spec 012, RF-3: a known method and Fisher option, and each Fisher dispersion a finite number ≥ 0."""
+
+    if family.statistics not in ORIENTATION_STATISTICS:
+        raise FieldError("field.choice", f"{where}.statistics.method", found=family.statistics,
+                         allowed=", ".join(ORIENTATION_STATISTICS))
+    if family.fisher_option not in FISHER_OPTIONS:
+        raise FieldError("field.choice", f"{where}.statistics.fisher_option", found=family.fisher_option,
+                         allowed=", ".join(FISHER_OPTIONS))
+    for row, orientation in enumerate(family.orientations):
+        if orientation.fisher is not None:
+            _number(orientation.fisher, NOT_NEGATIVE, f"{where}.orientations[{row}].statistics.fisher")
 
 
 def with_family(joints: Joints, index: int, **values) -> Joints:

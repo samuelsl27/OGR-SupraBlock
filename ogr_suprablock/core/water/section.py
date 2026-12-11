@@ -20,6 +20,7 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from ogr_suprablock.core.messages import TYPE_NAMES, FieldError, Term
+from ogr_suprablock.core.probabilistic.distribution import read_distributions, write_distributions
 from ogr_suprablock.core.project.sections import (
     expect_bool,
     expect_choice,
@@ -29,6 +30,7 @@ from ogr_suprablock.core.project.sections import (
 )
 from ogr_suprablock.core.water.model import (
     CUSTOM_PRESSURE,
+    DISTRIBUTED,
     DRY,
     ELEVATION,
     FIELDS,
@@ -40,7 +42,7 @@ from ogr_suprablock.core.water.model import (
     check_water,
 )
 
-_KEYS = GROUPS + ("phreatic_surface",)
+_KEYS = GROUPS + ("phreatic_surface", "distributions")
 
 
 def _points(data: Any, path: str) -> tuple[tuple[float, float], ...]:
@@ -82,7 +84,8 @@ class WaterSection:
                 else:
                     read[f.name] = expect_number(given[f.name], where)
             values[group] = GROUP_TYPES[group](**read)
-        water = Water(**values, phreatic_surface=_points(data["phreatic_surface"], f"{path}.phreatic_surface"))
+        water = Water(**values, phreatic_surface=_points(data["phreatic_surface"], f"{path}.phreatic_surface"),
+                      distributions=read_distributions(data["distributions"], f"{path}.distributions", DISTRIBUTED))
         check_water(water, path)
         return water
 
@@ -95,10 +98,12 @@ class WaterSection:
             written[group] = {f.name: (bool if f.kind == "bool" else str if f.kind == "choice" else float)(
                 getattr(values, f.name)) for f in FIELDS[group]}
         written["phreatic_surface"] = [[float(x), float(z)] for x, z in value.phreatic_surface]
+        written["distributions"] = write_distributions(value.distributions)  # spec 012
         return written
 
     def fingerprint_data(self, value: Water) -> dict:
         data = self.write(value)
+        del data["distributions"]  # spec 012: the fingerprint of the model takes them when probabilistic
         if not value.ponded.apply:
             data["ponded"] = {"apply": False}
         method = value.groundwater.method

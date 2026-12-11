@@ -133,7 +133,8 @@ def test_the_water_section_is_registered_after_the_joints_and_reads_back():
     assert written == {"ponded": {"apply": True, "elevation": -10.0, "unit_weight": 9.81},
                        "groundwater": {"method": "water_surface", "elevation": -5.0, "unit_weight": 9.81, "hu": 1.0},
                        "tension_crack": {"apply": True, "pressure": 0.0},
-                       "phreatic_surface": [[-10.0, -5.0], [15.0, -5.0]]}
+                       "phreatic_surface": [[-10.0, -5.0], [15.0, -5.0]],
+                       "distributions": {}}  # spec 012 (format 12)
     assert WATER.read(json.loads(json.dumps(written)), "model.water") == TUTORIAL_3
     assert WATER.default() == Water()
 
@@ -202,7 +203,7 @@ def test_the_files_of_earlier_versions_open_dry_with_the_water_applied_to_the_jo
 
     for version in range(1, 6):
         opened(version)
-    assert fileformat.CURRENT_VERSION == 11  # spec 011
+    assert fileformat.CURRENT_VERSION == 12  # spec 011
     with analyses():  # the sample of version 6 was written with no analysis registered
         opened(6)
         seven = fileformat.from_bytes((DATA / "format_v7.ogrsb").read_bytes(), UNIT_KEYS)

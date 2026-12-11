@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The summary of the blocks of a probabilistic analysis (spec 012, RF-11, RF-13, RF-14, RF-17; plan, «El resumen»).
+
+The blocks **generated** are every combination of joints of every sample (decision 3: the definition of the help of the
+reference program, «Number of Blocks Generated = total number of blocks formed from the Deterministic run of each
+realization»): those that form a block are **valid**, the others **invalid**. A valid block **fails** when its factor
+of safety is below the design one. The probability of failure is failed / generated and that of sliding failed / valid
+(Hoek 2007, ch. 8; the help «Probability of Failure»). A block stable whatever the forces (FS ∞), and a toppling joint
+whose search of the factor stops at its upper limit (spec 006), counts as stable and is kept apart: the mean, the
+standard deviation (n − 1), the minimum and the maximum are those of the finite factors only (B11). The reliability
+index, with the normal and the lognormal hypothesis, is that of OGR-CoreBlock 010 (``reliability_index``) with the mean
+and the deviation over the design factor: β = (μ − FS_d)/σ and β_LN = ln((μ/FS_d)/√(1 + V²))/√(ln(1 + V²)), V = σ/μ
+(decision 4: with FS_d = 1 they are the core's, and the lognormal one is the reference's RI). Every count and statistic
+is OGR-CoreBlock 010's (``fs_statistics``, ``value_statistics``): nothing is counted here but which factor each block
+has.
+
+With a cap (RF-14, only when asked), the factors above it and the infinite ones take the cap, as the reference program
+does with 100, and enter the statistics.
+
+Units: factors of safety, probabilities, counts and indices without unit.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Mapping
+
+import numpy as np
+
+#: the rows of each failure
+ROWS_KEY = {"wedge": "wedges", "planar": "blocks", "toppling": "orientations"}
+#: the cap the reference program puts on the factors of safety (RF-14; capture 162 and its batch results)
+DEFAULT_CAP = 100.0
+
+
+def factor(row: Mapping) -> float:
+    """The factor of safety of a valid block for the statistics: ∞ when it is stable without limit or the search of the
+    toppling stops at its upper limit (RF-13)."""
+
+    fs = row.get("fs")
+    if fs is None or row.get("limited") == "upper":
+        return math.inf
+    return float(fs)
+
+
+def factors(data: Mapping, analysis: str) -> np.ndarray:
+    """The factor of each block generated: that of each valid one, NaN for each invalid one (RF-11, RF-12)."""
+
+    rows = data.get(ROWS_KEY[analysis]) or []
+    generated = int(data["probabilistic"]["generated"])
+    out = np.full(max(generated, len(rows)), np.nan)
+    out[:len(rows)] = [factor(r) for r in rows]
+    return out
+
+
+def _number(value) -> float | None:
+    value = float(value)
+    return value if math.isfinite(value) else None
+
+
+def summary(data: Mapping, analysis: str, cap: float | None = None) -> dict:
+    """The counts, the probabilities, the statistics of the factor and the reliability indices of a probabilistic
+    result of ``analysis`` (RF-11, RF-13, RF-17); with ``cap``, the statistics of the factors capped (RF-14). A value
+    that is not defined (no valid block, fewer than two finite ones) is None."""
+
+    from ogr_coreblock.statistics import fs_statistics, reliability_index, value_statistics
+
+    design = float(data.get("design_fs", 1.0) or 1.0)
+    values = factors(data, analysis)
+    found = fs_statistics(values, design_fs=design)
+    out = {"design_fs": design, "generated": int(found.count[0]), "valid": int(found.valid_count[0]),
+           "invalid": int(found.invalid_count[0]), "failed": int(found.failed_count[0]),
+           "stable": int(found.valid_count[0] - found.failed_count[0]), "infinite": int(found.infinite_count[0]),
+           "finite": int(found.finite_count[0]), "infinite_fraction": _number(found.infinite_fraction[0]),
+           "probability_of_failure": _number(found.probability_of_failure[0]),
+           "probability_of_sliding": _number(found.probability_of_sliding[0]), "cap": None}
+    mean, std = float(found.mean[0]), float(found.std[0])
+    minimum, maximum = float(found.minimum[0]), float(found.maximum[0])
+    if cap is not None:
+        capped = np.where(np.isnan(values), np.nan, np.minimum(values, float(cap)))
+        stats = value_statistics(capped)
+        mean, std = float(stats.mean[0]), float(stats.std[0])
+        minimum, maximum = float(stats.minimum[0]), float(stats.maximum[0])
+        out["cap"] = float(cap)
+    index = reliability_index(mean / design, std / design)
+    out.update({"mean": _number(mean), "std": _number(std), "minimum": _number(minimum), "maximum": _number(maximum),
+                "reliability_normal": _number(index.normal[0]), "reliability_lognormal": _number(index.lognormal[0])})
+    return out

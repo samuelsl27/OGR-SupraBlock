@@ -44,6 +44,9 @@ OPTIONS: dict[str, dict[str, tuple]] = {
                "driving_normal": (True, "bool"), "force_scale": (1.0, "number", 0.1, 10.0),
                "dimensions": (True, "bool"), "fill_water": (True, "bool"), "thrust_line": (True, "bool"),
                "thrust_width": (3.0, "number", 1.0, 10.0)},
+    # spec 012, RF-15: the probability of failure in the titles as a percentage (the reference: «Show probability of
+    # failure as percentage»)
+    "results": {"probability_percent": (False, "bool")},
 }
 DATA_TIPS = ("none", "min", "max")
 _COLOUR = re.compile(r"^#[0-9a-fA-F]{6}$")

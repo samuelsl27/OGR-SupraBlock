@@ -110,6 +110,9 @@ class ViewsController(QObject):
         self.table.filters.cleared.connect(lambda: self.window.do_clear_filter())
         self._data: dict = {}
         self._kept: dict = {}
+        #: failure → its probabilistic result, while it shows the block of the means (spec 012, RF-16)
+        self.mean_mode: set = set()
+        self._probabilistic: dict = {}
         self._stale_tabs: set = set()
         self._hover = ""
         self.retranslate()
@@ -262,9 +265,15 @@ class ViewsController(QObject):
             self.state.active = active[0]
         ctx = context(project) if "slope" in project.sections else {}
         selected = view_filters_active(views)
-        self._data, self._kept = {}, {}
+        self._data, self._kept, self._probabilistic = {}, {}, {}
         for analysis in active:
             data = self.current(analysis)
+            if data is not None and "probabilistic" in data:  # spec 012, RF-16
+                self._probabilistic[analysis] = data
+                if analysis in self.mean_mode:
+                    data = data["probabilistic"]["mean"]
+            else:
+                self.mean_mode.discard(analysis)
             self._data[analysis] = data
             self._kept[analysis] = view_filters.passing(selected, analysis, data, ctx) if data else []
             kept = self._kept[analysis]
@@ -309,8 +318,34 @@ class ViewsController(QObject):
 
     def _title(self, analysis: str) -> str:
         data = self._data.get(analysis)
-        return fs_title(analysis, data, decimals=int(self.views().display["decimals"]["safety_factor"])) \
-            if data else analysis_name(analysis)
+        display = self.views().display
+        decimals = int(display["decimals"]["safety_factor"])
+        if analysis in self.mean_mode and data:  # spec 012, RF-16: the block of the means
+            return tr("{title} (mean block)").format(title=fs_title(analysis, data, decimals=decimals))
+        percent = bool(display.get("results", {}).get("probability_percent", False))
+        return fs_title(analysis, data, decimals=decimals, percent=percent) if data else analysis_name(analysis)
+
+    def project_for(self, analysis: str, row):
+        """The model a row is drawn with: that of its sample in a probabilistic result (spec 012, RF-16), else the
+        project."""
+
+        project = self.document().project
+        data = self._probabilistic.get(analysis)
+        if row is None or data is None or analysis in self.mean_mode or "sample" not in row:
+            return project
+        from ogr_suprablock.core.probabilistic.run import sample_model
+
+        return sample_model(project, data, row["sample"])
+
+    def whole_row(self, analysis: str, row):
+        """``row`` with what it does not keep: the blocks of a sampled toppling joint (spec 012, decision 1)."""
+
+        data = self._probabilistic.get(analysis)
+        if row is None or data is None or analysis in self.mean_mode:
+            return row
+        from ogr_suprablock.core.probabilistic.run import full_row
+
+        return full_row(self.document().project, data, analysis, row)
 
     def _footer(self, analysis: str) -> str:
         block_id = self.state.viewed.get(analysis)
@@ -343,9 +378,9 @@ class ViewsController(QObject):
     def _show(self, analysis: str, force: bool = False) -> None:
         """The views, the section and the details of one failure (those of a tab not shown, when it is shown)."""
 
-        project = self.document().project
         views = self.views()
-        row = self.viewed_row(analysis)
+        row = self.whole_row(analysis, self.viewed_row(analysis))
+        project = self.project_for(analysis, row)
         title = self._title(analysis)
         message = self._message(analysis)
         footer = self._footer(analysis) if row is not None else ""
@@ -379,9 +414,9 @@ class ViewsController(QObject):
             self._stale_tabs.add(analysis)  # its section and its details when it is shown (spec 001, «Rendimiento»)
             return
         self._stale_tabs.discard(analysis)
-        tab.section.set_section(self.section_of(analysis, row, solid), views.display, self.write)
+        tab.section.set_section(self.section_of(analysis, row, solid, project), views.display, self.write)
         details = None
-        if row is not None:
+        if row is not None and analysis not in self.mean_mode:
             try:
                 details = call(self.window.app.workspace, "result_details", project_id=self.window.project_id,
                                analysis=analysis, block_id=row["id"], translate=tr)
@@ -389,10 +424,10 @@ class ViewsController(QObject):
                 details = None
         tab.details.set_details(details, title + (f" — {footer}" if footer else ""))
 
-    def section_of(self, analysis: str, row, solid=None):
+    def section_of(self, analysis: str, row, solid=None, project=None):
         from ogr_suprablock.core.views import section2d
 
-        project = self.document().project
+        project = project if project is not None else self.document().project
         try:
             if row is None:
                 return section2d.slope_section(project)
@@ -416,7 +451,8 @@ class ViewsController(QObject):
                 message = error.said.render(tr)
         elif analysis in self._data:
             message = self._message(analysis)
-        self.table.set_table(table, self.state.viewed.get(analysis), selection, message)
+        viewed = None if analysis in self.mean_mode else self.state.viewed.get(analysis)
+        self.table.set_table(table, viewed, selection, message)
         if table is None:
             self.table.title.setText(tr("{analysis}: no table").format(analysis=analysis_name(analysis))
                                      if analysis in ANALYSES else "")
@@ -511,6 +547,10 @@ class ViewsController(QObject):
     def choose(self, analysis: str, block_id) -> None:
         """A row chosen: its block in the views of its failure, its section, its details, the stereonet (RF-11)."""
 
+        if analysis in self.mean_mode and block_id is not None:  # spec 012: a sampled row leaves the mean block
+            self.mean_mode.discard(analysis)
+            self.state.viewed[analysis] = None
+            self.refresh()
         if block_id is None or self.state.viewed.get(analysis) == block_id or \
                 not any(r.get("id") == block_id for r in self.kept_rows(analysis)):
             return
@@ -522,9 +562,26 @@ class ViewsController(QObject):
         self._show_status()
         self._show_legend()
 
-    def show_minimum(self) -> None:
-        """«Show Minimum FS Block» (RF-12): the least FS of the rows that pass the filter."""
+    def show_mean(self) -> None:
+        """«Show Mean FS Block» (spec 012, RF-16): the block of least FS of the deterministic model of the means."""
 
+        analysis = self.state.active
+        if analysis not in self._probabilistic:
+            return
+        self.mean_mode.add(analysis)
+        self.state.viewed[analysis] = None
+        self.state.signatures[analysis] = None
+        self.refresh()
+
+    def show_minimum(self) -> None:
+        """«Show Minimum FS Block» (RF-12): the least FS of the rows that pass the filter (and, in a probabilistic
+        analysis, of the samples again after the mean block, spec 012)."""
+
+        if self.state.active in self.mean_mode:
+            self.mean_mode.discard(self.state.active)
+            self.state.viewed[self.state.active] = None
+            self.state.signatures[self.state.active] = None
+            self.refresh()
         lowest = least(self.kept_rows(self.state.active))
         if lowest is not None:
             self.choose(self.state.active, lowest["id"])

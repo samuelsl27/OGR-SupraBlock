@@ -56,7 +56,8 @@ EXCEPTIONS = {("main_window.py", "do_{}"): "the name of the method of an action,
               ("views/scene.py", "{}:water"): "the key of a piece of the 3D view (spec 010)",
               ("views/scene.py", "toppling:{}:{}"): "the key of a piece of the 3D view (spec 010)",
               ("views/scene.py", "{}:bolts"): "the key of a piece of the 3D view (spec 010)",
-              ("views/scene.py", "{}:loads"): "the key of a piece of the 3D view (spec 010)"}
+              ("views/scene.py", "{}:loads"): "the key of a piece of the 3D view (spec 010)",
+              ("load_dialogs.py", "point_loads.{}.magnitude"): "the key of the datum of a button (spec 012)"}
 #: entries that are the same in both languages, each a decision
 SAME = {
     "{name}[*] — OGR SupraBlock": "the name of the project and of the program",
@@ -75,6 +76,8 @@ SAME = {
     "V {volume}": "a symbol and a number (spec 010)",
     "x = {x}, z = {z}": "the names of two coordinates (spec 010)",
     "{variable} = {value} · FS {fs}": "a name, a number and a symbol (spec 011)",
+    "3σ": "three times a symbol (spec 012, as the common editor of OGR-CoreBlock 016)",
+    "{distribution}, σ = {deviation}": "a name, a symbol and a number (spec 012)",
 }
 
 
@@ -101,6 +104,10 @@ def used_keys() -> set[str]:
     keys |= set(display_names.OPTION_NAMES.values()) | set(display_names.DATA_TIP_NAMES.values())
     # spec 011: the fields of the names of the variables, the step, the titles and the table
     keys |= set(SENSITIVITY_TERMS) | {sensitivity_ops.STEP} | set(sensitivity_ops.TEXTS.values())
+    # spec 012: what the progress says in each failure and the column of the sample
+    from ogr_suprablock.gui.app import PHASE_TEXTS
+
+    keys |= set(PHASE_TEXTS.values()) | {view_columns.SAMPLE_TITLE}
     return keys
 
 

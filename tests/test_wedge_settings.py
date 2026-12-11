@@ -155,12 +155,13 @@ def test_the_basal_joint_set_defaults_and_is_checked_by_its_path():
     assert basal.key == "basal" and [(o.dip, o.dip_direction, o.property) for o in basal.orientations] == [
         (40.0, 180.0, "p1")]
     written = JOINTS.write(joints)
-    assert written["basal"] == {"colour": "#999999", "orientations": [
-        {"dip": 40.0, "dip_direction": 180.0, "property": "p1"}]}
+    assert written["basal"] == {"colour": "#999999", "orientations": [  # with the statistics of spec 012 (format 12)
+        {"dip": 40.0, "dip_direction": 180.0, "property": "p1", "statistics": None}],
+        "statistics": {"method": "dip_dip_direction", "fisher_option": "std"}}
     assert JOINTS.read(written, "model.joints") == joints
     written["basal"]["orientations"][0]["dip"] = 95.0
     assert _error(JOINTS.read, written, "model.joints").path == "model.joints.basal.orientations[0].dip"
-    written["basal"]["orientations"][0] = {"dip": 40.0, "dip_direction": 180.0, "property": "p9"}
+    written["basal"]["orientations"][0] = {"dip": 40.0, "dip_direction": 180.0, "property": "p9", "statistics": None}
     error = _error(JOINTS.read, written, "model.joints")
     assert error.path == "model.joints.basal.orientations[0].property" and error.said.code == "joints.unknown_property"
     written["basal"]["orientations"] = []

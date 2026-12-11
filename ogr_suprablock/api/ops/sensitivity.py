@@ -152,6 +152,8 @@ def sensitivity_run(workspace: Workspace, project_id: str, analysis: str, variab
     translate = translate or _same
     document = workspace.get(project_id)
     project = document.project
+    if project.section("settings").probabilistic:  # spec 012, RF-18
+        raise ApiError(say("probabilistic.only_deterministic"))
     row = _row(document, _analysis(analysis), block_id)
     block = block_of(analysis, row)
     rows = _rows(variables)

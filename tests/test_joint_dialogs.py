@@ -21,14 +21,14 @@ def test_the_joints_menu_has_its_three_orders_and_the_search_finds_them():
     with program() as app:
         window = app.new_project()
         assert [a.text() for a in window.menus["joints"].actions() if not a.isSeparator()] == [
-            "Orientations…", "Properties…", "Import…"]
+            "Orientations…", "Properties…", "Joint Statistics…", "Import…"]  # spec 012: «Joint Statistics…»
         assert menus.unreachable(window, window.actions_by_key) == []
         assert menus.silent_disabled(window, window.actions_by_key) == []
         assert "Orientations…" in commands.names(commands.find(window, "orientations"))
         set_language("es")
         window = app.new_project()
         assert [a.text() for a in window.menus["joints"].actions() if not a.isSeparator()] == [
-            "Orientaciones…", "Propiedades…", "Importar…"]
+            "Orientaciones…", "Propiedades…", "Estadística de juntas…", "Importar…"]
         assert "Orientaciones…" in commands.names(commands.find(window, "orientaciones"))
 
 

@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from ogr_suprablock.core.messages import FieldError
+from ogr_suprablock.core.probabilistic.distribution import Distribution, Pairs, pairs
 from ogr_suprablock.core.slope.model import AZIMUTH, NOT_NEGATIVE, Field, Rule
 
 #: the ways of giving the direction of the seismic load (RF-7)
@@ -53,6 +54,8 @@ RATIO = Rule(0.5, 1.0)
 ANY = Rule()
 #: the ratio of the point of application of a new project (RF-1)
 SLIDING_POINT = 0.75
+#: the data of the section, besides the magnitude of each point load, that take a distribution (spec 012, RF-2)
+DISTRIBUTED: tuple[str, ...] = ("application.sliding",)
 
 
 def direction(trend: float, plunge: float) -> np.ndarray:
@@ -114,7 +117,7 @@ class Seismic:
 class PointLoad:
     """A point load (RF-11): the trend and plunge of its force (degrees), its magnitude (kN), the face it is applied
     to, its height below the crest on the slope face and its horizontal distance from the crest on the upper face
-    (m, the toppling only: RF-12, RF-13), and its class (RF-15)."""
+    (m, the toppling only: RF-12, RF-13), its class (RF-15) and the distribution of its magnitude (spec 012, RF-2)."""
 
     trend: float = 0.0
     plunge: float = 0.0
@@ -124,6 +127,7 @@ class PointLoad:
     distance_from_crest: float = 0.0
     action: str = VARIABLE
     effect: str = NEUTRAL
+    distribution: Distribution | None = None
 
     def unit(self) -> np.ndarray:
         return direction(self.trend, self.plunge)
@@ -139,13 +143,17 @@ class Application:
 
 @dataclass(frozen=True)
 class Loads:
-    """Every load of the slope (RF-1)."""
+    """Every load of the slope (RF-1); ``distributions``: those of the data of :data:`DISTRIBUTED` (spec 012)."""
 
     slope_face: FacePressure = field(default_factory=FacePressure)
     upper_face: FacePressure = field(default_factory=FacePressure)
     seismic: Seismic = field(default_factory=Seismic)
     point_loads: tuple[PointLoad, ...] = ()
     application: Application = field(default_factory=Application)
+    distributions: Pairs = ()
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "distributions", pairs(self.distributions))  # sorted, without «none»
 
     def pressures(self) -> tuple[tuple[str, FacePressure], ...]:
         """The pressures applied, with their face."""

@@ -1,0 +1,492 @@
+{
+  "format": "ogrsb",
+  "format_version": 12,
+  "written_by": {
+    "program": "0.0.0",
+    "ogr_coreblock": "0.0.0"
+  },
+  "units": "metric_kpa",
+  "model": {
+    "settings": {
+      "analyses": {},
+      "design": {
+        "factor_of_safety": 1.0,
+        "standard": {
+          "name": "none",
+          "predefined": true,
+          "factors": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "user_standards": []
+      },
+      "wedge": {
+        "block_shape": "wedge",
+        "socket_wedges": false
+      },
+      "planar": {
+        "orientation_definition": "true_dip"
+      },
+      "toppling": {
+        "block_generation": "equal_area",
+        "bolt_force_couple": false
+      },
+      "statistics": {
+        "probabilistic": false,
+        "sampling": "latin_hypercube",
+        "samples": 1000,
+        "constant_seed": true,
+        "seed": 10116
+      }
+    },
+    "slope": {
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "face": {
+        "dip": 65.0,
+        "dip_direction": 185.0,
+        "height": 15.0,
+        "overhanging": false,
+        "use_default_length": false,
+        "length": 25.0
+      },
+      "upper_face": {
+        "dip": 15.0,
+        "dip_direction": 185.0,
+        "use_default_bench_width": false,
+        "bench_width": 7.5
+      },
+      "base": {
+        "inclination": 36.0
+      },
+      "tension_crack": {
+        "exists": true,
+        "dip": 70.0,
+        "dip_direction": 165.0,
+        "distance": 2.5,
+        "use_minimum_area": false,
+        "minimum_area": 0.01
+      },
+      "material": {
+        "unit_weight": 25.5
+      },
+      "distributions": {}
+    },
+    "joints": {
+      "properties": [
+        {
+          "key": "p1",
+          "name": "Smooth joints",
+          "colour": "#e69f00",
+          "model": "mohr_coulomb",
+          "parameters": {
+            "mohr_coulomb": [
+              5.0,
+              32.0,
+              0.0
+            ],
+            "barton_bandis": [
+              10.0,
+              30000.0,
+              30.0
+            ],
+            "power_curve": [
+              0.7,
+              1.0,
+              3.0,
+              0.0
+            ]
+          },
+          "waviness": 0.0,
+          "water": {
+            "apply": true,
+            "pressure": 0.0
+          },
+          "statistics": {
+            "distributions": {},
+            "correlate": false,
+            "correlation": -0.5
+          }
+        },
+        {
+          "key": "p2",
+          "name": "Rough joints",
+          "colour": "#56b4e9",
+          "model": "barton_bandis",
+          "parameters": {
+            "mohr_coulomb": [
+              0.0,
+              35.0,
+              0.0
+            ],
+            "barton_bandis": [
+              12.0,
+              50000.0,
+              28.0
+            ],
+            "power_curve": [
+              0.7,
+              1.0,
+              3.0,
+              0.0
+            ]
+          },
+          "waviness": 2.0,
+          "water": {
+            "apply": true,
+            "pressure": 0.0
+          },
+          "statistics": {
+            "distributions": {},
+            "correlate": false,
+            "correlation": -0.5
+          }
+        }
+      ],
+      "families": [
+        {
+          "key": "f1",
+          "name": "Bedding",
+          "colour": "#e69f00",
+          "included": true,
+          "planar": {
+            "lateral_limits": 20.0
+          },
+          "toppling": {
+            "spacing": 2.4,
+            "lateral_limits": 30.0,
+            "base_property": "p1"
+          },
+          "orientations": [
+            {
+              "dip": 45.0,
+              "dip_direction": 125.0,
+              "property": "p1",
+              "statistics": null
+            },
+            {
+              "dip": 30.0,
+              "dip_direction": 185.0,
+              "property": "p2",
+              "statistics": null
+            },
+            {
+              "dip": 60.0,
+              "dip_direction": 5.0,
+              "property": "p1",
+              "statistics": null
+            }
+          ],
+          "statistics": {
+            "method": "dip_dip_direction",
+            "fisher_option": "std"
+          }
+        },
+        {
+          "key": "f2",
+          "name": "Cross joints",
+          "colour": "#56b4e9",
+          "included": false,
+          "planar": {
+            "lateral_limits": 25.0
+          },
+          "toppling": {
+            "spacing": 1.5,
+            "lateral_limits": 30.0,
+            "base_property": "p2"
+          },
+          "orientations": [
+            {
+              "dip": 70.0,
+              "dip_direction": 225.0,
+              "property": "p2",
+              "statistics": null
+            }
+          ],
+          "statistics": {
+            "method": "dip_dip_direction",
+            "fisher_option": "std"
+          }
+        }
+      ],
+      "basal": {
+        "colour": "#999999",
+        "orientations": [
+          {
+            "dip": 40.0,
+            "dip_direction": 180.0,
+            "property": "p1",
+            "statistics": null
+          }
+        ],
+        "statistics": {
+          "method": "dip_dip_direction",
+          "fisher_option": "std"
+        }
+      }
+    },
+    "water": {
+      "ponded": {
+        "apply": false,
+        "elevation": 0.0,
+        "unit_weight": 9.81
+      },
+      "groundwater": {
+        "method": "dry",
+        "elevation": 0.0,
+        "unit_weight": 9.81,
+        "hu": 1.0
+      },
+      "tension_crack": {
+        "apply": true,
+        "pressure": 0.0
+      },
+      "phreatic_surface": [],
+      "distributions": {}
+    },
+    "loads": {
+      "pressure": {
+        "slope_face": {
+          "apply": false,
+          "trend": 0.0,
+          "plunge": 0.0,
+          "pressure": 0.0,
+          "model": "active",
+          "action": "variable",
+          "effect": "neutral"
+        },
+        "upper_face": {
+          "apply": false,
+          "trend": 0.0,
+          "plunge": 0.0,
+          "pressure": 0.0,
+          "model": "active",
+          "action": "variable",
+          "effect": "neutral"
+        }
+      },
+      "seismic": {
+        "direction": "slope",
+        "horizontal": 0.0,
+        "vertical": 0.0,
+        "coefficient": 0.0,
+        "trend": 0.0,
+        "plunge": 0.0,
+        "vector": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "point_loads": [],
+      "application": {
+        "sliding": 0.75
+      },
+      "distributions": {}
+    },
+    "support": {
+      "bolt_properties": [
+        {
+          "key": "b1",
+          "name": "Bolt property 1",
+          "colour": "#0072b2",
+          "kind": "mechanically_anchored",
+          "parameters": {
+            "simple_bolt_force": [
+              100.0,
+              0.0,
+              0.0,
+              0.0,
+              null,
+              0.0
+            ],
+            "mechanically_anchored": [
+              100.0,
+              100.0,
+              100.0,
+              0.0,
+              null,
+              10.0
+            ],
+            "grouted_dowel": [
+              240.0,
+              100.0,
+              0.0,
+              340.0,
+              null,
+              20.0
+            ],
+            "cable_bolt": [
+              200.0,
+              100.0,
+              0.0,
+              340.0,
+              null,
+              20.0
+            ],
+            "split_set": [
+              100.0,
+              50.0,
+              0.0,
+              30.0,
+              null,
+              10.0
+            ],
+            "swellex": [
+              100.0,
+              50.0,
+              0.0,
+              120.0,
+              null,
+              10.0
+            ],
+            "user_defined": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              null,
+              0.0
+            ]
+          },
+          "table": [],
+          "active": true,
+          "use_efficiency": true,
+          "efficiency": "cosine",
+          "use_shear": false
+        }
+      ],
+      "patterns": [],
+      "spot_bolts": [],
+      "shotcrete": {
+        "apply": false,
+        "thickness": 0.1,
+        "strength": 1000.0,
+        "unit_weight": 26.0
+      }
+    },
+    "views": {
+      "columns": {
+        "wedge": [
+          "id",
+          "fs",
+          "volume",
+          "weight",
+          "driving_force",
+          "resisting_force",
+          "required_pressure",
+          "joint_1",
+          "joint_2"
+        ],
+        "planar": [
+          "id",
+          "fs",
+          "volume",
+          "height",
+          "driving_force",
+          "resisting_force",
+          "required_pressure",
+          "joint"
+        ],
+        "toppling": [
+          "id",
+          "fs",
+          "joint"
+        ]
+      },
+      "filters": [],
+      "applied": "",
+      "quick": null,
+      "display": {
+        "decimals": {
+          "length": 2,
+          "coordinate": 2,
+          "area": 2,
+          "volume": 2,
+          "force": 2,
+          "weight": 2,
+          "force_per_length": 2,
+          "stress": 2,
+          "unit_weight": 2,
+          "angle": 2,
+          "safety_factor": 3,
+          "scale": 2,
+          "dimensionless": 2,
+          "chart": 4
+        },
+        "colours": {
+          "slope": "#ffebcd",
+          "plane": "#ffb266",
+          "block": "#ff8c00",
+          "phreatic_surface": "#3333ff",
+          "ponded_water": "#03fce7",
+          "loads": "#ff0000",
+          "water_force": "#00a0b0",
+          "seismic_force": "#a0a000",
+          "external_force": "#e0559a",
+          "shotcrete": "#c0c0c0",
+          "selection": "#ffe066",
+          "toppling_stable": "#8bb946",
+          "toppling_toppling": "#7d9ec0",
+          "toppling_sliding": "#ffd700",
+          "stereo_face": "#d81b60",
+          "stereo_upper_face": "#00838f",
+          "stereo_wedge": "#2e7d32",
+          "stereo_planar": "#1565c0",
+          "stereo_toppling": "#6a1b9a"
+        },
+        "view3d": {
+          "slope_opacity": 0.3,
+          "edges": true,
+          "ponded_water": true,
+          "phreatic_surface": true,
+          "water_contours": false,
+          "toppling_slope": false
+        },
+        "view2d": {
+          "water_forces": true,
+          "seismic_force": true,
+          "external_forces": true,
+          "driving_normal": true,
+          "force_scale": 1.0,
+          "dimensions": true,
+          "fill_water": true,
+          "thrust_line": true,
+          "thrust_width": 3.0
+        },
+        "results": {
+          "probability_percent": false
+        },
+        "contours": {},
+        "stereonet": {
+          "kinematic_limits": false,
+          "options": {}
+        },
+        "data_tips": "max"
+      }
+    },
+    "sensitivity": {
+      "wedge": null,
+      "planar": null,
+      "toppling": null
+    }
+  },
+  "results": {}
+}

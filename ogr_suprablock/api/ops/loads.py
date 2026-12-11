@@ -70,15 +70,24 @@ def point_loads_set(workspace: Workspace, project_id: str, loads: Sequence[Mappi
                     compute: bool | None = None) -> dict:
     """«Loading > Point Loads…» (RF-11 to RF-15): the whole table, each row with ``trend``, ``plunge``, ``magnitude``
     (kN), ``face`` (``slope_face`` or ``upper_face``), ``height_below_crest`` and ``distance_from_crest`` (m),
-    ``action`` and ``effect``; a field left out takes its default. One step «Point loads»."""
+    ``action`` and ``effect``, and the ``distribution`` of its magnitude as the file writes it (spec 012, RF-2); a field
+    left out takes its default. One step «Point loads»."""
 
     default = LOADS.write(Loads(point_loads=(PointLoad(),)))["point_loads"][0]
     rows = [{**default, **row} if isinstance(row, Mapping) else row for row in loads]
     return _change(workspace, project_id, POINT_LOADS_STEP, {"point_loads": rows}, compute)
 
 
-def force_application_set(workspace: Workspace, project_id: str, sliding: float, compute: bool | None = None) -> dict:
+def force_application_set(workspace: Workspace, project_id: str, sliding: float,
+                          distributions: Mapping[str, Any] | None = None, compute: bool | None = None) -> dict:
     """«Loading > Point of Force Application…» (RF-16): the ratio of the height of the joint at which a sliding block
-    pushes the one below, from 0.5 to 1; one step «Point of force application»."""
+    pushes the one below, from 0.5 to 1; one step «Point of force application». ``distributions``: that of the ratio,
+    ``{"application.sliding": distribution or None}`` (spec 012, RF-2)."""
 
-    return _change(workspace, project_id, APPLICATION_STEP, {"application": {"sliding": sliding}}, compute)
+    from ogr_suprablock.api.ops.slope import merged_distributions
+
+    changes: dict[str, Any] = {"application": {"sliding": sliding}}
+    if distributions is not None:
+        current = LOADS.write(workspace.get(project_id).project.section("loads"))["distributions"]
+        changes["distributions"] = merged_distributions(current, distributions)
+    return _change(workspace, project_id, APPLICATION_STEP, changes, compute)

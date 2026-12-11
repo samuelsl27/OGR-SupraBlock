@@ -89,6 +89,16 @@ def expect_number(data: Any, path: str) -> float:
     return float(data)
 
 
+def expect_whole(data: Any, path: str) -> int:
+    """A whole number (a JSON integer, or a number with no fraction)."""
+
+    if isinstance(data, bool) or isinstance(data, NonFinite) or not isinstance(data, (int, float)):
+        raise FieldError("field.type", path, expected=Term(TYPE_NAMES[int]), found=_type_name(data))
+    if isinstance(data, float) and not (math.isfinite(data) and data == int(data)):
+        raise FieldError("field.type", path, expected=Term(TYPE_NAMES[int]), found=f"{data:g}")
+    return int(data)
+
+
 def expect_choice(data: Any, path: str, allowed: tuple[str, ...]) -> str:
     text = expect_text(data, path)
     if text not in allowed:
@@ -139,6 +149,13 @@ def unregister(key: str) -> None:
 
 #: the shapes of the block of the wedge analysis (spec 004, RF-1)
 BLOCK_SHAPES = ("wedge", "basal_joint")
+#: the sampling methods of a probabilistic analysis (spec 012, RF-1; OGR-CoreBlock 010, ``SamplingMethod``)
+LATIN_HYPERCUBE, MONTE_CARLO = "latin_hypercube", "monte_carlo"
+SAMPLINGS = (LATIN_HYPERCUBE, MONTE_CARLO)
+#: the samples of a probabilistic analysis: by default and at most (spec 012, RF-1)
+DEFAULT_SAMPLES, MOST_SAMPLES = 1000, 1_000_000
+#: the constant seed by default: that of the reference programs (OGR-CoreBlock 010, ``DEFAULT_SEED``)
+DEFAULT_SEED = 10116
 
 
 @dataclass(frozen=True)
@@ -148,9 +165,9 @@ class Settings:
     editor does not lose them) and the shape of the wedge (spec 004, RF-1, RF-16, RF-17); the orientation
     definition of the planar failure, ``"true_dip"`` or ``"apparent_dip"`` (spec 005, RF-17); the generation of
     the toppling blocks, ``"equal_area"`` or ``"goodman_bray"`` (spec 006, RF-1); whether the bolts anchored inside
-    the toppling blocks act as a force couple (spec 009, RF-14).
-
-    The other pages of «Project Settings» bring their fields with their specs (012: statistics)."""
+    the toppling blocks act as a force couple (spec 009, RF-14); the statistics of spec 012 (RF-1, RF-9): whether the
+    analysis is probabilistic, the sampling method, the number of samples, and the seed, constant (``seed``) or taken
+    from the clock at each calculation."""
 
     analyses: Mapping[str, bool]
     design_fs: float = 1.0
@@ -161,6 +178,11 @@ class Settings:
     orientation_definition: str = TRUE_DIP
     block_generation: str = EQUAL_AREA
     bolt_force_couple: bool = False
+    probabilistic: bool = False
+    sampling: str = LATIN_HYPERCUBE
+    samples: int = DEFAULT_SAMPLES
+    constant_seed: bool = True
+    seed: int = DEFAULT_SEED
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "analyses", MappingProxyType(dict(self.analyses)))
@@ -220,7 +242,7 @@ class SettingsSection:
         return Settings({key: True for key in self._registered()})
 
     def read(self, data: Any, path: str) -> Settings:
-        data = expect_object(data, path, ("analyses", "design", "wedge", "planar", "toppling"))
+        data = expect_object(data, path, ("analyses", "design", "wedge", "planar", "toppling", "statistics"))
         registered = self._registered()
         analyses = expect_object(data["analyses"], f"{path}.analyses", registered)
         values = {key: expect_bool(analyses[key], f"{path}.analyses.{key}") for key in registered}
@@ -243,7 +265,8 @@ class SettingsSection:
                                           ORIENTATIONS),
                             expect_choice(toppling["block_generation"], f"{path}.toppling.block_generation",
                                           GENERATIONS),
-                            expect_bool(toppling["bolt_force_couple"], f"{path}.toppling.bolt_force_couple"))
+                            expect_bool(toppling["bolt_force_couple"], f"{path}.toppling.bolt_force_couple"),
+                            *_statistics(data["statistics"], f"{path}.statistics"))
         check_settings(settings, path)
         return settings
 
@@ -255,10 +278,15 @@ class SettingsSection:
                 "wedge": {"block_shape": value.block_shape, "socket_wedges": bool(value.socket_wedges)},
                 "planar": {"orientation_definition": value.orientation_definition},
                 "toppling": {"block_generation": value.block_generation,
-                             "bolt_force_couple": bool(value.bolt_force_couple)}}
+                             "bolt_force_couple": bool(value.bolt_force_couple)},
+                "statistics": {"probabilistic": bool(value.probabilistic), "sampling": value.sampling,
+                               "samples": int(value.samples), "constant_seed": bool(value.constant_seed),
+                               "seed": int(value.seed)}}
 
     def fingerprint_data(self, value: Settings) -> dict:
-        """Without the names of the standards and those not chosen: only what moves a result."""
+        """Without the names of the standards and those not chosen: only what moves a result. The statistics are not
+        here: the fingerprint of the model takes them, with the distributions, only when the analysis is
+        probabilistic (spec 012, plan, «La huella del modelo no cambia en determinista»)."""
 
         return {"analyses": dict(value.analyses), "design_fs": float(value.design_fs),
                 "factors": [float(v) for v in value.design_standard.factors],
@@ -269,15 +297,35 @@ class SettingsSection:
                              "bolt_force_couple": bool(value.bolt_force_couple)}}
 
 
+def _statistics(data: Any, path: str) -> tuple:
+    """The statistics of spec 012 (RF-1) as the file writes them: (probabilistic, sampling, samples, constant seed,
+    seed)."""
+
+    data = expect_object(data, path, ("probabilistic", "sampling", "samples", "constant_seed", "seed"))
+    return (expect_bool(data["probabilistic"], f"{path}.probabilistic"),
+            expect_choice(data["sampling"], f"{path}.sampling", SAMPLINGS),
+            expect_whole(data["samples"], f"{path}.samples"),
+            expect_bool(data["constant_seed"], f"{path}.constant_seed"),
+            expect_whole(data["seed"], f"{path}.seed"))
+
+
 def check_settings(settings: Settings, path: str = "model.settings") -> None:
     """RF-24: with any analysis registered, at least one must be active; spec 004, RF-16: the design
     factor of safety is a finite number greater than 0; the standards of the user have different
-    names."""
+    names; spec 012, RF-1: from 1 to 1 000 000 samples, a seed from 0, a known sampling method."""
 
     if settings.analyses and not settings.active():
         raise FieldError("settings.no_analysis", f"{path}.analyses")
     if not (math.isfinite(settings.design_fs) and settings.design_fs > 0.0):
         raise FieldError("field.positive", f"{path}.design.factor_of_safety", found=f"{settings.design_fs:g}")
+    if not (1 <= settings.samples <= MOST_SAMPLES):  # spec 012, RF-1
+        raise FieldError("probabilistic.samples", f"{path}.statistics.samples", most=MOST_SAMPLES,
+                         found=settings.samples)
+    if settings.seed < 0:
+        raise FieldError("probabilistic.seed", f"{path}.statistics.seed", found=settings.seed)
+    if settings.sampling not in SAMPLINGS:
+        raise FieldError("field.choice", f"{path}.statistics.sampling", found=settings.sampling,
+                         allowed=", ".join(SAMPLINGS))
     seen = set(STANDARDS)
     for index, standard in enumerate(settings.user_standards):
         if standard.name in seen:

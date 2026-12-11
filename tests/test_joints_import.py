@@ -175,3 +175,18 @@ def test_d_the_tutorial_of_one_list_gives_the_joints_of_its_finished_project():
     [family] = report.joints.families
     assert len(family.orientations) == 111 and report.repeated == 3
     assert np.allclose(_planes(family)[:3], [(20, 258), (39, 8), (12, 145)], atol=1e-9)
+
+
+def test_the_mean_planes_bring_their_fisher_k():
+    """Spec 012, RF-20: a set imported by its mean plane takes Fisher with its K (OGR-CoreBlock 011, ``set_statistics``);
+    one set of a single pole has no K and stays fixed; imported by poles, no statistics."""
+
+    from ogr_suprablock.core.joints.model import FISHER, FISHER_K
+
+    data = _read("Dip;Dip direction;Set\n40;100;A\n50;110;A\n44;104;A\n60;5;B\n")
+    stats = data.set_statistics()
+    [a, b] = imported(default_joints(), data, ImportOptions(planes="means")).joints.families
+    assert (a.statistics, a.fisher_option) == (FISHER, FISHER_K) and abs(a.orientations[0].fisher - stats.k[0]) < 1e-9
+    assert b.orientations[0].fisher is None
+    poles = imported(default_joints(), data, ImportOptions()).joints
+    assert all(not o.has_statistics() for f in poles.families for o in f.orientations)

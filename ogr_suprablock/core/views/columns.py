@@ -24,7 +24,7 @@ ANALYSES = ("wedge", "planar", "toppling")
 ROWS_KEY = {"wedge": "wedges", "planar": "blocks", "toppling": "orientations"}
 #: the quantities of a column: those of OGR-CoreBlock 012 by their key, plus «id» and «text» (no unit)
 QUANTITIES = ("id", "text", "length", "area", "volume", "force", "weight", "force_per_length", "stress",
-              "unit_weight", "angle", "safety_factor", "scale", "dimensionless")
+              "unit_weight", "angle", "safety_factor", "scale", "dimensionless", "coordinate")
 
 
 @dataclass(frozen=True)
@@ -70,7 +70,10 @@ def _get(*path: str) -> Callable[[Mapping, Mapping], Any]:
 
 
 def _context(key: str) -> Callable[[Mapping, Mapping], Any]:
-    return lambda _row, context: context.get(key)
+    """A datum the columns read from the project; a block of a probabilistic sample brings that of its sample (spec
+    012, decision 11)."""
+
+    return lambda row, context: (row.get("context") or context).get(key)
 
 
 def _face(role: str, key: str) -> Callable[[Mapping, Mapping], Any]:
@@ -245,6 +248,35 @@ def _toppling_block_columns() -> tuple[Column, ...]:
 COLUMNS: dict[str, tuple[Column, ...]] = {"wedge": _wedge_columns(), "planar": _planar_columns(),
                                           "toppling": _toppling_columns(),
                                           "toppling_blocks": _toppling_block_columns()}
+
+
+#: the title of the column of the number of the sample (spec 012; a key of ``tr()``)
+SAMPLE_TITLE = "Sample"
+
+
+def probabilistic_columns(data: Mapping | None, translate: Callable[[str], str] = lambda text: text) \
+        -> tuple[Column, ...]:
+    """The columns a probabilistic result adds to its table (spec 012, RF-16): the number of the sample and a column per
+    variable sampled, its title the name of the variable in the language of ``translate``. None for a deterministic
+    result. They are not kept with the columns chosen (spec 010): they come with the result."""
+
+    found = (data or {}).get("probabilistic")
+    if not found:
+        return ()
+    from ogr_suprablock.core.messages import Said, Term
+
+    out = [Column("sample", SAMPLE_TITLE, "id", _get("sample"), True)]
+    for variable in found["variables"]:
+        name = variable["name"]
+        fields = {k: Term(v) if k in name.get("terms", ()) else v for k, v in name["fields"].items()}
+        title = Said(name["code"], fields).render(translate)
+        quantity = variable["quantity"] or "dimensionless"
+
+        def read(row, _context, key=variable["key"]):
+            return (row.get("sampled") or {}).get(key)
+
+        out.append(Column(f"sampled:{variable['key']}", title, quantity, read, True))
+    return tuple(out)
 
 
 #: every text a cell may hold (the keys of :class:`Text`), for the test of texts (rule 2)

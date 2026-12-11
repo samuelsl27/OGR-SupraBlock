@@ -22,6 +22,7 @@ from typing import Any, Mapping
 
 from ogr_suprablock.core.loads.model import (
     CHOICES,
+    DISTRIBUTED,
     FIELDS,
     SLOPE,
     TREND_PLUNGE,
@@ -33,6 +34,12 @@ from ogr_suprablock.core.loads.model import (
     check_loads,
 )
 from ogr_suprablock.core.messages import TYPE_NAMES, FieldError, Term
+from ogr_suprablock.core.probabilistic.distribution import (
+    read_distributions,
+    read_optional,
+    write_distributions,
+    write_optional,
+)
 from ogr_suprablock.core.project.sections import (
     expect_bool,
     expect_choice,
@@ -41,7 +48,7 @@ from ogr_suprablock.core.project.sections import (
     register,
 )
 
-_KEYS = ("pressure", "seismic", "point_loads", "application")
+_KEYS = ("pressure", "seismic", "point_loads", "application", "distributions")
 _FACES = ("slope_face", "upper_face")
 
 
@@ -102,12 +109,25 @@ class LoadsSection:
         pressure = expect_object(data["pressure"], f"{path}.pressure", _FACES)
         faces = {face: FacePressure(**_group(pressure[face], "pressure", f"{path}.pressure.{face}")) for face in _FACES}
         seismic = Seismic(**_group(data["seismic"], "seismic", f"{path}.seismic"))
-        points = tuple(PointLoad(**_group(item, "point_load", f"{path}.point_loads[{i}]"))
+        points = tuple(self._point_load(item, f"{path}.point_loads[{i}]")
                        for i, item in enumerate(_list(data["point_loads"], f"{path}.point_loads")))
         application = Application(**_group(data["application"], "application", f"{path}.application"))
-        loads = Loads(faces["slope_face"], faces["upper_face"], seismic, points, application)
+        loads = Loads(faces["slope_face"], faces["upper_face"], seismic, points, application,
+                      read_distributions(data["distributions"], f"{path}.distributions", DISTRIBUTED))
         check_loads(loads, path)
         return loads
+
+    @staticmethod
+    def _point_load(item: Any, path: str) -> PointLoad:
+        """A point load and the distribution of its magnitude (spec 012, RF-2)."""
+
+        if isinstance(item, dict) and "distribution" in item:
+            item = dict(item)
+            distribution = read_optional(item.pop("distribution"), f"{path}.distribution")
+        else:
+            expect_object(item, path, tuple(f.name for f in FIELDS["point_load"]) + ("distribution",))
+            distribution = None
+        return PointLoad(**_group(item, "point_load", path), distribution=distribution)
 
     # -------------------------------------------------------- writing
 
@@ -115,11 +135,16 @@ class LoadsSection:
         return {"pressure": {"slope_face": _write_group(value.slope_face, "pressure"),
                              "upper_face": _write_group(value.upper_face, "pressure")},
                 "seismic": _write_group(value.seismic, "seismic"),
-                "point_loads": [_write_group(p, "point_load") for p in value.point_loads],
-                "application": _write_group(value.application, "application")}
+                "point_loads": [{**_write_group(p, "point_load"), "distribution": write_optional(p.distribution)}
+                                for p in value.point_loads],
+                "application": _write_group(value.application, "application"),
+                "distributions": write_distributions(value.distributions)}
 
     def fingerprint_data(self, value: Loads) -> dict:
         data = self.write(value)
+        del data["distributions"]  # spec 012: the fingerprint of the model takes them when probabilistic
+        for item in data["point_loads"]:
+            del item["distribution"]
         for face in _FACES:
             if not data["pressure"][face]["apply"]:
                 data["pressure"][face] = {"apply": False}
@@ -148,10 +173,13 @@ class LoadsSection:
                         data["pressure"][face] = {**data["pressure"][face], **part}
                     else:
                         data["pressure"][face] = part  # read() names it
+            elif key == "distributions":
+                data[key] = change  # spec 012: whole
             elif key in ("seismic", "application") and isinstance(change, Mapping):
                 data[key] = {**data[key], **change}
             elif key == "point_loads" and isinstance(change, (list, tuple)):
-                data[key] = [dict(p) if isinstance(p, Mapping) else p for p in change]
+                # a row given without the distribution of its magnitude has none (spec 012)
+                data[key] = [{"distribution": None, **p} if isinstance(p, Mapping) else p for p in change]
             else:
                 data[key] = change  # an unknown key or a group that is not an object: read() names it
         return self.read(data, path)

@@ -45,6 +45,24 @@ DISPLAY_DEFAULTS_KEY = "display_defaults"
 WAIT_MS = 100
 
 
+#: what the progress of a calculation says in each failure a probabilistic analysis samples (spec 012, RF-8)
+PHASE_TEXTS = {"wedge": "Wedge: samples", "planar": "Planar: samples", "toppling": "Toppling: samples"}
+
+
+def install_progress_phases() -> None:
+    """The progress of the calculations says which failure is being sampled (``ogr_ui.background``)."""
+
+    from ogr_ui.background import install_progress
+
+    def phase() -> str:
+        # imported when a calculation reports, not at start (spec 001, «Rendimiento»)
+        from ogr_suprablock.core.probabilistic.run import current_phase
+
+        return current_phase()
+
+    install_progress(phase=phase, phase_texts=PHASE_TEXTS)
+
+
 def preferences() -> Preferences:
     return Preferences(APPLICATION, FILE_STEM)
 
@@ -55,6 +73,7 @@ class SupraBlockApp:
         self.prefs = prefs or preferences()
         # the window decides when to compute (quick here, long in the background: RF-22)
         self.workspace = Workspace(auto_compute=False)
+        install_progress_phases()
         self._windows: list[MainWindow] = []
         self._preferences_dialog = None
 
