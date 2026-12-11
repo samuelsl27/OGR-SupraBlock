@@ -34,6 +34,10 @@ MAPPED: dict[str, str] = {
     "seismic_load": "seismic_load_set",
     "point_loads": "point_loads_set",
     "force_application": "force_application_set",
+    "bolt_properties": "bolt_properties_set",
+    "bolt_patterns": "bolt_patterns_set",
+    "spot_bolts": "spot_bolts_set",
+    "shotcrete": "shotcrete_set",
 }
 
 UI_ONLY: dict[str, str] = {

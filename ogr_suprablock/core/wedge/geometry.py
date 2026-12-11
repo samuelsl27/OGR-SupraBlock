@@ -25,8 +25,10 @@ the trace of joint 1 on the upper face, going back. It is admitted when it leave
 less area than the minimum (with that box ticked) is ignored. It cuts the wedge after the limits (the
 bench width cannot leave the wedge shorter than the crack: then there is no block).
 
-The wedge is finally moved along the crest so that its extent along the crest is centred on the origin
-of the slope (where it is drawn; no number depends on it).
+The wedge is finally moved along the crest so that its trace on the crest (the segment between the traces
+of its joints) is centred on the origin of the slope; without a trace on the crest, its extent along the
+crest. Where it is matters for the bolts of a pattern (spec 009, decision 3: so the reference counts them
+in tutorial 4); no other number depends on it.
 
 Units: lengths and coordinates in m; normals without unit.
 """
@@ -210,13 +212,25 @@ def _limited(slope, geometry, first, second, n1, top, code, normals, points) -> 
             roles = roles + (CRACK,)
             crack = True
 
-    # centred on the origin of the slope along the crest
-    origin = np.asarray(slope.origin, dtype=float)
-    along = points @ crest
-    shift = origin - top  # the crest of the wedge on that of the slope
-    shift = shift - crest * (0.5 * (along.max() + along.min()) + shift @ crest - origin @ crest)
+    # centred on the origin of the slope along the crest (spec 009, decision 3)
+    shift = centring(points, top, face, upper, crest, np.asarray(slope.origin, dtype=float))
     wedge_ds = wedge_ds + wedge_normals @ shift
     return WedgeShape(wedge_normals, wedge_ds, roles, code, scale, governs, scale * slope.face.height, crack)
+
+
+def centring(points: np.ndarray, top: np.ndarray, face: np.ndarray, upper: np.ndarray, crest: np.ndarray,
+             origin: np.ndarray) -> np.ndarray:
+    """The translation that puts a wedge with vertices ``points`` (k, 3), whose crest goes through ``top``, on the
+    crest of the slope with its trace on the crest centred on ``origin`` (the vertices on both faces); without two
+    such vertices, its extent along the crest (spec 009, decision 3)."""
+
+    size = max(float(np.ptp(points, axis=0).max()), 1.0)
+    on_crest = (np.abs((points - top) @ face) <= 1e-9 * size) & (np.abs((points - top) @ upper) <= 1e-9 * size)
+    along = points[on_crest] @ crest if on_crest.sum() >= 2 else points @ crest
+    if np.ptp(along) <= 1e-9 * size:
+        along = points @ crest
+    shift = origin - top  # the crest of the wedge on that of the slope
+    return shift - crest * (0.5 * (along.max() + along.min()) + shift @ crest - origin @ crest)
 
 
 def _crack(normals, ds, points, top, back, upper, n1, tension):

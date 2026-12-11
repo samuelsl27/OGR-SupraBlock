@@ -253,3 +253,10 @@ código, con la evidencia, que esta spec fija.
     τ(σn) de la propiedad con los valores de cálculo de la norma (OGR-CoreBlock 005 y 009), 0 en la junta
     sin contacto, con la clave `shear_strength`, la misma que la rotura plana (spec 005). Hallado al validar
     la spec 005 (regla 6).
+
+## Cambio del 2026-12-11 (spec 009, su decisión 3)
+
+La cuña se coloca a lo largo de la cresta con su **traza en la cresta** (el segmento entre las trazas de sus juntas)
+centrada en el origen del talud, en lugar de su extensión; sin traza en la cresta, como antes. Ningún número de esta
+spec cambia (el FS, las fuerzas, las áreas y los volúmenes no dependen de dónde está la cuña), pero sí cuántos bulones
+de una malla caen sobre ella: así salen los del tutorial 4 de la referencia. Lo mismo para la cuña con junta basal.

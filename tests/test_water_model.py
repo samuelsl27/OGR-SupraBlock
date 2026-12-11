@@ -202,7 +202,7 @@ def test_the_files_of_earlier_versions_open_dry_with_the_water_applied_to_the_jo
 
     for version in range(1, 6):
         opened(version)
-    assert fileformat.CURRENT_VERSION == 8
+    assert fileformat.CURRENT_VERSION == 9
     with analyses():  # the sample of version 6 was written with no analysis registered
         opened(6)
         seven = fileformat.from_bytes((DATA / "format_v7.ogrsb").read_bytes(), UNIT_KEYS)

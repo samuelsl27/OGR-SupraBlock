@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""Spanish of the support in the window (spec 009): the menu «Support», its four dialogs, the box of the force couple,
+the status bar and the steps of the history. The messages of the core are in ``es_messages``."""
+
+ES: dict[str, str] = {
+    # the menu and its actions (RF-23)
+    "Support": "Sostenimiento",
+    "Bolt Properties…": "Propiedades de bulón…",
+    "Bolt Patterns…": "Mallas de bulones…",
+    "Spot Bolts…": "Bulones sueltos…",
+    "Shotcrete…": "Gunita…",
+    "Types of bolt, their capacities, active or passive, efficiency and shear":
+        "Tipos de bulón, sus capacidades, activo o pasivo, eficiencia y corte",
+    "Patterns of bolts on the slope face or the upper face, and the optimization of their spacing":
+        "Mallas de bulones en la cara del talud o en la superior, y la optimización de su espaciado",
+    "Single bolts at a point of the slope face or the upper face":
+        "Bulones sueltos en un punto de la cara del talud o de la superior",
+    "Shotcrete on the slope face: thickness, shear strength and unit weight":
+        "Gunita en la cara del talud: espesor, resistencia a corte y peso específico",
+    # the steps of the history (RF-22)
+    "Bolt properties": "Propiedades de bulón",
+    "Bolt patterns": "Mallas de bulones",
+    "Spot bolts": "Bulones sueltos",
+    "Shotcrete": "Gunita",
+    # the titles of the dialogs
+    "Bolt Patterns": "Mallas de bulones",
+    "Shotcrete properties": "Propiedades de la gunita",
+    "Spot Bolts": "Bulones sueltos",
+    # the bolt properties (RF-4)
+    "Used by the bolt patterns {patterns} and the spot bolts {spots}":
+        "La usan las mallas {patterns} y los bulones sueltos {spots}",
+    "Used by the bolt patterns {patterns}": "La usan las mallas {patterns}",
+    "Used by the spot bolts {spots}": "La usan los bulones sueltos {spots}",
+    "{users}: give them another property first": "{users}: dales otra propiedad antes",
+    # shotcrete (RF-10, RF-12)
+    "Shotcrete applied to slope face": "Gunita aplicada a la cara del talud",
+    "It acts only on the slope face of the wedges and the planar blocks.":
+        "Solo actúa en la cara del talud de las cuñas y de los bloques planos.",
+    "Tick «Shotcrete applied to slope face» to give its data":
+        "Marca «Gunita aplicada a la cara del talud» para dar sus datos",
+    # patterns and spot bolts (RF-5, RF-7, RF-9, RF-15, RF-18)
+    "Add": "Añadir",
+    "Bolt property:": "Propiedad de bulón:",
+    "Bolt length:": "Longitud del bulón:",
+    "Bolt length": "Longitud del bulón",
+    "Orientation:": "Orientación:",
+    "Trend:": "Dirección:",
+    "Plunge:": "Inmersión:",
+    "Installation face:": "Cara de instalación:",
+    "Normal to selected face": "Normal a la cara elegida",
+    "Trend & plunge": "Dirección e inmersión",
+    "Square": "Cuadrado",
+    "Rectangle": "Rectángulo",
+    "Add one first with «Add»": "Añade uno antes con «Añadir»",
+    "There is nothing to delete": "No hay nada que borrar",
+    "Normal to the face: the bolts go into the rock perpendicular to it":
+        "Normal a la cara: los bulones entran en la roca perpendiculares a ella",
+    "Bolt pattern configuration": "Configuración de la malla",
+    "Horizontal spacing": "Espaciado horizontal",
+    "Vertical spacing": "Espaciado vertical",
+    "Horizontal offset": "Desfase horizontal",
+    "Vertical offset": "Desfase vertical",
+    "The vertical spacing and offset are measured along the face, perpendicular to the crest, from the crest; the "
+    "horizontal ones along the crest from its mid-point.":
+        "El espaciado y el desfase verticales se miden a lo largo de la cara, perpendiculares a la cresta, desde la "
+        "cresta; los horizontales, a lo largo de la cresta desde su punto medio.",
+    "Use intelligent support optimization": "Optimizar el espaciado",
+    "Pattern:": "Patrón:",
+    "Horizontal spacing interval": "Intervalo del espaciado horizontal",
+    "Horizontal/vertical ratio": "Relación horizontal/vertical",
+    "Pattern {number}": "Malla {number}",
+    "Tick «Use intelligent support optimization» to give it": "Marca «Optimizar el espaciado» para darlo",
+    "A square pattern has the ratio 1": "Un patrón cuadrado tiene la relación 1",
+    "The optimization finds the spacing": "La optimización busca el espaciado",
+    "Position": "Posición",
+    "Along the crest from its mid-point": "A lo largo de la cresta desde su punto medio",
+    "From the crest along the face": "Desde la cresta a lo largo de la cara",
+    "A spot bolt acts on every block of the three failures whose face it is on.":
+        "Un bulón suelto actúa en todo bloque de las tres roturas en cuya cara está.",
+    "Spot bolt {number}": "Bulón suelto {number}",
+    # the status bar (RF-16, RF-17)
+    "Bolt pattern spacing: {horizontal} × {vertical} m": "Espaciado de la malla: {horizontal} × {vertical} m",
+    "The largest spacing with which every block reaches the design factor of safety":
+        "El mayor espaciado con el que todos los bloques alcanzan el FS de diseño",
+    # the box of the force couple (RF-14)
+    "Internal bolts act as a force couple": "Los bulones internos actúan como par",
+    "Only with bolts: add them in «Support»": "Solo con bulones: añádelos en «Sostenimiento»",
+}

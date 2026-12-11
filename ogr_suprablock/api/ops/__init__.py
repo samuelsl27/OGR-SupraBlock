@@ -37,6 +37,13 @@ from ogr_suprablock.api.ops.project import (
     project_validate,
 )
 from ogr_suprablock.api.ops.settings import settings_get, settings_set
+from ogr_suprablock.api.ops.support import (
+    bolt_patterns_set,
+    bolt_properties_set,
+    shotcrete_set,
+    spot_bolts_set,
+    support_get,
+)
 from ogr_suprablock.api.ops.slope import slope_geometry_set, slope_get, slope_properties_set
 from ogr_suprablock.api.ops.water import phreatic_surface_delete, phreatic_surface_set, water_get, water_pressure
 from ogr_suprablock.api.workspace import ApiError
@@ -68,6 +75,11 @@ OPERATIONS: dict[str, Callable] = {
     "seismic_load_set": seismic_load_set,
     "point_loads_set": point_loads_set,
     "force_application_set": force_application_set,
+    "support_get": support_get,
+    "bolt_properties_set": bolt_properties_set,
+    "bolt_patterns_set": bolt_patterns_set,
+    "spot_bolts_set": spot_bolts_set,
+    "shotcrete_set": shotcrete_set,
     "compute": compute,
     "history": history,
     "history_go_to": history_go_to,

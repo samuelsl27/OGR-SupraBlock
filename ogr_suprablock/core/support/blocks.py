@@ -1,0 +1,234 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The bolts and the shotcrete on the blocks of the wedge and the planar failure (spec 009, RF-8, RF-10, RF-11,
+RF-19, RF-21; plan, «Bulones en la cuña y la plana»).
+
+All of them act through the centre of gravity of the block, as OGR-CoreBlock 006 takes every force (Hoek and Bray
+1981; the help of the reference program, «Bolt Implementation»):
+
+- **a bolt** of a pattern or a spot bolt acts on a block when it enters it by a free face and leaves it by a joint
+  with an anchored length (``bolt_crossing`` of OGR-CoreBlock 008, Cyrus and Beck 1978); its force is that of
+  ``bolt_forces`` (the deformation modes of Windsor 1996, the efficiency, the shear capacity, table 1 of the help),
+  for the direction of movement of the block with the active forces without the active bolts (decision 8 of the spec),
+  with the design properties of the standard (``design_bolts`` of OGR-CoreBlock 009), active or passive by its
+  property;
+- **the shotcrete** on the slope face: τ · t times the traces of the joints of the block on the face, normal to it and
+  towards the rock, passive (``shotcrete_force`` of OGR-CoreBlock 008; τ of design, ``design_shotcrete``); its weight
+  γ · t · A joins the weight of the block («The weight of shotcrete is added to the block weight», the help).
+
+The pairs (block, head) of a batch of blocks go to OGR-CoreBlock in one batch of cases of one bolt each: a block
+takes as many bolts as fall on it. Only the heads in the box of the polygon of a block on the face are made
+(``core.support.layout``).
+
+Units: lengths in m, areas in m², forces and weights in kN, stresses in kPa.
+"""
+
+from __future__ import annotations
+
+from typing import NamedTuple
+
+import numpy as np
+from ogr_coreblock.design import DesignStandard, design_bolts, design_shotcrete
+from ogr_coreblock.geometry import BlockLayout
+from ogr_coreblock.support import BoltFailure, DeformationMode, bolt_crossing, bolt_forces, shotcrete_force
+
+from ogr_suprablock.core.slope.geometry import SlopeGeometry
+from ogr_suprablock.core.support.layout import Source, frame, sources
+from ogr_suprablock.core.support.model import SLOPE_FACE, Support
+
+#: the role of the half-space of a block that is each face of the slope (specs 004 and 005)
+FACE_ROLES = {SLOPE_FACE: "face", "upper_face": "upper_face"}
+#: a face with less area than this, relative to the largest face of the block, is no face of it
+_NO_FACE = 1e-9
+#: the names of the modes of a bolt in the results (RF-19)
+DEFORMATIONS = {DeformationMode.NONE: "", DeformationMode.A: "A", DeformationMode.B: "B", DeformationMode.C: "C",
+                DeformationMode.D: "D", DeformationMode.E: "E", DeformationMode.F: "F"}
+FAILURES = {BoltFailure.NONE: "", BoltFailure.PULLOUT: "pullout", BoltFailure.TENSILE: "tensile",
+            BoltFailure.STRIPPING: "stripping", BoltFailure.SHEAR: "shear", BoltFailure.COMPRESSION: "compression",
+            BoltFailure.USER_DEFINED: "user_defined", BoltFailure.SIMPLE_FORCE: "simple_force"}
+
+
+class Shotcreted(NamedTuple):
+    """The shotcrete on a batch of N blocks: its passive ``force`` (N, 3) kN of design, its ``weight`` (N,) kN, and
+    per block its ``traces`` (m, the length of the edges of the face with joints) and its ``area`` (m²)."""
+
+    force: np.ndarray
+    weight: np.ndarray
+    traces: np.ndarray
+    area: np.ndarray
+
+
+class Bolted(NamedTuple):
+    """The bolts on a batch of N blocks: the sums ``active`` and ``passive`` (N, 3) kN, and per block the list of the
+    bolts that act on it (RF-19)."""
+
+    active: np.ndarray
+    passive: np.ndarray
+    bolts: list[list[dict]]
+
+
+def shotcrete_on_blocks(support: Support | None, roles, kinds, result, standard: DesignStandard) -> Shotcreted:
+    """The shotcrete on the slope face of a batch of blocks measured by OGR-CoreBlock 004 (``result``) with their
+    ``roles`` and ``kinds`` (RF-10, RF-11, RF-21)."""
+
+    n = len(result.volume)
+    none = Shotcreted(np.zeros((n, 3)), np.zeros(n), np.zeros(n), np.zeros(n))
+    if support is None or not support.shotcrete.apply or "face" not in roles or n == 0:
+        return none
+    m = len(roles)
+    face = list(roles).index("face")
+    on = np.zeros((n, m), dtype=bool)
+    on[:, face] = True
+    value = support.shotcrete
+    strength = float(design_shotcrete(np.array([value.strength]), standard).value[0, 0])
+    found = shotcrete_force(result.face_normal, result.face_area, result.edge_length, np.asarray(kinds, dtype=int),
+                            on, value.thickness, strength, value.unit_weight)
+    return Shotcreted(np.nan_to_num(found.force), -np.nan_to_num(found.weight[:, 2]),
+                      np.nan_to_num(found.perimeter[:, face]), np.nan_to_num(found.area))
+
+
+def _face_polygon(source: Source, frames, result, roles, n: int):
+    """The polygon (k, 2) of block n on the face of ``source`` in the frame of that face, its vertices in order round
+    it, or None if the block has not got that face."""
+
+    role = FACE_ROLES[source.face]
+    if role not in roles:
+        return None
+    slot = list(roles).index(role)
+    area = result.face_area[n]
+    if not area[slot] > _NO_FACE * area.max():
+        return None
+    points = result.vertices[n].reshape(-1, 3)
+    points = points[np.isfinite(points).all(axis=1)]
+    f = frames[source.face]
+    size = max(float(np.ptp(points, axis=0).max()), 1.0)
+    on = np.abs((points - f.origin) @ f.normal) <= 1e-7 * size
+    if on.sum() < 3:
+        return None
+    u, w = f.coordinates(points[on])
+    angle = np.arctan2(w - w.mean(), u - u.mean())
+    order = np.argsort(angle)
+    return np.column_stack([u[order], w[order]])
+
+
+def _inside(polygon: np.ndarray, u: np.ndarray, w: np.ndarray) -> np.ndarray:
+    """Whether the points (u, w) are in the convex ``polygon`` (k, 2), counterclockwise, or within a little of it:
+    the crossing of OGR-CoreBlock decides those on its edges."""
+
+    size = max(float(np.ptp(polygon, axis=0).max()), 1.0)
+    keep = np.ones(len(u), dtype=bool)
+    for a, b in zip(polygon, np.roll(polygon, -1, axis=0)):
+        edge = b - a
+        length = float(np.hypot(*edge))
+        if length <= 1e-12 * size:
+            continue
+        keep &= (edge[0] * (w - a[1]) - edge[1] * (u - a[0])) / length >= -1e-6 * size
+    return keep
+
+
+def _design_properties(support: Support, standard: DesignStandard) -> dict:
+    """Per property key: (type, design parameters (6,), design table (K, 2), method, shear, active)."""
+
+    out = {}
+    rows = max([2] + [len(p.table) for p in support.bolt_properties])
+    for prop in support.bolt_properties:
+        found = design_bolts(np.array([int(prop.bolt_type)]), prop.values()[None], prop.table_array(rows)[None],
+                             standard)
+        out[prop.key] = (int(prop.bolt_type), found.params[0, 0], found.table[0, 0], int(prop.efficiency_method),
+                         bool(prop.use_shear), bool(prop.active))
+    return out
+
+
+def bolts_on_blocks(support: Support | None, geometry: SlopeGeometry, origin, roles, kinds, layout: BlockLayout,
+                    normals, ds, result, movement, standard: DesignStandard, details: bool = True) -> Bolted:
+    """The bolts of ``support`` on a batch of N blocks of the same kind: their half-spaces ``normals`` (N, m, 3) and
+    ``ds`` (N, m), their ``roles``, ``kinds`` and ``layout``, their measures ``result`` (OGR-CoreBlock 004) and the
+    direction of movement of each, ``movement`` (N, 3), NaN when stable (RF-8, RF-19, RF-21). Without ``details``
+    only the sums (what the optimization needs)."""
+
+    n = len(ds)
+    active, passive = np.zeros((n, 3)), np.zeros((n, 3))
+    bolts: list[list[dict]] = [[] for _ in range(n)]
+    found = sources(support, geometry)
+    if not found or n == 0:
+        return Bolted(active, passive, bolts)
+    frames = {face: frame(geometry, origin, face) for face in {s.face for s in found}}
+    block_of, source_of, heads = [], [], []
+    for index, source in enumerate(found):
+        f = frames[source.face]
+        for row in range(n):
+            polygon = _face_polygon(source, frames, result, roles, row)
+            if polygon is None:
+                continue
+            made = source.heads(f, (float(polygon[:, 0].min()), float(polygon[:, 0].max())),
+                                (float(polygon[:, 1].min()), float(polygon[:, 1].max())))
+            if len(made) == 0:
+                continue
+            made = made[_inside(polygon, *f.coordinates(made))]
+            block_of.append(np.full(len(made), row))
+            source_of.append(np.full(len(made), index))
+            heads.append(made)
+    if not heads or not sum(len(h) for h in heads):
+        return Bolted(active, passive, bolts)
+    block_of, source_of = np.concatenate(block_of), np.concatenate(source_of)
+    heads = np.concatenate(heads)[:, None, :]
+    directions = np.array([s.direction for s in found])[source_of][:, None, :]
+    lengths = np.array([s.length for s in found])[source_of][:, None]
+    kinds = np.asarray(kinds, dtype=int)
+    crossing = bolt_crossing(np.asarray(normals, dtype=float)[block_of], np.asarray(ds, dtype=float)[block_of], kinds,
+                             heads, directions, lengths, layout=layout)
+    acts = crossing.valid & (crossing.reason[:, 0] == 0)
+    if not acts.any():
+        return Bolted(active, passive, bolts)
+    pick = np.flatnonzero(acts)
+    props = _design_properties(support, standard)
+    order = [props[s.property] for s in found]  # per source
+    of = source_of[pick]
+    kind = np.array([o[0] for o in order])[of][:, None]
+    params = np.array([o[1] for o in order])[of][:, None]
+    table = np.array([o[2] for o in order])[of][:, None]
+    method = np.array([o[3] for o in order])[of][:, None]
+    shear = np.array([o[4] for o in order])[of][:, None]
+    is_active = np.array([o[5] for o in order])[of][:, None]
+    forces = bolt_forces(kind, params, crossing.inside[pick], crossing.anchored[pick], lengths[pick], directions[pick],
+                         crossing.normal[pick], np.asarray(movement, dtype=float)[block_of[pick]], table,
+                         efficiency=method, shear=shear, active=is_active)
+    good = forces.valid
+    np.add.at(active, block_of[pick][good], forces.active[good])
+    np.add.at(passive, block_of[pick][good], forces.passive[good])
+    if details:
+        names = [s.name for s in found]
+        keys = [s.property for s in found]
+        rows = np.flatnonzero(good)
+        at = pick[rows]
+        head, exit_, toward = heads[at, 0].tolist(), crossing.exit[at, 0].tolist(), directions[at, 0].tolist()
+        length, inside = lengths[at, 0].tolist(), crossing.inside[at, 0].tolist()
+        anchored = crossing.anchored[at, 0].tolist()
+        capacity, efficiency = forces.capacity[rows, 0].tolist(), forces.efficiency[rows, 0].tolist()
+        deformation = [DEFORMATIONS[DeformationMode(v)] for v in forces.deformation[rows, 0].tolist()]
+        failure = [FAILURES[BoltFailure(v)] for v in forces.failure[rows, 0].tolist()]
+        magnitude, force = forces.magnitude[rows, 0].tolist(), forces.force[rows, 0].tolist()
+        acting = is_active[rows, 0].tolist()
+        owner, origin_of = block_of[at].tolist(), source_of[at].tolist()
+        for q in range(len(rows)):
+            bolts[owner[q]].append({
+                "source": names[origin_of[q]], "property": keys[origin_of[q]], "head": head[q], "exit": exit_[q],
+                "direction": toward[q], "length": length[q], "inside": inside[q], "anchored": anchored[q],
+                "capacity": capacity[q], "efficiency": efficiency[q], "deformation": deformation[q],
+                "failure": failure[q], "magnitude": magnitude[q], "force": force[q], "active": bool(acting[q])})
+    return Bolted(active, passive, bolts)
+
+
+def support_data(bolted: Bolted | None, shotcreted: Shotcreted | None, n: int) -> dict:
+    """The support of block ``n`` of a batch as its result gives it (RF-19)."""
+
+    data = {"bolts": [], "active": [0.0, 0.0, 0.0], "passive": [0.0, 0.0, 0.0],
+            "shotcrete": {"traces": 0.0, "area": 0.0, "force": [0.0, 0.0, 0.0], "weight": 0.0}}
+    if bolted is not None:
+        data["bolts"] = bolted.bolts[n]
+        data["active"] = [float(v) for v in bolted.active[n]]
+        data["passive"] = [float(v) for v in bolted.passive[n]]
+    if shotcreted is not None:
+        data["shotcrete"] = {"traces": float(shotcreted.traces[n]), "area": float(shotcreted.area[n]),
+                             "force": [float(v) for v in shotcreted.force[n]], "weight": float(shotcreted.weight[n])}
+    return data

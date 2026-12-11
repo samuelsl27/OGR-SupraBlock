@@ -64,10 +64,12 @@ from ogr_suprablock.core.loads.toppling import toppling_loads, toppling_moment
 from ogr_suprablock.core.messages import Said, say
 from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.slope.model import Slope
+from ogr_suprablock.core.support.model import Support
+from ogr_suprablock.core.support.toppling import toppling_bolts
 from ogr_suprablock.core.toppling.geometry import EQUAL_AREA, TOE, TopplingSection, toppling_section
 from ogr_suprablock.core.water.model import Water
 from ogr_suprablock.core.water.toppling import toppling_water
-from ogr_suprablock.core.wedge.analysis import loads_summary, property_arrays, water_summary
+from ogr_suprablock.core.wedge.analysis import loads_summary, property_arrays, support_summary, water_summary
 
 #: the limits of the factor of safety (the theory of toppling of the program of reference; decision 5)
 LOWEST, HIGHEST = 0.1, 25.0
@@ -106,6 +108,10 @@ class TopplingOptions:
     #: the loads of the slope (spec 008): their forces join the external forces of each block, and their ratio of the
     #: point of application, when given, is the one used (RF-16)
     loads: Loads | None = None
+    #: the support of the slope (spec 009, RF-13): its bolts join the external forces of each block, and those
+    #: anchored inside the blocks act as a couple when ``bolt_force_couple`` (RF-14); the shotcrete is not applied
+    support: Support | None = None
+    bolt_force_couple: bool = False
 
 
 class _Strength:
@@ -407,6 +413,13 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
     if any(loads.forces):
         forces = [list(forces[i] if forces else []) + [(f.fx, f.fz, f.x, f.z) for f in loads.forces[i]]
                   for i in range(len(areas))]
+    # the bolts of each block (spec 009, RF-13, RF-14), per metre of slope
+    bolts = toppling_bolts(options.support, section, geometry, slope.origin,
+                           None if slope.face.use_default_length else slope.face.length, options.bolt_force_couple,
+                           options.standard)
+    if any(bolts.forces):
+        forces = [list(forces[i] if forces else []) + [(f.fx, f.fz, f.x, f.z) for f in bolts.forces[i]]
+                  for i in range(len(areas))]
     ratio = options.loads.application.sliding if options.loads is not None else options.sliding_point
     blocks = _Blocks(section, design, joint, base, ratio, forces)
 
@@ -441,7 +454,10 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
                 # its water forces (spec 007, RF-25): the face, the force and its point in the section
                 "water_forces": [{"face": w.face, "force": [w.fx, w.fz], "point": [w.x, w.z]} for w in water[i]],
                 # the forces of the loads (spec 008, RF-19): the kind, the force and its point in the section
-                "load_forces": [{"kind": f.kind, "force": [f.fx, f.fz], "point": [f.x, f.z]} for f in loads.forces[i]]}
+                "load_forces": [{"kind": f.kind, "force": [f.fx, f.fz], "point": [f.x, f.z]} for f in loads.forces[i]],
+                # the forces of the bolts (spec 009, RF-19): the pattern or spot bolt, the force, its point and end
+                "bolt_forces": [{"source": f.source, "force": [f.fx, f.fz], "point": [f.x, f.z], "end": f.end}
+                                for f in bolts.forces[i]]}
         if i in rows:
             row = rows[i]
             lower = section.lower_contact(i)
@@ -512,7 +528,11 @@ def toppling_results(slope: Slope, joints: Joints, options: TopplingOptions = To
                "over_design": bool(options.standard.over_design), "orientations": [], "skipped": [],
                "critical": None, "min_fs": None, "limited": None, "reason": None,
                "problems": [p.as_dict() for p in geometry.problems], "water": water_summary(options.water),
-               "loads": loads_summary(options.loads)}
+               "loads": loads_summary(options.loads), "support": support_summary(options.support),
+               "bolt_force_couple": bool(options.bolt_force_couple), "optimization": None,
+               # the shotcrete is not applied to the toppling (spec 009, RF-12)
+               "notes": [say("support.shotcrete_toppling").as_dict()]
+               if options.support is not None and options.support.shotcrete.apply else []}
     if geometry.problems:
         summary["reason"] = geometry.problems[0].as_dict()
         return summary
@@ -547,15 +567,21 @@ def toppling_results(slope: Slope, joints: Joints, options: TopplingOptions = To
 def options_of(settings) -> TopplingOptions:
     """The options of the project settings (spec 001's section, with the fields of specs 004 and 006)."""
 
-    return TopplingOptions(getattr(settings, "design_standard", NONE), getattr(settings, "block_generation", EQUAL_AREA))
+    return TopplingOptions(getattr(settings, "design_standard", NONE), getattr(settings, "block_generation", EQUAL_AREA),
+                           bolt_force_couple=getattr(settings, "bolt_force_couple", False))
 
 
 def compute(project, cancelled, progress) -> dict:
     """The analysis «toppling» of the host of the calculation (spec 001)."""
 
+    from ogr_suprablock.core.support.optimize import resolved_support
+
+    support, optimization = resolved_support(project, cancelled, progress)  # spec 009, RF-15
     options = replace(options_of(project.section("settings")), water=project.section("water"),
-                      loads=project.section("loads"))
-    return toppling_results(project.section("slope"), project.section("joints"), options)
+                      loads=project.section("loads"), support=support)
+    data = toppling_results(project.section("slope"), project.section("joints"), options)
+    data["optimization"] = optimization
+    return data
 
 
 # registered in the host of the calculation (spec 001) when the sections are imported

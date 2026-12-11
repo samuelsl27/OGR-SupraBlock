@@ -36,7 +36,7 @@ from ogr_coreblock.geometry import BlockLayout, block, removability
 from ogr_suprablock.core.messages import Said, say
 from ogr_suprablock.core.slope.geometry import SlopeGeometry
 from ogr_suprablock.core.slope.model import Slope
-from ogr_suprablock.core.wedge.geometry import BASAL, FACE, JOINT_1, JOINT_2, KINDS, UPPER, WedgeShape
+from ogr_suprablock.core.wedge.geometry import BASAL, FACE, JOINT_1, JOINT_2, KINDS, UPPER, WedgeShape, centring
 
 ROLES = (JOINT_1, JOINT_2, BASAL, FACE, UPPER)
 LAYOUT = BlockLayout(tuple(KINDS[r] for r in ROLES))
@@ -176,4 +176,10 @@ def basal_wedge(slope: Slope, geometry: SlopeGeometry, first: int, second: int, 
     _, socket, factor, governs, depth = _evaluate(frame, signs, joints, np.array([theta]))[0]
     apex = frame.origin + factor * (frame.apex(theta) - frame.origin)
     normals, ds = _half_spaces(frame, signs, joints, apex[None])
+    # its trace on the crest centred on the origin, as the tetrahedral wedge (spec 009, decision 3)
+    found = block(normals, ds, LAYOUT)
+    points = found.vertices[0].reshape(-1, 3)
+    points = points[np.isfinite(points).all(axis=1)]
+    if len(points):
+        ds = ds + normals @ centring(points, frame.origin, frame.face, frame.upper, frame.crest, frame.origin)
     return WedgeShape(normals[0], ds[0], ROLES, code, 1.0, governs, depth * factor, socket=socket)

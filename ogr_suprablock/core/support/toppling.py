@@ -1,0 +1,177 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The bolts on the toppling blocks of a joint, in the section of the slope (spec 009, RF-13, RF-14, RF-21; plan,
+«Bulones en el vuelco»).
+
+The theory of the program of reference for toppling (§6.2, «Bolts»): «a force equivalent to the tensile capacity is
+applied at the two bolt ends. The bolt should pass through the base of a block and be anchored into the bedrock», and
+«bolt unit capacity = input capacity / spacing»; the help of the program for slopes: «For the Toppling Analysis,
+bolts are modeled as an equivalent End-Anchored bolt and ONLY the tensile capacity of the bolt is taken into
+consideration». A bolt anchored in the bedrock is a force at its head, on the block it is installed on (its other end
+is in the rock, on no block); one that ends inside another block acts only with «Internal bolts act as a force couple»
+(RF-14): its force at the head and the opposite one at its end. A bolt that ends inside its own block does nothing.
+
+In 3D each row j of a pattern is a row of bolts: per metre of slope, n_j · T / L, n_j the heads of the row along the
+length L of the slope (decision 5 of the spec; with the automatic length the section is per metre: T / Sh); a spot
+bolt, T / L (T per metre). T is the tensile capacity of the force diagram of its property (OGR-CoreBlock 008,
+``force_diagram``, with the design properties of the standard, ``design_bolts`` of OGR-CoreBlock 009) where it
+crosses the base of the blocks, or, for a couple, where it leaves the block of its head. The head is on the top of the
+block under the point of the face, as a point load of spec 008 (``point_u``); the direction, the projection on the
+section of that of the bolt (x into the slope, z up; along the crest it does no work).
+
+Units: lengths and coordinates in m, forces in kN per metre of slope.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import NamedTuple
+
+import numpy as np
+from ogr_coreblock.design import DesignStandard
+from ogr_coreblock.support import force_diagram
+
+from ogr_suprablock.core.loads.model import PointLoad
+from ogr_suprablock.core.loads.toppling import point_u
+from ogr_suprablock.core.slope.geometry import SlopeGeometry
+from ogr_suprablock.core.support.blocks import _design_properties
+from ogr_suprablock.core.support.layout import frame, sources
+from ogr_suprablock.core.support.model import SLOPE_FACE, Support
+
+#: a length under this (relative to the spacing of the blocks) is none
+_TINY = 1e-9
+
+
+class BoltForce(NamedTuple):
+    """The force of a bolt on one block, kN/m: its pattern or spot bolt, its components in the section, its point and
+    whether it is at the head or, for a couple, at the end."""
+
+    source: str
+    fx: float
+    fz: float
+    x: float
+    z: float
+    end: str
+
+
+class TopplingBolts(NamedTuple):
+    """The forces of the bolts on each block of a joint."""
+
+    forces: list[list[BoltForce]]
+
+
+def _bedrock_at(section, t_values, head, direction, n: int):
+    """The first parameter t (along the bolt from its head) at which the bolt enters the rock under the base of the
+    blocks: the base of block k is v = k · step over k·Δx ≤ u < (k + 1)·Δx; in front of the toe, v = 0; behind the last
+    block the rock mass. ``t_values`` are the candidates; None if none."""
+
+    a = math.radians(section.base_angle)
+    dx, step = section.spacing, section.step
+
+    def uv(t):
+        x, z = head[0] + t * direction[0], head[1] + t * direction[1]
+        return x * math.cos(a) + z * math.sin(a), -x * math.sin(a) + z * math.cos(a)
+
+    def base(u):
+        if u < 0.0:
+            return 0.0
+        return math.floor(u / dx) * step
+
+    for t in sorted(t for t in t_values if t > _TINY * dx):
+        u, v = uv(t)
+        before_u, before_v = uv(t - 1e-7 * dx)
+        after_u, after_v = uv(t + 1e-7 * dx)
+        inside_after = after_u >= n * dx or after_v < base(after_u) - _TINY * dx
+        inside_before = before_u >= n * dx or before_v < base(before_u) - _TINY * dx
+        if inside_after and not inside_before:
+            return t
+    return None
+
+
+def _crossings(section, head, direction, n: int) -> list[float]:
+    """Every t at which the bolt meets a line of the base: v = k · step, u = k · Δx (k = 0 … n), the toe level."""
+
+    a = math.radians(section.base_angle)
+    du = direction[0] * math.cos(a) + direction[1] * math.sin(a)
+    dv = -direction[0] * math.sin(a) + direction[1] * math.cos(a)
+    u0 = head[0] * math.cos(a) + head[1] * math.sin(a)
+    v0 = -head[0] * math.sin(a) + head[1] * math.cos(a)
+    out = []
+    for k in range(n + 1):
+        if abs(dv) > 1e-15:
+            out.append((k * section.step - v0) / dv)
+        if abs(du) > 1e-15:
+            out.append((k * section.spacing - u0) / du)
+    return out
+
+
+def toppling_bolts(support: Support | None, section, geometry: SlopeGeometry, origin, length: float | None,
+                   couple: bool, standard: DesignStandard) -> TopplingBolts:
+    """The forces of the bolts of ``support`` on the blocks of ``section`` (spec 006's ``TopplingSection``) of a slope
+    with ``geometry`` and ``origin`` (spec 002), its ``length`` (m; None for the automatic length, per metre), whether
+    the bolts inside the blocks act as a couple (RF-14) and the design ``standard``."""
+
+    count = len(section.heights)
+    forces: list[list[BoltForce]] = [[] for _ in range(count)]
+    found = sources(support, geometry)
+    if not found or count == 0:
+        return TopplingBolts(forces)
+    props = _design_properties(support, standard)
+    back = np.asarray(geometry.back_vector, dtype=float)
+    dx = section.spacing
+    a = math.radians(section.base_angle)
+    run = math.cos(a) - math.tan(math.radians(section.upper_angle - section.base_angle)) * math.sin(a)
+    for source in found:
+        f = frame(geometry, origin, source.face)
+        if source.face == SLOPE_FACE:
+            down = -float(f.away[2])
+            reach = section.height / down if down > 0.0 else 0.0
+        else:
+            behind = float(f.away @ back)
+            last = (count * dx - section.crest_u) * run
+            reach = last / behind if behind > 0.0 and last > 0.0 else 0.0
+        b = source.direction
+        planar = np.array([float(b @ back), float(b[2])])  # the projection on the section, |planar| ≤ 1
+        if np.linalg.norm(planar) <= _TINY:
+            continue
+        kind, params, table, *_ = props[source.property]
+        for w, per_metre in source.rows(reach, length):
+            if source.face == SLOPE_FACE:
+                load = PointLoad(height_below_crest=w * down)
+            else:
+                load = PointLoad(face="upper_face", distance_from_crest=w * behind)
+            u = point_u(section, load)
+            if u is None:
+                continue
+            i = int(math.floor(u / dx))
+            if i == count and u <= count * dx * (1.0 + _TINY):
+                i = count - 1
+            if not 0 <= i < count:
+                continue
+            head = section.to_section(u, section.top(i))
+            t_rock = _bedrock_at(section, _crossings(section, head, planar, count), head, planar, count)
+
+            def capacity(distance: float) -> float:
+                return float(force_diagram(np.array([kind]), params[None], np.array([source.length]),
+                                           np.array([[min(max(distance, 0.0), source.length)]]),
+                                           table[None]).capacity[0, 0])
+
+            if t_rock is not None and t_rock <= source.length:
+                value = per_metre * capacity(t_rock)
+                forces[i].append(BoltForce(source.name, value * planar[0], value * planar[1], head[0], head[1],
+                                           "head"))
+                continue
+            if not couple:
+                continue
+            end = (head[0] + source.length * planar[0], head[1] + source.length * planar[1])
+            ue = end[0] * math.cos(a) + end[1] * math.sin(a)
+            ve = -end[0] * math.sin(a) + end[1] * math.cos(a)
+            k = int(math.floor(ue / dx))
+            if not 0 <= k < count or k == i or not section.base_level(k) <= ve <= section.top(k):
+                continue
+            du = planar[0] * math.cos(a) + planar[1] * math.sin(a)
+            leave = ((i + 1) * dx - (head[0] * math.cos(a) + head[1] * math.sin(a))) / du if du > 0.0 else 0.0
+            value = per_metre * capacity(leave)
+            forces[i].append(BoltForce(source.name, value * planar[0], value * planar[1], head[0], head[1], "head"))
+            forces[k].append(BoltForce(source.name, -value * planar[0], -value * planar[1], end[0], end[1], "end"))
+    return TopplingBolts(forces)

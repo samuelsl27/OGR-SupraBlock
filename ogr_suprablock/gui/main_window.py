@@ -238,11 +238,17 @@ class MainWindow(QMainWindow):
         if states.get("toppling") is State.CURRENT and toppling is not None and toppling.data:
             for orientation in toppling.data.get("orientations", []):
                 notes += [text_of(Said(w["code"], w.get("fields", {}))) for w in orientation.get("warnings", [])]
+        # what the optimization of the bolt pattern says (spec 009, RF-17, RF-18)
+        optimization = self._optimization(states)
+        if optimization is not None and optimization.get("reason"):
+            reason = optimization["reason"]
+            notes.append(text_of(Said(reason["code"], reason.get("fields", {}))))
         self.notes_label.setText(" · ".join(notes))
         self.notes_label.setVisible(bool(notes))
         self._show_wedge(states)
         self._show_planar(states)
         self._show_toppling(states)
+        self._show_spacing(optimization)
 
     def _show_wedge(self, states) -> None:
         """The minimum FS of the wedges in the status bar, with its criterion (spec 004, RF-5, RF-11, RF-13,
@@ -322,6 +328,32 @@ class MainWindow(QMainWindow):
                 tip = f"{tip}\n{note}" if tip else note
         self._show_slot("toppling", data, text, tip)
 
+    def _optimization(self, states):
+        """The optimization of the bolt pattern of the current results (spec 009, RF-16), or None."""
+
+        for key in ("wedge", "planar", "toppling"):
+            result = self.document.results.get(key)
+            if states.get(key) is State.CURRENT and result is not None and result.data:
+                found = result.data.get("optimization")
+                if found is not None:
+                    return found
+        return None
+
+    def _show_spacing(self, optimization) -> None:
+        """«Bolt pattern spacing: Sh × Sv» in the status bar while a pattern is optimized (spec 009, RF-16)."""
+
+        slot = self.status_slot("support")
+        if optimization is None or optimization.get("horizontal_spacing") is None:
+            slot.setVisible(False)
+            return
+        from ogr_suprablock.gui.support_dialogs import spacing_text
+
+        slot.setText(spacing_text(optimization))
+        reason = optimization.get("reason")
+        slot.setToolTip(text_of(Said(reason["code"], reason.get("fields", {}))) if reason else
+                        tr("The largest spacing with which every block reaches the design factor of safety"))
+        slot.setVisible(True)
+
     def _current_data(self, states, key: str):
         """The result of the analysis ``key`` while it belongs to the model; its slot hidden otherwise."""
 
@@ -376,7 +408,10 @@ class MainWindow(QMainWindow):
         """RF-19, RF-22: the quick analyses here, the long ones in the background with Cancel."""
 
         out = self.document.out_of_date()
-        long = [k for k in out if ANALYSES[k].may_be_long]
+        from ogr_suprablock.core.support.optimize import optimizing
+
+        searching = optimizing(self.document.project)  # spec 009, RF-16: the search of the spacing may be long
+        long = [k for k in out if ANALYSES[k].may_be_long or searching]
         quick = [k for k in out if k not in long]
         self._show_calculation(computing=True)
         if quick:
@@ -518,6 +553,8 @@ class MainWindow(QMainWindow):
         settings = self.run("settings_get")
         if settings is None:
             return
+        # the box of the force couple moves nothing without bolts (spec 009, RF-14)
+        settings = {**settings, "has_bolts": self.document.project.section("support").has_bolts()}
         dialog = ProjectSettingsDialog(self, settings, self.app.save_user_defaults, self.app.forget_user_defaults)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.accepted.connect(lambda: self.apply_settings(dialog.values()))
@@ -653,6 +690,50 @@ class MainWindow(QMainWindow):
         dialog.open()
 
     def apply_loads(self, operation: str, values: dict) -> None:
+        if self.run(operation, compute=False, **values) is not None:
+            self.changed()
+
+    # -------------------------------------------------------- Support (spec 009, RF-4, RF-7, RF-9, RF-10, RF-23)
+
+    def do_bolt_properties(self) -> None:
+        from ogr_suprablock.gui.support_dialogs import BoltPropertiesPage
+
+        standard = self.document.project.section("settings").design_standard
+        self._open_support(lambda got, units: BoltPropertiesPage(got, units, standard), lambda: tr("Bolt properties"),
+                           "bolt_properties_set")
+
+    def do_bolt_patterns(self) -> None:
+        from ogr_suprablock.gui.support_dialogs import BoltPatternsEditor
+
+        self._open_support(BoltPatternsEditor, lambda: tr("Bolt Patterns"), "bolt_patterns_set")
+
+    def do_spot_bolts(self) -> None:
+        from ogr_suprablock.gui.support_dialogs import SpotBoltsEditor
+
+        self._open_support(SpotBoltsEditor, lambda: tr("Spot Bolts"), "spot_bolts_set")
+
+    def do_shotcrete(self) -> None:
+        from ogr_suprablock.gui.support_dialogs import ShotcretePage
+
+        self._open_support(ShotcretePage, lambda: tr("Shotcrete properties"), "shotcrete_set")
+
+    def _open_support(self, make, title, operation: str) -> None:
+        """The editor in the dialog of OGR-CoreBlock 016, modal to this window, applied through the API (RF-22)."""
+
+        from ogr_coreblock.ui.editors.fields import EditorDialog
+
+        from ogr_suprablock.gui.slope_dialogs import units_of
+
+        got = self.run("support_get")
+        if got is None:
+            return
+        dialog = EditorDialog(make(got, units_of(got["units"])), title, self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.applied.connect(lambda values: self.apply_support(operation, values))
+        self.support_dialog = dialog
+        dialog.open()
+
+    def apply_support(self, operation: str, values: dict) -> None:
         if self.run(operation, compute=False, **values) is not None:
             self.changed()
 
