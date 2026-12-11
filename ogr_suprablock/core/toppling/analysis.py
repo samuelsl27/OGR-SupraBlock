@@ -40,11 +40,11 @@ from __future__ import annotations
 
 import math
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable
 
 import numpy as np
-from ogr_coreblock.design import NONE, DesignStandard, design_joint, design_weight
+from ogr_coreblock.design import NONE, DesignStandard, design_joint, design_water, design_weight
 from ogr_coreblock.strength import PARAMETER_SLOTS, StrengthModel, instantaneous, shear_force
 from scipy.optimize import brentq
 
@@ -54,7 +54,9 @@ from ogr_suprablock.core.messages import Said
 from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.slope.model import Slope
 from ogr_suprablock.core.toppling.geometry import EQUAL_AREA, TOE, TopplingSection, toppling_section
-from ogr_suprablock.core.wedge.analysis import property_arrays
+from ogr_suprablock.core.water.model import Water
+from ogr_suprablock.core.water.toppling import toppling_water
+from ogr_suprablock.core.wedge.analysis import property_arrays, water_summary
 
 #: the limits of the factor of safety (the theory of toppling of the program of reference; decision 5)
 LOWEST, HIGHEST = 0.1, 25.0
@@ -88,6 +90,8 @@ class TopplingOptions:
     generation: str = EQUAL_AREA
     sliding_point: float = SLIDING_POINT
     active: Callable[[int, TopplingSection], list[list[Force]]] | None = None
+    #: the water of the slope (spec 007, RF-15, RF-16): its forces join the external forces of each block
+    water: Water | None = None
 
 
 class _Strength:
@@ -353,6 +357,12 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
     weights = [unit_weight * area for area in areas]
     design = [float(v) for v in design_weight(np.array(weights), options.standard).value]
     forces = options.active(number, section) if options.active is not None else None
+    # the water of each block (spec 007, RF-15, RF-16), with the factor of the water pressure of the standard
+    factor = float(design_water(np.array([[1.0, 0.0, 0.0]]), options.standard).value[0, 0])
+    water = toppling_water(options.water, section, joints.property(prop_key), joints.property(base_key), factor)
+    if any(water):
+        forces = [list(forces[i] if forces else []) + [(w.fx, w.fz, w.x, w.z) for w in water[i]]
+                  for i in range(len(areas))]
     blocks = _Blocks(section, design, joint, base, options.sliding_point, forces)
 
     groups, alone = section.groups()
@@ -382,7 +392,9 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
     for i, (area, weight) in enumerate(zip(areas, weights)):
         ext_along, ext_across, _ = blocks.external[i]
         data = {"index": i + 1, "type": types[i], "height": section.heights[i], "area": area, "weight": weight,
-                "mode": modes[i], "corners": [list(p) for p in section.corners(i)]}
+                "mode": modes[i], "corners": [list(p) for p in section.corners(i)],
+                # its water forces (spec 007, RF-25): the face, the force and its point in the section
+                "water_forces": [{"face": w.face, "force": [w.fx, w.fz], "point": [w.x, w.z]} for w in water[i]]}
         if i in rows:
             row = rows[i]
             lower = section.lower_contact(i)
@@ -410,6 +422,10 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
     failing = volume[TOPPLING] + volume[SLIDING]
     critical_group = min(group_fs, key=group_fs.get) if group_fs else None
     favourable = property_arrays(joints, [prop_key, base_key])[3]
+    favoured = ["cohesion"] if any(favourable) else []
+    # the ponded water pushes the blocks into the slope (B11; spec 007, RF-26)
+    if sum(w.ponded_fx * cos + w.ponded_fz * sin for block in water for w in block) > 1e-9:
+        favoured.append("ponded_water")
     return {
         "joint": number, "fs": fs, "limited": limited, "spacing": dx, "joint_dip": section.joint_dip,
         "angles": {"base": section.base_angle, "face": section.face_angle, "upper_face": section.upper_angle,
@@ -422,7 +438,7 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
                     "failing": failing, "total": total},
         "weights": {"failing": unit_weight * failing, "total": unit_weight * total},
         "blocks": out_blocks, "thrust_line": thrust_line,
-        "favourable": ["cohesion"] if any(favourable) else [],
+        "favourable": favoured,
     }
 
 
@@ -433,7 +449,7 @@ def toppling_results(slope: Slope, joints: Joints, options: TopplingOptions = To
     summary = {"generation": options.generation, "per_metre": bool(slope.face.use_default_length),
                "over_design": bool(options.standard.over_design), "orientations": [], "skipped": [],
                "critical": None, "min_fs": None, "limited": None, "reason": None,
-               "problems": [p.as_dict() for p in geometry.problems]}
+               "problems": [p.as_dict() for p in geometry.problems], "water": water_summary(options.water)}
     if geometry.problems:
         summary["reason"] = geometry.problems[0].as_dict()
         return summary
@@ -474,8 +490,8 @@ def options_of(settings) -> TopplingOptions:
 def compute(project, cancelled, progress) -> dict:
     """The analysis «toppling» of the host of the calculation (spec 001)."""
 
-    return toppling_results(project.section("slope"), project.section("joints"),
-                            options_of(project.section("settings")))
+    options = replace(options_of(project.section("settings")), water=project.section("water"))
+    return toppling_results(project.section("slope"), project.section("joints"), options)
 
 
 # registered in the host of the calculation (spec 001) when the sections are imported

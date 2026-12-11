@@ -23,7 +23,7 @@ from typing import Mapping
 from ogr_coreblock.strength import MODELS, WAVINESS, StrengthModel
 
 from ogr_suprablock.core.messages import FieldError
-from ogr_suprablock.core.slope.model import ANGLE, AZIMUTH, POSITIVE, Rule
+from ogr_suprablock.core.slope.model import ANGLE, AZIMUTH, NOT_NEGATIVE, POSITIVE, Rule
 
 #: The colours a new set or property takes, in order, the first not in use: the palette of Okabe and Ito
 #: (2008, «Color Universal Design»), told apart by readers with colour blindness, as the blocks of
@@ -62,7 +62,8 @@ def default_parameters() -> dict[str, tuple[float, ...]]:
 class JointProperty:
     """A joint property: ``key``, ``name``, ``colour`` (``#rrggbb``), its ``model`` (a key of
     :data:`MODEL_KEYS`), the ``parameters`` of each model in the order of ``MODELS[model].parameters``
-    and the ``waviness`` angle (degrees)."""
+    and the ``waviness`` angle (degrees); whether the groundwater reaches its joints (``apply_water``) and their
+    pressure with the method «custom pressure» (``water_pressure``, kPa; spec 007, RF-4)."""
 
     key: str
     name: str
@@ -70,6 +71,8 @@ class JointProperty:
     model: str = "mohr_coulomb"
     parameters: Mapping[str, tuple[float, ...]] = field(default_factory=default_parameters)
     waviness: float = 0.0
+    apply_water: bool = True
+    water_pressure: float = 0.0
 
     def values(self) -> tuple[float, ...]:
         """The parameters of its model."""
@@ -265,6 +268,7 @@ def check_property(prop: JointProperty, path: str) -> None:
         for slot, (value, info) in enumerate(zip(values, infos)):
             _number(value, _rule(info), f"{path}.parameters.{key}[{slot}]")
     _number(prop.waviness, _rule(WAVINESS), f"{path}.waviness")
+    _number(prop.water_pressure, NOT_NEGATIVE, f"{path}.water.pressure")  # spec 007, RF-4
 
 
 def check_joints(joints: Joints, path: str = "model.joints") -> None:

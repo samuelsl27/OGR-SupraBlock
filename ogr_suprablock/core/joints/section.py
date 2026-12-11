@@ -5,7 +5,8 @@ lo inactivo», «Formato 3»).
 
 Written in internal units::
 
-    {"properties": [{"key", "name", "colour", "model", "parameters": {model: [..]}, "waviness"}],
+    {"properties": [{"key", "name", "colour", "model", "parameters": {model: [..]}, "waviness",
+                     "water": {"apply", "pressure"}}],
      "families": [{"key", "name", "colour", "included",
                    "planar": {"lateral_limits"},
                    "toppling": {"spacing", "lateral_limits", "base_property"},
@@ -42,7 +43,7 @@ from ogr_suprablock.core.project.sections import (
     register,
 )
 
-_PROPERTY = ("key", "name", "colour", "model", "parameters", "waviness")
+_PROPERTY = ("key", "name", "colour", "model", "parameters", "waviness", "water")
 _FAMILY = ("key", "name", "colour", "included", "planar", "toppling", "orientations")
 _ORIENTATION = ("dip", "dip_direction", "property")
 
@@ -72,9 +73,12 @@ class JointsSection:
         model = expect_text(data["model"], f"{path}.model")
         given = expect_object(data["parameters"], f"{path}.parameters", tuple(MODEL_KEYS))
         parameters = {key: _numbers(given[key], f"{path}.parameters.{key}") for key in MODEL_KEYS}
+        water = expect_object(data["water"], f"{path}.water", ("apply", "pressure"))  # spec 007, RF-4
         return JointProperty(expect_text(data["key"], f"{path}.key"), expect_text(data["name"], f"{path}.name"),
                              expect_text(data["colour"], f"{path}.colour"), model, parameters,
-                             expect_number(data["waviness"], f"{path}.waviness"))
+                             expect_number(data["waviness"], f"{path}.waviness"),
+                             expect_bool(water["apply"], f"{path}.water.apply"),
+                             expect_number(water["pressure"], f"{path}.water.pressure"))
 
     def _family(self, data: Any, path: str) -> Family:
         data = expect_object(data, path, _FAMILY)
@@ -130,7 +134,8 @@ class JointsSection:
     def write_property(prop: JointProperty) -> dict:
         return {"key": prop.key, "name": prop.name, "colour": prop.colour, "model": prop.model,
                 "parameters": {key: [float(v) for v in prop.parameters[key]] for key in MODEL_KEYS},
-                "waviness": float(prop.waviness)}
+                "waviness": float(prop.waviness),
+                "water": {"apply": bool(prop.apply_water), "pressure": float(prop.water_pressure)}}
 
     @staticmethod
     def write_family(family: Family) -> dict:
@@ -167,7 +172,8 @@ class JointsSection:
         for prop in value.properties:
             if prop.key in used:  # the parameters of the model in use only: the others are kept, not used
                 properties[prop.key] = {"model": prop.model, "values": [float(v) for v in prop.values()],
-                                        "waviness": float(prop.waviness)}
+                                        "waviness": float(prop.waviness),
+                                        "water": [bool(prop.apply_water), float(prop.water_pressure)]}
         basal = self.write_basal(value.basal_set())
         del basal["colour"]
         return {"properties": properties, "families": families, "basal": basal}

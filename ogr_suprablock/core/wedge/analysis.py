@@ -22,11 +22,11 @@ from __future__ import annotations
 
 import math
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable
 
 import numpy as np
-from ogr_coreblock.design import NONE, DesignStandard, design_joint, design_weight
+from ogr_coreblock.design import NONE, DesignStandard, design_joint, design_water, design_weight
 from ogr_coreblock.geometry import block, face_angle
 from ogr_coreblock.mechanics import FailureMode, block_equilibrium
 from ogr_coreblock.orientation import intersection_line
@@ -37,6 +37,9 @@ from ogr_suprablock.core.joints.model import MODEL_KEYS, Joints
 from ogr_suprablock.core.messages import Said, say
 from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.slope.model import Slope
+from ogr_suprablock.core.water.blocks import BlockWater, block_water
+from ogr_suprablock.core.water.model import Water, water_problems
+from ogr_suprablock.core.water.section import WATER
 from ogr_suprablock.core.wedge.basal import basal_wedge
 from ogr_suprablock.core.wedge.basal import limits_problem as basal_limits
 from ogr_suprablock.core.wedge.geometry import (
@@ -72,8 +75,10 @@ class WedgeOptions:
     block_shape: str = "wedge"
     socket_wedges: bool = False
     #: the other active forces on each wedge, kN (N, 3), from its shapes and their blocks of OGR-CoreBlock
-    #: 004: where specs 007 (water) and 008 (loads, seismic) add theirs (RF-9); none by default
+    #: 004: where specs 008 (loads, seismic) and 009 add theirs (RF-9); none by default
     active: Callable | None = None
+    #: the water of the slope (spec 007): its force on the faces of each wedge joins the active forces
+    water: Water | None = None
 
 
 @dataclass(frozen=True)
@@ -140,6 +145,48 @@ def shear_strengths(model, designed, normal_force, normal_stress) -> np.ndarray:
     return np.where(contact, tau, 0.0)
 
 
+def water_of(water: Water | None, slope: Slope, geometry, roles, result, keys_by_slot, joints: Joints,
+             standard: DesignStandard) -> tuple[BlockWater | None, np.ndarray]:
+    """The water on a batch of blocks (spec 007, RF-6 to RF-14) and its design force, kN (N, 3): the sum of the
+    water on the faces times the factor of the water pressure of the standard (OGR-CoreBlock 009, ``design_water``;
+    decision 10). ``keys_by_slot`` (N, m): the key of the joint property of each half-space that is a joint ("" for
+    the others). None and 0 without water. Shared with the planar failure (spec 005)."""
+
+    n = len(keys_by_slot)
+    if water is None or not water.has_water():
+        return None, np.zeros((n, 3))
+    m = len(roles)
+    apply = np.zeros((n, m), dtype=bool)
+    pressure = np.zeros((n, m))
+    for row, keys in enumerate(keys_by_slot):
+        for slot, key in enumerate(keys):
+            prop = joints.property(key) if key else None
+            if prop is not None:
+                apply[row, slot] = prop.apply_water
+                pressure[row, slot] = prop.water_pressure
+    found = block_water(water, slope, geometry, roles, result, apply, pressure)
+    return found, np.asarray(design_water(found.total, standard).value, dtype=float)
+
+
+def water_summary(water: Water | None) -> dict:
+    """The water a failure was computed with (spec 007, RF-8, RF-25): as the file writes it, and what it says
+    (RF-13). Shared with the planar failure and the toppling."""
+
+    water = water if water is not None else Water()
+    return {**WATER.write(water), "problems": [p.as_dict() for p in water_problems(water)]}
+
+
+def ponded_favours(ponded, trend, plunge) -> bool:
+    """Whether the ponded water pushes against the movement of a block (B11; spec 007, RF-26): its force against the
+    sliding direction (trend, plunge in degrees)."""
+
+    if not (math.isfinite(trend) and math.isfinite(plunge)) or not np.any(ponded):
+        return False
+    t, p = math.radians(trend), math.radians(plunge)
+    direction = np.array([math.sin(t) * math.cos(p), math.cos(t) * math.cos(p), -math.sin(p)])
+    return float(np.asarray(ponded) @ direction) < -1e-9 * float(np.linalg.norm(ponded))
+
+
 def _angles(unit: np.ndarray, roles: tuple[str, ...]) -> dict[str, np.ndarray]:
     """The six angles between traces (RF-10) of a batch of wedges with outward unit normals (N, m, 3)."""
 
@@ -173,6 +220,11 @@ def _measure(group: list[_Candidate], slope: Slope, geometry, joints: Joints, nu
 
     out: list[dict | None] = [None] * len(group)
     joint_slots = [i for i, role in enumerate(roles) if role in JOINT_ROLES]
+    # the water on every wedge of the group (spec 007): its force joins the active ones
+    keys_by_slot = [[_property_key(c, role, joints, numbers) if role in JOINT_ROLES else "" for role in roles]
+                    for c in group]
+    water, water_force_design = water_of(options.water, slope, geometry, roles, result, keys_by_slot, joints,
+                                         options.standard)
     # the joints each wedge rests on: those that are faces of it (a basal plane may not be)
     present = [tuple(s for s in joint_slots if result.face_area[n, s] > _NO_FACE * result.face_area[n].max())
                for n in range(len(group))]
@@ -188,6 +240,7 @@ def _measure(group: list[_Candidate], slope: Slope, geometry, joints: Joints, nu
         design_w = design_weight(weight, options.standard).value
         active = 0.0 if options.active is None else np.asarray(options.active([group[n].shape for n in rows], result, rows),
                                                                  dtype=float)
+        active = active + water_force_design[rows]
         equilibrium = block_equilibrium(
             unit[rows][:, list(faces)], result.face_area[rows][:, list(faces)], model.reshape(-1, k),
             designed.params.reshape(-1, k, PARAMETER_SLOTS), designed.waviness.reshape(-1, k), design_w, active,
@@ -196,7 +249,7 @@ def _measure(group: list[_Candidate], slope: Slope, geometry, joints: Joints, nu
         for i, n in enumerate(rows):
             out[n] = _wedge_data(group[n], roles, result, n, equilibrium, strengths[i], i, faces, weight[i],
                                  favourable[i * k:(i + 1) * k], angles, line, origin, back, slope, options,
-                                 numbers)
+                                 numbers, water, water_force_design[n])
     return out
 
 
@@ -208,7 +261,7 @@ def _property_key(candidate: _Candidate, role: str, joints: Joints, numbers: dic
 
 
 def _wedge_data(candidate, roles, result, n, equilibrium, strengths, i, faces, weight, favourable, angles, line, origin, back,
-                slope, options, numbers) -> dict:
+                slope, options, numbers, water: BlockWater | None, water_total) -> dict:
     shape = candidate.shape
     area = result.face_area[n]
     face_area = float(area[roles.index(FACE)])
@@ -240,10 +293,18 @@ def _wedge_data(candidate, roles, result, n, equilibrium, strengths, i, faces, w
             "shear_strength": float(strengths[k]) if k >= 0 else 0.0,
             "trace_length": float(max(edges[slot, face], edges[slot, upper])),
             "persistence": float(result.persistence[n, slot]),
+            # the groundwater on the face (spec 007, RF-25): its force and its mean pressure
+            "water_force": float(water.joint_force[n, slot]) if water is not None else 0.0,
+            "water_pressure": float(water.joint_pressure[n, slot]) if water is not None else 0.0,
         })
     areas = {role: float(area[slot]) for slot, role in enumerate(roles)}
     for role in (FACE, UPPER, CRACK):
         areas.setdefault(role, 0.0)
+    crack = roles.index(CRACK) if CRACK in roles else -1
+    ponded = water.ponded[n] if water is not None else np.zeros(3)
+    favoured = ["cohesion"] if any(f for f, slot in zip(favourable, faces)) else []
+    if ponded_favours(ponded, float(equilibrium.trend[i]), float(equilibrium.plunge[i])):
+        favoured.append("ponded_water")  # spec 007, RF-26
     return {
         "joints": list(candidate.joints), "basal": candidate.basal, "code": shape.code,
         "fs": fs, "mode": mode, "sliding_on": on,
@@ -257,7 +318,14 @@ def _wedge_data(candidate, roles, result, n, equilibrium, strengths, i, faces, w
         "bench_width": slope.upper_face.bench_width if not slope.upper_face.use_default_bench_width else backbreak,
         "backbreak": backbreak, "scale": float(shape.scale), "scaled_by": shape.governs,
         "socket": bool(shape.socket), "tension_crack": bool(shape.crack),
-        "favourable": ["cohesion"] if any(f for f, slot in zip(favourable, faces)) else [],
+        "favourable": favoured,
+        # the water on the wedge (spec 007, RF-25): the design force of all of it, the groundwater on the crack,
+        # the ponded water
+        "water": {"total": [float(v) for v in water_total],
+                  "tension_crack": float(water.joint_force[n, crack]) if water is not None and crack >= 0 else 0.0,
+                  "tension_crack_pressure": float(water.joint_pressure[n, crack])
+                  if water is not None and crack >= 0 else 0.0,
+                  "ponded": [float(v) for v in ponded]},
     }
 
 
@@ -293,7 +361,8 @@ def wedge_results(slope: Slope, joints: Joints, options: WedgeOptions = WedgeOpt
     geometry = slope_geometry(slope)
     summary = {"block_shape": options.block_shape, "design_fs": options.design_fs,
                "over_design": bool(options.standard.over_design), "wedges": [], "skipped": [], "critical": None,
-               "min_fs": None, "reason": None, "problems": [p.as_dict() for p in geometry.problems]}
+               "min_fs": None, "reason": None, "problems": [p.as_dict() for p in geometry.problems],
+               "water": water_summary(options.water)}
     if geometry.problems:
         summary["reason"] = geometry.problems[0].as_dict()
         return summary
@@ -337,8 +406,8 @@ def options_of(settings) -> WedgeOptions:
 def compute(project, cancelled, progress) -> dict:
     """The analysis «wedge» of the host of the calculation (spec 001)."""
 
-    return wedge_results(project.section("slope"), project.section("joints"),
-                         options_of(project.section("settings")))
+    options = replace(options_of(project.section("settings")), water=project.section("water"))
+    return wedge_results(project.section("slope"), project.section("joints"), options)
 
 
 # registered in the host of the calculation (spec 001) when the sections are imported

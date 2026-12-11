@@ -10,7 +10,7 @@ ES: dict[str, str] = {
     "Properties…": "Propiedades…",
     "Slope face, upper face, overall base inclination and tension crack, with a figure":
         "Cara del talud, cara superior, inclinación general de la base y grieta de tracción, con una figura",
-    "Unit weight of the rock of the slope": "Peso específico de la roca del talud",
+    "Unit weight of the rock and water of the slope": "Peso específico de la roca y agua del talud",
     # the dialogs and the steps of the history (RF-13, RF-15, RF-18)
     "Slope Geometry": "Geometría del talud",
     "Slope Properties": "Propiedades del talud",

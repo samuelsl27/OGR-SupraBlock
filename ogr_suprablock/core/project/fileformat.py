@@ -24,7 +24,8 @@ step from the previous version (the missing section takes its defaults), with it
 Version 1: spec 001 (``settings``). Version 2: spec 002 (``slope``). Version 3: spec 003 (``joints``).
 Version 4: spec 004 (``settings.design``, ``settings.wedge``, ``joints.basal``). Version 5: spec 005
 (``settings.planar``, and the planar analysis among ``settings.analyses``). Version 6: spec 006
-(``settings.toppling``, and the toppling analysis among ``settings.analyses``).
+(``settings.toppling``, and the toppling analysis among ``settings.analyses``). Version 7: spec 007
+(``water``, and ``water`` in each joint property).
 """
 
 from __future__ import annotations
@@ -52,8 +53,9 @@ FORMAT = "ogrsb"
 SUFFIX = ".ogrsb"
 #: the version this program writes (2: spec 002 adds the slope; 3: spec 003 adds the joints; 4: spec 004
 #: adds the design and wedge settings and the basal joint set; 5: spec 005 adds the planar analysis and its
-#: orientation definition; 6: spec 006 adds the toppling analysis and its block generation)
-CURRENT_VERSION = 6
+#: orientation definition; 6: spec 006 adds the toppling analysis and its block generation; 7: spec 007 adds
+#: the water and the water of each joint property)
+CURRENT_VERSION = 7
 
 
 def _version_1_to_2(document: dict) -> dict:
@@ -147,9 +149,28 @@ def _version_5_to_6(document: dict) -> dict:
     return document
 
 
+def _version_6_to_7(document: dict) -> dict:
+    """Spec 007, RF-5: a file of version 6 had no water: it takes the default one (dry, the metric unit weights),
+    and every joint property the groundwater applied and no pressure."""
+
+    model = document.get("model")
+    if not isinstance(model, dict):
+        return document
+    model = dict(model)
+    if "water" not in model:
+        model["water"] = SECTIONS["water"].write(SECTIONS["water"].default())
+    joints = model.get("joints")
+    if isinstance(joints, dict) and isinstance(joints.get("properties"), list):
+        model["joints"] = {**joints, "properties": [
+            {**prop, "water": {"apply": True, "pressure": 0.0}} if isinstance(prop, dict) and "water" not in prop
+            else prop for prop in joints["properties"]]}
+    document["model"] = model
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3, 3: _version_3_to_4,
-                                                 4: _version_4_to_5, 5: _version_5_to_6}
+                                                 4: _version_4_to_5, 5: _version_5_to_6, 6: _version_6_to_7}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")

@@ -31,6 +31,7 @@ from ogr_suprablock.api.ops.project import (
 )
 from ogr_suprablock.api.ops.settings import settings_get, settings_set
 from ogr_suprablock.api.ops.slope import slope_geometry_set, slope_get, slope_properties_set
+from ogr_suprablock.api.ops.water import phreatic_surface_delete, phreatic_surface_set, water_get, water_pressure
 from ogr_suprablock.api.workspace import ApiError
 from ogr_suprablock.core.messages import say
 
@@ -46,6 +47,10 @@ OPERATIONS: dict[str, Callable] = {
     "slope_get": slope_get,
     "slope_geometry_set": slope_geometry_set,
     "slope_properties_set": slope_properties_set,
+    "water_get": water_get,
+    "phreatic_surface_set": phreatic_surface_set,
+    "phreatic_surface_delete": phreatic_surface_delete,
+    "water_pressure": water_pressure,
     "joints_get": joints_get,
     "joint_orientations_set": joint_orientations_set,
     "joint_properties_set": joint_properties_set,

@@ -123,6 +123,15 @@ ES: dict[str, str] = {
     "true or false": "verdadero o falso",
     "a whole number": "un número entero",
     "a number": "un número",
+    # the water (spec 007)
+    "{path}: a phreatic surface needs two points or more, not {found}":
+        "{path}: una superficie freática necesita dos puntos o más, no {found}",
+    "{path}: the x of each point of the phreatic surface must be greater than that of the point before "
+    "({previous}), not {found}":
+        "{path}: la x de cada punto de la superficie freática debe ser mayor que la del punto anterior "
+        "({previous}), no {found}",
+    "Missing phreatic surface: the joints are computed dry": "Falta la superficie freática: las juntas se calculan en seco",
+    "There is no phreatic surface to delete": "No hay superficie freática que borrar",
     # importing joints (spec 003)
     "{name} is not a file of joints this program reads {found}":
         "{name} no es un fichero de juntas que lea este programa {found}",

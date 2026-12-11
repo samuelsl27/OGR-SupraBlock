@@ -543,7 +543,8 @@ def _to_editor(prop):
     from ogr_coreblock.ui.editors.model import JointProperty as EditorProperty
 
     return EditorProperty(prop.key, prop.name, prop.colour, MODEL_KEYS[prop.model],
-                          {MODEL_KEYS[key]: tuple(values) for key, values in prop.parameters.items()}, prop.waviness)
+                          {MODEL_KEYS[key]: tuple(values) for key, values in prop.parameters.items()}, prop.waviness,
+                          extra={"water": {"apply": bool(prop.apply_water), "pressure": float(prop.water_pressure)}})
 
 
 def _from_editor(item, units, before=None) -> dict:
@@ -569,8 +570,13 @@ def _from_editor(item, units, before=None) -> dict:
                            for v, o, info in zip(values, old or values, MODELS[model].parameters)]
     if before is not None and same(waviness, before.waviness, WAVINESS):
         waviness = before.waviness
+    # the water of the property (spec 007, RF-4): what its page keeps in ``extra``, else what it had
+    water = dict(item.extra.get("water") or {})
+    if not water:
+        water = ({"apply": bool(before.apply_water), "pressure": float(before.water_pressure)} if before is not None
+                 else {"apply": True, "pressure": 0.0})
     return {"key": item.key, "name": item.name, "colour": item.colour, "model": names[item.model],
-            "parameters": parameters, "waviness": waviness}
+            "parameters": parameters, "waviness": waviness, "water": water}
 
 
 def _users_text(numbers, sets) -> str:
@@ -612,8 +618,10 @@ class JointPropertiesPage(QWidget):
 
     changed = Signal()
 
-    def __init__(self, joints: dict, units: str, parent=None) -> None:
+    def __init__(self, joints: dict, units: str, parent=None, method: str = "dry") -> None:
         super().__init__(parent)
+        from ogr_suprablock.gui.water_dialogs import JointWaterPage
+
         held = JOINTS.read(joints, "joints")
         self._before = {p.key: p for p in held.properties}
         self.replacements: dict[str, str] = {}
@@ -625,6 +633,9 @@ class JointPropertiesPage(QWidget):
         self.editor = _properties_editor_class()([_to_editor(p) for p in held.properties], units=units_of(units))
         self.editor.users = users
         self.editor.set_used(users)
+        # «Water Parameters» of each property (spec 007, RF-23): its page in the common editor
+        self.water_page = JointWaterPage(units_of(units), method)
+        self.editor.add_page(self.water_page)
         self.replace_action = QAction(self)
         self.replace_action.triggered.connect(self._pop_replace_menu)
         self._replace_button = QToolButton()
@@ -695,10 +706,12 @@ class JointPropertiesPage(QWidget):
         return self.editor.invalid_reason()
 
 
-def open_properties(window, got: dict) -> EditorDialog:
-    """The dialog of «Joints > Properties…» over the joints the API gave."""
+def open_properties(window, got: dict, method: str = "dry") -> EditorDialog:
+    """The dialog of «Joints > Properties…» over the joints the API gave; ``method``, the groundwater method of the
+    project (spec 007, RF-23: only the custom pressure uses the pressure of a property)."""
 
-    return EditorDialog(JointPropertiesPage(got["joints"], got["units"]), lambda: tr("Joint properties"), window)
+    return EditorDialog(JointPropertiesPage(got["joints"], got["units"], method=method), lambda: tr("Joint properties"),
+                        window)
 
 
 # ------------------------------------------------------------ the import (RF-18, RF-18b)

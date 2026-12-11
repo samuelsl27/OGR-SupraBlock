@@ -1,0 +1,161 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The water of the slope, its defaults and its ranges (spec 007, RF-1 to RF-3, RF-13, RF-17).
+
+One model for the three failures: the ponded water in front of the slope and over its upper face, the method
+of the groundwater in the joints and in the tension crack («dry», «elevation», «water surface», «custom
+pressure») with its elevation, unit weight and Hu, the water of the crack, and the phreatic surface. The
+elevations are measured from that of the origin of the slope (decision 4); the phreatic surface is a polyline
+of points (x, z) of the vertical section in the direction the slope faces: x the horizontal distance behind
+the origin, perpendicular to the crest, and z the elevation from the origin's (RF-17).
+
+The unit weights of a new project are those of its unit system (RF-2): the API gives them, since this layer
+does not import the units; here they are those of the metric systems, 9.81 kN/m³ (``WATER_UNIT_WEIGHT`` of
+OGR-CoreBlock 007). :data:`FIELDS` says, once, the range of every number: the file, the API and the dialog
+take it from here (RF-3), as ``core.slope.model.FIELDS``.
+
+Units: elevations and coordinates in m, unit weights in kN/m³, pressures in kPa, Hu without unit.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+from ogr_coreblock.water import WATER_UNIT_WEIGHT
+
+from ogr_suprablock.core.messages import FieldError, Said, say
+from ogr_suprablock.core.slope.model import NOT_NEGATIVE, POSITIVE, Field, Rule
+
+#: the methods of the groundwater (RF-1), in the order of the dialog
+DRY, ELEVATION, WATER_SURFACE, CUSTOM_PRESSURE = "dry", "elevation", "water_surface", "custom_pressure"
+METHODS: tuple[str, ...] = (DRY, ELEVATION, WATER_SURFACE, CUSTOM_PRESSURE)
+
+#: Hu, from dry (0) to hydrostatic (1)
+HU = Rule(0.0, 1.0)
+#: an elevation: any finite number
+ELEVATION_RULE = Rule()
+
+
+@dataclass(frozen=True)
+class Ponded:
+    """The ponded water (RF-6): whether it is applied, its elevation (m, from the origin's) and its unit
+    weight (kN/m³), which may be that of a fill or of tailings (RF-8)."""
+
+    apply: bool = False
+    elevation: float = 0.0
+    unit_weight: float = WATER_UNIT_WEIGHT
+
+
+@dataclass(frozen=True)
+class Groundwater:
+    """The water of the joints (RF-9 to RF-11): its method, the elevation of «elevation» (m, from the
+    origin's), the unit weight (kN/m³) and Hu of «elevation» and «water surface»."""
+
+    method: str = DRY
+    elevation: float = 0.0
+    unit_weight: float = WATER_UNIT_WEIGHT
+    hu: float = 1.0
+
+
+@dataclass(frozen=True)
+class CrackWater:
+    """The water of the tension crack: whether the groundwater reaches it, and its pressure with «custom
+    pressure» (kPa)."""
+
+    apply: bool = True
+    pressure: float = 0.0
+
+
+@dataclass(frozen=True)
+class Water:
+    """The whole water of the slope. ``phreatic_surface``: its points (x, z) in m, empty without one."""
+
+    ponded: Ponded = field(default_factory=Ponded)
+    groundwater: Groundwater = field(default_factory=Groundwater)
+    tension_crack: CrackWater = field(default_factory=CrackWater)
+    phreatic_surface: tuple[tuple[float, float], ...] = ()
+
+    @property
+    def method(self) -> str:
+        return self.groundwater.method
+
+    def has_joint_water(self) -> bool:
+        """Whether the joints carry water: not dry, and with its surface when the method needs one (RF-13)."""
+
+        method = self.groundwater.method
+        if method == DRY:
+            return False
+        return method != WATER_SURFACE or len(self.phreatic_surface) >= 2
+
+    def has_water(self) -> bool:
+        return self.ponded.apply or self.has_joint_water()
+
+
+#: the groups in the order of the file and of the dialog
+GROUPS: tuple[str, ...] = ("ponded", "groundwater", "tension_crack")
+GROUP_TYPES = {"ponded": Ponded, "groundwater": Groundwater, "tension_crack": CrackWater}
+
+
+def _number(name: str, rule: Rule, quantity: str) -> Field:
+    return Field(name, "number", rule, quantity)
+
+
+#: group → its fields, in the order of the file and of the dialog (the method is a choice: ``METHODS``)
+FIELDS: dict[str, tuple[Field, ...]] = {
+    "ponded": (Field("apply", "bool"), _number("elevation", ELEVATION_RULE, "coordinate"),
+               _number("unit_weight", POSITIVE, "unit_weight")),
+    "groundwater": (Field("method", "choice"), _number("elevation", ELEVATION_RULE, "coordinate"),
+                    _number("unit_weight", POSITIVE, "unit_weight"), _number("hu", HU, "")),
+    "tension_crack": (Field("apply", "bool"), _number("pressure", NOT_NEGATIVE, "stress")),
+}
+
+
+def field_of(group: str, name: str) -> Field:
+    return next(f for f in FIELDS[group] if f.name == name)
+
+
+def _finite(value: float, rule: Rule, path: str) -> None:
+    if not math.isfinite(value):
+        raise FieldError("field.not_finite", path, found=f"{value}")
+    problem = rule.problem(value, path)
+    if problem is not None:
+        raise problem
+
+
+def check_surface(points, path: str) -> None:
+    """RF-3: no surface, or two points or more, finite, each x greater than the one before."""
+
+    if len(points) == 1:
+        raise FieldError("water.surface_points", path, found=len(points))
+    for i, (x, z) in enumerate(points):
+        _finite(x, ELEVATION_RULE, f"{path}[{i}][0]")
+        _finite(z, ELEVATION_RULE, f"{path}[{i}][1]")
+        if i and not x > points[i - 1][0]:
+            raise FieldError("water.surface_order", f"{path}[{i}][0]", found=f"{x:g}", previous=f"{points[i - 1][0]:g}")
+
+
+def check_water(water: Water, path: str = "model.water") -> None:
+    """RF-3: every number in its range (the hidden ones too: a datum kept while another method is chosen comes
+    back with it), the method one of the list, and the phreatic surface well made. The first problem is raised,
+    named by its path."""
+
+    for group, fields in FIELDS.items():
+        values = getattr(water, group)
+        for f in fields:
+            where = f"{path}.{group}.{f.name}"
+            if f.kind == "choice":
+                if values.method not in METHODS:
+                    raise FieldError("field.choice", where, found=values.method, allowed=", ".join(METHODS))
+            elif f.kind == "number":
+                _finite(getattr(values, f.name), f.rule, where)
+    check_surface(water.phreatic_surface, f"{path}.phreatic_surface")
+
+
+def water_problems(water: Water) -> tuple[Said, ...]:
+    """What the water says while it is computed (RF-13): the method «water surface» without a surface computes
+    the joints dry."""
+
+    if water.groundwater.method == WATER_SURFACE and len(water.phreatic_surface) < 2:
+        return (say("water.no_surface"),)
+    return ()

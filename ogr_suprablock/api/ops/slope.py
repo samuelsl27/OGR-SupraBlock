@@ -17,6 +17,8 @@ from ogr_suprablock.api.ops.project import project_summary, recompute
 from ogr_suprablock.api.workspace import ApiError, Workspace
 from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.slope.section import SLOPE
+from ogr_suprablock.core.water.model import water_problems
+from ogr_suprablock.core.water.section import WATER
 
 #: the names of the steps the two dialogs make (texts of the interface, RF-18)
 GEOMETRY_STEP = "Slope geometry"
@@ -29,7 +31,10 @@ def slope_get(workspace: Workspace, project_id: str) -> dict:
 
     project = workspace.get(project_id).project
     slope = project.section("slope")
-    return {"units": project.units, "slope": SLOPE.write(slope), "geometry": slope_geometry(slope).as_dict()}
+    water = project.section("water")
+    return {"units": project.units, "slope": SLOPE.write(slope), "geometry": slope_geometry(slope).as_dict(),
+            # the water, which «Slope > Properties…» edits too (spec 007, RF-22)
+            "water": WATER.write(water), "water_problems": [p.as_dict() for p in water_problems(water)]}
 
 
 def _change(workspace: Workspace, project_id: str, step: str, changes: Mapping[str, Any], check_shape: bool,
@@ -60,9 +65,17 @@ def slope_geometry_set(workspace: Workspace, project_id: str, origin: Sequence[f
 
 
 def slope_properties_set(workspace: Workspace, project_id: str, material: Mapping[str, Any] | None = None,
-                         compute: bool | None = None) -> dict:
-    """«Slope > Properties…»: the unit weight of the rock (RF-11; spec 006 adds its strength), as one
-    step «Slope properties»."""
+                         water: Mapping[str, Any] | None = None, compute: bool | None = None) -> dict:
+    """«Slope > Properties…»: the unit weight of the rock (RF-11) and the water (spec 007, RF-22: the ponded water,
+    the groundwater and the water of the crack, each group in part; the phreatic surface has its own operations), as
+    one step «Slope properties». A value out of range is refused by its path and the model is left as it was."""
 
-    return _change(workspace, project_id, PROPERTIES_STEP, {"material": material} if material is not None else {},
-                   False, compute)
+    document = workspace.get(project_id)
+    project = document.project
+    slope = SLOPE.merged(project.section("slope"), {"material": material} if material is not None else {}, "slope")
+    changed = project.with_section("slope", slope)
+    if water is not None:
+        changed = changed.with_section("water", WATER.merged(project.section("water"), water, "water"))
+    document.edit(PROPERTIES_STEP, changed)
+    recompute(workspace, project_id, compute)
+    return {**project_summary(workspace, project_id), "slope": slope_get(workspace, project_id)}

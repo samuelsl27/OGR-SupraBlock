@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import math
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable
 
 import numpy as np
@@ -48,7 +48,16 @@ from ogr_suprablock.core.planar.geometry import (
 )
 from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.slope.model import Slope
-from ogr_suprablock.core.wedge.analysis import MODES, property_arrays, required_pressure, shear_strengths
+from ogr_suprablock.core.water.model import Water
+from ogr_suprablock.core.wedge.analysis import (
+    MODES,
+    ponded_favours,
+    property_arrays,
+    required_pressure,
+    shear_strengths,
+    water_of,
+    water_summary,
+)
 
 #: two factors of safety this close (relative) are equal: the block of the lower joint is the critical one
 _TIE = 1e-9
@@ -63,9 +72,10 @@ class PlanarOptions:
     standard: DesignStandard = NONE
     orientation: str = TRUE_DIP
     #: the other active forces on each block, kN (N, 3), from its shapes, their blocks of OGR-CoreBlock 004 and
-    #: the rows of those blocks: where specs 007 (water) and 008 (loads, seismic) add theirs (RF-7); none by
-    #: default
+    #: the rows of those blocks: where specs 008 (loads, seismic) and 009 add theirs (RF-7); none by default
     active: Callable | None = None
+    #: the water of the slope (spec 007): its force on the faces of each block joins the active forces
+    water: Water | None = None
 
 
 def _finite(value) -> float | None:
@@ -97,6 +107,11 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
     design_w = design_weight(weight, options.standard).value
     rows = list(range(len(group)))
     active = 0.0 if options.active is None else np.asarray(options.active(shapes, result, rows), dtype=float)
+    # the water on every block of the group (spec 007): its force joins the active ones
+    water, water_design = water_of(options.water, slope, geometry, roles, result,
+                                   [[key if role == JOINT else "" for role in roles] for key in keys], joints,
+                                   options.standard)
+    active = active + water_design
     equilibrium = block_equilibrium(
         unit[:, [joint]], result.face_area[:, [joint]], model.reshape(-1, 1),
         designed.params.reshape(-1, 1, PARAMETER_SLOTS), designed.waviness.reshape(-1, 1), design_w, active,
@@ -118,6 +133,10 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
         points = result.vertices[i].reshape(-1, 3)
         points = points[np.isfinite(points).all(axis=1)]
         backbreak = float(np.max((points - origin) @ back))
+        ponded = water.ponded[i] if water is not None else np.zeros(3)
+        favoured = ["cohesion"] if favourable[i] else []
+        if ponded_favours(ponded, float(equilibrium.trend[i]), float(equilibrium.plunge[i])):
+            favoured.append("ponded_water")  # spec 007, RF-26
         out.append({
             "joint": number, "fs": fs, "mode": mode,
             "volume": float(result.volume[i]), "weight": float(weight[i]),
@@ -139,7 +158,16 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
             "required_pressure": required_pressure(options.design_fs, fs, driving, resisting, face_area,
                                                    mode == "stable"),
             "scale": float(shape.scale), "scaled_by": shape.scaled_by, "tension_crack": bool(shape.crack),
-            "favourable": ["cohesion"] if favourable[i] else [],
+            "favourable": favoured,
+            # the water on the block (spec 007, RF-25): the design force of all of it, the groundwater on the plane
+            # and on the crack (force and mean pressure), the ponded water
+            "water": {"total": [float(v) for v in water_design[i]],
+                      "joint": float(water.joint_force[i, joint]) if water is not None else 0.0,
+                      "joint_pressure": float(water.joint_pressure[i, joint]) if water is not None else 0.0,
+                      "tension_crack": float(water.joint_force[i, crack]) if water is not None and crack >= 0 else 0.0,
+                      "tension_crack_pressure": float(water.joint_pressure[i, crack])
+                      if water is not None and crack >= 0 else 0.0,
+                      "ponded": [float(v) for v in ponded]},
         })
     return out
 
@@ -151,7 +179,7 @@ def planar_results(slope: Slope, joints: Joints, options: PlanarOptions = Planar
     summary = {"orientation_definition": options.orientation, "per_metre": bool(slope.face.use_default_length),
                "design_fs": options.design_fs, "over_design": bool(options.standard.over_design), "blocks": [],
                "skipped": [], "critical": None, "min_fs": None, "reason": None,
-               "problems": [p.as_dict() for p in geometry.problems]}
+               "problems": [p.as_dict() for p in geometry.problems], "water": water_summary(options.water)}
     if geometry.problems:
         summary["reason"] = geometry.problems[0].as_dict()
         return summary
@@ -196,8 +224,8 @@ def options_of(settings) -> PlanarOptions:
 def compute(project, cancelled, progress) -> dict:
     """The analysis «planar» of the host of the calculation (spec 001)."""
 
-    return planar_results(project.section("slope"), project.section("joints"),
-                          options_of(project.section("settings")))
+    options = replace(options_of(project.section("settings")), water=project.section("water"))
+    return planar_results(project.section("slope"), project.section("joints"), options)
 
 
 # registered in the host of the calculation (spec 001) when the sections are imported

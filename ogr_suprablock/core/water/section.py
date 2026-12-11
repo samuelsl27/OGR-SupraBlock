@@ -1,0 +1,136 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The ``water`` section of the project (spec 007, RF-1, RF-3, RF-5, RF-17; plan, «Una sección `water`»).
+
+Written in the order of the dialog, in internal units::
+
+    {"ponded": {"apply", "elevation", "unit_weight"},
+     "groundwater": {"method", "elevation", "unit_weight", "hu"},
+     "tension_crack": {"apply", "pressure"},
+     "phreatic_surface": [[x, z], …]}
+
+The fingerprint of the model leaves out what no result uses: the ponded water unticked, the elevation without
+«elevation», the surface without «water surface», the unit weight and Hu when dry or with custom pressure, the
+pressure of the crack without custom pressure, and the crack's box when dry. The section appeared in format
+version 7: a file of an earlier version takes the defaults, dry (``fileformat``).
+"""
+
+from __future__ import annotations
+
+from typing import Any, Mapping
+
+from ogr_suprablock.core.messages import TYPE_NAMES, FieldError, Term
+from ogr_suprablock.core.project.sections import (
+    expect_bool,
+    expect_choice,
+    expect_number,
+    expect_object,
+    register,
+)
+from ogr_suprablock.core.water.model import (
+    CUSTOM_PRESSURE,
+    DRY,
+    ELEVATION,
+    FIELDS,
+    GROUP_TYPES,
+    GROUPS,
+    METHODS,
+    WATER_SURFACE,
+    Water,
+    check_water,
+)
+
+_KEYS = GROUPS + ("phreatic_surface",)
+
+
+def _points(data: Any, path: str) -> tuple[tuple[float, float], ...]:
+    if not isinstance(data, list):
+        found = Term(TYPE_NAMES.get(type(data), type(data).__name__)) if data is not None else "null"
+        raise FieldError("field.type", path, expected=Term(TYPE_NAMES[list]), found=found)
+    points = []
+    for i, item in enumerate(data):
+        where = f"{path}[{i}]"
+        if not isinstance(item, list) or len(item) != 2:
+            raise FieldError("field.count", where, count=2, found=len(item) if isinstance(item, list) else
+                             Term(TYPE_NAMES.get(type(item), type(item).__name__)))
+        points.append((expect_number(item[0], f"{where}[0]"), expect_number(item[1], f"{where}[1]")))
+    return tuple(points)
+
+
+class WaterSection:
+    key = "water"
+    since = 7
+
+    def default(self) -> Water:
+        return Water()
+
+    # -------------------------------------------------------- reading (RF-3, RF-5)
+
+    def read(self, data: Any, path: str) -> Water:
+        data = expect_object(data, path, _KEYS)
+        values: dict[str, Any] = {}
+        for group in GROUPS:
+            names = tuple(f.name for f in FIELDS[group])
+            given = expect_object(data[group], f"{path}.{group}", names)
+            read = {}
+            for f in FIELDS[group]:
+                where = f"{path}.{group}.{f.name}"
+                if f.kind == "bool":
+                    read[f.name] = expect_bool(given[f.name], where)
+                elif f.kind == "choice":
+                    read[f.name] = expect_choice(given[f.name], where, METHODS)
+                else:
+                    read[f.name] = expect_number(given[f.name], where)
+            values[group] = GROUP_TYPES[group](**read)
+        water = Water(**values, phreatic_surface=_points(data["phreatic_surface"], f"{path}.phreatic_surface"))
+        check_water(water, path)
+        return water
+
+    # -------------------------------------------------------- writing
+
+    def write(self, value: Water) -> dict:
+        written: dict[str, Any] = {}
+        for group in GROUPS:
+            values = getattr(value, group)
+            written[group] = {f.name: (bool if f.kind == "bool" else str if f.kind == "choice" else float)(
+                getattr(values, f.name)) for f in FIELDS[group]}
+        written["phreatic_surface"] = [[float(x), float(z)] for x, z in value.phreatic_surface]
+        return written
+
+    def fingerprint_data(self, value: Water) -> dict:
+        data = self.write(value)
+        if not value.ponded.apply:
+            data["ponded"] = {"apply": False}
+        method = value.groundwater.method
+        groundwater = data["groundwater"]
+        if method != ELEVATION:
+            del groundwater["elevation"]
+        if method in (DRY, CUSTOM_PRESSURE):
+            del groundwater["unit_weight"], groundwater["hu"]
+        if method != WATER_SURFACE:
+            del data["phreatic_surface"]
+        if method != CUSTOM_PRESSURE:
+            del data["tension_crack"]["pressure"]
+        if method == DRY:
+            del data["tension_crack"]
+        return data
+
+    # -------------------------------------------------------- a change (RF-22, RF-24)
+
+    def merged(self, value: Water, changes: Mapping[str, Any], path: str = "water") -> Water:
+        """``value`` with ``changes``: any group given in part (``{"groundwater": {"hu": 0.5}}``) and the
+        ``phreatic_surface`` whole. The whole is read again, so a change is checked as a file is, by its path."""
+
+        data = self.write(value)
+        for key, change in changes.items():
+            if key in GROUPS and isinstance(change, Mapping):
+                data[key] = {**data[key], **change}
+            elif key == "phreatic_surface" and isinstance(change, (list, tuple)):
+                data[key] = [list(p) if isinstance(p, (list, tuple)) else p for p in change]
+            else:
+                data[key] = change  # an unknown key or a group that is not an object: read() names it
+        return self.read(data, path)
+
+
+WATER = WaterSection()
+register(WATER)

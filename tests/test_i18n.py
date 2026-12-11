@@ -17,11 +17,23 @@ from ogr_suprablock.api.ops.settings import STEP
 from ogr_suprablock.api.ops.joints import IMPORT_STEP, ORIENTATION_STEP, ORIENTATIONS_STEP
 from ogr_suprablock.api.ops.joints import PROPERTIES_STEP as JOINT_PROPERTIES_STEP
 from ogr_suprablock.api.ops.slope import GEOMETRY_STEP, PROPERTIES_STEP
+from ogr_suprablock.api.ops.water import DELETE_SURFACE_STEP, SURFACE_STEP
 from ogr_suprablock.core.messages import MESSAGES, TYPE_NAMES, FieldError
 from ogr_suprablock.gui.actions import ACTIONS, MENUS
 from ogr_suprablock.gui.app import apply_saved_look
 from ogr_suprablock.gui.project_settings import PAGES
-from ogr_suprablock.i18n import es_joints, es_messages, es_project, es_slope, es_wedge, es_window, install, spanish
+from ogr_suprablock.gui.water_dialogs import METHOD_NAMES
+from ogr_suprablock.i18n import (
+    es_joints,
+    es_messages,
+    es_project,
+    es_slope,
+    es_water,
+    es_wedge,
+    es_window,
+    install,
+    spanish,
+)
 
 GUI = Path(__file__).resolve().parent.parent / "ogr_suprablock" / "gui"
 
@@ -32,6 +44,9 @@ SAME = {
     "{name}[*] — OGR SupraBlock": "the name of the project and of the program",
     "{quantity}: {unit}": "punctuation between two translated texts",
     "{field}: {reason}": "punctuation between two translated texts (spec 002)",
+    "Hu": "the factor of the water pressure, a symbol (spec 007)",
+    "x ({unit})": "the name of a coordinate and its unit (spec 007)",
+    "z ({unit})": "the name of a coordinate and its unit (spec 007)",
 }
 
 
@@ -46,6 +61,7 @@ def used_keys() -> set[str]:
     keys |= {GEOMETRY_STEP, PROPERTIES_STEP}  # spec 002
     keys |= {ORIENTATIONS_STEP, JOINT_PROPERTIES_STEP, ORIENTATION_STEP, IMPORT_STEP}  # spec 003
     keys |= {page.title for page in PAGES}  # the titles of the pages of «Project Settings» (spec 004)
+    keys |= set(METHOD_NAMES.values()) | {SURFACE_STEP, DELETE_SURFACE_STEP}  # spec 007
     return keys
 
 
@@ -64,7 +80,7 @@ def test_every_text_has_its_spanish_and_no_key_is_left_over():
 
 
 def test_no_key_is_in_two_dictionaries():
-    parts = [es_messages.ES, es_window.ES, es_project.ES, es_slope.ES, es_joints.ES, es_wedge.ES]
+    parts = [es_messages.ES, es_window.ES, es_project.ES, es_slope.ES, es_joints.ES, es_wedge.ES, es_water.ES]
     for i, one in enumerate(parts):
         for other in parts[i + 1:]:
             assert not set(one) & set(other), set(one) & set(other)
