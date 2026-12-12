@@ -58,8 +58,8 @@ SUFFIX = ".ogrsb"
 #: orientation definition; 6: spec 006 adds the toppling analysis and its block generation; 7: spec 007 adds
 #: the water and the water of each joint property; 8: spec 008 adds the loads; 9: spec 009 adds the support; 10: spec 010 adds the views;
 #: 11: spec 011 adds the sensitivity analyses; 12: spec 012 adds the statistics of the settings, the distributions of
-#: the data and the option of the probability in the titles)
-CURRENT_VERSION = 12
+#: the data and the option of the probability in the titles; 13: spec 013 adds the persistence and the bench design)
+CURRENT_VERSION = 13
 
 
 def _version_1_to_2(document: dict) -> dict:
@@ -273,11 +273,21 @@ def _version_11_to_12(document: dict) -> dict:
     return document
 
 
+def _version_12_to_13(document: dict) -> dict:
+    """Spec 013, RF-21: a file of version 12 had no persistence nor bench design: both off, with their defaults."""
+
+    model = document.get("model")
+    if isinstance(model, dict) and "bench" not in model:
+        document["model"] = {**model, "bench": SECTIONS["bench"].write(SECTIONS["bench"].default())}
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3, 3: _version_3_to_4,
                                                  4: _version_4_to_5, 5: _version_5_to_6, 6: _version_6_to_7,
                                                  7: _version_7_to_8, 8: _version_8_to_9,
-                                                 9: _version_9_to_10, 10: _version_10_to_11, 11: _version_11_to_12}
+                                                 9: _version_9_to_10, 10: _version_10_to_11, 11: _version_11_to_12,
+                                                 12: _version_12_to_13}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")

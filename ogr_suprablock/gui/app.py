@@ -46,7 +46,10 @@ WAIT_MS = 100
 
 
 #: what the progress of a calculation says in each failure a probabilistic analysis samples (spec 012, RF-8)
-PHASE_TEXTS = {"wedge": "Wedge: samples", "planar": "Planar: samples", "toppling": "Toppling: samples"}
+PHASE_TEXTS = {"wedge": "Wedge: samples", "planar": "Planar: samples", "toppling": "Toppling: samples",
+               # spec 013, RF-18: the samples of every bench face angle of the bench design
+               "wedge.bench": "Wedge, bench design: samples", "planar.bench": "Planar, bench design: samples",
+               "toppling.bench": "Toppling, bench design: samples"}
 
 
 def install_progress_phases() -> None:

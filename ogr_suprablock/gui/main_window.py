@@ -633,7 +633,8 @@ class MainWindow(QMainWindow):
         from ogr_suprablock.gui.slope_dialogs import SlopeGeometryEditor
 
         self._open_slope(lambda got: SlopeGeometryEditor(got["slope"], got["units"],
-                                                         probabilistic=got["probabilistic"]),
+                                                         probabilistic=got["probabilistic"],
+                                                         swept=got["bench_design"]),
                          lambda: tr("Slope Geometry"), "slope_geometry_set")
 
     def do_slope_properties(self) -> None:
@@ -653,7 +654,9 @@ class MainWindow(QMainWindow):
         got = self.run("slope_get")
         if got is None:
             return
-        got = {**got, "probabilistic": self.probabilistic()}  # spec 012, RF-2: the buttons of the distributions
+        got = {**got, "probabilistic": self.probabilistic(),  # spec 012, RF-2: the buttons of the distributions
+               # spec 013, RF-17: the bench design does not sample the dip of the face nor the bench width
+               "bench_design": self.probabilistic() and self.document.project.section("bench").design.active}
         dialog = EditorDialog(make(got), title, self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(lambda values: self.apply_slope(operation, values))
@@ -1072,6 +1075,53 @@ class MainWindow(QMainWindow):
         window.show()
         window.raise_()
 
+    # -------------------------------------------------------- persistence and bench design (spec 013)
+
+    def do_persistence_analysis(self) -> None:
+        self.open_bench_dialog("persistence")
+
+    def do_bench_design(self) -> None:
+        self.open_bench_dialog("design")
+
+    def open_bench_dialog(self, tab: str):
+        """The dialog of the persistence and the bench design open at ``tab`` (RF-1, RF-8, decision 16), applied as one
+        step by the API."""
+
+        from ogr_coreblock.ui.editors.fields import EditorDialog
+
+        from ogr_suprablock.gui.bench.dialog import BenchEditor
+        from ogr_suprablock.gui.slope_dialogs import units_of
+
+        got = self.run("bench_get", translate=tr)
+        if got is None:
+            return None
+        editor = BenchEditor(got, units_of(got["units"]), tab)
+        dialog = EditorDialog(editor, lambda: tr("Persistence Analysis and Bench Design"), self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.applied.connect(self.apply_bench)
+        self.bench_dialog = dialog
+        dialog.open()
+        return dialog
+
+    def apply_bench(self, values: dict) -> None:
+        if self.run("bench_set", compute=False, **values) is not None:
+            self.changed()
+
+    def do_bench_results(self) -> None:
+        """Spec 013, RF-19: the tables of the bench design, in a window that is not modal."""
+
+        from shiboken6 import isValid
+
+        from ogr_suprablock.gui.bench.results import BenchResultsWindow
+
+        window = getattr(self, "bench_window", None)
+        if window is None or not isValid(window):
+            window = BenchResultsWindow(self)
+            self.bench_window = window
+        window.refresh()
+        window.show()
+        window.raise_()
+
     def do_table_columns(self) -> None:
         from ogr_suprablock.gui.views.columns_dialog import ColumnsEditor
 
@@ -1210,6 +1260,13 @@ class MainWindow(QMainWindow):
         summarised = any(self.views.current(a) and "probabilistic" in self.views.current(a) for a in self.views.tabs)
         gate(actions["probabilistic_summary"], summarised, only if not probabilistic else
              tr("Compute first: the results in view do not belong to the model"))
+        # spec 013, RF-1, RF-8, RF-19
+        for key in ("persistence_analysis", "bench_design"):
+            gate(actions[key], probabilistic, only)
+        benched = any(self.views.current(a) and "bench" in self.views.current(a) for a in self.views.tabs)
+        gate(actions["bench_results"], benched, only if not probabilistic else
+             tr("There is no bench design in the results of the model: tick it in «Analysis > Bench Design…» and "
+                "compute"))
         chart = self.views.active_chart() is not None
         for key in ("change_chart_data", "copy_chart_data", "copy_chart_image", "export_chart_data", "zoom_chart",
                     "close_chart"):

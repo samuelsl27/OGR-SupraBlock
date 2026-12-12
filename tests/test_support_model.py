@@ -153,7 +153,7 @@ def test_who_uses_a_property_and_which_pattern_is_optimized():
 def test_the_support_section_is_registered_last_and_reads_back():
     """RF-3: the section ``support`` (since version 9), in internal units, the infinite bonded length as null."""
 
-    assert list(SECTIONS)[-3:] == ["support", "views", "sensitivity"] and SUPPORT.since == 9  # specs 010 and 011 add theirs
+    assert list(SECTIONS)[-4:] == ["support", "views", "sensitivity", "bench"] and SUPPORT.since == 9
     written = SUPPORT.write(SOME)
     assert written["bolt_properties"][0]["parameters"]["mechanically_anchored"] == [100.0, 100.0, 100.0, 0.0, None,
                                                                                       10.0]
@@ -238,7 +238,7 @@ def test_the_files_of_earlier_versions_open_without_support():
     """RF-3: versions 1 to 8 open converted, without support and without the force couple; the sample of version 9
     is the conversion of that of version 8 (from spec 011 it opens converted to version 11, the conversion of 8)."""
 
-    assert fileformat.CURRENT_VERSION == 12
+    assert fileformat.CURRENT_VERSION == 13
     for version in range(1, 6):
         loaded = fileformat.from_bytes((DATA / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
         assert loaded.converted_from == version and loaded.project.section("support") == Support()
@@ -249,6 +249,6 @@ def test_the_files_of_earlier_versions_open_without_support():
             assert loaded.converted_from == version and loaded.project.section("support") == Support()
         nine = fileformat.from_bytes((DATA / "format_v9.ogrsb").read_bytes(), UNIT_KEYS)
         assert nine.converted_from == 9 and nine.project.section("support") == Support()
-        current = (DATA / "format_v12.ogrsb").read_bytes()
+        current = (DATA / "format_v13.ogrsb").read_bytes()
         eight = fileformat.from_bytes((DATA / "format_v8.ogrsb").read_bytes(), UNIT_KEYS)
         assert fileformat.to_bytes(eight.project, eight.results, "0.0.0", "0.0.0") == current

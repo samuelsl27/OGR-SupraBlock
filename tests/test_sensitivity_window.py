@@ -189,7 +189,7 @@ def test_every_order_is_in_a_menu_says_why_when_off_and_the_search_finds_it():
         assert "Sensitivity Analysis…" in commands.names(commands.find(window, "sensitiv"))
         assert "Copy Chart Data" in commands.names(commands.find(window, "chart"))
         analysis = [a.data() for a in window.menus["analysis"].actions() if a.data()]
-        assert analysis[-1] == "sensitivity"
+        assert analysis[-3:] == ["sensitivity", "persistence_analysis", "bench_design"]  # spec 013 adds its two
         assert window.actions_by_key["sensitivity"].isEnabled()  # the default project, computed, has its block
         for key in ("change_chart_data", "copy_chart_data", "copy_chart_image", "export_chart_data", "zoom_chart",
                     "close_chart"):

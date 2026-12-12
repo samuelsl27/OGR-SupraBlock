@@ -58,6 +58,8 @@ def test_every_order_of_the_views_is_in_a_menu_says_why_when_off_and_the_search_
         assert results == ["show_min_fs",
                            # spec 012: the block of the means and the summary of a probabilistic analysis
                            "show_mean_fs", "probabilistic_summary",
+                           # spec 013: the tables of the bench design
+                           "bench_results",
                            "table_columns", "result_filters", "clear_filter", "export_table",
                            "export_all", "toppling_details", "stereonet", "kinematic_limits",
                            # spec 011: the orders of the chart of a sensitivity analysis

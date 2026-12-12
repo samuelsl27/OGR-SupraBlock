@@ -15,7 +15,6 @@ necesita para construirse (dependencia dura).
 |---|---|---|---|---|
 | 015 | Filtro de modos y escala | C-006, C-013 | 4 | borrador |
 | 016 | Informe y exportación | — | 5 | borrador |
-| 013 | Persistencia y diseño de banco | — | 6 | borrador |
 | 014 | Gráficas | C-010 | 6 | borrador |
 | 017 | API, MCP y lotes | — | 7 | borrador |
 | 018 | Vuelco con flexión (sale de la 006, decisión de la propietaria del 2026-12-09) | C-005 | 4 | borrador: espera a Aydan et al. (1989) en `../Referencias/` |
@@ -36,3 +35,4 @@ necesita para construirse (dependencia dura).
 | 010 | Vistas y resultados | C-003, C-012, C-014, C-015 | 3 | **Hecho** (2026-12-11), con OGR-CoreBlock `v0.1.2` fijada; en [`spec/completed/010-vistas-y-resultados/`](../completed/010-vistas-y-resultados/); formato 10 (`views`); la probabilidad en el título, «Ver el de FS medio», el filtro en gráficas e informe y las columnas de flexión se conectan con las specs 012, 014, 016 y 018 |
 | 011 | Análisis de sensibilidad | — | 5 | **Hecho** (2026-12-11), con OGR-CoreBlock `v0.1.2` fijada; en [`spec/completed/011-analisis-de-sensibilidad/`](../completed/011-analisis-de-sensibilidad/); formato 11 (`sensitivity`); el gris en probabilístico, el panel de opciones de la gráfica y la resistencia de la roca intacta se conectan con las specs 012, 014 y 018 |
 | 012 | Análisis probabilístico | C-010, C-016c | 6 | **Hecho** (2026-12-11), con OGR-CoreBlock `v0.1.2` fijada; en [`spec/completed/012-analisis-probabilistico/`](../completed/012-analisis-probabilistico/); formato 12 (estadística de los ajustes y distribuciones de cada dato); procesos en paralelo; la persistencia, el banco, las gráficas y el filtro de modos se conectan con las specs 013, 014 y 015 |
+| 013 | Persistencia y diseño de banco | — | 6 | **Hecho** (2026-12-12), con OGR-CoreBlock `v0.1.2` fijada; en [`spec/completed/013-persistencia-y-diseno-de-banco/`](../completed/013-persistencia-y-diseno-de-banco/); formato 13 (`bench`); las gráficas del banco y el escalado de la persistencia se conectan con las specs 014 y 015 |

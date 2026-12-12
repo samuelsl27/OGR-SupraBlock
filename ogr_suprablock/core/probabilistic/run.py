@@ -36,7 +36,8 @@ _PHASE = {"value": ""}
 
 
 def current_phase() -> str:
-    """The failure being sampled (the window's progress says it: RF-8), empty when none."""
+    """The failure being sampled (the window's progress says it: RF-8), with ``.bench`` while its bench design is
+    computed (spec 013, RF-18); empty when none."""
 
     return _PHASE["value"]
 
@@ -106,9 +107,20 @@ def run(project, analysis: str, cancelled: Callable[[], bool] = lambda: False,
             raise CalculationCancelled()
         mean = ANALYSES[analysis].compute(mean_model, cancelled, None)
         found = evaluate(project, analysis, samples.names, samples.values, cancelled, progress, count)
+        bench = None
+        from ogr_suprablock.core.bench.model import design_on
+
+        if design_on(project):  # spec 013, RF-10: the bench design of this failure
+            from ogr_suprablock.core.bench.design import run_bench
+
+            _PHASE["value"] = f"{analysis}.bench"
+            bench = run_bench(project, analysis, cancelled, progress, count)
     finally:
         _PHASE["value"] = ""
-    return assemble(analysis, mean, samples, found)
+    data = assemble(analysis, mean, samples, found)
+    if bench is not None:
+        data["bench"] = bench
+    return data
 
 
 def assemble(analysis: str, mean: Mapping, samples: Samples, found: Sequence) -> dict:
