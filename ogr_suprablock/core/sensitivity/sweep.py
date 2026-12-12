@@ -48,6 +48,10 @@ def _options(project, block: Block, support):
     settings = project.section("settings")
     common = {"water": project.section("water"), "loads": project.section("loads"), "support": support,
               "bolt_details": False}
+    if block.analysis in ("wedge", "planar"):  # spec 015: the mode filter and the scaling act here too (decision 11)
+        from ogr_suprablock.core.scale.model import extra_options
+
+        common.update(extra_options(project, block.analysis))
     if block.analysis == "wedge":
         from ogr_suprablock.core.wedge.analysis import options_of
 

@@ -143,12 +143,12 @@ def test_the_persistence_acts_only_in_a_probabilistic_analysis():
 
 
 def test_the_files_of_earlier_versions_open_without_persistence_nor_bench():
-    assert fileformat.CURRENT_VERSION == 13
+    assert fileformat.CURRENT_VERSION == 14
     with analyses():  # the samples were written with no analysis registered
         for version in range(1, 13):
             loaded = fileformat.from_bytes((DATA / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
             assert loaded.converted_from == version and loaded.project.section("bench") == Bench(), version
-        current = (DATA / "format_v13.ogrsb").read_bytes()
+        current = (DATA / "format_v14.ogrsb").read_bytes()
         assert fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
         twelve = fileformat.from_bytes((DATA / "format_v12.ogrsb").read_bytes(), UNIT_KEYS)
         assert fileformat.to_bytes(twelve.project, twelve.results, "0.0.0", "0.0.0") == current
@@ -164,4 +164,4 @@ def test_the_bench_changes_the_document_but_not_a_deterministic_model():
 def test_the_section_is_registered_last():
     from ogr_suprablock.core.project.sections import SECTIONS
 
-    assert list(SECTIONS)[-1] == "bench" and BENCH.since == 13
+    assert list(SECTIONS)[-3] == "bench" and BENCH.since == 13  # spec 015 adds two after it

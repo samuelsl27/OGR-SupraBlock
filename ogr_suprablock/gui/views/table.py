@@ -15,6 +15,7 @@ from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor, QFont
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QCheckBox,
     QDialog,
     QDialogButtonBox,
     QGridLayout,
@@ -32,6 +33,7 @@ from PySide6.QtWidgets import (
 
 from ogr_ui.i18n import tr
 from ogr_ui.numbers import read_number
+from ogr_ui.themes import theme_color
 
 from ogr_suprablock.core.views.columns import sort_key
 
@@ -84,6 +86,8 @@ class ResultsModel(QAbstractTableModel):
             return None
         row = self.rows[index.row()]
         critical = row["id"] == self.critical
+        if row.get("excluded"):  # spec 015, RF-4: in italics, grey and with the mode in its column (B5)
+            return self._excluded(row, index, role)
         if role == Qt.ItemDataRole.DisplayRole:
             text = row["texts"][index.column()]
             if index.column() == 0 and critical:
@@ -107,11 +111,41 @@ class ResultsModel(QAbstractTableModel):
                 int(Qt.AlignmentFlag.AlignVCenter)
         return None
 
+    def _excluded(self, row, index, role):
+        """A block the mode filter excludes (spec 015, RF-4): never the critical one nor the one in view."""
+
+        if role == Qt.ItemDataRole.DisplayRole:
+            return row["texts"][index.column()]
+        if role == Qt.ItemDataRole.UserRole:
+            return row["cells"][index.column()]
+        if role == Qt.ItemDataRole.FontRole:
+            font = QFont()
+            font.setItalic(True)
+            return font
+        if role == Qt.ItemDataRole.ForegroundRole:
+            return QBrush(QColor(theme_color("muted")))
+        if role == Qt.ItemDataRole.ToolTipRole:
+            return tr("Excluded by the failure mode filter: it counts as invalid and is not drawn")
+        if role == Qt.ItemDataRole.TextAlignmentRole:
+            quantity = self.columns[index.column()]["quantity"]
+            return int(Qt.AlignmentFlag.AlignLeft if quantity == "text" else Qt.AlignmentFlag.AlignRight) | \
+                int(Qt.AlignmentFlag.AlignVCenter)
+        return None
+
     def sort(self, column: int, order=Qt.SortOrder.AscendingOrder) -> None:  # noqa: A003 (Qt API)
+        """Sort by ``column``; the blocks the mode filter excludes stay after the others (spec 015, RF-4)."""
+
         descending = order == Qt.SortOrder.DescendingOrder
         self.layoutAboutToBeChanged.emit()
-        self.rows.sort(key=lambda r: sort_key(r["cells"][column], descending), reverse=descending)
+        kept = [r for r in self.rows if not r.get("excluded")]
+        out = [r for r in self.rows if r.get("excluded")]
+        for part in (kept, out):
+            part.sort(key=lambda r: sort_key(r["cells"][column], descending), reverse=descending)
+        self.rows = kept + out
         self.layoutChanged.emit()
+
+    def is_excluded(self, row: int) -> bool:
+        return 0 <= row < len(self.rows) and bool(self.rows[row].get("excluded"))
 
 
 class SelectingEdit(QLineEdit):
@@ -213,6 +247,8 @@ class ResultsTable(QWidget):
 
     chosen = Signal(object)  # the id of the row chosen
     context_requested = Signal(object)  # a QPoint, global
+    #: «Show the blocks excluded by the mode filter» ticked or not (spec 015, RF-4)
+    excluded_toggled = Signal(bool)
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -249,9 +285,14 @@ class ResultsTable(QWidget):
         self.filters_toggle.setArrowType(Qt.ArrowType.RightArrow)
         self.filters_toggle.toggled.connect(self._toggle_filters)
         self.filters.hide()
+        self.show_excluded = QCheckBox()
+        self.show_excluded.setObjectName("show_excluded")
+        self.show_excluded.toggled.connect(self.excluded_toggled)
+        self.show_excluded.hide()
         top = QHBoxLayout()
         top.addWidget(self.filters_toggle)
         top.addWidget(self.title, 1)
+        top.addWidget(self.show_excluded)
         body = QHBoxLayout()
         body.addWidget(self.filters, 0)
         right = QVBoxLayout()
@@ -268,6 +309,9 @@ class ResultsTable(QWidget):
     def retranslate(self) -> None:
         self.filters_toggle.setText(tr("Quick Filters"))
         self.filters_toggle.setToolTip(tr("Filter the rows by factor of safety, volume and weight"))
+        self.show_excluded.setText(tr("Show the blocks excluded by the mode filter"))
+        self.show_excluded.setToolTip(tr("Add to the table, in italics and after the others, the blocks the failure "
+                                         "mode filter leaves out, with the mode that excludes each"))
 
     def _toggle_filters(self, shown: bool) -> None:
         self.filters.setVisible(shown)
@@ -285,6 +329,8 @@ class ResultsTable(QWidget):
         if table is not None and 0 <= sorted_by < self.model.columnCount():
             self.model.sort(sorted_by, order)
         self.title.setText(table["title"] if table else "")
+        excluded = int(table.get("excluded_count") or 0) if table else 0
+        self.show_excluded.setVisible(excluded > 0)  # spec 015, RF-4: only when the filter leaves something out
         text = message or (table.get("message") if table else "") or ""
         self.message.setText(text)
         self.message.setVisible(bool(text))
@@ -311,6 +357,8 @@ class ResultsTable(QWidget):
 
     def _current(self, current, _previous) -> None:
         if self._quiet or not current.isValid():
+            return
+        if self.model.is_excluded(current.row()):  # spec 015, RF-4: an excluded block is not drawn
             return
         self.chosen.emit(self.model.row_id(current.row()))
 

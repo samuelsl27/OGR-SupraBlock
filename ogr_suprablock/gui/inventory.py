@@ -36,6 +36,9 @@ MAPPED: dict[str, str] = {
     "persistence_analysis": "bench_set",
     "bench_design": "bench_set",
     "bench_results": "bench_table",
+    # spec 015
+    "scale_block": "scale_set",
+    "mode_filter": "mode_filter_set",
     "joint_import": "joints_import",
     "pressure_loads": "pressure_loads_set",
     "seismic_load": "seismic_load_set",

@@ -23,7 +23,7 @@ from __future__ import annotations
 import math
 from collections import Counter
 from dataclasses import dataclass, replace
-from typing import Callable
+from typing import Callable, Mapping
 
 import numpy as np
 from ogr_coreblock.design import NONE, DesignStandard, design_joint, design_water, design_weight
@@ -40,6 +40,8 @@ from ogr_suprablock.core.loads.blocks import BlockLoads, favours, loads_on_block
 from ogr_suprablock.core.loads.model import Loads
 from ogr_suprablock.core.loads.section import LOADS
 from ogr_suprablock.core.messages import ProjectError, Said, say
+from ogr_suprablock.core.modes import filtering
+from ogr_suprablock.core.modes.model import ModeFilter
 from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.slope.model import Slope
 from ogr_suprablock.core.support.blocks import (
@@ -65,6 +67,7 @@ from ogr_suprablock.core.wedge.geometry import (
     KINDS,
     UPPER,
     WedgeShape,
+    scaled_wedges,
     tetrahedra,
     upward,
 )
@@ -104,6 +107,10 @@ class WedgeOptions:
     only: tuple[tuple[int, int], ...] | None = None
     #: the persistence of the joints (spec 013, RF-4, RF-5): None without it
     persistence: JointLimit | None = None
+    #: the failure mode filter (spec 015, RF-2): None when it excludes nothing
+    mode_filter: ModeFilter | None = None
+    #: the limits the wedges are scaled to (spec 015, RF-10), key of the parameter → value: None without them
+    scale: Mapping[str, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -440,6 +447,11 @@ def _wedge_data(candidate, roles, result, n, equilibrium, strengths, i, faces, w
         "angles": {name: _finite(values[n]) for name, values in angles.items()},
         "bench_width": slope.upper_face.bench_width if not slope.upper_face.use_default_bench_width else backbreak,
         "backbreak": backbreak, "crest_length": crest_length, "scale": float(shape.scale), "scaled_by": shape.governs,
+        # the scaling of the user (spec 015, RF-15): its factor and the parameter that governs it ("" without it)
+        "scaling": float(shape.scaling), "scaling_by": shape.scaling_by,
+        # the trace and the persistence of the tension crack, the current values of its limits (spec 015, RF-8)
+        "crack_trace": float(max(edges[crack, face], edges[crack, upper])) if crack >= 0 else 0.0,
+        "crack_persistence": float(result.persistence[n, crack]) if crack >= 0 else 0.0,
         "socket": bool(shape.socket), "tension_crack": bool(shape.crack),
         "favourable": favoured,
         # the water on the wedge (spec 007, RF-25): the design force of all of it, the groundwater on the crack,
@@ -457,6 +469,11 @@ def _wedge_data(candidate, roles, result, n, equilibrium, strengths, i, faces, w
 
 
 def _shapes(slope, geometry, joints, combos, normals, options) -> tuple[list[_Candidate], list[dict]]:
+    candidates, skipped = _unscaled(slope, geometry, joints, combos, normals, options)
+    return _scaled(candidates, slope, geometry, options), skipped
+
+
+def _unscaled(slope, geometry, joints, combos, normals, options) -> tuple[list[_Candidate], list[dict]]:
     candidates, skipped = [], []
     if options.block_shape == "basal_joint":  # RF-6: each pair with each orientation of the basal joint set
         problem = basal_limits(slope)
@@ -482,6 +499,15 @@ def _shapes(slope, geometry, joints, combos, normals, options) -> tuple[list[_Ca
     return candidates, skipped
 
 
+def _scaled(candidates: list[_Candidate], slope, geometry, options) -> list[_Candidate]:
+    """The wedges scaled to the limits of the user (spec 015, RF-10 to RF-12)."""
+
+    if not options.scale:
+        return candidates
+    shapes = scaled_wedges([c.shape for c in candidates], options.scale, slope.material.unit_weight, slope, geometry)
+    return [replace(c, shape=s) for c, s in zip(candidates, shapes)]
+
+
 #: the shapes of the last slopes and joints (spec 009: the optimization computes the same wedges again and again with
 #: other bolts; the shapes are 3/4 of the time of a large project)
 _SHAPES: dict[str, tuple] = {}
@@ -493,8 +519,10 @@ def _shape_key(slope, joints, options) -> str:
 
     planes = tuple((f.included, tuple((o.dip, o.dip_direction) for o in f.orientations)) for f in joints.families)
     basal = tuple((o.dip, o.dip_direction) for o in joints.basal_set().orientations)
+    # spec 015: the limits of the user, and the unit weight when the weight is one of them
+    weight = slope.material.unit_weight if options.scale and "weight" in options.scale else None
     return repr((replace(slope, material=None), planes, basal, options.block_shape, options.socket_wedges, options.only,
-                 options.persistence))
+                 options.persistence, sorted((options.scale or {}).items()), weight))
 
 
 def _cached_shapes(slope, geometry, joints, combos, normals, options):
@@ -515,7 +543,8 @@ def wedge_results(slope: Slope, joints: Joints, options: WedgeOptions = WedgeOpt
                "over_design": bool(options.standard.over_design), "wedges": [], "skipped": [], "critical": None,
                "min_fs": None, "reason": None, "problems": [p.as_dict() for p in geometry.problems],
                "water": water_summary(options.water), "loads": loads_summary(options.loads),
-               "support": support_summary(options.support), "optimization": None}
+               "support": support_summary(options.support), "optimization": None, "excluded": [],
+               "mode_filter": filtering.summary(options.mode_filter), "scale": {"limits": dict(options.scale or {})}}
     if geometry.problems:
         summary["reason"] = geometry.problems[0].as_dict()
         return summary
@@ -535,14 +564,19 @@ def wedge_results(slope: Slope, joints: Joints, options: WedgeOptions = WedgeOpt
     order = sorted(range(len(candidates)), key=lambda i: (candidates[i].joints, candidates[i].basal or 0))
     wedges = [wedges[i] for i in order]
     for number, wedge in enumerate(wedges, start=1):
-        wedge["id"] = number
-    summary["wedges"] = wedges
+        wedge["id"] = number  # numbered before the filter: the number of a wedge does not change with it (decision 9)
+    wedges, excluded = filtering.split("wedge", wedges, options.mode_filter)  # spec 015, RF-2
+    summary["wedges"], summary["excluded"] = wedges, excluded
     summary["skipped"] = sorted(skipped, key=lambda s: (s["joints"], s["basal"] or 0))
     if wedges:
         lowest = min(w["fs"] for w in wedges)
         critical = next(w for w in wedges if w["fs"] <= lowest + _TIE * abs(lowest))
         summary["critical"], summary["min_fs"] = critical["id"], critical["fs"]
         kept_bolts(wedges, critical["id"])
+        kept_bolts(excluded, None)
+    elif excluded:  # spec 015, RF-5: not «no block is formed»
+        summary["reason"] = say("filter.all_excluded").as_dict()
+        kept_bolts(excluded, None)
     elif summary["skipped"]:
         codes = Counter(s["reason"]["code"] for s in summary["skipped"])
         common = codes.most_common(1)[0][0]
@@ -560,6 +594,7 @@ def options_of(settings) -> WedgeOptions:
 def compute(project, cancelled, progress) -> dict:
     """The analysis «wedge» of the host of the calculation (spec 001)."""
 
+    from ogr_suprablock.core.scale.model import extra_options
     from ogr_suprablock.core.support.optimize import resolved_support
 
     limit = limit_of(project)  # spec 013, RF-1: only in a probabilistic analysis
@@ -567,7 +602,8 @@ def compute(project, cancelled, progress) -> dict:
         raise ProjectError(blocked(project))  # RF-6
     support, optimization = resolved_support(project, cancelled, progress)  # spec 009, RF-15
     options = replace(options_of(project.section("settings")), water=project.section("water"),
-                      loads=project.section("loads"), support=support, persistence=limit)
+                      loads=project.section("loads"), support=support, persistence=limit,
+                      **extra_options(project, "wedge"))  # spec 015: the mode filter and the scaling
     data = wedge_results(project.section("slope"), project.section("joints"), options)
     data["optimization"] = optimization
     return data

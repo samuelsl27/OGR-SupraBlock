@@ -98,11 +98,17 @@ ACTIONS: tuple[ActionSpec, ...] = (
     # spec 011: the sensitivity analysis (RF-1)
     ActionSpec("sensitivity", "Sensitivity Analysis…", "analysis", "",
                "Vary data between two values and draw the factor of safety of the block in view", separator_before=True),
+    # spec 015: the scaling of the blocks (RF-7)
+    ActionSpec("scale_block", "Scale Block…", "analysis", "",
+               "Scale the blocks of the active view down to the trace length, persistence, volume or weight seen"),
     # spec 013: the persistence analysis and the bench design (RF-1, RF-8)
     ActionSpec("persistence_analysis", "Persistence Analysis…", "analysis", "",
                "Joints of finite length: the blocks that can form, or the size they can have"),
     ActionSpec("bench_design", "Bench Design…", "analysis", "",
                "Sweep the bench face angle: probability of failure, minimum bench width and backbreak cells"),
+    # spec 015: the failure mode filter (RF-1)
+    ActionSpec("mode_filter", "Failure Mode Filter…", "analysis", "",
+               "Leave out the wedges and planar blocks of the failure modes not ticked: they count as invalid"),
     # spec 002: the slope (RF-13, RF-15)
     ActionSpec("slope_geometry", "Geometry…", "slope", "",
                "Slope face, upper face, overall base inclination and tension crack, with a figure"),

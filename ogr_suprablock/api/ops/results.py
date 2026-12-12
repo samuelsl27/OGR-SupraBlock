@@ -61,6 +61,8 @@ TITLES = {"wedge": "Wedge Results", "planar": "Planar Results", "toppling": "Top
           "toppling_blocks": "Toppling Block Details"}
 #: the English names of the failures
 NAMES = {"wedge": "Wedge", "planar": "Planar", "toppling": "Toppling"}
+#: the title of the column of the blocks the mode filter excludes (spec 015, RF-4; a text of the interface)
+EXCLUDED_TITLE = "Excluded By"
 
 Translate = Callable[[str], str]
 
@@ -188,10 +190,14 @@ def _table(project, analysis: str, table_rows: list[Mapping], keys: list[str], t
 
 
 def results_table(workspace: Workspace, project_id: str, analysis: str, columns: Sequence[str] | str | None = None,
-                  filtered: bool = True, translate: Translate | None = None) -> dict:
+                  filtered: bool = True, translate: Translate | None = None, excluded: bool = False) -> dict:
     """RF-10, RF-12, RF-14, RF-15: the table of the current result of ``analysis``: its columns (those of the views by
     default, ``"all"`` for every one) with their units, its rows (those that pass the filter applied unless
-    ``filtered`` is false), the critical row of the whole result and of the rows shown, and why there is no row."""
+    ``filtered`` is false), the critical row of the whole result and of the rows shown, and why there is no row. With
+    ``excluded`` (spec 015, RF-4), the blocks the mode filter excludes after them, with ``excluded`` true and the
+    column «Excluded By» saying the mode; ``excluded_count`` says how many there are either way."""
+
+    from ogr_suprablock.core.modes.model import OPTION_NAMES
 
     translate = translate or _same
     document = workspace.get(project_id)
@@ -202,8 +208,21 @@ def results_table(workspace: Workspace, project_id: str, analysis: str, columns:
     ctx = context(project)
     found = rows(analysis, data)
     shown = [r for r in found if active is None or active.matches(analysis, r, ctx)]
-    out = _table(project, analysis, shown, _column_keys(project, analysis, columns), translate, ctx,
+    left_out = list(data.get("excluded") or [])
+    extra = [r for r in left_out if active is None or active.matches(analysis, r, ctx)] if excluded else []
+    out = _table(project, analysis, shown + extra, _column_keys(project, analysis, columns), translate, ctx,
                  probabilistic_columns(data, translate))
+    for row in out["rows"]:
+        row["excluded"] = False
+    if extra:
+        out["columns"].append({"key": "excluded_by", "title": translate(EXCLUDED_TITLE), "unit": "",
+                               "header": translate(EXCLUDED_TITLE), "quantity": "text"})
+        for row, source in zip(out["rows"], shown + extra):
+            reason = source.get("excluded_by")
+            text = translate(OPTION_NAMES[reason]) if reason in OPTION_NAMES else ""
+            row["cells"].append(text or None)
+            row["texts"].append(text)
+            row["excluded"] = "excluded_by" in source
     message = None
     if not found:
         reason = data.get("reason")
@@ -215,6 +234,7 @@ def results_table(workspace: Workspace, project_id: str, analysis: str, columns:
         title += " " + translate("(filtered)")
     return {"analysis": analysis, "title": title, **out, "critical": data.get("critical"),
             "critical_shown": _critical(shown), "total": len(found), "shown": len(shown),
+            "excluded_count": len(left_out),
             "filter": (translate(active.name) if isinstance(active.name, Term) else active.name)
             if active is not None else None, "message": message, "min_fs": data.get("min_fs")}
 

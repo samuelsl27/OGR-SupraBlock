@@ -27,7 +27,8 @@ Version 4: spec 004 (``settings.design``, ``settings.wedge``, ``joints.basal``).
 (``settings.toppling``, and the toppling analysis among ``settings.analyses``). Version 7: spec 007
 (``water``, and ``water`` in each joint property). Version 8: spec 008 (``loads``). Version 9: spec 009 (``support``,
 and ``settings.toppling.bolt_force_couple``). Version 10: spec 010 (``views``). Version 11: spec 011
-(``sensitivity``).
+(``sensitivity``). Version 12: spec 012. Version 13: spec 013 (``bench``). Version 14: spec 015 (``mode_filter``,
+``scale``).
 """
 
 from __future__ import annotations
@@ -58,8 +59,9 @@ SUFFIX = ".ogrsb"
 #: orientation definition; 6: spec 006 adds the toppling analysis and its block generation; 7: spec 007 adds
 #: the water and the water of each joint property; 8: spec 008 adds the loads; 9: spec 009 adds the support; 10: spec 010 adds the views;
 #: 11: spec 011 adds the sensitivity analyses; 12: spec 012 adds the statistics of the settings, the distributions of
-#: the data and the option of the probability in the titles; 13: spec 013 adds the persistence and the bench design)
-CURRENT_VERSION = 13
+#: the data and the option of the probability in the titles; 13: spec 013 adds the persistence and the bench design;
+#: 14: spec 015 adds the mode filter and the scaling of the blocks)
+CURRENT_VERSION = 14
 
 
 def _version_1_to_2(document: dict) -> dict:
@@ -282,12 +284,23 @@ def _version_12_to_13(document: dict) -> dict:
     return document
 
 
+def _version_13_to_14(document: dict) -> dict:
+    """Spec 015, RF-16: a file of version 13 had no mode filter nor scaling: neither applied, with their defaults."""
+
+    model = document.get("model")
+    if isinstance(model, dict):
+        added = {key: SECTIONS[key].write(SECTIONS[key].default()) for key in ("mode_filter", "scale")
+                 if key not in model}
+        document["model"] = {**model, **added}
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3, 3: _version_3_to_4,
                                                  4: _version_4_to_5, 5: _version_5_to_6, 6: _version_6_to_7,
                                                  7: _version_7_to_8, 8: _version_8_to_9,
                                                  9: _version_9_to_10, 10: _version_10_to_11, 11: _version_11_to_12,
-                                                 12: _version_12_to_13}
+                                                 12: _version_12_to_13, 13: _version_13_to_14}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")

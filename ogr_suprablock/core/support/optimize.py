@@ -49,12 +49,15 @@ def _least_fs(project, support: Support) -> dict[str, float | None]:
     common = dict(water=project.section("water"), loads=project.section("loads"), support=support)
     out: dict[str, float | None] = {}
     active = settings.active()
+    from ogr_suprablock.core.scale.model import extra_options  # spec 015: the mode filter and the scaling (decision 11)
+
     if "wedge" in active:
         out["wedge"] = wedge.wedge_results(slope, joints, replace(wedge.options_of(settings), bolt_details=False,
-                                                                  **common))["min_fs"]
+                                                                  **common, **extra_options(project, "wedge")))["min_fs"]
     if "planar" in active:
         out["planar"] = planar.planar_results(slope, joints, replace(planar.options_of(settings), bolt_details=False,
-                                                                     **common))["min_fs"]
+                                                                     **common, **extra_options(project, "planar")))[
+            "min_fs"]
     if "toppling" in active:
         out["toppling"] = toppling.toppling_results(slope, joints,
                                                     replace(toppling.options_of(settings), **common))["min_fs"]
