@@ -32,12 +32,14 @@ from ogr_coreblock.mechanics import FailureMode, block_equilibrium, sliding_dire
 from ogr_coreblock.orientation import intersection_line
 from ogr_coreblock.strength import MODELS, PARAMETER_SLOTS, shear_strength
 
+from ogr_suprablock.core.bench.model import blocked
+from ogr_suprablock.core.bench.persistence import JointLimit, limit_of
 from ogr_suprablock.core.joints.combinations import combinations, restricted
 from ogr_suprablock.core.joints.model import MODEL_KEYS, Joints
 from ogr_suprablock.core.loads.blocks import BlockLoads, favours, loads_on_blocks
 from ogr_suprablock.core.loads.model import Loads
 from ogr_suprablock.core.loads.section import LOADS
-from ogr_suprablock.core.messages import Said, say
+from ogr_suprablock.core.messages import ProjectError, Said, say
 from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.slope.model import Slope
 from ogr_suprablock.core.support.blocks import (
@@ -100,6 +102,8 @@ class WedgeOptions:
     bolt_details: bool = True
     #: the pairs of joints to compute, None for all: a sensitivity analysis follows one wedge (spec 011)
     only: tuple[tuple[int, int], ...] | None = None
+    #: the persistence of the joints (spec 013, RF-4, RF-5): None without it
+    persistence: JointLimit | None = None
 
 
 @dataclass(frozen=True)
@@ -392,6 +396,8 @@ def _wedge_data(candidate, roles, result, n, equilibrium, strengths, i, faces, w
     points = result.vertices[n].reshape(-1, 3)
     points = points[np.isfinite(points).all(axis=1)]
     backbreak = float(np.max((points - origin) @ back))
+    # its length along the crest: the L of the spill width of the bench design (spec 013, RF-12)
+    crest_length = float(np.ptp(points @ np.asarray(slope_geometry(slope).crest, dtype=float)))
     edges = result.edge_length[n]
     face, upper = roles.index(FACE), roles.index(UPPER)
     faces_data = []
@@ -433,7 +439,7 @@ def _wedge_data(candidate, roles, result, n, equilibrium, strengths, i, faces, w
                          "length": float(edges[roles.index(JOINT_1), roles.index(JOINT_2)])},
         "angles": {name: _finite(values[n]) for name, values in angles.items()},
         "bench_width": slope.upper_face.bench_width if not slope.upper_face.use_default_bench_width else backbreak,
-        "backbreak": backbreak, "scale": float(shape.scale), "scaled_by": shape.governs,
+        "backbreak": backbreak, "crest_length": crest_length, "scale": float(shape.scale), "scaled_by": shape.governs,
         "socket": bool(shape.socket), "tension_crack": bool(shape.crack),
         "favourable": favoured,
         # the water on the wedge (spec 007, RF-25): the design force of all of it, the groundwater on the crack,
@@ -467,7 +473,7 @@ def _shapes(slope, geometry, joints, combos, normals, options) -> tuple[list[_Ca
                 else:
                     candidates.append(_Candidate(pair, row, shape))
         return candidates, skipped
-    shapes = tetrahedra(slope, geometry, [(a, b, normals[a], normals[b]) for a, b in combos.wedge])
+    shapes = tetrahedra(slope, geometry, [(a, b, normals[a], normals[b]) for a, b in combos.wedge], options.persistence)
     for pair, shape in zip(combos.wedge, shapes):
         if isinstance(shape, Said):
             skipped.append(_skipped(pair, None, shape))
@@ -487,7 +493,8 @@ def _shape_key(slope, joints, options) -> str:
 
     planes = tuple((f.included, tuple((o.dip, o.dip_direction) for o in f.orientations)) for f in joints.families)
     basal = tuple((o.dip, o.dip_direction) for o in joints.basal_set().orientations)
-    return repr((replace(slope, material=None), planes, basal, options.block_shape, options.socket_wedges, options.only))
+    return repr((replace(slope, material=None), planes, basal, options.block_shape, options.socket_wedges, options.only,
+                 options.persistence))
 
 
 def _cached_shapes(slope, geometry, joints, combos, normals, options):
@@ -555,9 +562,12 @@ def compute(project, cancelled, progress) -> dict:
 
     from ogr_suprablock.core.support.optimize import resolved_support
 
+    limit = limit_of(project)  # spec 013, RF-1: only in a probabilistic analysis
+    if limit is not None and blocked(project) is not None:
+        raise ProjectError(blocked(project))  # RF-6
     support, optimization = resolved_support(project, cancelled, progress)  # spec 009, RF-15
     options = replace(options_of(project.section("settings")), water=project.section("water"),
-                      loads=project.section("loads"), support=support)
+                      loads=project.section("loads"), support=support, persistence=limit)
     data = wedge_results(project.section("slope"), project.section("joints"), options)
     data["optimization"] = optimization
     return data

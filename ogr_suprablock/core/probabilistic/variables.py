@@ -13,6 +13,12 @@ from 0), with two columns, ``.dip`` and ``.dip_direction``. A datum that is not 
 length, a crack that does not exist, the groundwater elevation with another method, a set excluded) keeps its
 distribution and is not sampled (RF-2, casos límite).
 
+With the persistence of spec 013 (its RF-3, RF-4, decision 7): the length of joint 1 and of joint 2
+(``persistence.joint_1``, ``persistence.joint_2``) when ticked with a distribution that varies, and with large spacing
+the position of the point where the joints meet on the face (``persistence.position``), uniform from 0 (crest) to 1
+(toe): one value of each per sample, for all its pairs. With the bench design on, the dip of the slope face is not
+sampled (its RF-17): the bench design sweeps it; nor is the bench width, which the bench design gives.
+
 The sampling is OGR-CoreBlock 010's (``Sampling``): Monte Carlo or Latin Hypercube (McKay, Beckman and Conover 1979),
 one sequence of random numbers per variable from the seed and its key (so adding or removing one changes no other), the
 Fisher distribution (Fisher 1953) with K = (81°/θ)² from a deviation θ (Butler 1992), the dip and dip direction apart
@@ -119,6 +125,10 @@ def _used_water(water, key: str) -> bool:
     return method in (ELEVATION, WATER_SURFACE)  # groundwater.hu
 
 
+#: the data of the slope the bench design gives itself (spec 013, RF-17): the dip of the face and the bench width
+SWEPT = ("face.dip", "upper_face.bench_width")
+
+
 def _section_variables(project) -> list[Variable]:
     from ogr_suprablock.core.loads.model import DISTRIBUTED as LOADS
     from ogr_suprablock.core.slope.model import DISTRIBUTED as SLOPE
@@ -126,10 +136,13 @@ def _section_variables(project) -> list[Variable]:
 
     out = []
     slope, water, loads = project.section("slope"), project.section("water"), project.section("loads")
+    from ogr_suprablock.core.bench.model import design_on
+
+    swept = design_on(project)  # spec 013, RF-17: the bench design sweeps the dip of the face
     for head, section, used, order in (("slope", slope, _used_slope, SLOPE), ("water", water, _used_water, WATER),
                                        ("loads", loads, lambda _s, _k: True, LOADS)):
         for key, distribution in sorted(section.distributions, key=lambda pair: order.index(pair[0])):
-            if not distribution.varies() or not used(section, key):
+            if not distribution.varies() or not used(section, key) or (swept and head == "slope" and key in SWEPT):
                 continue
             group, name = key.split(".")
             full = f"{head}.{key}"
@@ -234,13 +247,34 @@ def _orientation_variables(project) -> list[Variable]:
     return out
 
 
+def _bench_variables(project) -> list[Variable]:
+    """The lengths of the joints and the position of their intersection (spec 013, RF-3, RF-4)."""
+
+    from ogr_suprablock.core.bench.model import LARGE, PERSISTENCE, persistence_on
+
+    if not persistence_on(project):
+        return []
+    found = project.section("bench").persistence
+    out = []
+    for which in (1, 2):
+        joint = found.joint(which)
+        if joint.active and joint.distribution is not None and joint.distribution.varies():
+            code = f"bench.joint_{which}" if found.length == PERSISTENCE else f"bench.trace_{which}"
+            out.append(_scalar(f"persistence.joint_{which}", say(code), "length", joint.distribution, joint.mean))
+    if found.spacing == LARGE:
+        out.append(_scalar("persistence.position", say("bench.position_name"), "", Distribution("uniform", 0.0, 0.5, 0.5),
+                           0.5))
+    return out
+
+
 def random_variables(project) -> tuple[tuple[Variable, ...], tuple]:
     """The random variables of ``project`` (RF-2, RF-3, RF-6) in the order of the work flow (slope, water, loads,
     properties, orientations) and the correlations of RF-4. Raises :class:`ProjectError` for a distribution that
     its mean does not define, naming the variable."""
 
     properties, correlations = _property_variables(project)
-    return tuple(_section_variables(project) + properties + _orientation_variables(project)), tuple(correlations)
+    return (tuple(_section_variables(project) + properties + _orientation_variables(project) + _bench_variables(project)),
+            tuple(correlations))
 
 
 def columns(variables: Sequence[Variable]) -> tuple[Column, ...]:
@@ -317,6 +351,14 @@ def sample_project(project, names: Sequence[str], values: Sequence[float]):
             joints_changes.setdefault(("property", parts[1]), {})[parts[2]] = float(value)
         elif head == "orientation":
             joints_changes.setdefault(("orientation", f"{parts[1]}.{parts[2]}"), {})[parts[3]] = float(value)
+        elif head == "persistence":  # spec 013
+            bench = section("bench")
+            found = bench.persistence
+            if parts[1] == "position":
+                found = replace(found, position=float(value))
+            else:
+                found = replace(found, **{parts[1]: replace(found.joint(int(parts[1][-1])), mean=float(value))})
+            sections["bench"] = replace(bench, persistence=found)
         else:
             raise KeyError(name)
     if joints_changes:
@@ -406,13 +448,30 @@ def fingerprint_data(project) -> dict | None:
                           write_distribution(o.dip_direction_stats) if o.dip_direction_stats else None, o.fisher]
                          for o in f.orientations]}
 
-    return {"sampling": settings.sampling, "samples": int(settings.samples),
-            "seed": int(settings.seed) if settings.constant_seed else None,
-            "slope": written(project.section("slope").distributions),
-            "water": written(project.section("water").distributions),
-            "loads": written(project.section("loads").distributions),
-            "point_loads": [write_distribution(p.distribution) if p.distribution else None
-                            for p in project.section("loads").point_loads],
-            "properties": {p.key: [written(p.distributions), bool(p.correlate), float(p.correlation)]
-                           for p in joints.properties},
-            "families": {f.key: family(f) for f in joints.families}, "basal": family(joints.basal_set())}
+    found = {"sampling": settings.sampling, "samples": int(settings.samples),
+             "seed": int(settings.seed) if settings.constant_seed else None,
+             "slope": written(project.section("slope").distributions),
+             "water": written(project.section("water").distributions),
+             "loads": written(project.section("loads").distributions),
+             "point_loads": [write_distribution(p.distribution) if p.distribution else None
+                             for p in project.section("loads").point_loads],
+             "properties": {p.key: [written(p.distributions), bool(p.correlate), float(p.correlation)]
+                            for p in joints.properties},
+             "families": {f.key: family(f) for f in joints.families}, "basal": family(joints.basal_set())}
+    bench = _bench_fingerprint(project)
+    if bench is not None:  # without it, the fingerprint of format 12 (spec 013)
+        found["bench"] = bench
+    return found
+
+
+def _bench_fingerprint(project) -> dict | None:
+    """The persistence and the bench design when they act (spec 013, RF-21, decision 19)."""
+
+    from ogr_suprablock.core.bench.model import persistence_on
+    from ogr_suprablock.core.bench.section import write_design, write_persistence
+
+    if "bench" not in project.sections or not persistence_on(project):
+        return None
+    bench = project.section("bench")
+    return {"persistence": write_persistence(bench.persistence),
+            "design": write_design(bench.design) if bench.design.active else None}

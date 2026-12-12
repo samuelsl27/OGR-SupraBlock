@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import Callable
 
+from ogr_suprablock.api.ops.bench import bench_get, bench_set, bench_table
 from ogr_suprablock.api.ops.compute import compute
 from ogr_suprablock.api.ops.history import history, history_go_to, redo, undo
 from ogr_suprablock.api.ops.joints import (
@@ -130,6 +131,10 @@ OPERATIONS: dict[str, Callable] = {
     "random_variables": random_variables_get,
     "probabilistic_summary": probabilistic_summary,
     "probabilistic_sample": probabilistic_sample,
+    # spec 013: the persistence and the bench design
+    "bench_get": bench_get,
+    "bench_set": bench_set,
+    "bench_table": bench_table,
     "history": history,
     "history_go_to": history_go_to,
     "undo": undo,

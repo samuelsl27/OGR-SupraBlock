@@ -125,7 +125,9 @@ def wedge_polyhedron(project, wedge: Mapping) -> Polyhedron:
                             upward(orientation.dip, orientation.dip_direction),
                             getattr(settings, "socket_wedges", False))
     else:
-        shape = tetrahedral(slope, geometry, first, second, n1, n2)
+        from ogr_suprablock.core.bench.persistence import limit_of
+
+        shape = tetrahedral(slope, geometry, first, second, n1, n2, limit_of(project))  # spec 013: as computed
     if isinstance(shape, Said):
         return Polyhedron(np.zeros((0, 3)), (), ())
     result = block(shape.normals[None], shape.ds[None], shape.layout)
@@ -135,6 +137,7 @@ def wedge_polyhedron(project, wedge: Mapping) -> Polyhedron:
 def planar_polyhedron(project, planar: Mapping) -> Polyhedron:
     """The planar block of a row of the planar result (its joint) built again (decision 12)."""
 
+    from ogr_suprablock.core.bench.persistence import limit_of
     from ogr_suprablock.core.planar.geometry import planar_blocks
 
     slope, joints = project.section("slope"), project.section("joints")
@@ -142,7 +145,7 @@ def planar_polyhedron(project, planar: Mapping) -> Polyhedron:
     numbers = _numbered(slope, joints)
     joint = numbers[planar["joint"]]
     shape = planar_blocks(slope, slope_geometry(slope), [(joint.number, joint.dip, joint.dip_direction)],
-                          getattr(settings, "orientation_definition", "true_dip"))[0]
+                          getattr(settings, "orientation_definition", "true_dip"), limit_of(project))[0]
     if isinstance(shape, Said):
         return Polyhedron(np.zeros((0, 3)), (), ())
     result = block(shape.normals[None], shape.ds[None], shape.layout)

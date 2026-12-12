@@ -37,7 +37,7 @@ def test_the_decimals_are_those_of_ogr_coreblock_012():
 
 
 def test_the_section_is_registered_last_and_reads_back():
-    assert list(SECTIONS)[-2:] == ["views", "sensitivity"] and VIEWS.since == 10  # spec 011 adds «sensitivity»
+    assert list(SECTIONS)[-3:] == ["views", "sensitivity", "bench"] and VIEWS.since == 10
     some = _some()
     assert VIEWS.read(VIEWS.write(some), "model.views") == some
     assert VIEWS.read(VIEWS.write(Views()), "model.views") == Views()
@@ -77,12 +77,12 @@ def test_the_views_never_leave_a_result_out_of_date_but_are_saved():
 
 
 def test_the_files_of_earlier_versions_open_with_the_default_views():
-    assert fileformat.CURRENT_VERSION == 12  # spec 011 adds the sensitivity analyses after the views
+    assert fileformat.CURRENT_VERSION == 13  # spec 011 adds the sensitivity analyses after the views
     with analyses():  # the samples were written with no analysis registered
         for version in range(1, 11):
             loaded = fileformat.from_bytes((DATA / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
             assert loaded.converted_from == version and loaded.project.section("views") == Views(), version
-        current = (DATA / "format_v12.ogrsb").read_bytes()
+        current = (DATA / "format_v13.ogrsb").read_bytes()
         assert fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
         nine = fileformat.from_bytes((DATA / "format_v9.ogrsb").read_bytes(), UNIT_KEYS)
         assert fileformat.to_bytes(nine.project, nine.results, "0.0.0", "0.0.0") == current

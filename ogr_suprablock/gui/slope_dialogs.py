@@ -339,7 +339,7 @@ class SlopeGeometryEditor(QWidget):
 
     changed = Signal()
 
-    def __init__(self, slope: dict, units: str, parent=None, probabilistic: bool = False) -> None:
+    def __init__(self, slope: dict, units: str, parent=None, probabilistic: bool = False, swept: bool = False) -> None:
         super().__init__(parent)
         self.units = units_of(units)
         self.slope = SLOPE.read(slope, "slope")
@@ -408,6 +408,20 @@ class SlopeGeometryEditor(QWidget):
         self._number(crack, "tension_crack", "distance", tr("Distance from crest"))
         self._check(crack, "tension_crack", "use_minimum_area", tr("Define minimum area"))
         self._number(crack, "tension_crack", "minimum_area", tr("Minimum area"))
+        #: spec 013, RF-17: with the bench design on, the dip of the face and the bench width are not sampled
+        self.swept_note = None
+        if probabilistic and swept:
+            text = tr("The bench design is on: it sweeps the dip of the face and gives the bench width, so their "
+                      "distributions are kept and not sampled")
+            self.swept_note = QLabel(text)
+            self.swept_note.setObjectName("swept_note")
+            self.swept_note.setWordWrap(True)
+            self.swept_note.setStyleSheet(f"color: {theme_color('muted')};")
+            fields.addSpacing(6)
+            fields.addWidget(self.swept_note)
+            for key in ("face.dip", "upper_face.bench_width"):
+                if key in self.distributions:
+                    self.distributions[key].setToolTip(text)
         fields.addStretch(1)
 
         layout = QHBoxLayout(self)

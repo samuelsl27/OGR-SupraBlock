@@ -201,9 +201,9 @@ def test_the_probability_in_the_titles_is_a_display_option():
 
 
 def test_the_files_of_earlier_versions_open_deterministic_and_without_distributions():
-    assert fileformat.CURRENT_VERSION == 12
+    assert fileformat.CURRENT_VERSION == 13
     with analyses():  # the samples were written with no analysis registered
-        for version in range(1, 12):
+        for version in range(1, 13):
             loaded = fileformat.from_bytes((DATA / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
             project = loaded.project
             assert loaded.converted_from == version and not project.section("settings").probabilistic, version
@@ -211,7 +211,7 @@ def test_the_files_of_earlier_versions_open_deterministic_and_without_distributi
             joints = project.section("joints")
             assert all(p.distributions == () and not p.correlate for p in joints.properties)
             assert all(not o.has_statistics() for f in joints.families for o in f.orientations)
-        current = (DATA / "format_v12.ogrsb").read_bytes()
+        current = (DATA / "format_v13.ogrsb").read_bytes()
         assert fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
         eleven = fileformat.from_bytes((DATA / "format_v11.ogrsb").read_bytes(), UNIT_KEYS)
         assert fileformat.to_bytes(eleven.project, eleven.results, "0.0.0", "0.0.0") == current

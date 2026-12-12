@@ -31,6 +31,13 @@ crest) and leaves every vertex of the slope face on the side kept; with an obliq
 may cut part of the length only. A crack of less area than the minimum (with that box ticked) is ignored.
 It cuts the block after the bench width.
 
+**The persistence** (spec 013, RF-4, RF-5; its decisions 6 and 8): the block is 2D (per metre, or the same section
+along the length given), so the length of its joint is the length of the plane in section, the area of its face over
+the length; joint 2 does not count. Small spacing moves the joint towards the crest (as the bench width does) until
+that length is the one given; large spacing builds the block from the point of the face at the sampled position of the
+height (the backbreak of the maximum block times the position: the section reduced about the crest), and the block is
+not formed when it passes the bench width or its joint is longer than the one given.
+
 **Apparent dip** (RF-6; decision 5): the joint, the upper face and the crack are replaced by planes of
 their apparent dip in the dip direction α of the slope face, dipping to α (to α + 180° when it is
 negative), so that the block is their section extruded along the length: the equivalent 2D block.
@@ -48,6 +55,7 @@ import numpy as np
 from ogr_coreblock.geometry import BlockLayout, FaceKind, block
 from ogr_coreblock.orientation import apparent_dip, plane_normal
 
+from ogr_suprablock.core.bench.persistence import LARGE, SMALL, JointLimit, face_points, polygon_area
 from ogr_suprablock.core.messages import Said, say
 from ogr_suprablock.core.slope.geometry import SlopeGeometry, slope_geometry
 from ogr_suprablock.core.slope.model import Slope
@@ -161,7 +169,7 @@ def _height(points: np.ndarray, origin: np.ndarray, crest: np.ndarray) -> float:
 
 
 def planar_blocks(slope: Slope, geometry: SlopeGeometry, joints: Sequence[tuple[int, float, float]],
-                  orientation: str = TRUE_DIP) -> list[PlanarShape | Said]:
+                  orientation: str = TRUE_DIP, limit: JointLimit | None = None) -> list[PlanarShape | Said]:
     """The planar block of each joint ``(number, dip, dip_direction)`` (spec 003 numbers, true orientations)
     on ``slope``, whose geometry is ``geometry`` (spec 002), or why it forms none (RF-2). ``orientation``:
     ``"true_dip"`` or ``"apparent_dip"`` (RF-5, RF-6). The joints are built together: the maximum blocks, the
@@ -229,12 +237,28 @@ def planar_blocks(slope: Slope, geometry: SlopeGeometry, joints: Sequence[tuple[
         else:
             out[index] = say("planar.no_block", joint=numbers[index])
 
-    # the bench width (RF-3b)
-    if not slope.upper_face.use_default_bench_width:
+    given = not slope.upper_face.use_default_bench_width
+    if limit is not None and limit.spacing == LARGE:
+        # spec 013, RF-4: the block from the point at the sampled position, not formed if it passes the bench width
+        targets = {}
+        for k, (_, points, _, _) in list(built.items()):
+            target = float(limit.position) * float(np.max((points - origin) @ back))
+            if not limit.position > 0.0 or (given and target > slope.upper_face.bench_width + tolerance):
+                out[rows[k]] = say("bench.planar_exceeds", joint=numbers[rows[k]])
+                del built[k]
+            else:
+                targets[k] = target
+        for k in _bench(built, normals, origin, back, targets, tolerance, "position"):
+            out[rows[k]] = say("planar.no_block", joint=numbers[rows[k]])
+            del built[k]
+    elif given:
+        # the bench width (RF-3b)
         width = slope.upper_face.bench_width
         for k in _bench(built, normals, origin, back, width, tolerance):
             out[rows[k]] = say("planar.no_block", joint=numbers[rows[k]])
             del built[k]
+    if limit is not None and limit.joints[0] is not None:
+        _persistence(built, rows, numbers, out, normals, origin, back, length, limit, tolerance)
 
     # the crack (RF-4)
     cuts = {}
@@ -256,15 +280,54 @@ def planar_blocks(slope: Slope, geometry: SlopeGeometry, joints: Sequence[tuple[
     return out
 
 
-def _bench(built: dict, normals, origin, back, width, tolerance) -> list:
-    """Move the joint of each block of ``built`` (row → [terms, vertices, maximum height, limit]) whose
-    backbreak passes ``width`` until it is ``width`` (RF-3b), in batches; the rows that would leave no block."""
+def section_length(term, points, normals, length: float, tolerance: float) -> float:
+    """The length of the joint of a block in section (spec 013, decision 6): the area of its face over the length of
+    the block along the crest."""
 
+    on = face_points(points, normals[0], float(term[0]), tolerance)
+    return polygon_area(on, normals[0]) / length
+
+
+def _persistence(built, rows, numbers, out, normals, origin, back, length, limit: JointLimit, tolerance) -> None:
+    """The persistence of joint 1 on the blocks of ``built`` (spec 013, RF-4, RF-5): small spacing moves the joint
+    until its length in section is the one given (exact with the apparent dip; an oblique joint with the true dip is
+    moved again until it fits); large spacing leaves out the blocks whose joint is longer than the one given."""
+
+    given = float(limit.joints[0])
+    for _ in range(4):
+        targets = {}
+        for k, (term, points, _, _) in built.items():
+            found = section_length(term, points, normals[k], length, tolerance)
+            if found > given * (1.0 + 1e-9):
+                if limit.spacing == SMALL:
+                    targets[k] = float(np.max((points - origin) @ back)) * given / found
+                else:
+                    out[rows[k]] = say("bench.planar_short", joint=numbers[rows[k]])
+                    targets[k] = None
+        for k in [k for k, v in targets.items() if v is None]:
+            del built[k]
+            del targets[k]
+        if not targets:
+            return
+        for k in _bench(built, normals, origin, back, targets, tolerance, "persistence"):
+            out[rows[k]] = say("planar.no_block", joint=numbers[rows[k]])
+            del built[k]
+
+
+def _bench(built: dict, normals, origin, back, width, tolerance, label: str = "bench_width") -> list:
+    """Move the joint of each block of ``built`` (row → [terms, vertices, maximum height, limit]) whose
+    backbreak passes ``width`` (a number, or one per row: spec 013) until it is ``width`` (RF-3b), in batches; the
+    rows that would leave no block. ``label`` is the limit said in the shape."""
+
+    widths = width if isinstance(width, dict) else {k: width for k in built}
     lost = []
     moving = {}
     for k, (term, points, _, _) in built.items():
+        if k not in widths:
+            continue
+        width_k = widths[k]
         backbreak = float(np.max((points - origin) @ back))
-        if backbreak > width + tolerance:
+        if backbreak > width_k + tolerance:
             # the backbreak is linear in the term of the joint: its rate at the rear vertex (joint, upper face,
             # a lateral plane)
             rate = float(back @ np.linalg.solve(normals[k][[0, 2, 3]], [1.0, 0.0, 0.0]))
@@ -272,14 +335,14 @@ def _bench(built: dict, normals, origin, back, width, tolerance) -> list:
                 lost.append(k)
                 continue
             moving[k] = rate
-            built[k][3] = "bench_width"
+            built[k][3] = label
     for _ in range(8):
         if not moving:
             break
         keys = list(moving)
         for k in keys:
             backbreak = float(np.max((built[k][1] - origin) @ back))
-            built[k][0][0] += (width - backbreak) / moving[k]
+            built[k][0][0] += (widths[k] - backbreak) / moving[k]
         result = _blocks(normals[keys], np.array([built[k][0] for k in keys]), ROLES)
         for n, k in enumerate(keys):
             if not (result.valid[n] and result.volume[n] > 0.0):
@@ -287,7 +350,7 @@ def _bench(built: dict, normals, origin, back, width, tolerance) -> list:
                 del moving[k]
                 continue
             built[k][1] = _vertices(result, n)
-            if abs(float(np.max((built[k][1] - origin) @ back)) - width) <= tolerance:
+            if abs(float(np.max((built[k][1] - origin) @ back)) - widths[k]) <= tolerance:
                 del moving[k]
     return lost
 

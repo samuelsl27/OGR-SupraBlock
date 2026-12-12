@@ -98,6 +98,11 @@ ACTIONS: tuple[ActionSpec, ...] = (
     # spec 011: the sensitivity analysis (RF-1)
     ActionSpec("sensitivity", "Sensitivity Analysis…", "analysis", "",
                "Vary data between two values and draw the factor of safety of the block in view", separator_before=True),
+    # spec 013: the persistence analysis and the bench design (RF-1, RF-8)
+    ActionSpec("persistence_analysis", "Persistence Analysis…", "analysis", "",
+               "Joints of finite length: the blocks that can form, or the size they can have"),
+    ActionSpec("bench_design", "Bench Design…", "analysis", "",
+               "Sweep the bench face angle: probability of failure, minimum bench width and backbreak cells"),
     # spec 002: the slope (RF-13, RF-15)
     ActionSpec("slope_geometry", "Geometry…", "slope", "",
                "Slope face, upper face, overall base inclination and tension crack, with a figure"),
@@ -142,6 +147,10 @@ ACTIONS: tuple[ActionSpec, ...] = (
                "deterministic model of a probabilistic analysis"),
     ActionSpec("probabilistic_summary", "Probabilistic Summary…", "results", "", "Probability of failure, counts, "
                "statistics of the factor of safety and reliability index of each failure"),
+    # spec 013: the tables of the bench design (RF-19)
+    ActionSpec("bench_results", "Bench Design Results…", "results", "", "For each bench face angle, the probability "
+               "of failure, the normalized frequency and the minimum bench width; for each backbreak cell, its "
+               "probabilities"),
     ActionSpec("table_columns", "Table Columns…", "results", "", "Choose and order the columns of the table of each "
                "analysis", separator_before=True),
     ActionSpec("result_filters", "Result Filters…", "results", "", "Named filters of the results, with conditions on "

@@ -25,6 +25,13 @@ the trace of joint 1 on the upper face, going back. It is admitted when it leave
 less area than the minimum (with that box ticked) is ignored. It cuts the wedge after the limits (the
 bench width cannot leave the wedge shorter than the crack: then there is no block).
 
+**The persistence** (spec 013, RF-4, RF-5; its decision 8): with a :class:`JointLimit`, small spacing reduces the
+wedge already limited about the point of the crest until the length of each joint fits the one given (persistence or
+trace length: both are linear in the ratio, so the reduction min(1, P₁/J₁, P₂/J₂) is exact); large spacing builds the
+wedge from the point where the joints meet at the sampled position of the height (the maximum wedge reduced about the
+point of the crest by that fraction), which is not formed when it passes the bench width or the length («it exceeds the
+geometry») or a joint is longer than the one given.
+
 The wedge is finally moved along the crest so that its trace on the crest (the segment between the traces
 of its joints) is centred on the origin of the slope; without a trace on the crest, its extent along the
 crest. Where it is matters for the bolts of a pattern (spec 009, decision 3: so the reference counts them
@@ -41,6 +48,7 @@ import numpy as np
 from ogr_coreblock.geometry import BlockLayout, FaceKind, block, removability
 from ogr_coreblock.orientation import plane_normal
 
+from ogr_suprablock.core.bench.persistence import LARGE, SMALL, JointLimit, persistence, trace_length, face_points
 from ogr_suprablock.core.messages import Said, say
 from ogr_suprablock.core.slope.geometry import SlopeGeometry
 from ogr_suprablock.core.slope.model import Slope
@@ -119,14 +127,14 @@ _SIGNS = ((-1.0, -1.0), (-1.0, 1.0), (1.0, -1.0), (1.0, 1.0))
 
 
 def tetrahedral(slope: Slope, geometry: SlopeGeometry, first: int, second: int, n1: np.ndarray,
-                n2: np.ndarray) -> WedgeShape | Said:
+                n2: np.ndarray, limit: JointLimit | None = None) -> WedgeShape | Said:
     """The wedge of joints ``first`` and ``second`` (their numbers, spec 003) with upward unit normals
-    ``n1`` and ``n2``, or why they form none (RF-4)."""
+    ``n1`` and ``n2``, or why they form none (RF-4); with the persistence ``limit`` of spec 013."""
 
-    return tetrahedra(slope, geometry, [(first, second, n1, n2)])[0]
+    return tetrahedra(slope, geometry, [(first, second, n1, n2)], limit)[0]
 
 
-def tetrahedra(slope: Slope, geometry: SlopeGeometry, pairs) -> list[WedgeShape | Said]:
+def tetrahedra(slope: Slope, geometry: SlopeGeometry, pairs, limit: JointLimit | None = None) -> list[WedgeShape | Said]:
     """:func:`tetrahedral` of many pairs ``(first, second, n1, n2)``: the four codes of every pair in one
     batch of OGR-CoreBlock 004 (plan, «Medidas y equilibrio en lote»)."""
 
@@ -169,13 +177,13 @@ def tetrahedra(slope: Slope, geometry: SlopeGeometry, pairs) -> list[WedgeShape 
                 out[index] = say("wedge.not_removable", first=first, second=second)
                 continue
             out[index] = _limited(slope, geometry, first, second, n1, tops[index], code,
-                                  np.array(normals[4 * k + code]), _vertices(found, 4 * k + code))
+                                  np.array(normals[4 * k + code]), _vertices(found, 4 * k + code), limit)
     return out
 
 
-def _limited(slope, geometry, first, second, n1, top, code, normals, points) -> WedgeShape | Said:
-    """The maximum wedge limited by the bench width and the length (RF-2b), cut by the crack (RF-8) and
-    centred on the origin along the crest."""
+def _limited(slope, geometry, first, second, n1, top, code, normals, points, limit=None) -> WedgeShape | Said:
+    """The maximum wedge limited by the bench width and the length (RF-2b), reduced or placed by the persistence
+    (spec 013), cut by the crack (RF-8) and centred on the origin along the crest."""
 
     face = np.asarray(geometry.face_normal, dtype=float)
     upper = np.asarray(geometry.upper_normal, dtype=float)
@@ -194,6 +202,11 @@ def _limited(slope, geometry, first, second, n1, top, code, normals, points) -> 
         ratio = slope.face.length / extent
         if ratio < scale:
             scale, governs = ratio, "length"
+    if limit is not None:  # spec 013, RF-4, RF-5
+        placed = _persistence(limit, normals, points, top, upper, scale, governs)
+        if isinstance(placed, str):
+            return say(placed, first=first, second=second)
+        scale, governs = placed
     lowest = (1.0 - scale) * top  # P scaled about the point of the crest
     wedge_normals = normals
     wedge_ds = wedge_normals @ lowest
@@ -216,6 +229,43 @@ def _limited(slope, geometry, first, second, n1, top, code, normals, points) -> 
     shift = centring(points, top, face, upper, crest, np.asarray(slope.origin, dtype=float))
     wedge_ds = wedge_ds + wedge_normals @ shift
     return WedgeShape(wedge_normals, wedge_ds, roles, code, scale, governs, scale * slope.face.height, crack)
+
+
+def joint_lengths(limit: JointLimit, normals: np.ndarray, points: np.ndarray, top: np.ndarray,
+                  upper: np.ndarray) -> tuple[float, float]:
+    """The lengths of joint 1 and joint 2 of the maximum wedge of vertices ``points`` (its joints and its face through
+    the origin, its upper face through ``top``): the persistence of each face, or its longest trace on the slope face
+    and the upper face (spec 013, RF-2)."""
+
+    size = max(float(np.ptp(points, axis=0).max()), 1.0)
+    tolerance = 1e-9 * size
+    face, upper_d = normals[2], float(upper @ top)
+    out = []
+    for slot in (0, 1):
+        if limit.by_persistence():
+            out.append(persistence(face_points(points, normals[slot], 0.0, tolerance)))
+        else:
+            out.append(trace_length(points, normals[slot], 0.0, ((face, 0.0), (upper, upper_d)), tolerance))
+    return out[0], out[1]
+
+
+def _persistence(limit: JointLimit, normals, points, top, upper, scale: float, governs: str):
+    """The ratio and the limit that governs it with the persistence (spec 013, RF-4, RF-5), or the code of why the
+    wedge is not formed. ``scale`` is the ratio the bench width and the length gave."""
+
+    lengths = joint_lengths(limit, normals, points, top, upper)
+    if limit.spacing == SMALL:
+        for given, length in zip(limit.joints, lengths):
+            if given is not None and length * scale > given:
+                scale, governs = given / length, "persistence"
+        return scale, governs
+    position = float(limit.position)
+    if not position > 0.0 or position > scale * (1.0 + 1e-12):
+        return "bench.exceeds"  # the wedge from that point passes the bench width or the length
+    for given, length in zip(limit.joints, lengths):
+        if given is not None and length * position > given * (1.0 + 1e-12):
+            return "bench.short"
+    return position, "position"
 
 
 def centring(points: np.ndarray, top: np.ndarray, face: np.ndarray, upper: np.ndarray, crest: np.ndarray,

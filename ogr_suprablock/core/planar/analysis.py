@@ -33,11 +33,13 @@ from ogr_coreblock.geometry import block
 from ogr_coreblock.mechanics import FailureMode, block_equilibrium
 from ogr_coreblock.strength import PARAMETER_SLOTS
 
+from ogr_suprablock.core.bench.model import blocked
+from ogr_suprablock.core.bench.persistence import JointLimit, limit_of
 from ogr_suprablock.core.joints.combinations import combinations, restricted
 from ogr_suprablock.core.joints.model import Joints
 from ogr_suprablock.core.loads.blocks import loads_on_blocks
 from ogr_suprablock.core.loads.model import Loads
-from ogr_suprablock.core.messages import Said
+from ogr_suprablock.core.messages import ProjectError, Said
 from ogr_suprablock.core.planar.geometry import (
     CRACK,
     FACE,
@@ -96,6 +98,8 @@ class PlanarOptions:
     bolt_details: bool = True
     #: the joints to compute, None for all: a sensitivity analysis follows one block (spec 011)
     only: tuple[int, ...] | None = None
+    #: the persistence of the sliding joint (spec 013, RF-4, RF-5): None without it
+    persistence: JointLimit | None = None
 
 
 def _finite(value) -> float | None:
@@ -228,7 +232,7 @@ def planar_results(slope: Slope, joints: Joints, options: PlanarOptions = Planar
     combos = restricted(combinations(slope, joints), joints=options.only)
     numbers = {n.number: n for n in combos.numbers}
     shapes = planar_blocks(slope, geometry, [(n, numbers[n].dip, numbers[n].dip_direction) for n in combos.planar],
-                           options.orientation)
+                           options.orientation, options.persistence)
     used_geometry = slope_geometry(prepared(slope, options.orientation))  # its angles in section (RF-9)
     skipped = [_skipped(s.joints[0], s.reason) for s in combos.planar_skipped]
     groups: dict[tuple[str, ...], list[tuple[int, PlanarShape]]] = {}
@@ -269,9 +273,12 @@ def compute(project, cancelled, progress) -> dict:
 
     from ogr_suprablock.core.support.optimize import resolved_support
 
+    limit = limit_of(project)  # spec 013, RF-1: only in a probabilistic analysis
+    if limit is not None and blocked(project) is not None:
+        raise ProjectError(blocked(project))  # RF-6
     support, optimization = resolved_support(project, cancelled, progress)  # spec 009, RF-15
     options = replace(options_of(project.section("settings")), water=project.section("water"),
-                      loads=project.section("loads"), support=support)
+                      loads=project.section("loads"), support=support, persistence=limit)
     data = planar_results(project.section("slope"), project.section("joints"), options)
     data["optimization"] = optimization
     return data

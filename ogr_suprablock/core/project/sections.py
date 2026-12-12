@@ -339,7 +339,8 @@ register(SETTINGS)
 
 # The sections of the other specs register themselves when imported, after ``settings``, in the order
 # of the work flow (spec 002: the slope; spec 003: the joints; spec 007: the water; spec 008: the loads; spec 009: the
-# support; spec 010: the views; spec 011: the sensitivity analyses). Imported here so that whoever reads a project knows
+# support; spec 010: the views; spec 011: the sensitivity analyses; spec 013: the persistence and the bench
+# design). Imported here so that whoever reads a project knows
 # them all.
 from ogr_suprablock.core.slope import section as _slope_section  # noqa: E402,F401  (registers «slope»)
 from ogr_suprablock.core.joints import section as _joints_section  # noqa: E402,F401  (registers «joints»)
@@ -348,3 +349,4 @@ from ogr_suprablock.core.loads import section as _loads_section  # noqa: E402,F4
 from ogr_suprablock.core.support import section as _support_section  # noqa: E402,F401  (registers «support», 009)
 from ogr_suprablock.core.views import section as _views_section  # noqa: E402,F401  (registers «views», spec 010)
 from ogr_suprablock.core.sensitivity import section as _sensitivity_section  # noqa: E402,F401  (spec 011)
+from ogr_suprablock.core.bench import section as _bench_section  # noqa: E402,F401  (registers «bench», spec 013)

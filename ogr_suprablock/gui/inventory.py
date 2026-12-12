@@ -32,6 +32,10 @@ MAPPED: dict[str, str] = {
     "joint_statistics": "joint_properties_set",
     "show_mean_fs": "probabilistic_sample",
     "probabilistic_summary": "probabilistic_summary",
+    # spec 013
+    "persistence_analysis": "bench_set",
+    "bench_design": "bench_set",
+    "bench_results": "bench_table",
     "joint_import": "joints_import",
     "pressure_loads": "pressure_loads_set",
     "seismic_load": "seismic_load_set",

@@ -57,7 +57,10 @@ EXCEPTIONS = {("main_window.py", "do_{}"): "the name of the method of an action,
               ("views/scene.py", "toppling:{}:{}"): "the key of a piece of the 3D view (spec 010)",
               ("views/scene.py", "{}:bolts"): "the key of a piece of the 3D view (spec 010)",
               ("views/scene.py", "{}:loads"): "the key of a piece of the 3D view (spec 010)",
-              ("load_dialogs.py", "point_loads.{}.magnitude"): "the key of the datum of a button (spec 012)"}
+              ("load_dialogs.py", "point_loads.{}.magnitude"): "the key of the datum of a button (spec 012)",
+              ("bench/dialog.py", "persistence.{}.mean"): "the key of a box of the dialog (spec 013)",
+              ("bench/dialog.py", "persistence.{}"): "the key of the datum of a button (spec 013)",
+              ("bench/dialog.py", "design.{}"): "the key of a box of the dialog (spec 013)"}
 #: entries that are the same in both languages, each a decision
 SAME = {
     "{name}[*] — OGR SupraBlock": "the name of the project and of the program",
@@ -108,6 +111,13 @@ def used_keys() -> set[str]:
     from ogr_suprablock.gui.app import PHASE_TEXTS
 
     keys |= set(PHASE_TEXTS.values()) | {view_columns.SAMPLE_TITLE}
+    # spec 013: the step and the texts of the tables of the bench design, the names of the choices of its dialog
+    from ogr_suprablock.api.ops import bench as bench_ops
+    from ogr_suprablock.gui.bench import dialog as bench_dialog
+
+    keys |= {bench_ops.STEP} | set(bench_ops.TEXTS.values())
+    keys |= set(bench_dialog.LENGTH_NAMES.values()) | set(bench_dialog.SPACING_NAMES.values())
+    keys |= set(bench_dialog.OPTION_NAMES.values())
     return keys
 
 

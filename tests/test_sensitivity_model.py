@@ -23,7 +23,7 @@ TOPPLING_RUN = Run(50, (Row("slope.face.dip", 80.0, 55.0), Row("slope.base.incli
 
 
 def test_the_section_is_registered_last_with_nothing_by_default():
-    assert list(SECTIONS)[-1] == "sensitivity" and SENSITIVITY.since == 11
+    assert list(SECTIONS)[-2:] == ["sensitivity", "bench"] and SENSITIVITY.since == 11  # spec 013 adds «bench»
     assert SENSITIVITY.default() == Sensitivity()
     assert SENSITIVITY.write(Sensitivity()) == {"wedge": None, "planar": None, "toppling": None}
 
@@ -72,12 +72,12 @@ def test_a_sensitivity_analysis_leaves_the_results_current_and_is_saved():
 
 
 def test_the_files_of_earlier_versions_open_without_sensitivity_analyses():
-    assert fileformat.CURRENT_VERSION == 12
+    assert fileformat.CURRENT_VERSION == 13
     with analyses():  # the samples were written with no analysis registered
         for version in range(1, 11):
             loaded = fileformat.from_bytes((DATA / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
             assert loaded.converted_from == version and loaded.project.section("sensitivity") == Sensitivity(), version
-        current = (DATA / "format_v12.ogrsb").read_bytes()
+        current = (DATA / "format_v13.ogrsb").read_bytes()
         assert fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
         ten = fileformat.from_bytes((DATA / "format_v10.ogrsb").read_bytes(), UNIT_KEYS)
         assert fileformat.to_bytes(ten.project, ten.results, "0.0.0", "0.0.0") == current
