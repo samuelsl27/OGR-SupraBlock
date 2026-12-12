@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 #: The menus in the order of the work flow (RF-31). A menu with no action yet is not shown: its spec
 #: brings it (002: Slope, done; 003: Joints, done; 008: Loading, done; 009: Support, done; 010: Results, done; 011 adds
-#: its chart to Results).
+#: its chart to Results; 014 its charts).
 MENUS: tuple[tuple[str, str], ...] = (
     ("file", "File"),
     ("edit", "Edit"),
@@ -166,9 +166,20 @@ ACTIONS: tuple[ActionSpec, ...] = (
                "tab", separator_before=True),
     ActionSpec("kinematic_limits", "Show Kinematic Limits", "results", "", "The lateral limits and the friction cones "
                "in the stereonet", checkable=True),
-    # spec 011: the chart of a sensitivity analysis (RF-14)
-    ActionSpec("change_chart_data", "Change Chart Data…", "results", "", "The variables and ranges of the chart in view, "
-               "to compute it again", separator_before=True),
+    # spec 014: the charts of the results (RF-1, RF-2)
+    ActionSpec("histogram", "Histogram…", "results", "", "The histogram of a datum or a result of the blocks, with its "
+               "statistics, the best fit and the highlight of data", separator_before=True),
+    ActionSpec("scatter_plot", "Scatter Plot…", "results", "", "A datum or a result of the blocks against another, with "
+               "the regression line"),
+    ActionSpec("cumulative_plot", "Cumulative Plot…", "results", "", "The cumulative distribution of a datum or a "
+               "result of the blocks of a probabilistic analysis"),
+    ActionSpec("bench_chart", "Bench Design Chart…", "results", "", "The results of the bench design against the bench "
+               "face angle or the backbreak cell"),
+    ActionSpec("chart_options", "Chart Options", "results", "", "Show or hide the panel of the options of the charts",
+               checkable=True),
+    # spec 011: the chart of a sensitivity analysis (RF-14), any chart since spec 014 (RF-3)
+    ActionSpec("change_chart_data", "Change Chart Data…", "results", "", "The data of the chart in view, to draw it "
+               "again", separator_before=True),
     ActionSpec("copy_chart_data", "Copy Chart Data", "results", "", "The points of the chart in view to the clipboard, as "
                "a table"),
     ActionSpec("copy_chart_image", "Copy Chart Image", "results", "", "The chart in view to the clipboard, as a picture"),

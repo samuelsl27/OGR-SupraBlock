@@ -46,8 +46,10 @@ def test_the_table_has_every_operation_of_spec_001():
     spec_011 = {"sensitivity_variables", "sensitivity_run", "sensitivity_table", "sensitivity_export"}
     spec_012 = {"random_variables", "probabilistic_summary", "probabilistic_sample"}
     spec_013 = {"bench_get", "bench_set", "bench_table"}
+    spec_014 = {"chart_variables", "chart_histogram", "chart_scatter", "chart_cumulative", "chart_bench", "chart_table",
+                "chart_export"}
     assert set(OPERATIONS) == spec_001 | spec_002 | spec_003 | spec_007 | spec_008 | spec_009 | spec_010 | spec_011 | \
-        spec_012 | spec_013
+        spec_012 | spec_013 | spec_014
     assert _error(call, workspace=Workspace(), name="explode").said.code == "api.unknown_operation"
 
 

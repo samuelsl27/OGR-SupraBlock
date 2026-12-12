@@ -81,6 +81,18 @@ SAME = {
     "{variable} = {value} · FS {fs}": "a name, a number and a symbol (spec 011)",
     "3σ": "three times a symbol (spec 012, as the common editor of OGR-CoreBlock 016)",
     "{distribution}, σ = {deviation}": "a name, a symbol and a number (spec 012)",
+    "Beta": "the name of a distribution, the same in both languages (spec 014)",
+    "Gamma": "the name of a distribution, the same in both languages (spec 014)",
+    "Triangular": "the name of a distribution, the same in both languages (spec 014)",
+    "Lognormal": "the name of a distribution, the same in both languages (spec 014)",
+    "<": "a symbol of a comparison (spec 014)",
+    ">": "a symbol of a comparison (spec 014)",
+    "≤": "a symbol of a comparison (spec 014)",
+    "≥": "a symbol of a comparison (spec 014)",
+    "{angle}°": "a number and its unit (spec 014)",
+    "ID {id}": "an abbreviation and a number, the same in both languages (spec 014)",
+    "{x} = {xv} · {y} = {yv}": "two names and two numbers (spec 014)",
+    "{variable}: {low} – {high} · {axis}: {value}": "names and numbers (spec 014)",
 }
 
 
@@ -118,6 +130,15 @@ def used_keys() -> set[str]:
     keys |= {bench_ops.STEP} | set(bench_ops.TEXTS.values())
     keys |= set(bench_dialog.LENGTH_NAMES.values()) | set(bench_dialog.SPACING_NAMES.values())
     keys |= set(bench_dialog.OPTION_NAMES.values())
+    # spec 014: the texts of the charts of the API, the names of the distributions, the charts of the bench, the
+    # palettes, the titles of the dialogs and the names of the comparisons
+    from ogr_suprablock.api.ops import charts as chart_ops
+    from ogr_suprablock.gui.charts import dialogs as chart_dialogs
+    from ogr_suprablock.gui.charts.options import PALETTES
+
+    keys |= set(chart_ops.TEXTS.values()) | set(chart_ops.FIT_NAMES.values()) | set(chart_ops.BENCH_NAMES.values())
+    keys |= {name for name, _colours in PALETTES.values()} | set(chart_dialogs.TITLES.values())
+    keys |= {shown for _code, shown in chart_dialogs.OPERATORS}
     return keys
 
 
