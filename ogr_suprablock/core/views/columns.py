@@ -100,6 +100,23 @@ def _single_joint(row, _context):
     return Text("Joint {number}", {"number": row["joint"]})
 
 
+#: the parameter of the scaling of the user that governs a block (spec 015, RF-15), by its key: the text of the column
+#: «Scaled By» (keys of ``tr()``)
+SCALING_NAMES = {
+    "trace_length.joint_1": "Trace length (joint 1)", "trace_length.joint_2": "Trace length (joint 2)",
+    "trace_length.tension_crack": "Trace length (tension crack)", "trace_length.basal": "Trace length (basal joint)",
+    "persistence.joint_1": "Maximum persistence (joint 1)", "persistence.joint_2": "Maximum persistence (joint 2)",
+    "persistence.tension_crack": "Maximum persistence (tension crack)",
+    "persistence.basal": "Maximum persistence (basal joint)", "persistence.joint": "Maximum persistence (failure plane)",
+    "volume": "Volume", "weight": "Weight",
+}
+
+
+def _scaling_by(row, _context):
+    key = row.get("scaling_by")
+    return Text(SCALING_NAMES[key]) if key in SCALING_NAMES else None
+
+
 def _wedge_columns() -> tuple[Column, ...]:
     c = Column
     columns = [
@@ -152,6 +169,13 @@ def _wedge_columns() -> tuple[Column, ...]:
         c("joint_2", "Joint 2", "text", lambda r, x: _joint_text(r, x, "joint_2"), True),
         c("basal_joint", "Basal Joint", "text", lambda r, x: _joint_text(r, x, "basal")),
         c("scale", "Scale Factor", "scale", _get("scale")),
+        # spec 015, RF-8, RF-15: the scaling of the user and the trace and persistence of the crack
+        c("scaling_factor", "Block Scaling Factor", "scale", _get("scaling")),
+        c("scaling_by", "Scaled By", "text", _scaling_by),
+        c("trace_basal", "Trace Length (Basal Joint)", "length", _face("basal", "trace_length")),
+        c("persistence_basal", "Persistence (Basal Joint)", "length", _face("basal", "persistence")),
+        c("trace_tension_crack", "Trace Length (Tension Crack)", "length", _get("crack_trace")),
+        c("persistence_tension_crack", "Persistence (Tension Crack)", "length", _get("crack_persistence")),
     ]
     return tuple(columns)
 
@@ -190,6 +214,9 @@ def _planar_columns() -> tuple[Column, ...]:
         c("required_pressure", "Required Support Pressure", "stress", _get("required_pressure"), True),
         c("joint", "Joint", "text", _single_joint, True),
         c("scale", "Scale Factor", "scale", _get("scale")),
+        # spec 015, RF-15: the scaling of the user
+        c("scaling_factor", "Block Scaling Factor", "scale", _get("scaling")),
+        c("scaling_by", "Scaled By", "text", _scaling_by),
     )
 
 
@@ -280,7 +307,8 @@ def probabilistic_columns(data: Mapping | None, translate: Callable[[str], str] 
 
 
 #: every text a cell may hold (the keys of :class:`Text`), for the test of texts (rule 2)
-TEXTS = ("Joint {number}", "Basal joint {number}", "Yes", "No", *_TYPES.values(), *_MODES.values())
+TEXTS = ("Joint {number}", "Basal joint {number}", "Yes", "No", *_TYPES.values(), *_MODES.values(),
+         *SCALING_NAMES.values())
 
 
 def column(analysis: str, key: str) -> Column | None:

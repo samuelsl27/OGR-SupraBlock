@@ -42,7 +42,7 @@ Units: lengths and coordinates in m; normals without unit.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from ogr_coreblock.geometry import BlockLayout, FaceKind, block, removability
@@ -81,6 +81,10 @@ class WedgeShape:
     height: float
     crack: bool = False
     socket: bool = False
+    #: the factor the limits of the user gave (spec 015, RF-10) and the key of the parameter that governs it ("" when
+    #: it is not scaled)
+    scaling: float = 1.0
+    scaling_by: str = ""
 
     @property
     def layout(self) -> BlockLayout:
@@ -88,6 +92,45 @@ class WedgeShape:
 
     def index(self, role: str) -> int:
         return self.roles.index(role) if role in self.roles else -1
+
+
+def scaled_wedges(shapes: list[WedgeShape], limits, unit_weight: float, slope: Slope,
+                  geometry: SlopeGeometry) -> list[WedgeShape]:
+    """The wedges scaled to the ``limits`` of the user (spec 015, RF-10 to RF-12; key of the parameter → value), each
+    about its highest vertex on the crest (on the slope face for a socket wedge), every half-space but the slope face
+    and the upper face moving (the tension crack too: decision 7), and centred on the origin along the crest again
+    (spec 009, decision 3). A batch of OGR-CoreBlock 013 per kind of wedge; without limits, the shapes as they are."""
+
+    from ogr_suprablock.core.scale.geometry import scale_batch, vertices, wedge_centre
+
+    if not limits or not shapes:
+        return list(shapes)
+    face = np.asarray(geometry.face_normal, dtype=float)
+    upper = np.asarray(geometry.upper_normal, dtype=float)
+    crest = np.asarray(geometry.crest, dtype=float)
+    origin = np.asarray(slope.origin, dtype=float)
+    out = list(shapes)
+    groups: dict[tuple[str, ...], list[int]] = {}
+    for index, shape in enumerate(shapes):
+        groups.setdefault(shape.roles, []).append(index)
+    for roles, indices in groups.items():
+        layout = shapes[indices[0]].layout
+        normals = np.array([shapes[i].normals for i in indices])
+        ds = np.array([shapes[i].ds for i in indices])
+        f, u = roles.index(FACE), roles.index(UPPER)
+        points = vertices(normals, ds, layout)
+        centres = np.array([wedge_centre(p, n, d, f, u) for p, n, d in zip(points, normals, ds)])
+        moves = np.array([role not in (FACE, UPPER) for role in roles])
+        factors, keys, scaled = scale_batch(normals, ds, roles, layout, centres, moves, limits, unit_weight)
+        moved = vertices(normals, scaled, layout)
+        for k, i in enumerate(indices):
+            shape = shapes[i]
+            if factors[k] >= 1.0:
+                continue
+            terms = scaled[k] + shape.normals @ centring(moved[k], origin, face, upper, crest, origin)
+            out[i] = replace(shape, ds=terms, height=shape.height * float(factors[k]), scaling=float(factors[k]),
+                             scaling_by=keys[k])
+    return out
 
 
 def upward(dip: float, dip_direction: float) -> np.ndarray:

@@ -111,6 +111,7 @@ class ViewsController(QObject):
         self.area.activated.connect(self._tab_activated)
         self.area.closed.connect(self._tab_closed)
         self.table.chosen.connect(lambda block_id: self.choose(self.state.active, block_id))
+        self.table.excluded_toggled.connect(self._show_excluded)
         self.table.context_requested.connect(self._table_menu)
         self.table.filters.applied.connect(self._quick_filter)
         self.table.filters.cleared.connect(lambda: self.window.do_clear_filter())
@@ -317,6 +318,8 @@ class ViewsController(QObject):
             return ""
         if not rows(analysis, data):
             reason = data.get("reason")
+            if reason and reason.get("code") == "filter.all_excluded":  # spec 015, RF-5: not «no block is formed»
+                return Said(reason["code"], reason.get("fields", {})).render(tr)
             text = tr("No block is formed")
             return f"{text}: {Said(reason['code'], reason.get('fields', {})).render(tr)}" if reason else text
         if not self.kept_rows(analysis):
@@ -453,7 +456,7 @@ class ViewsController(QObject):
         if analysis in self._data and self._data[analysis] is not None:
             try:
                 table = call(self.window.app.workspace, "results_table", project_id=self.window.project_id,
-                             analysis=analysis, translate=tr)
+                             analysis=analysis, translate=tr, excluded=self.table.show_excluded.isChecked())
             except ProjectError as error:
                 message = error.said.render(tr)
         elif analysis in self._data:
@@ -479,6 +482,11 @@ class ViewsController(QObject):
             self.table.filters.show_values({"fs": quick.fs, "volume": shown(quick.volume, Quantity.VOLUME),
                                             "weight": shown(quick.weight, Quantity.WEIGHT)})
         self._show_legend()
+
+    def _show_excluded(self, _shown: bool) -> None:
+        """«Show the blocks excluded by the mode filter» (spec 015, RF-4): the table again."""
+
+        self._show_table()
 
     def _show_legend(self) -> None:
         views = self.views()

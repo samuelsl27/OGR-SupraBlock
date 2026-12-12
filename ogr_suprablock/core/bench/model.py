@@ -162,13 +162,17 @@ def bench_width(design: Design, height: float, angle: float) -> float | None:
 
 
 def blocked(project) -> Said | None:
-    """What keeps the persistence and the bench design off (RF-6), or None: the tension crack or the basal joint (and,
-    with spec 015, the scaling of the blocks)."""
+    """What keeps the persistence and the bench design off (RF-6), or None: the tension crack, the basal joint or the
+    scaling of the blocks (spec 015, RF-14)."""
+
+    from ogr_suprablock.core.scale.model import scaling_on
 
     if project.section("slope").tension_crack.exists:
         return say("bench.blocked_crack")
     if project.section("settings").block_shape == "basal_joint":
         return say("bench.blocked_basal")
+    if scaling_on(project):
+        return say("bench.blocked_scale")
     return None
 
 

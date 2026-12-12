@@ -28,7 +28,6 @@ from ogr_suprablock.core.bench.aggregate import BLOCKS, angle_summary, finish
 from ogr_suprablock.core.bench.model import LARGE, VERTICAL, JointLength, angles, bench_width
 from ogr_suprablock.core.bench.section import write_persistence
 from ogr_suprablock.core.messages import say
-from ogr_suprablock.core.probabilistic.summary import ROWS_KEY
 
 _SAME = 1e-9
 
@@ -65,14 +64,15 @@ def _rows_and_generated(project, analysis: str, samples, cancelled, progress, co
     from ogr_suprablock.core.probabilistic.variables import sample_project
     from ogr_suprablock.core.project.compute import ANALYSES
 
-    key = ROWS_KEY[analysis]
+    from ogr_suprablock.core.probabilistic.run import tried
+
     mean = ANALYSES[analysis].compute(sample_project(project, (), ()), cancelled, None)
-    tried = len(mean.get(key) or []) + len(mean.get("skipped") or [])
+    attempts = tried(mean, analysis)  # with the blocks the mode filter excludes (spec 015, RF-2)
     found = evaluate(project, analysis, samples.names, samples.values, cancelled, progress, count)
     rows, generated = [], 0
-    for sample_rows, combinations, _ in found:
+    for sample_rows, _excluded, combinations, _ in found:
         rows.extend(sample_rows)
-        generated += tried if combinations is None else combinations
+        generated += attempts if combinations is None else combinations
     return rows, generated
 
 

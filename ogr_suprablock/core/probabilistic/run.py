@@ -26,6 +26,7 @@ import time
 from collections import Counter
 from typing import Callable, Mapping, Sequence
 
+from ogr_suprablock.core.messages import say
 from ogr_suprablock.core.probabilistic.summary import ROWS_KEY, factor, summary
 from ogr_suprablock.core.probabilistic.variables import Samples, draw, sample_problem, sample_project
 
@@ -61,10 +62,18 @@ def _context(project) -> dict:
     return context(project)
 
 
+def tried(data: Mapping, analysis: str) -> int:
+    """The combinations a result of ``analysis`` tried: the blocks formed, those the mode filter excluded (spec 015,
+    RF-2: generated and invalid) and those that formed none."""
+
+    return len(data.get(ROWS_KEY[analysis]) or []) + len(data.get("excluded") or []) + len(data.get("skipped") or [])
+
+
 def evaluate_samples(project, analysis: str, names: Sequence[str], values: Sequence[Sequence[float]],
-                     first: int) -> list[tuple[list[dict], int | None, dict | None]]:
-    """For each sample of ``values`` (numbered from ``first``): the rows of the blocks it forms, the combinations its
-    failure tries (None when its values are not admitted) and why it forms none."""
+                     first: int) -> list[tuple[list[dict], list[dict], int | None, dict | None]]:
+    """For each sample of ``values`` (numbered from ``first``): the rows of the blocks it forms, those the mode filter
+    excludes (spec 015), the combinations its failure tries (None when its values are not admitted) and why it forms
+    none."""
 
     from ogr_suprablock.core.project.compute import ANALYSES
 
@@ -75,19 +84,19 @@ def evaluate_samples(project, analysis: str, names: Sequence[str], values: Seque
         sample = sample_project(project, names, row_values)
         problem = sample_problem(sample)
         if problem is not None:
-            out.append(([], None, problem.as_dict()))
+            out.append(([], [], None, problem.as_dict()))
             continue
         data = compute(sample, lambda: False, None)
-        rows = list(data.get(key) or [])
         sampled = dict(zip(names, map(float, row_values)))
         context = _context(sample)
-        kept = []
-        for row in rows:
-            row = {**row, "sample": first + offset, "sampled": sampled, "context": context}
-            if analysis == "toppling":
-                row.pop("blocks", None)  # decision 1: computed again when the sample is seen
-            kept.append(row)
-        out.append((kept, len(rows) + len(data.get("skipped") or []), data.get("reason")))
+        kept, excluded = [], []
+        for rows, into in ((data.get(key) or [], kept), (data.get("excluded") or [], excluded)):
+            for row in rows:
+                row = {**row, "sample": first + offset, "sampled": sampled, "context": context}
+                if analysis == "toppling":
+                    row.pop("blocks", None)  # decision 1: computed again when the sample is seen
+                into.append(row)
+        out.append((kept, excluded, tried(data, analysis), data.get("reason")))
     return out
 
 
@@ -127,17 +136,19 @@ def assemble(analysis: str, mean: Mapping, samples: Samples, found: Sequence) ->
     """The result of :func:`run` from the mean result and what each sample gave."""
 
     key = ROWS_KEY[analysis]
-    tried = len(mean.get(key) or []) + len(mean.get("skipped") or [])
-    rows, generated, reasons = [], 0, Counter()
-    for sample_rows, combinations, reason in found:
+    attempts = tried(mean, analysis)
+    rows, excluded, generated, reasons = [], [], 0, Counter()
+    for sample_rows, sample_excluded, combinations, reason in found:
         rows.extend(sample_rows)
-        generated += tried if combinations is None else combinations
-        if not sample_rows and reason:
+        excluded.extend(sample_excluded)
+        generated += attempts if combinations is None else combinations
+        if not sample_rows and not sample_excluded and reason:
             reasons[(reason["code"], tuple(sorted(reason.get("fields", {}).items())))] += 1
-    for number, row in enumerate(rows, start=1):
-        row["id"] = number
-    data = {k: v for k, v in mean.items() if k not in (key, "skipped", "critical", "min_fs", "reason", "limited")}
-    data.update({key: rows, "skipped": [], "critical": None, "min_fs": None, "reason": None})
+    for number, row in enumerate(rows + excluded, start=1):
+        row["id"] = number  # the blocks the mode filter excludes after those it admits (spec 015, decision 9)
+    data = {k: v for k, v in mean.items()
+            if k not in (key, "skipped", "critical", "min_fs", "reason", "limited", "excluded")}
+    data.update({key: rows, "skipped": [], "critical": None, "min_fs": None, "reason": None, "excluded": excluded})
     if analysis == "toppling":
         data["limited"] = None
     if rows:
@@ -146,6 +157,8 @@ def assemble(analysis: str, mean: Mapping, samples: Samples, found: Sequence) ->
         data["critical"], data["min_fs"] = critical["id"], critical.get("fs")
         if analysis == "toppling":
             data["limited"] = critical.get("limited")
+    elif excluded:  # spec 015, RF-5: every block formed is excluded by the mode filter
+        data["reason"] = say("filter.all_excluded").as_dict()
     elif reasons:
         (code, fields), _ = reasons.most_common(1)[0]
         data["reason"] = {"code": code, "message": "", "fields": dict(fields)}

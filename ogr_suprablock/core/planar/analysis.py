@@ -25,7 +25,7 @@ from __future__ import annotations
 import math
 from collections import Counter
 from dataclasses import dataclass, replace
-from typing import Callable
+from typing import Callable, Mapping
 
 import numpy as np
 from ogr_coreblock.design import NONE, DesignStandard, design_joint, design_weight
@@ -39,7 +39,9 @@ from ogr_suprablock.core.joints.combinations import combinations, restricted
 from ogr_suprablock.core.joints.model import Joints
 from ogr_suprablock.core.loads.blocks import loads_on_blocks
 from ogr_suprablock.core.loads.model import Loads
-from ogr_suprablock.core.messages import ProjectError, Said
+from ogr_suprablock.core.messages import ProjectError, Said, say
+from ogr_suprablock.core.modes import filtering
+from ogr_suprablock.core.modes.model import ModeFilter
 from ogr_suprablock.core.planar.geometry import (
     CRACK,
     FACE,
@@ -100,6 +102,10 @@ class PlanarOptions:
     only: tuple[int, ...] | None = None
     #: the persistence of the sliding joint (spec 013, RF-4, RF-5): None without it
     persistence: JointLimit | None = None
+    #: the failure mode filter (spec 015, RF-2): None when it excludes nothing
+    mode_filter: ModeFilter | None = None
+    #: the limits the blocks are scaled to (spec 015, RF-10), key of the parameter → value: None without them
+    scale: Mapping[str, float] | None = None
 
 
 def _finite(value) -> float | None:
@@ -198,6 +204,8 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
             "required_pressure": required_pressure(options.design_fs, fs, driving, resisting, face_area,
                                                    mode == "stable"),
             "scale": float(shape.scale), "scaled_by": shape.scaled_by, "tension_crack": bool(shape.crack),
+            # the scaling of the user (spec 015, RF-15): its factor and the parameter that governs it ("" without it)
+            "scaling": float(shape.scaling), "scaling_by": shape.scaling_by,
             "favourable": favoured,
             # the water on the block (spec 007, RF-25): the design force of all of it, the groundwater on the plane
             # and on the crack (force and mean pressure), the ponded water
@@ -225,14 +233,15 @@ def planar_results(slope: Slope, joints: Joints, options: PlanarOptions = Planar
                "skipped": [], "critical": None, "min_fs": None, "reason": None,
                "problems": [p.as_dict() for p in geometry.problems], "water": water_summary(options.water),
                "loads": loads_summary(options.loads), "support": support_summary(options.support),
-               "optimization": None}
+               "optimization": None, "excluded": [], "mode_filter": filtering.summary(options.mode_filter),
+               "scale": {"limits": dict(options.scale or {})}}
     if geometry.problems:
         summary["reason"] = geometry.problems[0].as_dict()
         return summary
     combos = restricted(combinations(slope, joints), joints=options.only)
     numbers = {n.number: n for n in combos.numbers}
     shapes = planar_blocks(slope, geometry, [(n, numbers[n].dip, numbers[n].dip_direction) for n in combos.planar],
-                           options.orientation, options.persistence)
+                           options.orientation, options.persistence, options.scale)
     used_geometry = slope_geometry(prepared(slope, options.orientation))  # its angles in section (RF-9)
     skipped = [_skipped(s.joints[0], s.reason) for s in combos.planar_skipped]
     groups: dict[tuple[str, ...], list[tuple[int, PlanarShape]]] = {}
@@ -246,14 +255,19 @@ def planar_results(slope: Slope, joints: Joints, options: PlanarOptions = Planar
         blocks += _measure(group, slope, used_geometry, joints, numbers, options)
     blocks.sort(key=lambda b: b["joint"])
     for number, data in enumerate(blocks, start=1):
-        data["id"] = number
-    summary["blocks"] = blocks
+        data["id"] = number  # numbered before the filter: the number of a block does not change with it (spec 015)
+    blocks, excluded = filtering.split("planar", blocks, options.mode_filter)  # spec 015, RF-2
+    summary["blocks"], summary["excluded"] = blocks, excluded
     summary["skipped"] = sorted(skipped, key=lambda s: s["joint"])
     if blocks:
         lowest = min(b["fs"] for b in blocks)
         critical = next(b for b in blocks if b["fs"] <= lowest + _TIE * abs(lowest))
         summary["critical"], summary["min_fs"] = critical["id"], critical["fs"]
         kept_bolts(blocks, critical["id"])
+        kept_bolts(excluded, None)
+    elif excluded:  # spec 015, RF-5: not «no block is formed»
+        summary["reason"] = say("filter.all_excluded").as_dict()
+        kept_bolts(excluded, None)
     elif summary["skipped"]:
         codes = Counter(s["reason"]["code"] for s in summary["skipped"])
         common = codes.most_common(1)[0][0]
@@ -271,6 +285,7 @@ def options_of(settings) -> PlanarOptions:
 def compute(project, cancelled, progress) -> dict:
     """The analysis «planar» of the host of the calculation (spec 001)."""
 
+    from ogr_suprablock.core.scale.model import extra_options
     from ogr_suprablock.core.support.optimize import resolved_support
 
     limit = limit_of(project)  # spec 013, RF-1: only in a probabilistic analysis
@@ -278,7 +293,8 @@ def compute(project, cancelled, progress) -> dict:
         raise ProjectError(blocked(project))  # RF-6
     support, optimization = resolved_support(project, cancelled, progress)  # spec 009, RF-15
     options = replace(options_of(project.section("settings")), water=project.section("water"),
-                      loads=project.section("loads"), support=support, persistence=limit)
+                      loads=project.section("loads"), support=support, persistence=limit,
+                      **extra_options(project, "planar"))  # spec 015: the mode filter and the scaling
     data = planar_results(project.section("slope"), project.section("joints"), options)
     data["optimization"] = optimization
     return data

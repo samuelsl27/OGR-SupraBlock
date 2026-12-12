@@ -237,6 +237,14 @@ MESSAGES: dict[str, str] = {
     "bench.no_bench": "{angle}°: the face is not steeper than the inter-ramp angle ({ira}°): no bench",
     "bench.no_result": "{analysis}: there is no bench design in the result of the model",
     "bench.no_angle": "There is no bench face angle {angle}° in the bench design",
+    "bench.blocked_scale": "Not with scaled blocks: press «Maximize» in «Analysis > Scale Block…» to use the "
+                           "persistence or the bench design",
+    # the mode filter and the scaling of the blocks (spec 015)
+    "filter.all_excluded": "The mode filter excludes every block",
+    "scale.blocked_persistence": "Not with the persistence analysis or the bench design: turn them off in «Analysis > "
+                                 "Persistence Analysis…» to scale the blocks",
+    "scale.unknown_failure": "{path}: only the wedge and the planar failure are scaled, not «{found}»",
+    "scale.unknown_limit": "{path}: there is no scaling parameter «{found}»",
     # the charts (spec 014)
     "charts.unknown_variable": "{path}: the failure «{analysis}» has no variable «{found}» to plot",
     "charts.range": "{path}: the upper value ({found}) cannot be less than the lower one ({low})",

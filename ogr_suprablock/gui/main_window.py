@@ -34,7 +34,7 @@ from ogr_suprablock.gui.actions import ACTIONS, TOOLBAR, gate, menus_in_use
 from ogr_suprablock.gui.history_dialog import HistoryDialog, step_names
 from ogr_suprablock.gui.joint_panel import JointPanel
 from ogr_suprablock.gui.project_settings import ProjectSettingsDialog
-from ogr_suprablock.gui.views.common import analysis_icon
+from ogr_suprablock.gui.views.common import analysis_icon, analysis_name, excluded_by_filter
 from ogr_suprablock.gui.views.controller import ViewsController
 
 
@@ -180,7 +180,7 @@ class MainWindow(QMainWindow):
             icon.setPixmap(analysis_icon(key))
             icon.setVisible(False)
             self.status_slot(key).setVisible(False)
-        for key in ("support", "viewing", "filter", "hover"):
+        for key in ("support", "viewing", "filter", "mode_filter", "hover"):  # mode_filter: spec 015, RF-3
             self.status_slot(key).setVisible(False)
 
     def _build_joint_panel(self) -> None:
@@ -249,6 +249,7 @@ class MainWindow(QMainWindow):
         if hasattr(self, "views") and self.views.alive():
             self.views.refresh()
             self.refresh_actions()
+            self._refresh_scale_dialog()  # spec 015: the current values follow the results
 
     def _show_calculation(self, computing: bool = False) -> None:
         document = self.document
@@ -284,6 +285,7 @@ class MainWindow(QMainWindow):
         self._show_planar(states)
         self._show_toppling(states)
         self._show_spacing(optimization)
+        self._show_mode_filter()  # spec 015, RF-3
 
     def _show_wedge(self, states) -> None:
         """The minimum FS of the wedges in the status bar, with its criterion (spec 004, RF-5, RF-11, RF-13,
@@ -296,7 +298,8 @@ class MainWindow(QMainWindow):
             return
         tip = ""
         if data.get("min_fs") is None:
-            text = tr("Wedge: no wedge is formed")
+            text = tr("Wedge: no wedge is formed") if not excluded_by_filter(data) else \
+                tr("{analysis}: the mode filter excludes every block").format(analysis=analysis_name("wedge"))
             tip = self._reason_of(data)
         elif math.isinf(data["min_fs"]):
             text = tr("Wedge: stable without limit")
@@ -316,7 +319,8 @@ class MainWindow(QMainWindow):
             return
         tip = ""
         if data.get("min_fs") is None:
-            text = tr("Planar: no planar block is formed")
+            text = tr("Planar: no planar block is formed") if not excluded_by_filter(data) else \
+                tr("{analysis}: the mode filter excludes every block").format(analysis=analysis_name("planar"))
             tip = self._reason_of(data)
         elif math.isinf(data["min_fs"]):
             text = tr("Planar: stable without limit")
@@ -1122,6 +1126,108 @@ class MainWindow(QMainWindow):
         window.show()
         window.raise_()
 
+    # -------------------------------------------------------- the mode filter and the scaling (spec 015)
+
+    def do_mode_filter(self):
+        """RF-1: the dialog of the failure mode filter, applied as one step by the API."""
+
+        from ogr_coreblock.ui.editors.fields import EditorDialog
+
+        from ogr_suprablock.gui.scale.filter_dialog import ModeFilterEditor
+
+        found = self.run("mode_filter_get")
+        if found is None:
+            return None
+        dialog = EditorDialog(ModeFilterEditor(found), lambda: tr("Failure Mode Filter"), self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.applied.connect(self.apply_mode_filter)
+        self.mode_filter_dialog = dialog
+        dialog.open()
+        return dialog
+
+    def apply_mode_filter(self, values: dict) -> None:
+        if self.run("mode_filter_set", compute=False, **values) is not None:
+            self.changed()
+
+    def _scale_reason(self) -> str:
+        """Why «Scale Block…» cannot open now, or "" (RF-7, RF-14): another view active, the persistence acting."""
+
+        from ogr_suprablock.core.scale.model import scale_blocked, scaling_on
+
+        analysis = self.views.state.active
+        if analysis not in ("wedge", "planar") or analysis not in self.views.analyses():
+            return tr("Click the view of the wedge or of the planar failure first: the blocks of the active view are "
+                      "scaled")
+        project = self.document.project
+        blocked = scale_blocked(project)
+        if blocked is not None and not scaling_on(project):  # scaled anyway: open, to press «Maximize»
+            return text_of(blocked)
+        return ""
+
+    def _scale_got(self, analysis: str):
+        viewed = self.views.viewed_row(analysis)
+        return self.run("scale_get", analysis=analysis, block_id=viewed["id"] if viewed else None, translate=tr)
+
+    def do_scale_block(self):
+        """RF-7, RF-13: the dialog of the scaling of the failure of the active view, applied as one step by the API;
+        its current values follow the results."""
+
+        from ogr_coreblock.ui.editors.fields import EditorDialog
+
+        from ogr_suprablock.gui.scale.scale_dialog import TITLES, ScaleEditor
+        from ogr_suprablock.gui.slope_dialogs import units_of
+
+        reason = self._scale_reason()
+        if reason:
+            self.statusBar().showMessage(reason, 10000)
+            return None
+        analysis = self.views.state.active
+        got = self._scale_got(analysis)
+        if got is None:
+            return None
+        editor = ScaleEditor(got, units_of(got["units"]))
+        dialog = EditorDialog(editor, lambda: tr(TITLES[analysis]), self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.applied.connect(lambda values: self.apply_scale(analysis, values))
+        editor.maximize.connect(lambda: self.apply_scale(analysis, {"maximize": True}))
+        self.scale_dialog = dialog
+        dialog.open()
+        return dialog
+
+    def apply_scale(self, analysis: str, values: dict) -> None:
+        if self.run("scale_set", analysis=analysis, compute=False, **values) is not None:
+            self.changed()
+            self._refresh_scale_dialog()
+
+    def _refresh_scale_dialog(self) -> None:
+        """The current values of the dialog of the scaling again, if it is open (the reference updates them on
+        Apply)."""
+
+        from shiboken6 import isValid
+
+        dialog = getattr(self, "scale_dialog", None)
+        if dialog is None or not isValid(dialog) or not dialog.isVisible():
+            return
+        editor = dialog.editor
+        got = self._scale_got(editor.analysis)
+        if got is not None:
+            editor.refresh(got)
+
+    def _show_mode_filter(self) -> None:
+        """RF-3: «Mode filter: excludes …» in the status bar while the filter excludes something."""
+
+        from ogr_suprablock.core.modes.model import OPTION_NAMES, excludes
+
+        found = excludes(self.document.project.section("mode_filter"))
+        slot = self.status_slot("mode_filter")
+        if not found:
+            slot.setVisible(False)
+            return
+        names = ", ".join(tr(OPTION_NAMES[key]).lower() for key in found)
+        slot.setText(tr("Mode filter: excludes {modes}").format(modes=names))
+        slot.setToolTip(tr("The blocks of these modes count as invalid: «Analysis > Failure Mode Filter…»"))
+        slot.setVisible(True)
+
     def do_table_columns(self) -> None:
         from ogr_suprablock.gui.views.columns_dialog import ColumnsEditor
 
@@ -1263,6 +1369,9 @@ class MainWindow(QMainWindow):
         # spec 013, RF-1, RF-8, RF-19
         for key in ("persistence_analysis", "bench_design"):
             gate(actions[key], probabilistic, only)
+        # spec 015, RF-7, RF-14
+        reason = self._scale_reason()
+        gate(actions["scale_block"], not reason, reason)
         benched = any(self.views.current(a) and "bench" in self.views.current(a) for a in self.views.tabs)
         gate(actions["bench_results"], benched, only if not probabilistic else
              tr("There is no bench design in the results of the model: tick it in «Analysis > Bench Design…» and "

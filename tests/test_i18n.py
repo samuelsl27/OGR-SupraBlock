@@ -139,6 +139,16 @@ def used_keys() -> set[str]:
     keys |= set(chart_ops.TEXTS.values()) | set(chart_ops.FIT_NAMES.values()) | set(chart_ops.BENCH_NAMES.values())
     keys |= {name for name, _colours in PALETTES.values()} | set(chart_dialogs.TITLES.values())
     keys |= {shown for _code, shown in chart_dialogs.OPERATORS}
+    # spec 015: the steps, the names of the table of the scaling, the options of the filter and the modes they exclude,
+    # the titles of the dialog of the scaling and the column of the blocks excluded
+    from ogr_suprablock.api.ops import scale as scale_ops
+    from ogr_suprablock.core.modes.model import OPTION_NAMES
+    from ogr_suprablock.gui.scale import filter_dialog, scale_dialog
+
+    keys |= {scale_ops.FILTER_STEP, scale_ops.SCALE_STEP, result_ops.EXCLUDED_TITLE}
+    keys |= set(scale_ops.GROUPS.values()) | set(scale_ops.ROLE_NAMES.values()) | set(scale_ops.MEASURE_NAMES.values())
+    keys |= set(scale_ops.REASONS.values()) | set(OPTION_NAMES.values()) | set(scale_dialog.TITLES.values())
+    keys |= set(filter_dialog.OPTION_TEXTS.values()) | set(filter_dialog.OPTION_TIPS.values())
     return keys
 
 

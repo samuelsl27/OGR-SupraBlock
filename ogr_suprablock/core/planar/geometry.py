@@ -49,7 +49,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
-from typing import Sequence
+from typing import Mapping, Sequence
 
 import numpy as np
 from ogr_coreblock.geometry import BlockLayout, FaceKind, block
@@ -96,6 +96,10 @@ class PlanarShape:
     per_metre: bool
     plane_angle: float
     crack_angle: float = 0.0
+    #: the factor the limits of the user gave (spec 015, RF-10) and the key of the parameter that governs it ("" when
+    #: it is not scaled)
+    scaling: float = 1.0
+    scaling_by: str = ""
 
     @property
     def layout(self) -> BlockLayout:
@@ -169,11 +173,13 @@ def _height(points: np.ndarray, origin: np.ndarray, crest: np.ndarray) -> float:
 
 
 def planar_blocks(slope: Slope, geometry: SlopeGeometry, joints: Sequence[tuple[int, float, float]],
-                  orientation: str = TRUE_DIP, limit: JointLimit | None = None) -> list[PlanarShape | Said]:
+                  orientation: str = TRUE_DIP, limit: JointLimit | None = None,
+                  scale: Mapping[str, float] | None = None) -> list[PlanarShape | Said]:
     """The planar block of each joint ``(number, dip, dip_direction)`` (spec 003 numbers, true orientations)
     on ``slope``, whose geometry is ``geometry`` (spec 002), or why it forms none (RF-2). ``orientation``:
     ``"true_dip"`` or ``"apparent_dip"`` (RF-5, RF-6). The joints are built together: the maximum blocks, the
-    bench width and the crack each in one batch of OGR-CoreBlock 004 (plan, «Medidas y equilibrio en lote»)."""
+    bench width and the crack each in one batch of OGR-CoreBlock 004 (plan, «Medidas y equilibrio en lote»).
+    ``scale``: the limits of the user (spec 015), key of the parameter → value."""
 
     if geometry.problems:
         return [geometry.problems[0]] * len(joints)
@@ -277,6 +283,44 @@ def planar_blocks(slope: Slope, geometry: SlopeGeometry, joints: Sequence[tuple[
         block_height = _height(points, origin, crest)
         out[index] = PlanarShape(normals_k, term, roles, block_height, maximum, block_height / maximum, scaled_by,
                                  crack, length, per_metre, float(psi[index]), crack_angle)
+    if scale:
+        shaped = [i for i, shape in enumerate(out) if isinstance(shape, PlanarShape)]
+        for i, shape in zip(shaped, scaled_planar([out[i] for i in shaped], scale, slope.material.unit_weight, origin,
+                                                  crest)):
+            out[i] = shape
+    return out
+
+
+def scaled_planar(shapes: list[PlanarShape], limits: Mapping[str, float], unit_weight: float, origin: np.ndarray,
+                  crest: np.ndarray) -> list[PlanarShape]:
+    """The planar blocks scaled to the ``limits`` of the user (spec 015, RF-10 to RF-12; decision 3, the owner's):
+    about the point of the crest at the origin, with the joint and the crack moving and, with a given length, the two
+    lateral planes too (the whole block: its length shrinks with it); per metre the lateral planes stay and only the
+    section is scaled. A batch of OGR-CoreBlock 013 per kind of block. The ``scale`` of the shape stays that of the
+    bench width (spec 015, decision 10)."""
+
+    from ogr_suprablock.core.scale.geometry import scale_batch, vertices
+
+    out = list(shapes)
+    groups: dict[tuple[str, ...], list[int]] = {}
+    for index, shape in enumerate(shapes):
+        groups.setdefault(shape.roles, []).append(index)
+    for roles, indices in groups.items():
+        layout = shapes[indices[0]].layout
+        whole = not shapes[indices[0]].per_metre
+        moves = np.array([role not in (FACE, UPPER) and (whole or role not in (SIDE_1, SIDE_2)) for role in roles])
+        normals = np.array([shapes[i].normals for i in indices])
+        ds = np.array([shapes[i].ds for i in indices])
+        centres = np.tile(np.asarray(origin, dtype=float), (len(indices), 1))
+        factors, keys, scaled = scale_batch(normals, ds, roles, layout, centres, moves, limits, unit_weight)
+        moved = vertices(normals, scaled, layout)
+        for k, i in enumerate(indices):
+            shape = shapes[i]
+            if factors[k] >= 1.0:
+                continue
+            s = float(factors[k])
+            out[i] = replace(shape, ds=scaled[k], height=_height(moved[k], origin, crest), scaling=s, scaling_by=keys[k],
+                             length=shape.length * s if whole else shape.length)
     return out
 
 

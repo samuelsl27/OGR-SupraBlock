@@ -69,6 +69,12 @@ def probability_text(value: float, percent: bool = False) -> str:
     return f"{format_number(100.0 * value, 1)} %" if percent else format_number(value, 3)
 
 
+def excluded_by_filter(data) -> bool:
+    """Whether a result has no block because the failure mode filter excludes every one (spec 015, RF-5)."""
+
+    return bool(data) and (data.get("reason") or {}).get("code") == "filter.all_excluded"
+
+
 def fs_title(analysis: str, data, over_design: bool = False, decimals: int = 3, percent: bool = False) -> str:
     """«Wedge FS: 0.989» of a result, or what it has instead (B5, B11; RF-2, RF-8); of a probabilistic one, its
     probability of failure with its criterion, «Wedge PF (FS < 1): 0.342» (spec 012, RF-15)."""
@@ -86,6 +92,8 @@ def fs_title(analysis: str, data, over_design: bool = False, decimals: int = 3, 
         return tr("{analysis} PF (FS < {design}): {probability}").format(
             analysis=name, design=design, probability=probability_text(summary["probability_of_failure"], percent))
     fs = data.get("min_fs")
+    if fs is None and excluded_by_filter(data):  # spec 015, RF-5: not «no block is formed»
+        return tr("{analysis}: the mode filter excludes every block").format(analysis=name)
     if fs is None:
         return tr("{analysis}: no block is formed").format(analysis=name)
     if math.isinf(fs):

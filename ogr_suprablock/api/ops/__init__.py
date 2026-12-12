@@ -64,6 +64,7 @@ from ogr_suprablock.api.ops.results import (
     views_get,
 )
 from ogr_suprablock.api.ops.probabilistic import probabilistic_sample, probabilistic_summary, random_variables_get
+from ogr_suprablock.api.ops.scale import mode_filter_get, mode_filter_set, scale_get, scale_set
 from ogr_suprablock.api.ops.settings import settings_get, settings_set
 from ogr_suprablock.api.ops.sensitivity import (
     sensitivity_export,
@@ -152,6 +153,11 @@ OPERATIONS: dict[str, Callable] = {
     "chart_bench": chart_bench,
     "chart_table": chart_table,
     "chart_export": chart_export,
+    # spec 015: the mode filter and the scaling of the blocks
+    "mode_filter_get": mode_filter_get,
+    "mode_filter_set": mode_filter_set,
+    "scale_get": scale_get,
+    "scale_set": scale_set,
     "history": history,
     "history_go_to": history_go_to,
     "undo": undo,
