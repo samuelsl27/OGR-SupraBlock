@@ -39,8 +39,7 @@ ES: dict[str, str] = {
     "Vary data between two values and draw the factor of safety of the block in view":
         "Varía datos entre dos valores y dibuja el factor de seguridad del bloque visto",
     "Change Chart Data…": "Cambiar los datos de la gráfica…",
-    "The variables and ranges of the chart in view, to compute it again":
-        "Las variables y los rangos de la gráfica vista, para calcularla otra vez",
+    "The data of the chart in view, to draw it again": "Los datos de la gráfica vista, para dibujarla otra vez",
     "Copy Chart Data": "Copiar los datos de la gráfica",
     "The points of the chart in view to the clipboard, as a table":
         "Los puntos de la gráfica vista al portapapeles, como tabla",
@@ -56,7 +55,7 @@ ES: dict[str, str] = {
     "Compute first: the results in view do not belong to the model":
         "Calcula antes: los resultados vistos no son del modelo actual",
     "The analysis in view has no block to analyse": "El análisis visto no tiene ningún bloque que analizar",
-    "Only in the tab of a sensitivity chart": "Solo en la pestaña de una gráfica de sensibilidad",
+    "Only in the tab of a chart": "Solo en la pestaña de una gráfica",
     "The sensitivity analysis was cancelled: nothing has changed":
         "Se canceló el análisis de sensibilidad: no ha cambiado nada",
     "The data of the chart are in the clipboard": "Los datos de la gráfica están en el portapapeles",

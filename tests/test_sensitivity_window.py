@@ -194,7 +194,7 @@ def test_every_order_is_in_a_menu_says_why_when_off_and_the_search_finds_it():
         for key in ("change_chart_data", "copy_chart_data", "copy_chart_image", "export_chart_data", "zoom_chart",
                     "close_chart"):
             assert not window.actions_by_key[key].isEnabled()
-            assert window.actions_by_key[key].statusTip() == "Only in the tab of a sensitivity chart"
+            assert window.actions_by_key[key].statusTip() == "Only in the tab of a chart"
         app.set_auto_compute(False)
         _tutorial_1(window)
         action = window.actions_by_key["sensitivity"]

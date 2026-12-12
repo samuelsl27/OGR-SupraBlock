@@ -237,6 +237,15 @@ MESSAGES: dict[str, str] = {
     "bench.no_bench": "{angle}°: the face is not steeper than the inter-ramp angle ({ira}°): no bench",
     "bench.no_result": "{analysis}: there is no bench design in the result of the model",
     "bench.no_angle": "There is no bench face angle {angle}° in the bench design",
+    # the charts (spec 014)
+    "charts.unknown_variable": "{path}: the failure «{analysis}» has no variable «{found}» to plot",
+    "charts.range": "{path}: the upper value ({found}) cannot be less than the lower one ({low})",
+    "charts.bins": "{path}: the number of intervals must be a whole number from 1 to {most}, not {found}",
+    "charts.no_values": "{variable}: no block has a value to plot",
+    "charts.only_probabilistic": "{analysis}: the cumulative plot needs a probabilistic result",
+    "charts.no_distribution": "{variable} is not a datum sampled with a distribution",
+    "charts.not_toppling": "Not in the toppling: its blocks have no backbreak, volume or cells",
+    "charts.no_bench_angle": "The bench design has no bench face angle computed",
     # the API (RF-35)
     "api.no_project": "There is no open project «{project_id}»",
     "api.unsaved": "The project has unsaved changes",

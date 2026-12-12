@@ -13,6 +13,15 @@ from __future__ import annotations
 from typing import Callable
 
 from ogr_suprablock.api.ops.bench import bench_get, bench_set, bench_table
+from ogr_suprablock.api.ops.charts import (
+    chart_bench,
+    chart_cumulative,
+    chart_export,
+    chart_histogram,
+    chart_scatter,
+    chart_table,
+    chart_variables,
+)
 from ogr_suprablock.api.ops.compute import compute
 from ogr_suprablock.api.ops.history import history, history_go_to, redo, undo
 from ogr_suprablock.api.ops.joints import (
@@ -135,6 +144,14 @@ OPERATIONS: dict[str, Callable] = {
     "bench_get": bench_get,
     "bench_set": bench_set,
     "bench_table": bench_table,
+    # spec 014: the charts
+    "chart_variables": chart_variables,
+    "chart_histogram": chart_histogram,
+    "chart_scatter": chart_scatter,
+    "chart_cumulative": chart_cumulative,
+    "chart_bench": chart_bench,
+    "chart_table": chart_table,
+    "chart_export": chart_export,
     "history": history,
     "history_go_to": history_go_to,
     "undo": undo,

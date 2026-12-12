@@ -87,7 +87,7 @@ class MainWindow(QMainWindow):
                    getattr(self, "joint_dialog", None), getattr(self, "water_dialog", None),
                    getattr(self, "load_dialog", None), getattr(self, "support_dialog", None),
                    getattr(self, "views_dialog", None), getattr(self, "contour_dialog", None),
-                   getattr(self, "sensitivity_dialog", None))
+                   getattr(self, "sensitivity_dialog", None), getattr(self, "chart_dialog", None))
         # a dialog deletes itself when it closes: what is left of it is no open dialog
         return any(dialog is not None and isValid(dialog) and dialog.isVisible() for dialog in dialogs)
 
@@ -1270,7 +1270,13 @@ class MainWindow(QMainWindow):
         chart = self.views.active_chart() is not None
         for key in ("change_chart_data", "copy_chart_data", "copy_chart_image", "export_chart_data", "zoom_chart",
                     "close_chart"):
-            gate(actions[key], chart, tr("Only in the tab of a sensitivity chart"))
+            gate(actions[key], chart, tr("Only in the tab of a chart"))
+        # spec 014, RF-1, RF-12, RF-15: the charts of the results
+        for kind, key in (("histogram", "histogram"), ("scatter", "scatter_plot"), ("cumulative", "cumulative_plot"),
+                          ("bench", "bench_chart")):
+            reason = self._chart_reason(kind)
+            gate(actions[key], not reason, reason)
+        actions["chart_options"].setChecked(self.views.state.chart_panel)
 
     def _sensitivity_choices(self) -> dict:
         """What the dialog offers: the variables of the block in view of each failure that can be swept (RF-3)."""
@@ -1339,6 +1345,9 @@ class MainWindow(QMainWindow):
         tab = self.views.active_chart()
         if tab is None:
             return
+        if hasattr(tab, "kind"):  # spec 014: a chart of the results
+            self.open_chart_dialog(tab.kind, tab.request)
+            return
         result = tab.result
         initial = {"intervals": result["intervals"],
                    "rows": [{"variable": c["variable"], "from": c["from"], "to": c["to"]} for c in result["curves"]]}
@@ -1348,7 +1357,7 @@ class MainWindow(QMainWindow):
         tab = self.views.active_chart()
         if tab is None:
             return None, None
-        return tab, self.run("sensitivity_table", chart=tab.result, translate=tr)
+        return tab, self.run("chart_table", chart=tab.result, translate=tr)
 
     def do_copy_chart_data(self) -> None:
         from PySide6.QtGui import QGuiApplication
@@ -1372,10 +1381,10 @@ class MainWindow(QMainWindow):
         tab = self.views.active_chart()
         if tab is None:
             return
-        path = questions.table_file(self, tr("Sensitivity"))
+        path = questions.table_file(self, tr("Sensitivity") if not hasattr(tab, "kind") else tr("Chart"))
         if not path:
             return
-        done = self.run("sensitivity_export", chart=tab.result, path=path, translate=tr)
+        done = self.run("chart_export", chart=tab.result, path=path, translate=tr)
         if done is not None:
             self.statusBar().showMessage(tr("{rows} rows exported to {name}").format(rows=done["rows"],
                                                                                      name=Path(path).name), 8000)
@@ -1388,6 +1397,102 @@ class MainWindow(QMainWindow):
     def do_close_chart(self) -> None:
         self.views.close_chart()
         self.refresh_actions()
+
+    # -------------------------------------------------------- the charts of the results (spec 014)
+
+    def _chart_choices(self, kind: str) -> dict:
+        """The failures a chart ``kind`` can draw now, each with what ``chart_variables`` gives (RF-1, RF-12, RF-15)."""
+
+        choices = {}
+        rows_key = {"wedge": "wedges", "planar": "blocks", "toppling": "orientations"}
+        for analysis in self.views.analyses():
+            data = self.views.current(analysis)
+            if not data:
+                continue
+            if kind == "bench":
+                if "bench" not in data:
+                    continue
+            elif not data.get(rows_key[analysis]) or (kind == "cumulative" and "probabilistic" not in data):
+                continue
+            try:
+                choices[analysis] = call(self.app.workspace, "chart_variables", project_id=self.project_id,
+                                         analysis=analysis, translate=tr)
+            except ProjectError:
+                continue
+        return choices
+
+    def _chart_reason(self, kind: str) -> str:
+        """Why the chart ``kind`` cannot be drawn now, or an empty text (B6)."""
+
+        views = self.views
+        analyses = views.analyses()
+        if not analyses:
+            return tr("No analysis is active")
+        current = {a: views.current(a) for a in analyses if views.current(a) is not None}
+        if not current:
+            return tr("Compute first: the results in view do not belong to the model")
+        only = tr("Only in a probabilistic analysis: choose it in «Project Settings > Statistics»")
+        if kind == "cumulative" and not any("probabilistic" in d for d in current.values()):
+            return only
+        if kind == "bench" and not any("bench" in d for d in current.values()):
+            return only if not self.probabilistic() else \
+                tr("There is no bench design in the results of the model: tick it in «Analysis > Bench Design…» and "
+                   "compute")
+        if kind != "bench" and not any(d.get(k) for d in current.values()
+                                       for k in ("wedges", "blocks", "orientations")):
+            return tr("No analysis forms a block to plot")
+        return ""
+
+    def open_chart_dialog(self, kind: str, initial: dict | None = None):
+        """The dialog of the chart ``kind`` (RF-1), with what ``initial`` asks if given (RF-3, «Change Chart Data…»)."""
+
+        from ogr_coreblock.ui.editors.fields import EditorDialog
+        from ogr_coreblock.units.display import Decimals
+
+        from ogr_suprablock.gui.charts.dialogs import TITLES, ChartEditor
+        from ogr_suprablock.gui.slope_dialogs import units_of
+
+        choices = self._chart_choices(kind)
+        if not choices:
+            self.statusBar().showMessage(self._chart_reason(kind), 8000)
+            return None
+        project = self.document.project
+        units = units_of(project.units)
+        units = type(units)(system=units.system, decimals=Decimals(**dict(project.section("views").display["decimals"])))
+        active = self.views.state.active
+        editor = ChartEditor(kind, choices, units, active, initial)
+        dialog = EditorDialog(editor, lambda: tr(TITLES[kind]), self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.applied.connect(lambda values, kind=kind: self.run_chart(kind, values))
+        self.chart_dialog = dialog
+        dialog.open()
+        return dialog
+
+    def run_chart(self, kind: str, request: dict) -> bool:
+        """RF-1: the chart in its tab; one the API refuses opens nothing and says why."""
+
+        try:
+            self.views.open_plot(kind, request)
+        except ProjectError as error:
+            self.statusBar().showMessage(text_of(error.said), 10000)
+            return False
+        self.refresh_actions()
+        return True
+
+    def do_histogram(self) -> None:
+        self.open_chart_dialog("histogram")
+
+    def do_scatter_plot(self) -> None:
+        self.open_chart_dialog("scatter")
+
+    def do_cumulative_plot(self) -> None:
+        self.open_chart_dialog("cumulative")
+
+    def do_bench_chart(self) -> None:
+        self.open_chart_dialog("bench")
+
+    def do_chart_options(self, shown: bool) -> None:
+        self.views.show_chart_panels(shown)
 
     def open_surface_table(self, points) -> None:
         """«t» while drawing the phreatic surface (RF-26): the table of spec 007 with the points clicked, or the two of

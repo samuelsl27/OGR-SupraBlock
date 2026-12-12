@@ -32,6 +32,7 @@ from ogr_suprablock.core.messages import ProjectError, Said
 from ogr_suprablock.core.project.document import State
 from ogr_suprablock.core.views import filters as view_filters
 from ogr_suprablock.core.views.columns import context, rows
+from ogr_suprablock.gui.charts.tab import CHART_TAB
 from ogr_suprablock.gui.views.analysis_tab import AllAnalyses, AnalysisTab
 from ogr_suprablock.gui.views.common import ANALYSES, SENSITIVITY_TAB, analysis_name, fs_title, is_dry, tab_title
 from ogr_suprablock.gui.views.details import LegendPanel
@@ -55,6 +56,9 @@ class ViewState:
     signatures: dict = field(default_factory=dict)  # failure → (id, joints) of the row in view
     stereonet: bool = False
     charts: dict = field(default_factory=dict)  # failure → the result of its sensitivity analysis shown (spec 011)
+    plots: dict = field(default_factory=dict)  # key of a chart tab → what it asks and its options (spec 014)
+    sensitivity_options: dict = field(default_factory=dict)  # failure → the options of its sensitivity chart (014)
+    chart_panel: bool = True  # the panel of the options of the charts shown (spec 014, RF-2)
 
 
 class ViewsController(QObject):
@@ -73,6 +77,8 @@ class ViewsController(QObject):
         self.stereonet = None
         #: failure → the tab of the chart of its sensitivity analysis (spec 011)
         self.charts: dict = {}
+        #: key → the tab of a chart of the results (spec 014)
+        self.plots: dict = {}
         self.toppling_dialog: TopplingDetails | None = None
         self.table = ResultsTable()
         self.legend = LegendPanel()
@@ -288,6 +294,7 @@ class ViewsController(QObject):
         self._show_table()
         self._show_stereonet()
         self._show_charts()
+        self._show_plots()
         self._show_status()
         self.retranslate()
 
@@ -604,6 +611,9 @@ class ViewsController(QObject):
             analysis = key[len(SENSITIVITY_TAB):]
             self.charts.pop(analysis, None)
             self.state.charts.pop(analysis, None)
+        if key.startswith(CHART_TAB):
+            self.plots.pop(key, None)
+            self.state.plots.pop(key, None)
         self.window.refresh_actions()
 
     def active_tab(self):
@@ -668,6 +678,11 @@ class ViewsController(QObject):
         if tab is None:
             tab = SensitivityTab(analysis, self.window.chart_actions())
             tab.chart.status.connect(self._view_status)
+            if analysis in self.state.sensitivity_options:  # spec 014, RF-17: its options, after a new language
+                tab.set_options(self.state.sensitivity_options[analysis])
+            tab.panel.changed.connect(lambda found, analysis=analysis: self.state.sensitivity_options.__setitem__(
+                analysis, found))
+            tab.show_panel(self.state.chart_panel)
             self.charts[analysis] = tab
             self.area.add(key, tab, tab_title(key), closable=True)
         self.state.charts[analysis] = result
@@ -718,15 +733,74 @@ class ViewsController(QObject):
             self._show_chart(analysis)
 
     def active_chart(self):
-        """The tab of the chart in view, or None."""
+        """The tab of the chart in view (of a sensitivity analysis or of the results), or None."""
 
         key = self.area.active_key() or ""
-        return self.charts.get(key[len(SENSITIVITY_TAB):]) if key.startswith(SENSITIVITY_TAB) else None
+        if key.startswith(SENSITIVITY_TAB):
+            return self.charts.get(key[len(SENSITIVITY_TAB):])
+        return self.plots.get(key) if key.startswith(CHART_TAB) else None
 
     def close_chart(self) -> None:
         tab = self.active_chart()
         if tab is not None:
-            self.area.windows[SENSITIVITY_TAB + tab.analysis].close()
+            key = tab.key if hasattr(tab, "key") else SENSITIVITY_TAB + tab.analysis
+            self.area.windows[key].close()
+
+    # ------------------------------------------------------------ the charts of the results (spec 014)
+
+    def compute_plot(self, kind: str, request: dict) -> dict:
+        """What the API gives for the chart ``kind`` asked by ``request`` (raises ``ProjectError`` when it cannot)."""
+
+        from ogr_suprablock.gui.charts.tab import OPERATIONS
+
+        return call(self.window.app.workspace, OPERATIONS[kind], project_id=self.window.project_id, **request,
+                    translate=tr)
+
+    def open_plot(self, kind: str, request: dict, options=None) -> None:
+        """RF-1: the chart ``kind`` of ``request`` in the closable tab of its kind and failure; a new one of the same
+        kind and failure takes its place (decision 10). Raises ``ProjectError`` when the API refuses it, and then
+        nothing opens."""
+
+        from ogr_suprablock.gui.charts.tab import ChartTab, chart_key
+
+        result = self.compute_plot(kind, request)
+        analysis = request["analysis"]
+        key = chart_key(kind, analysis)
+        tab = self.plots.get(key)
+        if tab is None:
+            kept = self.state.plots.get(key, {}).get("options") if options is None else options
+            tab = ChartTab(kind, analysis, self.window.chart_actions(), kept)
+            tab.chart.status.connect(self._view_status)
+            tab.panel.changed.connect(lambda found, key=key: self._plot_options(key, found))
+            tab.show_panel(self.state.chart_panel)
+            self.plots[key] = tab
+            self.area.add(key, tab, tab_title(key), closable=True)
+        tab.set_result(result["request"], result)
+        self.state.plots[key] = {"kind": kind, "request": result["request"], "options": tab.options}
+        self.area.show_key(key)
+
+    def _plot_options(self, key: str, options) -> None:
+        if key in self.state.plots:
+            self.state.plots[key]["options"] = options
+
+    def _show_plots(self) -> None:
+        """Each chart open asked again with the results of the model; one that cannot be keeps the last one and says
+        why (casos límite)."""
+
+        for key, tab in list(self.plots.items()):
+            try:
+                result = self.compute_plot(tab.kind, tab.request)
+            except ProjectError as error:
+                tab.set_stale(error.said.render(tr))
+                continue
+            tab.set_result(result["request"], result)
+
+    def show_chart_panels(self, shown: bool) -> None:
+        """RF-2: «Chart Options» shows or hides the panel of every chart."""
+
+        self.state.chart_panel = bool(shown)
+        for tab in list(self.plots.values()) + list(self.charts.values()):
+            tab.show_panel(shown)
 
     def start_phreatic(self) -> bool:
         """RF-26: draw the phreatic surface on the section of the tab in view; from «All Analyses», the tab of the
@@ -855,11 +929,34 @@ class ViewsController(QObject):
 
         self.state = ViewState(active=old.state.active, viewed=dict(old.state.viewed),
                                sections=dict(old.state.sections), signatures=dict(old.state.signatures),
-                               stereonet=old.state.stereonet)
+                               stereonet=old.state.stereonet, chart_panel=old.state.chart_panel,
+                               sensitivity_options=dict(old.state.sensitivity_options))
         if self.state.stereonet:
             self.open_stereonet()
         for result in old.state.charts.values():  # spec 011: the charts open, in the new language
             self.open_sensitivity(result)
+        for key, kept in old.state.plots.items():  # spec 014: with what they ask and their options
+            try:
+                self.open_plot(kept["kind"], kept["request"], kept["options"])
+            except ProjectError:
+                old_tab = old.plots.get(key)
+                if old_tab is not None and old_tab.result is not None:
+                    self._reopen_stale(kept, old_tab)
+
+    def _reopen_stale(self, kept: dict, old_tab) -> None:
+        """A chart that cannot be computed again in the new window: the last one, out of date (casos límite)."""
+
+        from ogr_suprablock.gui.charts.tab import ChartTab
+
+        tab = ChartTab(kept["kind"], kept["request"]["analysis"], self.window.chart_actions(), kept["options"])
+        tab.chart.status.connect(self._view_status)
+        tab.panel.changed.connect(lambda found, key=tab.key: self._plot_options(key, found))
+        tab.show_panel(self.state.chart_panel)
+        self.plots[tab.key] = tab
+        self.area.add(tab.key, tab, tab_title(tab.key), closable=True)
+        tab.set_result(kept["request"], old_tab.result)
+        tab.set_stale(old_tab.reason)
+        self.state.plots[tab.key] = dict(kept)
 
     def retranslate(self) -> None:
         self.legend_toggle.setText(tr("Legend") + (" <<" if self.legend.isVisible() else " >>"))

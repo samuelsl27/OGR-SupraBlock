@@ -28,6 +28,12 @@ SENSITIVITY_TAB = "sensitivity:"
 def tab_title(analysis: str) -> str:
     if analysis.startswith(SENSITIVITY_TAB):  # spec 011, RF-8: «Sensitivity (wedge)»
         return tr("Sensitivity ({analysis})").format(analysis=analysis_name(analysis[len(SENSITIVITY_TAB):]).lower())
+    if analysis.startswith("chart:"):  # spec 014, RF-1: «Histogram (wedge)»
+        _, kind, failure = analysis.split(":")
+        name = analysis_name(failure).lower()
+        return {"histogram": tr("Histogram ({analysis})"), "scatter": tr("Scatter ({analysis})"),
+                "cumulative": tr("Cumulative ({analysis})"), "bench": tr("Bench ({analysis})")}[kind].format(
+            analysis=name)
     return {"all": tr("All Analyses"), "wedge": tr("Wedge"), "planar": tr("Planar"), "toppling": tr("Toppling"),
             "stereonet": tr("Stereonet")}[analysis]
 

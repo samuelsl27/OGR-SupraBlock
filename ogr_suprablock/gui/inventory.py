@@ -62,9 +62,13 @@ MAPPED: dict[str, str] = {
     "kinematic_limits": "display_options_set",
     # spec 011
     "sensitivity": "sensitivity_run",
-    "change_chart_data": "sensitivity_run",
-    "copy_chart_data": "sensitivity_table",
-    "export_chart_data": "sensitivity_export",
+    # spec 014 (the chart orders of spec 011 serve any chart)
+    "histogram": "chart_histogram",
+    "scatter_plot": "chart_scatter",
+    "cumulative_plot": "chart_cumulative",
+    "bench_chart": "chart_bench",
+    "copy_chart_data": "chart_table",
+    "export_chart_data": "chart_export",
 }
 
 UI_ONLY: dict[str, str] = {
@@ -88,7 +92,9 @@ UI_ONLY: dict[str, str] = {
     "reset_layout": "it arranges the tabs of the window",
     "save_layout": "the layout of the tabs is a preference of the user, not of a project",
     "load_layout": "the layout of the tabs is a preference of the user, not of a project",
-    "copy_chart_image": "a picture of a chart to the clipboard; sensitivity_run gives what it draws",
+    "copy_chart_image": "a picture of a chart to the clipboard; sensitivity_run and chart_* give what it draws",
+    "change_chart_data": "it opens again the dialog of the chart in view; the chart is sensitivity_run or chart_*",
+    "chart_options": "it shows or hides a part of the window; the options of a chart belong to the window",
     "zoom_chart": "it frames a chart of the window; nothing of the project changes",
     "close_chart": "it closes a tab of the window; nothing of the project changes",
 }
