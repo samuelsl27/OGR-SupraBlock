@@ -139,4 +139,8 @@ la última cifra (dos cuñas que empatan a 1e-15). Se avisa a OGR-CoreBlock en
 `../../Promps/2026_12_12_suprablock_avisa_coreblock_histograma_de_valores_casi_iguales.md`; aquí una salvaguarda local
 (`api/ops/charts.py`, `_histogram`) la evita hasta que el núcleo la resuelva.
 
+OGR-CoreBlock lo arregla en su `v0.1.5` (cambio del 2026-12-12 de su spec 010): un rango que NumPy no puede partir
+se abre media unidad por cada lado, como hacía la salvaguarda. Se fija la `v0.1.5` y se quita la salvaguarda en el
+mismo commit (2026-12-12); `test_the_histogram_of_the_wedges_of_tutorial_6` lo sigue cubriendo.
+
 OK de la propietaria a la demostración el 2026-12-12: la carpeta pasa a `spec/completed/` y el roadmap la marca «Hecho».

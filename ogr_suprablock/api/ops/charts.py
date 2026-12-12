@@ -324,22 +324,11 @@ def _input_variable(source: _Source, var: Variable):
 
 
 def _equal(values: np.ndarray) -> bool:
-    """Whether the finite ``values`` are all equal, to the last figures of a float."""
+    """Whether the finite ``values`` are all equal, to the last figures of a float: a constant variable has no fit
+    (RF-8), and OGR-CoreBlock 010's ``best_fit`` does not say so for values equal but in the last digits."""
 
     low, high = float(np.min(values)), float(np.max(values))
     return high - low <= 1e-12 * max(abs(low), abs(high), 1.0)
-
-
-def _histogram(values: np.ndarray, bins: int):
-    """OGR-CoreBlock 010's histogram of the finite ``values``; values equal to the last figures take one unit about
-    them, as the core does with values exactly equal (NumPy cannot split a range of 1e-14 in 30)."""
-
-    from ogr_coreblock.statistics import histogram
-
-    if _equal(values):
-        middle = float(np.min(values))
-        return histogram(values, bins=bins, lower=middle - 0.5, upper=middle + 0.5)
-    return histogram(values, bins=bins)
 
 
 def chart_variables(workspace: Workspace, project_id: str, analysis: str, translate: Translate | None = None) -> dict:
@@ -385,7 +374,11 @@ def chart_histogram(workspace: Workspace, project_id: str, analysis: str, variab
     count = int(finite.sum())
     if not count:
         raise _no_values(var, source)
-    found = _histogram(values[finite], bins)
+    # OGR-CoreBlock 010 (v0.1.5): a range NumPy cannot cut, as values equal but in the last digits, opens half a
+    # unit on each side.
+    from ogr_coreblock.statistics import histogram
+
+    found = histogram(values[finite], bins=bins)
     edges = np.asarray(found.edges[0], dtype=float)
     counts = np.asarray(found.counts[0], dtype=float)
     heights = counts / count if relative else counts
@@ -509,7 +502,11 @@ def chart_cumulative(workspace: Workspace, project_id: str, analysis: str, varia
     finite = np.isfinite(values)
     if not finite.any():
         raise _no_values(var, source)
-    found = _histogram(values[finite], bins)
+    # OGR-CoreBlock 010 (v0.1.5): a range NumPy cannot cut, as values equal but in the last digits, opens half a
+    # unit on each side.
+    from ogr_coreblock.statistics import histogram
+
+    found = histogram(values[finite], bins=bins)
     edges = np.asarray(found.edges[0], dtype=float)
     cumulative = [0.0] + [float(v) for v in found.cumulative[0]]
     footer = [_sample_line(source, values, var)] + _probability_lines(source, var, cap)
