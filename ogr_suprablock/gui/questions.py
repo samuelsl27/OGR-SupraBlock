@@ -145,3 +145,60 @@ def ask_many_samples(window, samples: int, minutes: float) -> bool:
     box.setDefaultButton(compute)
     box.exec()
     return box.clickedButton() is compute
+
+
+def report_file(window, kind: str, name: str = "") -> str:
+    """Where to write the report (spec 016, RF-9): «pdf» or «html»; '' when cancelled."""
+
+    filters = {"pdf": tr("PDF documents (*.pdf)"), "html": tr("HTML pages (*.html)")}
+    path, _ = file_folders.get_save_file_name(window, tr("Export Report"), filters[kind], name)
+    if path and not path.lower().endswith(f".{kind}"):
+        path += f".{kind}"
+    return path
+
+
+def geometry_file(window, name: str = "") -> tuple[str, str, bool]:
+    """Where to write the 3D geometry, which blocks and how (spec 016, RF-12, decision 13): (path, «viewed» or
+    «table», whether each failure goes apart with its own slope), ('', '', False) when cancelled; DXF or OBJ by the
+    filter chosen or the extension."""
+
+    from PySide6.QtWidgets import QInputDialog
+
+    dxf, obj = tr("DXF drawings (*.dxf)"), tr("OBJ models (*.obj)")
+    path, chosen = file_folders.get_save_file_name(window, tr("Export 3D Geometry"), dxf + ";;" + obj, name)
+    if not path:
+        return "", "", False
+    if not path.lower().endswith((".dxf", ".obj")):
+        path += ".obj" if chosen == obj else ".dxf"
+    options = [("viewed", True, tr("The block in view of each failure, the failures side by side")),
+               ("viewed", False, tr("The block in view of each failure, all in their place in the slope")),
+               ("table", True, tr("Every block of the table (with the filter applied), the failures side by side")),
+               ("table", False, tr("Every block of the table (with the filter applied), all in their place"))]
+    picked, ok = QInputDialog.getItem(window, tr("Export 3D Geometry"), tr("Blocks:"), [o[2] for o in options], 0,
+                                      False)
+    if not ok:
+        return "", "", False
+    blocks, separate, _text = next(o for o in options if o[2] == picked)
+    return path, blocks, separate
+
+
+def print_dialog(window, printer) -> bool:
+    """The printer dialog of the system (spec 016, RF-9); whether to print."""
+
+    from PySide6.QtPrintSupport import QPrintDialog
+
+    return QPrintDialog(printer, window).exec() == QPrintDialog.DialogCode.Accepted
+
+
+def print_preview(window, paint) -> bool:
+    """The preview of the printing of a view, with its printer dialog (spec 016, RF-13); ``paint(printer)`` draws it."""
+
+    from PySide6.QtPrintSupport import QPrinter, QPrintPreviewDialog
+
+    from ogr_suprablock.gui.report.printing import landscape_layout
+
+    printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+    printer.setPageLayout(landscape_layout())
+    dialog = QPrintPreviewDialog(printer, window)
+    dialog.paintRequested.connect(paint)
+    return dialog.exec() == QPrintPreviewDialog.DialogCode.Accepted

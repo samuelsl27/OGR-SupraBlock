@@ -72,6 +72,10 @@ MAPPED: dict[str, str] = {
     "bench_chart": "chart_bench",
     "copy_chart_data": "chart_table",
     "export_chart_data": "chart_export",
+    # spec 016
+    "project_summary": "summary_set",
+    "report_generator": "report_html",
+    "export_geometry": "geometry_export",
 }
 
 UI_ONLY: dict[str, str] = {
@@ -100,4 +104,5 @@ UI_ONLY: dict[str, str] = {
     "chart_options": "it shows or hides a part of the window; the options of a chart belong to the window",
     "zoom_chart": "it frames a chart of the window; nothing of the project changes",
     "close_chart": "it closes a tab of the window; nothing of the project changes",
+    "print_view": "a picture of a view on paper; block_view and chart_* give what it draws, summary_get its foot",
 }

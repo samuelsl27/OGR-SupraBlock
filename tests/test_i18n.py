@@ -93,6 +93,12 @@ SAME = {
     "ID {id}": "an abbreviation and a number, the same in both languages (spec 014)",
     "{x} = {xv} · {y} = {yv}": "two names and two numbers (spec 014)",
     "{variable}: {low} – {high} · {axis}: {value}": "names and numbers (spec 014)",
+    "OGR SupraBlock {program} · OGR-CoreBlock {core}": "the names of the programs and their versions (spec 016)",
+    "Mohr-Coulomb": "the name of a strength model, the same in both languages (spec 016)",
+    "Barton-Bandis": "the name of a strength model, the same in both languages (spec 016)",
+    "Split set": "the name of a type of bolt, the same in both languages (spec 016)",
+    "Swellex": "the name of a type of bolt, the same in both languages (spec 016)",
+    "A4": "the name of a size of paper (spec 016)",
 }
 
 
@@ -149,6 +155,18 @@ def used_keys() -> set[str]:
     keys |= set(scale_ops.GROUPS.values()) | set(scale_ops.ROLE_NAMES.values()) | set(scale_ops.MEASURE_NAMES.values())
     keys |= set(scale_ops.REASONS.values()) | set(OPTION_NAMES.values()) | set(scale_dialog.TITLES.values())
     keys |= set(filter_dialog.OPTION_TEXTS.values()) | set(filter_dialog.OPTION_TIPS.values())
+    # spec 016: the steps, the texts of the report and the names of the favourable forces
+    from ogr_suprablock.api.ops import report as report_ops
+    from ogr_suprablock.api.ops import summary as summary_ops
+    from ogr_suprablock.api.report.texts import all_texts
+
+    keys |= {report_ops.STEP, summary_ops.STEP} | all_texts() | set(result_ops.FAVOURABLE_NAMES.values())
+    from ogr_suprablock.gui.report import summary_dialog, window as report_window
+
+    keys |= set(summary_dialog.LABELS.values()) | set(report_window.STYLE_NAMES.values())
+    keys |= set(report_window.PAGE_NAMES.values()) | set(report_window.LANGUAGE_NAMES.values())
+    keys |= {text for pair in report_window.TOOL_TEXTS.values() for text in pair}
+    keys |= set(report_window.FIGURE_NAMES.values()) | set(report_window.FIGURE_TEMPLATES.values())
     return keys
 
 

@@ -30,6 +30,8 @@ from ogr_suprablock.core.project.compute import ANALYSES
 from ogr_suprablock.core.project.document import State
 from ogr_suprablock.core.views.columns import (
     COLUMNS,
+    ROUNDING,
+    WHOLE,
     Column,
     Text,
     column,
@@ -63,12 +65,24 @@ TITLES = {"wedge": "Wedge Results", "planar": "Planar Results", "toppling": "Top
 NAMES = {"wedge": "Wedge", "planar": "Planar", "toppling": "Toppling"}
 #: the title of the column of the blocks the mode filter excludes (spec 015, RF-4; a text of the interface)
 EXCLUDED_TITLE = "Excluded By"
+#: the forces that can only raise the factor of safety, by the key the results give them (B11; specs 004–009), named
+#: for the details of a block and the report (spec 016, RF-7, decision 12; texts of the interface)
+FAVOURABLE_NAMES = {"cohesion": "cohesion", "ponded_water": "ponded water", "pressure": "pressure loads",
+                    "point_loads": "point loads", "seismic": "seismic load", "passive_support": "passive support",
+                    "shotcrete": "shotcrete", "active_bolts": "active bolts"}
 
 Translate = Callable[[str], str]
 
 
 def _same(text: str) -> str:
     return text
+
+
+def favourable_names(keys, translate: Translate | None = None) -> list[str]:
+    """The names of the favourable forces ``keys`` of a row (B11), in the language of ``translate``."""
+
+    translate = translate or _same
+    return [translate(FAVOURABLE_NAMES[k]) if k in FAVOURABLE_NAMES else str(k) for k in keys]
 
 
 def _views(project) -> Views:
@@ -107,6 +121,10 @@ def cell(col: Column, found: Any, units: str, decimals: Decimals, translate: Tra
     if col.quantity == "id":
         return int(found), str(int(found))
     number = float(found)
+    if abs(number) < ROUNDING:  # spec 016, decision 14: what is left of a sum that is zero
+        number = 0.0
+    if col.key in WHOLE and math.isfinite(number):
+        return int(round(number)), str(int(round(number)))
     if math.isinf(number) and number > 0:
         return number, translate("∞ (stable)")
     q = _quantity(col.quantity)
@@ -152,6 +170,7 @@ def _column_cells(col: Column, found: list, units: str, decimals: Decimals, tran
         pairs = [cell(col, v, units, decimals, translate) for v in found]
         return [p[0] for p in pairs], [p[1] for p in pairs]
     numbers = np.array([np.nan if v is None or isinstance(v, Text) else float(v) for v in found], dtype=float)
+    numbers[np.abs(numbers) < ROUNDING] = 0.0  # spec 016, decision 14: what is left of a sum that is zero
     converted = np.asarray(from_internal(numbers, q, unit_systems.system(units)), dtype=float).reshape(-1)
     texts = list(np.asarray(write(converted, decimals.of(q), "")).reshape(-1)) if len(found) else []
     values, out = [], []
@@ -163,6 +182,9 @@ def _column_cells(col: Column, found: list, units: str, decimals: Decimals, tran
         elif math.isinf(float(v)) and float(v) > 0:
             values.append(math.inf)
             out.append(stable)
+        elif col.key in WHOLE:  # spec 016, decision 14: a count has no decimals
+            values.append(int(round(float(number))))
+            out.append(str(int(round(float(number)))))
         else:
             values.append(float(number))
             out.append(str(text))

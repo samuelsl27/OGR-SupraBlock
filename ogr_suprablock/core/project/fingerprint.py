@@ -29,7 +29,8 @@ def model_fingerprint(project) -> str:
     """Of the model; in a probabilistic analysis also of its statistics and distributions (spec 012), which a
     deterministic one leaves out, so that its fingerprint is the one of format 11."""
 
-    data = {key: SECTIONS[key].fingerprint_data(value) for key, value in project.sections.items()}
+    data = {key: SECTIONS[key].fingerprint_data(value) for key, value in project.sections.items()
+            if not getattr(SECTIONS[key], "results_independent", False)}  # spec 016, decision 5
     if "settings" in project.sections and getattr(project.section("settings"), "probabilistic", False):
         from ogr_suprablock.core.probabilistic.variables import fingerprint_data
 

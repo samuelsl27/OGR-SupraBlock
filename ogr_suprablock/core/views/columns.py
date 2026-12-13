@@ -25,6 +25,11 @@ ROWS_KEY = {"wedge": "wedges", "planar": "blocks", "toppling": "orientations"}
 #: the quantities of a column: those of OGR-CoreBlock 012 by their key, plus «id» and «text» (no unit)
 QUANTITIES = ("id", "text", "length", "area", "volume", "force", "weight", "force_per_length", "stress",
               "unit_weight", "angle", "safety_factor", "scale", "dimensionless", "coordinate")
+#: the columns whose values are whole numbers, written without decimals (spec 016, decision 14: «9.00 blocks»)
+WHOLE = frozenset({"block_count"})
+#: a value smaller than this, in internal units, is the rest of a sum that is zero (4.3e-14 kN/m was written
+#: «0.00000000» because the display never writes a false zero: spec 016, decision 14)
+ROUNDING = 1e-9
 
 
 @dataclass(frozen=True)

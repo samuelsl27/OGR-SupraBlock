@@ -80,6 +80,9 @@ from ogr_suprablock.api.ops.support import (
     support_get,
 )
 from ogr_suprablock.api.ops.slope import slope_geometry_set, slope_get, slope_properties_set
+from ogr_suprablock.api.ops.summary import summary_get, summary_set
+from ogr_suprablock.api.ops.report import report_html, report_options_get, report_options_set, report_save
+from ogr_suprablock.api.ops.geometry import geometry_export
 from ogr_suprablock.api.ops.water import phreatic_surface_delete, phreatic_surface_set, water_get, water_pressure
 from ogr_suprablock.api.workspace import ApiError
 from ogr_suprablock.core.messages import say
@@ -158,6 +161,15 @@ OPERATIONS: dict[str, Callable] = {
     "mode_filter_set": mode_filter_set,
     "scale_get": scale_get,
     "scale_set": scale_set,
+    # spec 016: the project summary
+    "summary_get": summary_get,
+    "summary_set": summary_set,
+    # spec 016: the report and the 3D geometry
+    "report_options_get": report_options_get,
+    "report_options_set": report_options_set,
+    "report_html": report_html,
+    "report_save": report_save,
+    "geometry_export": geometry_export,
     "history": history,
     "history_go_to": history_go_to,
     "undo": undo,

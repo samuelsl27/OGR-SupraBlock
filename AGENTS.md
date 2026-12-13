@@ -35,7 +35,7 @@ AGPL-3.0-or-later.
 Todo con el intérprete del `.venv` del repositorio (`.venv\Scripts\python`).
 
 ```bash
-python -m pip install -e ".[mcp]"                     # instalar en editable, una vez
+python -m pip install -e ".[mcp,test]"                # instalar en editable, una vez (test: ezdxf, spec 016)
 QT_QPA_PLATFORM=offscreen python tests/_runner.py     # toda la suite (la puerta de cada tarea)
 python -m ogr_suprablock [fichero.ogrsb…]                 # abrir la aplicación
 ```

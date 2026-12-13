@@ -40,6 +40,8 @@ AUTO_COMPUTE_KEY = "auto_compute"
 DEFAULTS_KEY = "project_defaults"
 #: the display options the user made the default (spec 010, RF-23, decision 4), apart from the settings
 DISPLAY_DEFAULTS_KEY = "display_defaults"
+#: the author and the company the user made the default (spec 016, RF-1)
+SUMMARY_DEFAULTS_KEY = "summary_defaults"
 #: how often an exit or a new language waiting for a window looks again (a cancelled calculation
 #: returns at its next step; a dialog closes when the user closes it)
 WAIT_MS = 100
@@ -134,7 +136,18 @@ class SupraBlockApp:
         display = self._json(DISPLAY_DEFAULTS_KEY)
         if display is not None:
             value = {**(value or {}), "views": {"display": display}}
+        summary = self._json(SUMMARY_DEFAULTS_KEY)
+        if summary is not None:  # spec 016, RF-1: the author and the company of a new project
+            value = {**(value or {}), "summary": {k: str(summary.get(k, "")) for k in ("author", "company")}}
         return value
+
+    def save_summary_defaults(self, author: str, company: str) -> None:
+        """«Defaults…» of the project summary (spec 016, RF-1)."""
+
+        self._set(SUMMARY_DEFAULTS_KEY, json.dumps({"author": author, "company": company}))
+
+    def forget_summary_defaults(self) -> None:
+        self._set(SUMMARY_DEFAULTS_KEY, None)
 
     def save_display_defaults(self, display: dict) -> None:
         """«Make current settings the default» of the display options (spec 010, RF-23)."""

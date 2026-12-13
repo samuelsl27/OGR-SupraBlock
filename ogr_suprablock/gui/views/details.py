@@ -28,9 +28,10 @@ from ogr_ui.themes import theme_color
 from ogr_suprablock.gui.views.common import BOLT_COLOURS, MODE_COLOURS, bolt_mode_name, mode_letter, mode_name
 
 def favourable_text(keys) -> str:
-    names = {"cohesion": tr("cohesion"), "ponded_water": tr("ponded water"), "pressure": tr("pressure loads"),
-             "point_loads": tr("point loads"), "seismic": tr("seismic load")}
-    found = [names.get(k, k.replace("_", " ")) for k in keys]
+    # the names of every key the results give (spec 016, decision 12: the support's were left untranslated)
+    from ogr_suprablock.api.ops.results import favourable_names
+
+    found = favourable_names(keys, tr)
     return tr("Favourable to the block (B11): {items}").format(items=", ".join(found)) if found else ""
 
 
