@@ -101,6 +101,7 @@ SAME = {
     "Split set": "the name of a type of bolt, the same in both languages (spec 016)",
     "Swellex": "the name of a type of bolt, the same in both languages (spec 016)",
     "A4": "the name of a size of paper (spec 016)",
+    "N/A": "«not applicable», the same in both languages (spec 017)",
 }
 
 
@@ -173,6 +174,11 @@ def used_keys() -> set[str]:
     from ogr_suprablock.gui import load_dialogs, slope_dialogs
 
     keys |= {label for _name, label in load_dialogs.RATIOS} | {label for _name, label in slope_dialogs.ROCK_FIELDS}
+    # spec 017: the texts of the files of the batch and of its dialog
+    from ogr_suprablock.api.ops import batch as batch_ops
+    from ogr_suprablock.gui import batch_dialog
+
+    keys |= set(batch_ops.TEXTS) | set(batch_dialog.TEXTS)
     return keys
 
 

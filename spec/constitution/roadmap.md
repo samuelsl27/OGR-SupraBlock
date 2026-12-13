@@ -13,7 +13,6 @@ necesita para construirse (dependencia dura).
 
 | Spec | Qué | OGR-CoreBlock | Fase | Estado |
 |---|---|---|---|---|
-| 017 | API, MCP y lotes | — | 7 | borrador |
 | 018 | Vuelco con flexión (sale de la 006, decisión de la propietaria del 2026-12-09) | C-005 | 4 | **abierta** (2026-12-13): implementada y validada con la parte disponible de Aydan et al. (1989) (formato 16); queda abierta, por decisión de la propietaria, hasta tener el artículo completo |
 
 ## Hecho
@@ -36,3 +35,4 @@ necesita para construirse (dependencia dura).
 | 014 | Gráficas | C-010 | 6 | **Hecho** (2026-12-12), con OGR-CoreBlock `v0.1.2` fijada; en [`spec/completed/014-graficas/`](../completed/014-graficas/); el formato no cambia (las gráficas viven en la ventana); el histograma de valores casi iguales se avisa a OGR-CoreBlock, que lo arregla en la `v0.1.5` (fijada el 2026-12-12, sin la salvaguarda local); las columnas de las specs 015 y 018 entran solas en las variables |
 | 015 | Filtro de modos y escala | C-006, C-013 | 4 | **Hecho** (2026-12-12), con OGR-CoreBlock `v0.1.5` fijada; en [`spec/completed/015-filtro-de-modos-y-escala/`](../completed/015-filtro-de-modos-y-escala/); formato 14 (`mode_filter`, `scale`); el filtro y los límites usados quedan en el resultado para el informe de la 016 |
 | 016 | Informe y exportación | — | 5 | **Hecho** (2026-12-13), con OGR-CoreBlock `v0.1.5` fijada; en [`spec/completed/016-informe-y-exportacion/`](../completed/016-informe-y-exportacion/); formato 15 (`summary`, `report`); PDF, HTML e impresión; geometría 3D a DXF y OBJ; ezdxf como extra de test; la exposición por MCP se conecta con la spec 017 |
+| 017 | API, MCP y lotes | — | 7 | **Hecho** (2026-12-13), con OGR-CoreBlock `v0.1.5` fijada; en [`spec/completed/017-api-mcp-y-lotes/`](../completed/017-api-mcp-y-lotes/); sin cambio de formato (sigue en 16); `ogr-suprablock-mcp` y `ogr-suprablock-batch`; la infraestructura común con OGR InfraBlock (canal, trabajos, herramientas MCP) se pide a OGR-CoreBlock |

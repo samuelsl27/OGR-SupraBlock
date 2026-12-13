@@ -88,7 +88,8 @@ class MainWindow(QMainWindow):
                    getattr(self, "load_dialog", None), getattr(self, "support_dialog", None),
                    getattr(self, "views_dialog", None), getattr(self, "contour_dialog", None),
                    getattr(self, "sensitivity_dialog", None), getattr(self, "chart_dialog", None),
-                   getattr(self, "summary_dialog", None), getattr(self, "report_window", None))  # spec 016
+                   getattr(self, "summary_dialog", None), getattr(self, "report_window", None),  # spec 016
+                   getattr(self, "batch_dialog", None))  # spec 017
         # a dialog deletes itself when it closes: what is left of it is no open dialog
         return any(dialog is not None and isValid(dialog) and dialog.isVisible() for dialog in dialogs)
 
@@ -484,6 +485,14 @@ class MainWindow(QMainWindow):
                 self.statusBar().showMessage(text_of(say("compute.cancelled")), 10000)
         self.refresh()
 
+    def cancel_calculation(self) -> None:
+        """Stop the calculation running, as its Cancel button does (spec 017, RF-10: a «job_cancel» of the MCP server
+        through the channel); the previous results stay, out of date (RF-22)."""
+
+        worker = getattr(self, "task_worker", None)
+        if worker is not None:
+            worker.stop.set()
+
     # -------------------------------------------------------- File (RF-9 to RF-11, RF-17)
 
     def do_new(self) -> None:
@@ -617,6 +626,15 @@ class MainWindow(QMainWindow):
             return False
         self.statusBar().showMessage(tr("3D geometry written to {name}").format(name=Path(path).name), 8000)
         return True
+
+    def do_batch_compute(self) -> None:
+        """«Batch Compute…» (spec 017, RF-12): the dialog of the queue, not modal."""
+
+        from ogr_suprablock.gui.batch_dialog import BatchDialog
+
+        dialog = BatchDialog(self)
+        self.batch_dialog = dialog
+        dialog.show()
 
     def do_close(self) -> None:
         self.close()

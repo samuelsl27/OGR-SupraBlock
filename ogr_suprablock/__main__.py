@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""``python -m ogr_suprablock [files…]``: open the program (spec 001, RF-5, RF-13, RF-14, RF-33).
+"""``python -m ogr_suprablock [files…]``: open the program (spec 001, RF-5, RF-13, RF-14, RF-33), with the channel of
+the MCP server (spec 017, RF-8).
 
 With the program already open for this user, the files (or a new project, with none) go to it and
 this process ends (RF-14). Otherwise: the language and the theme of the last session, then the files
-given or the default project (RF-5).
+given or the default project (RF-5). ``--batch …`` computes projects in a batch without a window (spec 017, RF-18).
 
 ``OGR_SUPRABLOCK_QUIT_AFTER_SHOW`` (tests only): quit as soon as the first window is shown and print
 the seconds since the start, for the timing test of the start (plan, «Rendimiento»).
@@ -21,6 +22,10 @@ STARTED = time.perf_counter()
 
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
+    if args[:1] == ["--batch"]:  # spec 017, RF-18: the batch calculation, without a window (nor Qt)
+        from ogr_suprablock.api.batch_cli import main as batch
+
+        return batch(args[1:])
     files = [a for a in args if not a.startswith("-")]
 
     from PySide6.QtCore import QTimer
@@ -39,8 +44,17 @@ def main(argv: list[str] | None = None) -> int:
     apply_saved_look(qapp, prefs)
     app = SupraBlockApp(qapp, prefs)
     server = single_instance.Server(lambda paths: app.open_paths(paths) if paths else app.new_project())
+    bridge = None
     if not quit_after_show:
         server.listen()
+        # spec 017, RF-8: the channel of the MCP server, while the window is open
+        from ogr_suprablock.gui.agent_bridge import AgentBridge
+
+        bridge = AgentBridge(app)
+        try:
+            bridge.start()
+        except OSError:
+            bridge = None  # the program works without it: the MCP server acts on its own projects
     shown = app.open_paths(files) if files else []
     if not shown:
         app.new_project()
@@ -50,6 +64,8 @@ def main(argv: list[str] | None = None) -> int:
         QTimer.singleShot(0, qapp.quit)
     code = qapp.exec()
     server.close()
+    if bridge is not None:
+        bridge.close()
     return code
 
 

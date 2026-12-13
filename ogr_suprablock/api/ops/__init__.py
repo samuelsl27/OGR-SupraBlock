@@ -10,6 +10,7 @@ of spec 017 exposes them.
 
 from __future__ import annotations
 
+import inspect
 from typing import Callable
 
 from ogr_suprablock.api.ops.bench import bench_get, bench_set, bench_table
@@ -38,8 +39,10 @@ from ogr_suprablock.api.ops.loads import (
     pressure_loads_set,
     seismic_load_set,
 )
+from ogr_suprablock.api.ops.batch import batch_run
 from ogr_suprablock.api.ops.project import (
     project_close,
+    project_list,
     project_new,
     project_open,
     project_save,
@@ -83,15 +86,18 @@ from ogr_suprablock.api.ops.slope import slope_geometry_set, slope_get, slope_pr
 from ogr_suprablock.api.ops.summary import summary_get, summary_set
 from ogr_suprablock.api.ops.report import report_html, report_options_get, report_options_set, report_save
 from ogr_suprablock.api.ops.geometry import geometry_export
+from ogr_suprablock.api.ops.units import units_convert
 from ogr_suprablock.api.ops.water import phreatic_surface_delete, phreatic_surface_set, water_get, water_pressure
 from ogr_suprablock.api.workspace import ApiError
-from ogr_suprablock.core.messages import say
+from ogr_suprablock.core.messages import ProjectError, say
+from ogr_suprablock.core.project.compute import CalculationCancelled
 
 OPERATIONS: dict[str, Callable] = {
     "project_new": project_new,
     "project_open": project_open,
     "project_save": project_save,
     "project_close": project_close,
+    "project_list": project_list,
     "project_validate": project_validate,
     "project_summary": project_summary,
     "settings_get": settings_get,
@@ -174,14 +180,46 @@ OPERATIONS: dict[str, Callable] = {
     "history_go_to": history_go_to,
     "undo": undo,
     "redo": redo,
+    # spec 017: the units asked for
+    "units_convert": units_convert,
+    # spec 017: the batch calculation
+    "batch_run": batch_run,
 }
 
 
+def _check_arguments(name: str, operation: Callable, arguments: dict) -> None:
+    """Spec 017, RF-3 (decision 6): an argument the operation does not take, or one it needs and was not given, is said
+    by its name before the operation runs."""
+
+    every = list(inspect.signature(operation).parameters.values())[1:]
+    variable = (inspect.Parameter.VAR_KEYWORD, inspect.Parameter.VAR_POSITIONAL)
+    parameters = [p for p in every if p.kind not in variable]
+    names = [p.name for p in parameters]
+    open_ended = any(p.kind is inspect.Parameter.VAR_KEYWORD for p in every)  # «summary_set(**fields)»
+    for argument in arguments:
+        if argument not in names and not open_ended:
+            raise ApiError(say("api.argument_unknown", operation=name, argument=argument,
+                               arguments=", ".join(names) or "—"))
+    for p in parameters:
+        if p.default is inspect.Parameter.empty and p.name not in arguments:
+            raise ApiError(say("api.argument_missing", operation=name, argument=p.name))
+
+
 def call(workspace, name: str, **arguments):
-    """Run the operation ``name``: what the MCP server and the window's inventory go through."""
+    """Run the operation ``name``: what the window's actions, the MCP server and the batch go through.
+
+    Spec 017, RF-3 (decision 6): never an unhandled exception. A wrong argument is said by its name; an error of the
+    project (a value refused by its path, a file that cannot be read…) goes up as it is; anything else becomes
+    ``api.internal`` with its type. A cancelled calculation goes up as it is: the caller asked for it."""
 
     try:
         operation = OPERATIONS[name]
     except KeyError:
         raise ApiError(say("api.unknown_operation", name=name)) from None
-    return operation(workspace, **arguments)
+    _check_arguments(name, operation, arguments)
+    try:
+        return operation(workspace, **arguments)
+    except (ProjectError, CalculationCancelled):
+        raise
+    except Exception as error:  # noqa: BLE001  (decision 6: said with its type, never unhandled)
+        raise ApiError(say("api.internal", operation=name, kind=type(error).__name__, detail=str(error))) from error

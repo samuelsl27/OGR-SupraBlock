@@ -90,24 +90,20 @@ _CONTENT_TYPES = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
                   '<Default Extension="xml" ContentType="application/xml"/>'
                   '<Override PartName="/xl/workbook.xml" '
                   'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
-                  '<Override PartName="/xl/worksheets/sheet1.xml" '
-                  'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+                  '{sheets}'
                   '<Override PartName="/xl/styles.xml" '
                   'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
                   '</Types>')
+_SHEET_TYPE = ('<Override PartName="/xl/worksheets/sheet{n}.xml" '
+               'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>')
 _ROOT_RELS = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
               '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
               '<Relationship Id="rId1" '
               'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" '
               'Target="xl/workbook.xml"/></Relationships>')
-_WORKBOOK_RELS = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-                  '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-                  '<Relationship Id="rId1" '
-                  'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" '
-                  'Target="worksheets/sheet1.xml"/>'
-                  '<Relationship Id="rId2" '
-                  'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" '
-                  'Target="styles.xml"/></Relationships>')
+_SHEET_REL = ('<Relationship Id="rId{n}" '
+              'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" '
+              'Target="worksheets/sheet{n}.xml"/>')
 _STYLES = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
            '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
            '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>'
@@ -120,24 +116,72 @@ _STYLES = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
            '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>'
            '</styleSheet>')
 
+Sheet = tuple[str, Sequence[str], Sequence[Sequence[Cell]]]
+
+
+def _sheet_name(sheet: str, taken: set[str]) -> str:
+    """A name a workbook takes: at most 31 characters, without : \\ / ? * [ ], and not one already taken."""
+
+    base = "".join(ch for ch in sheet if ch not in ':\\/?*[]')[:31] or "Results"
+    name, n = base, 2
+    while name.lower() in taken:
+        suffix = f" ({n})"
+        name, n = base[:31 - len(suffix)] + suffix, n + 1
+    taken.add(name.lower())
+    return name
+
+
+def workbook_bytes(sheets: Sequence[Sheet]) -> bytes:
+    """A workbook of one sheet per ``(name, header, rows)`` (spec 017, decision 27), in their order."""
+
+    taken: set[str] = set()
+    names = [_sheet_name(name, taken) for name, _header, _rows in sheets]
+    entries = "".join(f'<sheet name="{_xml_text(name)}" sheetId="{i}" r:id="rId{i}"/>'
+                      for i, name in enumerate(names, start=1))
+    workbook = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+                'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+                f'<sheets>{entries}</sheets></workbook>')
+    count = len(sheets)
+    relations = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                 '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                 + "".join(_SHEET_REL.format(n=i) for i in range(1, count + 1))
+                 + f'<Relationship Id="rId{count + 1}" '
+                   'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" '
+                   'Target="styles.xml"/></Relationships>')
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("[Content_Types].xml",
+                         _CONTENT_TYPES.format(sheets="".join(_SHEET_TYPE.format(n=i) for i in range(1, count + 1))))
+        archive.writestr("_rels/.rels", _ROOT_RELS)
+        archive.writestr("xl/workbook.xml", workbook)
+        archive.writestr("xl/_rels/workbook.xml.rels", relations)
+        archive.writestr("xl/styles.xml", _STYLES)
+        for i, (_name, header, rows) in enumerate(sheets, start=1):
+            archive.writestr(f"xl/worksheets/sheet{i}.xml", _sheet(header, rows))
+    return buffer.getvalue()
+
 
 def xlsx_bytes(header: Sequence[str], rows: Sequence[Sequence[Cell]], sheet: str = "Results") -> bytes:
     """A workbook of one sheet named ``sheet`` (at most 31 characters, without : \\ / ? * [ ])."""
 
-    name = "".join(ch for ch in sheet if ch not in ':\\/?*[]')[:31] or "Results"
-    workbook = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-                '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
-                'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-                f'<sheets><sheet name="{_xml_text(name)}" sheetId="1" r:id="rId1"/></sheets></workbook>')
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("[Content_Types].xml", _CONTENT_TYPES)
-        archive.writestr("_rels/.rels", _ROOT_RELS)
-        archive.writestr("xl/workbook.xml", workbook)
-        archive.writestr("xl/_rels/workbook.xml.rels", _WORKBOOK_RELS)
-        archive.writestr("xl/styles.xml", _STYLES)
-        archive.writestr("xl/worksheets/sheet1.xml", _sheet(header, rows))
-    return buffer.getvalue()
+    return workbook_bytes([(sheet, header, rows)])
+
+
+def csv_sections_bytes(sheets: Sequence[Sheet]) -> bytes:
+    """The tables one after another in one CSV (spec 017, decision 19): for each, its title in a line, its header and
+    its rows, and a blank line; UTF-8 with a byte order mark, as :func:`csv_bytes`."""
+
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\r\n")
+    for index, (title, header, rows) in enumerate(sheets):
+        if index:
+            writer.writerow([])
+        writer.writerow([title])
+        writer.writerow(header)
+        for row in rows:
+            writer.writerow([_cell_text(v) for v in row])
+    return ("\ufeff" + buffer.getvalue()).encode("utf-8")
 
 
 FORMATS = ("csv", "xlsx")

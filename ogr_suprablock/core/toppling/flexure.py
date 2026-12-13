@@ -29,7 +29,17 @@ from __future__ import annotations
 
 from typing import Callable
 
-from scipy.optimize import brentq
+
+def brentq(*args, **kwargs):
+    """``scipy.optimize.brentq``, imported the first time it is used, which then takes the place of this function in
+    the module (no cost after): SciPy's optimizers cost most of a second to import, and the MCP server must start in
+    less than 2 s (spec 017, «Rendimiento»)."""
+
+    from scipy.optimize import brentq as found
+
+    globals()["brentq"] = found
+    return found(*args, **kwargs)
+
 
 #: the bracket of a force a block needs, kN/m
 BRACKET = 1e9

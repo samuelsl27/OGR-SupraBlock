@@ -329,6 +329,9 @@ def toppling_blocks(workspace: Workspace, project_id: str, orientation_id: int |
 
 def toppling_blocks_export(workspace: Workspace, project_id: str, path: str, orientation_id: int | None = None,
                            kind: str | None = None, translate: Translate | None = None) -> dict:
+    """RF-25: the blocks of a toppling joint (the critical one by default) to CSV or to Excel (by ``kind`` or by the
+    suffix of ``path``), in the units of the project with the units in the header."""
+
     table = toppling_blocks(workspace, project_id, orientation_id, translate)
     header = [c["header"] for c in table["columns"]]
     cells = [r["cells"] for r in table["rows"]]
