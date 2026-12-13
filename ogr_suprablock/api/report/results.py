@@ -1,0 +1,197 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The sections of the report with the results (spec 016, RF-4, RF-5, RF-7; plan, «Capas y archivos»).
+
+- the summary of the results: the minimum factor of safety of each failure (or its probability of failure), its
+  critical block and the forces that can only raise its factor (B11), the mode filter and the limits of the scaling
+  used (spec 015), the sampling and the seed used (spec 012), the blocks stable without limit kept apart (B11);
+- the data of the block in view of each failure (the critical one unless the window says another), as the details of
+  spec 010 give them, and the blocks of the toppling joint;
+- the table of the blocks of each failure with the filter applied (spec 010, RF-14): the N of least factor when there
+  are more (the whole table goes to CSV).
+
+A failure whose results do not belong to the model says so instead of its numbers.
+"""
+
+from __future__ import annotations
+
+from typing import Mapping
+
+from ogr_suprablock.api.ops.results import NAMES, favourable_names, result_details, results_table, toppling_blocks
+from ogr_suprablock.api.report import html
+from ogr_suprablock.api.report.context import Context
+from ogr_suprablock.api.report.inputs import mode_filter_text, scale_text
+from ogr_suprablock.api.report.texts import CHOICES, RESULT_TEXTS
+from ogr_suprablock.core.messages import Said
+from ogr_suprablock.core.project.compute import ANALYSES
+from ogr_suprablock.core.project.document import State
+
+FAILURES = ("wedge", "planar", "toppling")
+
+
+def _name(ctx: Context, analysis: str) -> str:
+    return ctx.t(CHOICES[analysis])
+
+
+def _rows_of(analysis: str, data: Mapping) -> list:
+    return list(data.get({"wedge": "wedges", "planar": "blocks", "toppling": "orientations"}[analysis]) or [])
+
+
+def _state(ctx: Context, analysis: str):
+    """(state, data or None, message or None) of ``analysis``."""
+
+    document = ctx.document
+    state = document.state_of(analysis)
+    result = document.results.get(analysis)
+    if state is State.CURRENT:
+        return state, result.data, None
+    if state is State.DISABLED:
+        return state, None, ctx.t(RESULT_TEXTS["disabled"])
+    if state is State.FAILED:
+        return state, None, ctx.t(RESULT_TEXTS["failed"]).format(message=result.error.render(ctx.t))
+    return state, None, ctx.t(RESULT_TEXTS["not_current"])
+
+
+def _reason(ctx: Context, data: Mapping) -> str:
+    reason = data.get("reason")
+    text = ctx.t(RESULT_TEXTS["no_blocks"])
+    if reason:
+        text += ": " + Said(reason["code"], reason.get("fields", {})).render(ctx.t)
+    return text
+
+
+def _active(ctx: Context) -> list[str]:
+    settings = ctx.project.section("settings")
+    return [a for a in FAILURES if a in ANALYSES and settings.analyses.get(a)]
+
+
+def favourable_line(ctx: Context, row: Mapping) -> str:
+    found = favourable_names(row.get("favourable", ()), ctx.t)
+    if not found:
+        return ctx.t(RESULT_TEXTS["favourable_none"])
+    return ctx.t(RESULT_TEXTS["favourable"]).format(items=", ".join(found))
+
+
+def _critical_row(analysis: str, data: Mapping) -> Mapping | None:
+    critical = data.get("critical")
+    return next((r for r in _rows_of(analysis, data) if r.get("id") == critical), None)
+
+
+def _probability(value) -> str:
+    return "—" if value is None else f"{float(value):.4f} ({100.0 * float(value):.2f} %)"
+
+
+def results_summary(ctx: Context) -> str | None:
+    analyses = _active(ctx)
+    if not analyses:
+        return None
+    t = ctx.t
+    body = []
+    for analysis in analyses:
+        name = _name(ctx, analysis)
+        body.append(html.heading(2, name))
+        state, data, message = _state(ctx, analysis)
+        if data is None:
+            body.append(html.paragraph(message, "warning"))
+            continue
+        if not _rows_of(analysis, data):
+            body.append(html.paragraph(_reason(ctx, data), "warning"))
+            continue
+        rows = []
+        probabilistic = data.get("probabilistic")
+        if probabilistic is not None:
+            from ogr_suprablock.core.probabilistic.summary import summary
+
+            found = summary(data, analysis)
+            design = ctx.number(found["design_fs"], "safety_factor")
+            rows += [(t(RESULT_TEXTS["probability"]).format(analysis=name, design=design),
+                      _probability(found["probability_of_failure"])),
+                     (t(RESULT_TEXTS["generated"]), str(found["generated"])),
+                     (t(RESULT_TEXTS["valid"]), str(found["valid"])),
+                     (t(RESULT_TEXTS["failed_blocks"]), str(found["failed"])),
+                     (t(RESULT_TEXTS["mean_fs"]), ctx.number(found["mean"], "safety_factor")),
+                     (t(RESULT_TEXTS["std_fs"]), ctx.number(found["std"], "safety_factor")),
+                     (t(RESULT_TEXTS["reliability"]), ctx.number(found["reliability_normal"]))]
+        # «lower»: the name inside a sentence, for the languages that write it so («análisis de cuña»)
+        rows += [(t(RESULT_TEXTS["min_fs"]).format(analysis=name, lower=name.lower()),
+                  ctx.number(data.get("min_fs"), "safety_factor")),
+                 (t(RESULT_TEXTS["critical"]), str(data.get("critical")))]
+        body.append(html.pairs(rows))
+        critical = _critical_row(analysis, data)
+        if critical is not None:
+            body.append(html.paragraph(favourable_line(ctx, critical), "note"))
+        if probabilistic is not None:
+            if found["infinite"]:
+                body.append(html.paragraph(t(RESULT_TEXTS["infinite"]).format(count=found["infinite"]), "note"))
+            body.append(html.paragraph(t(RESULT_TEXTS["sampling"]).format(
+                method=ctx.choice(probabilistic["method"]), samples=probabilistic["samples"],
+                seed=probabilistic["seed"]), "note"))
+        used = data.get("mode_filter") or {}
+        if used.get("applied") and used.get("excludes"):
+            body.append(html.paragraph(t(RESULT_TEXTS["mode_filter"]).format(
+                modes=mode_filter_text(ctx, used["excludes"])), "note"))
+        limits = (data.get("scale") or {}).get("limits") or {}
+        if limits:
+            body.append(html.paragraph(t(RESULT_TEXTS["scaling"]).format(limits=scale_text(ctx, limits)), "note"))
+    return "".join(body)
+
+
+def block_data(ctx: Context, viewed: Mapping | None = None) -> str | None:
+    viewed = viewed or {}
+    t = ctx.t
+    body = []
+    for analysis in _active(ctx):
+        _state_, data, _message = _state(ctx, analysis)
+        if data is None or not _rows_of(analysis, data):
+            continue
+        block = viewed.get(analysis) or data.get("critical")
+        try:
+            details = result_details(ctx.workspace, ctx.project_id, analysis, block, ctx.t)
+        except Exception:  # the block in view is no longer in the result: the critical one
+            block = data.get("critical")
+            details = result_details(ctx.workspace, ctx.project_id, analysis, block, ctx.t)
+        name = _name(ctx, analysis)
+        body.append(html.heading(2, t(RESULT_TEXTS["block_data"]).format(analysis=name, lower=name.lower(), block=block)))
+        rows = [(f"{item['name']} ({item['unit']})" if item["unit"] else item["name"], item["text"])
+                for item in details["items"]]
+        body.append(html.pairs(rows))
+        row = next((r for r in _rows_of(analysis, data) if r.get("id") == block), {})
+        body.append(html.paragraph(favourable_line(ctx, row), "note"))
+        if analysis == "toppling":
+            table = toppling_blocks(ctx.workspace, ctx.project_id, block, ctx.t)
+            body.append(html.heading(3, table["title"]))
+            body.append(html.grid([c["header"] for c in table["columns"]], [r["texts"] for r in table["rows"]],
+                                  numbers=tuple(range(1, len(table["columns"])))))
+    return "".join(body) or None
+
+
+def block_table(ctx: Context) -> str | None:
+    t = ctx.t
+    limit = ctx.project.section("report").table_rows
+    body = []
+    for analysis in _active(ctx):
+        _state_, data, _message = _state(ctx, analysis)
+        if data is None or not _rows_of(analysis, data):
+            continue
+        table = results_table(ctx.workspace, ctx.project_id, analysis, translate=ctx.t)
+        body.append(html.heading(2, t(RESULT_TEXTS["table_of"]).format(analysis=_name(ctx, analysis))))
+        if table["filter"]:
+            body.append(html.paragraph(t(RESULT_TEXTS["filter"]).format(name=table["filter"]), "note"))
+        rows = table["rows"]
+        if len(rows) > limit:
+            keys = [c["key"] for c in table["columns"]]
+            if "fs" in keys:
+                at = keys.index("fs")
+                rows = sorted(rows, key=lambda r: (r["cells"][at] is None, r["cells"][at] if r["cells"][at] is not None
+                                                   else 0.0))
+            rows = rows[:limit]
+            body.append(html.paragraph(t(RESULT_TEXTS["table_rows"]).format(shown=limit, total=len(table["rows"])),
+                                       "note"))
+        if table["message"]:
+            body.append(html.paragraph(table["message"], "note"))
+        numbers = tuple(i for i, c in enumerate(table["columns"]) if c["quantity"] not in ("text",))
+        body.append(html.grid([c["header"] for c in table["columns"]], [r["texts"] for r in rows], numbers))
+    return "".join(body) or None
+
+
+__all__ = ["results_summary", "block_data", "block_table", "NAMES"]

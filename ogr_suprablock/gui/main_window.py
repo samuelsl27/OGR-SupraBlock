@@ -87,7 +87,8 @@ class MainWindow(QMainWindow):
                    getattr(self, "joint_dialog", None), getattr(self, "water_dialog", None),
                    getattr(self, "load_dialog", None), getattr(self, "support_dialog", None),
                    getattr(self, "views_dialog", None), getattr(self, "contour_dialog", None),
-                   getattr(self, "sensitivity_dialog", None), getattr(self, "chart_dialog", None))
+                   getattr(self, "sensitivity_dialog", None), getattr(self, "chart_dialog", None),
+                   getattr(self, "summary_dialog", None), getattr(self, "report_window", None))  # spec 016
         # a dialog deletes itself when it closes: what is left of it is no open dialog
         return any(dialog is not None and isValid(dialog) and dialog.isVisible() for dialog in dialogs)
 
@@ -432,6 +433,11 @@ class MainWindow(QMainWindow):
 
     # -------------------------------------------------------- the API, and what follows a change
 
+    def run_raw(self, name: str, **arguments):
+        """An operation of the API on this project; its error goes up (the report window says it: spec 016)."""
+
+        return call(self.app.workspace, name, project_id=self.project_id, **arguments)
+
     def run(self, name: str, **arguments):
         """An operation of the API on this project; its error is said, and None returned."""
 
@@ -524,6 +530,87 @@ class MainWindow(QMainWindow):
         except ProjectError as error:
             return error.said
         return None
+
+    # -------------------------------------------------------- the summary, the report, the outputs (spec 016)
+
+    def do_project_summary(self):
+        """RF-1: the project summary, applied as one step by the API; «Defaults…» keeps the author and the company."""
+
+        from ogr_coreblock.ui.editors.fields import EditorDialog
+
+        from ogr_suprablock.gui.report.summary_dialog import SummaryEditor
+
+        found = self.run("summary_get")
+        if found is None:
+            return None
+        editor = SummaryEditor(found)
+        editor.make_default.connect(self._summary_default)
+        editor.forget_default.connect(self._forget_summary_default)
+        dialog = EditorDialog(editor, lambda: tr("Project Summary"), self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.applied.connect(self.apply_summary)
+        self.summary_dialog = dialog
+        dialog.open()
+        return dialog
+
+    def _summary_default(self, author: str, company: str) -> None:
+        self.app.save_summary_defaults(author, company)
+        self.statusBar().showMessage(tr("New projects will take this author and company"), 8000)
+
+    def _forget_summary_default(self) -> None:
+        self.app.forget_summary_defaults()
+        self.statusBar().showMessage(tr("New projects will have no author nor company"), 8000)
+
+    def apply_summary(self, values: dict) -> None:
+        if self.run("summary_set", **values) is not None:
+            self.refresh()
+
+    def do_report_generator(self):
+        """RF-3: the report window of this project (one: a second order brings it to the front)."""
+
+        from ogr_suprablock.gui.report.window import ReportWindow
+
+        window = getattr(self, "report_window", None)
+        if window is not None and isValid(window) and window.isVisible():
+            window.raise_()
+            window.activateWindow()
+            window.fill()
+            return window
+        window = ReportWindow(self)
+        window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self.report_window = window
+        window.show()
+        return window
+
+    def print_footer(self) -> str:
+        """RF-2: the project summary at the foot of a printed view."""
+
+        from ogr_suprablock.api.report.builder import footer_text
+        from ogr_suprablock.api.report.context import Context
+
+        return footer_text(Context(self.app.workspace, self.project_id, tr))
+
+    def do_print_view(self) -> bool:
+        """RF-13: the view or the chart in view on paper, with a preview and the summary at its foot."""
+
+        from ogr_suprablock.gui.report.printing import paint_view
+
+        self.views.ensure_loaded()
+        image, footer = self.views.image(), self.print_footer()
+        return bool(questions.print_preview(self, lambda device: paint_view(device, image, footer)))
+
+    def do_export_geometry(self) -> bool:
+        """RF-12: the slope, the blocks, their joints, the water and the bolts to DXF or OBJ."""
+
+        path, blocks, separate = questions.geometry_file(self, Path(self.project_name()).stem)
+        if not path:
+            return False
+        viewed = dict(getattr(self.views.state, "viewed", {}) or {})
+        done = self.run("geometry_export", path=path, blocks=blocks, viewed=viewed, separate=separate)
+        if done is None:
+            return False
+        self.statusBar().showMessage(tr("3D geometry written to {name}").format(name=Path(path).name), 8000)
+        return True
 
     def do_close(self) -> None:
         self.close()
@@ -955,6 +1042,12 @@ class MainWindow(QMainWindow):
         gate(actions["toppling_details"], bool(toppling and toppling.get("orientations")),
              tr("There is no toppling joint with blocks"))
         gate(actions["load_layout"], views.has_layout(), tr("No layout has been saved yet"))
+        # spec 016, RF-12: the geometry needs a block whose results belong to the model
+        blocks = any(views.current(a) and (views.current(a).get({"wedge": "wedges", "planar": "blocks",
+                                                                 "toppling": "orientations"}[a]))
+                     for a in ("wedge", "planar", "toppling") if a in ANALYSES)
+        gate(actions["export_geometry"], blocks, tr("There is no block whose results belong to the model: compute "
+                                                    "first"))
         self._gate_sensitivity()
         gate(actions["phreatic_add"], not project.section("water").phreatic_surface and not views.drawing(),
              tr("There is already a phreatic surface: edit it with «Edit Phreatic Surface…»")

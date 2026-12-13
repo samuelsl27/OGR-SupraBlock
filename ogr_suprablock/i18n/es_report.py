@@ -1,0 +1,192 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""Spanish of the project summary, the report and the export of the 3D geometry (spec 016): the messages, the orders,
+the texts of the report, its window and the dialog of the summary."""
+
+ES: dict[str, str] = {
+    # the messages of the core
+    "{path}: «{found}» is not a date written 2026-12-31T23:59:00":
+        "{path}: «{found}» no es una fecha escrita 2026-12-31T23:59:00",
+    "{name} cannot be written: {reason}": "{name} no se puede escribir: {reason}",
+    "There is no block whose results belong to the model: compute first":
+        "No hay ningún bloque con resultados al día: calcule antes",
+    "{path}: the 3D geometry is written as DXF or OBJ, not «{found}»":
+        "{path}: la geometría 3D se escribe en DXF u OBJ, no en «{found}»",
+    "{path}: the blocks are «viewed» or «table», not «{found}»":
+        "{path}: los bloques son «viewed» (el visto) o «table» (los de la tabla), no «{found}»",
+}
+ES.update({
+    # the steps of the history
+    "Project summary": "Resumen del proyecto",
+    "Report options": "Opciones del informe",
+    # the sections of the report
+    "Cover Page": "Portada", "Table of Contents": "Índice", "Title": "Título", "Project Summary": "Resumen del proyecto",
+    "Joint Orientations": "Orientaciones de juntas", "Joint Properties": "Propiedades de junta",
+    "Bolt Properties": "Propiedades de bulones", "Results Summary": "Resumen de resultados",
+    "Block Data": "Datos del bloque", "Table of Blocks": "Tabla de bloques", "Figures": "Figuras",
+    # the frame
+    "OGR SupraBlock Analysis Report": "Informe de análisis de OGR SupraBlock",
+    "Created on {date}": "Creado el {date}", "Report of {date}": "Informe del {date}",
+    "OGR SupraBlock {program} · OGR-CoreBlock {core}": "OGR SupraBlock {program} · OGR-CoreBlock {core}",
+    "Page {page} of {pages}": "Página {page} de {pages}", "Comment": "Comentario",
+    "Figure {number}. {caption}": "Figura {number}. {caption}",
+    "There are no data to report.": "No hay datos que informar.",
+    # the project summary
+    "Project title": "Título del proyecto", "Author": "Autor", "Company": "Empresa", "Date created": "Fecha de creación",
+    "Comments": "Comentarios",
+    # the project settings
+    "Program": "Programa", "Block core": "Núcleo de bloques", "Unit system": "Sistema de unidades",
+    "Analyses computed": "Análisis calculados", "Partial factors": "Coeficientes parciales", "Factor": "Coeficiente",
+    "Symbol": "Símbolo", "Wedge shape": "Forma de la cuña", "Socket wedges": "Cuñas de encaje",
+    "Orientation definition of the planar failure": "Definición de la orientación de la rotura plana",
+    "Generation of the toppling blocks": "Generación de los bloques de vuelco",
+    "Bolts as a force couple (toppling)": "Bulones como par de fuerzas (vuelco)",
+    "Analysis type": "Tipo de análisis", "Number of samples": "Número de muestras", "Seed": "Semilla",
+    "From the clock at each calculation": "Del reloj en cada cálculo", "Failure mode filter": "Filtro de modos de rotura",
+    "Scaling of the blocks": "Escalado de los bloques", "Result filter applied": "Filtro de resultados aplicado",
+    "True dip": "Buzamiento real", "Apparent dip": "Buzamiento aparente", "Applied": "Aplicado",
+    "Not applied": "No aplicado",
+    "No standard": "Ninguna",
+    "Eurocode 7, Design Approach 1, Combination 1": "Eurocódigo 7, enfoque 1, combinación 1",
+    "Eurocode 7, Design Approach 1, Combination 2": "Eurocódigo 7, enfoque 1, combinación 2",
+    "Eurocode 7, Design Approach 2": "Eurocódigo 7, enfoque 2", "Eurocode 7, Design Approach 3": "Eurocódigo 7, enfoque 3",
+    "Permanent actions": "Acciones permanentes", "Variable actions": "Acciones variables",
+    "Material parameters": "Parámetros del material", "Resistance": "Resistencia", "Anchorage": "Anclajes",
+    "Effective cohesion": "Cohesión efectiva", "Coefficient of shearing resistance": "Coeficiente de rozamiento",
+    "Weight density": "Peso específico", "Shear strength (other models)": "Resistencia al corte (otros modelos)",
+    "Earth resistance": "Resistencia del terreno", "Tensile and plate strength": "Tracción y placa",
+    "Bond strength": "Adherencia", "Shear strength": "Corte",
+    "Shotcrete shear strength": "Resistencia a corte de la gunita",
+    # the slope
+    "Overall base": "Base general", "Rock": "Roca", "Automatic": "Automática",
+    "Tension crack in the model": "Grieta de tracción en el modelo", "Distance from the crest": "Distancia a la cresta",
+    "Minimum area of the wedges": "Área mínima de las cuñas",
+    # the joints
+    "Left out of the analysis": "Fuera del análisis", "Sliding joint lateral limits": "Límites laterales de la junta de "
+    "deslizamiento", "Toppling settings": "Ajustes de vuelco", "Toppling joint lateral limits": "Límites laterales de la "
+    "junta de vuelco", "Base joint property": "Propiedad de la junta basal", "Basal Joint Set": "Familia basal",
+    "Basal joint B{row}": "Junta basal B{row}", "Strength model": "Modelo de resistencia", "Waviness angle": "Ángulo de "
+    "ondulación", "Water pressure on the joint": "Presión de agua en la junta", "Cohesion": "Cohesión",
+    "Friction angle": "Ángulo de fricción", "Tensile strength": "Resistencia a tracción",
+    "Residual friction angle": "Ángulo de fricción residual", "Mohr-Coulomb": "Mohr-Coulomb",
+    "Barton-Bandis": "Barton-Bandis", "Power curve": "Curva potencial",
+    # the water
+    "Method": "Método", "Unit weight of the water": "Peso específico del agua",
+    "Water in the tension crack": "Agua en la grieta de tracción", "Point": "Punto",
+    # the loads
+    "Pressure on the slope face": "Presión en la cara del talud", "Pressure on the upper face": "Presión en la cara "
+    "superior", "Action": "Acción", "Effect": "Efecto", "Magnitude": "Magnitud", "Face": "Cara",
+    "Height below the crest": "Altura bajo la cresta",
+    "Point of force application (toppling)": "Punto de aplicación de la fuerza (vuelco)",
+    "Sliding block: height ratio": "Bloque que desliza: relación de altura",
+    # the support
+    "Bolt type": "Tipo de bulón", "Bolt orientation efficiency": "Eficiencia según la orientación del bulón",
+    "Use shear capacity": "Usar la capacidad a corte", "Bolt property": "Propiedad del bulón",
+    "Orientation": "Orientación", "Installation face": "Cara de instalación",
+    "Intelligent support optimization": "Optimización inteligente del sostenimiento", "Pattern": "Malla",
+    "Thickness": "Espesor", "Simple bolt force": "Fuerza simple", "Mechanically anchored": "Anclado mecánicamente",
+    "Grouted dowel": "Bulón inyectado", "Cable bolt": "Cable", "Split set": "Split set", "Swellex": "Swellex",
+    "Cosine tension/shear": "Coseno tracción/corte", "Linear tension/shear": "Lineal tracción/corte",
+    "Tensile only or shear only": "Solo tracción o solo corte", "Tensile capacity": "Capacidad a tracción",
+    "Plate capacity": "Capacidad de la placa", "Anchor capacity": "Capacidad del anclaje",
+    "Bonded length": "Longitud adherida", "Shear capacity": "Capacidad a corte",
+    # the results
+    "{analysis} Analysis Minimum FS": "FS mínimo del análisis de {lower}",
+    "{analysis}: probability of failure (FS < {design})": "{analysis}: probabilidad de rotura (FS < {design})",
+    "Critical block": "Bloque crítico",
+    "The results do not belong to the model: compute first": "Los resultados no son del modelo actual: calcule antes",
+    "The calculation failed: {message}": "El cálculo falló: {message}",
+    "Not computed: the analysis is off in the project settings":
+        "No calculado: el análisis está desactivado en los ajustes del proyecto",
+    "Forces that can only raise the factor of safety (B11): {items}":
+        "Fuerzas que solo pueden subir el factor de seguridad (B11): {items}",
+    "No force that can only raise the factor of safety acts on it (B11)":
+        "No actúa ninguna fuerza que solo pueda subir el factor de seguridad (B11)",
+    "{count} blocks are stable whatever the forces (FS ∞): they are counted as stable and kept out of the statistics "
+    "of the factor of safety (B11)":
+        "{count} bloques son estables sean cuales sean las fuerzas (FS ∞): cuentan como estables y quedan fuera de las "
+        "estadísticas del factor de seguridad (B11)",
+    "{analysis} Analysis Current Block Data - Block {block}": "Datos del bloque visto del análisis de {lower} - "
+    "bloque {block}",
+    "{analysis}: table of blocks": "{analysis}: tabla de bloques",
+    "The {shown} blocks of least factor of safety of {total}; the whole table is exported to CSV or Excel":
+        "Los {shown} bloques de menor factor de seguridad de {total}; la tabla completa se exporta a CSV o Excel",
+    "Result filter applied: {name}": "Filtro de resultados aplicado: {name}",
+    "Failure mode filter applied: it excludes {modes}": "Filtro de modos de rotura aplicado: excluye {modes}",
+    "Blocks scaled to: {limits}": "Bloques escalados a: {limits}",
+    "Sampling: {method}, {samples} samples, seed {seed}": "Muestreo: {method}, {samples} muestras, semilla {seed}",
+    "Mean FS (finite factors)": "FS medio (factores finitos)",
+    "Standard deviation of FS (finite factors)": "Desviación típica del FS (factores finitos)",
+    # the scaling and the forces that are favourable
+    "trace length": "longitud de traza", "maximum persistence": "persistencia máxima", "volume": "volumen",
+    "weight": "peso", "joint 1": "junta 1", "joint 2": "junta 2", "tension crack": "grieta de tracción",
+    "basal joint": "junta basal", "failure plane": "plano de rotura", "passive support": "sostenimiento pasivo",
+    "shotcrete": "gunita", "active bolts": "bulones activos",
+})
+ES.update({
+    # the orders of the window
+    "Project Summary…": "Resumen del proyecto…",
+    "Title, analysis, author, company and comments of the project, for the report and the printed pages":
+        "Título, análisis, autor, empresa y comentarios del proyecto, para el informe y las páginas impresas",
+    "Report Generator…": "Generador de informes…",
+    "The report of the project: choose its sections, look at its pages and export it to PDF or HTML":
+        "El informe del proyecto: elija sus secciones, vea sus páginas y expórtelo a PDF o HTML",
+    "Export 3D Geometry…": "Exportar geometría 3D…",
+    "The slope, the blocks, their joints, the water and the bolts to DXF or OBJ":
+        "El talud, los bloques, sus juntas, el agua y los bulones a DXF u OBJ",
+    "Print…": "Imprimir…",
+    "Print the view or the chart in view, with the project summary at its foot":
+        "Imprimir la vista o la gráfica activa, con el resumen del proyecto al pie",
+    "3D geometry written to {name}": "Geometría 3D escrita en {name}",
+    "New projects will take this author and company": "Los proyectos nuevos tomarán este autor y esta empresa",
+    "New projects will have no author nor company": "Los proyectos nuevos no tendrán autor ni empresa",
+    # the files and the questions
+    "Export Report": "Exportar informe", "PDF documents (*.pdf)": "Documentos PDF (*.pdf)",
+    "HTML pages (*.html)": "Páginas HTML (*.html)", "Export 3D Geometry": "Exportar geometría 3D",
+    "DXF drawings (*.dxf)": "Dibujos DXF (*.dxf)", "OBJ models (*.obj)": "Modelos OBJ (*.obj)",
+    "The block in view of each failure, the failures side by side":
+        "El bloque visto de cada rotura, con las roturas una al lado de otra",
+    "The block in view of each failure, all in their place in the slope":
+        "El bloque visto de cada rotura, todos en su sitio en el talud",
+    "Every block of the table (with the filter applied), the failures side by side":
+        "Todos los bloques de la tabla (con el filtro aplicado), con las roturas una al lado de otra",
+    "Every block of the table (with the filter applied), all in their place":
+        "Todos los bloques de la tabla (con el filtro aplicado), todos en su sitio",
+    "Blocks:": "Bloques:",
+    # the dialog of the project summary
+    "Project title:": "Título del proyecto:", "Author:": "Autor:", "Company:": "Empresa:",
+    "Date created:": "Fecha de creación:", "Comment {number}:": "Comentario {number}:",
+    "Unknown: the project was made by an earlier version": "Desconocida: el proyecto se hizo con una versión anterior",
+    "Make this author and company the default": "Hacer predeterminados este autor y esta empresa",
+    "Forget the default author and company": "Olvidar el autor y la empresa predeterminados",
+    "The summary goes on the cover of the report and at the foot of every printed page.":
+        "El resumen va en la portada del informe y al pie de cada página impresa.",
+    # the report window
+    "Report Generator — {name}": "Generador de informes — {name}", "Report": "Informe",
+    "Refresh": "Actualizar", "Make the report again with the model as it is now":
+        "Rehacer el informe con el modelo tal como está ahora",
+    "Export PDF…": "Exportar PDF…", "Write the report to a PDF file": "Escribir el informe en un fichero PDF",
+    "Save HTML…": "Guardar HTML…", "Write the report to an HTML file with its pictures inside":
+        "Escribir el informe en un fichero HTML con sus imágenes dentro",
+    "Print the report": "Imprimir el informe", "Zoom In": "Acercar", "Make the pages bigger": "Ver las páginas más "
+    "grandes", "Zoom Out": "Alejar", "Make the pages smaller": "Ver las páginas más pequeñas",
+    "Fit Width": "Ajustar al ancho", "The width of the page in the window": "El ancho de la página en la ventana",
+    "Navigation": "Navegación", "Search": "Buscar", "Find text in the report": "Buscar texto en el informe",
+    "On the pages {pages}": "En las páginas {pages}", "Not found": "No encontrado",
+    "Report Options": "Opciones del informe", "Section Visibility": "Visibilidad de secciones", "Design": "Diseño",
+    "Style:": "Estilo:", "Sans serif": "Sin serifa", "Serif": "Con serifa", "Page size:": "Tamaño de página:",
+    "Letter": "Carta", "Language:": "Idioma:", "Language of the program": "El idioma del programa",
+    "English": "Inglés", "Spanish": "Español",
+    "Picture of «All Analyses» on the cover": "Imagen de «Todos los análisis» en la portada",
+    "Header:": "Cabecera:", "The project title": "El título del proyecto",
+    "Footer with the project summary and the page": "Pie con el resumen del proyecto y la página",
+    "Watermark:": "Marca de agua:", "Each section on a new page": "Cada sección en una página nueva",
+    "Rows of the table of blocks:": "Filas de la tabla de bloques:",
+    "The views and charts open, ticked to go in the report:": "Las vistas y gráficas abiertas; marque las que van "
+    "en el informe:",
+    "A comment to put in the report": "Un comentario para el informe", "After:": "Después de:", "Text:": "Texto:",
+    "Write the comment first": "Escriba antes el comentario",
+    "The report was not made again: cancelled": "El informe no se ha rehecho: cancelado",
+    "{pages} pages": "{pages} páginas", "{title} — page {page}": "{title} — página {page}",
+    "Report written to {path}": "Informe escrito en {path}", "A4": "A4",
+})

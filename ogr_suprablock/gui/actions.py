@@ -54,6 +54,15 @@ ACTIONS: tuple[ActionSpec, ...] = (
                "Open the folder of the project's file in the file explorer"),
     ActionSpec("save", "Save", "file", "Ctrl+S", "Save the project", separator_before=True),
     ActionSpec("save_as", "Save As…", "file", "Ctrl+Shift+S", "Save the project in another file"),
+    # spec 016: the project summary, the report and the other outputs (RF-1, RF-3, RF-12, RF-13)
+    ActionSpec("project_summary", "Project Summary…", "file", "", "Title, analysis, author, company and comments of the "
+               "project, for the report and the printed pages", separator_before=True),
+    ActionSpec("report_generator", "Report Generator…", "file", "", "The report of the project: choose its sections, "
+               "look at its pages and export it to PDF or HTML"),
+    ActionSpec("export_geometry", "Export 3D Geometry…", "file", "", "The slope, the blocks, their joints, the water "
+               "and the bolts to DXF or OBJ"),
+    ActionSpec("print_view", "Print…", "file", "Ctrl+P", "Print the view or the chart in view, with the project "
+               "summary at its foot"),
     ActionSpec("close", "Close", "file", "Ctrl+W", "Close this project", separator_before=True),
     ActionSpec("preferences", "Preferences…", "file", "", "Language and theme of the program",
                separator_before=True),

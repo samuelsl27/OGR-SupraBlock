@@ -183,14 +183,14 @@ def test_the_scaling_and_the_persistence_keep_each_other_off():
 
 
 def test_the_files_of_earlier_versions_open_without_filter_nor_scaling():
-    assert fileformat.CURRENT_VERSION == 14
+    assert fileformat.CURRENT_VERSION == 15
     with analyses():  # the samples were written with no analysis registered
         for version in range(1, 14):
             loaded = fileformat.from_bytes((DATA / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
             assert loaded.converted_from == version, version
             assert loaded.project.section("mode_filter") == ModeFilter(), version
             assert loaded.project.section("scale") == Scale(), version
-        current = (DATA / "format_v14.ogrsb").read_bytes()
+        current = (DATA / "format_v15.ogrsb").read_bytes()
         assert fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
         thirteen = fileformat.from_bytes((DATA / "format_v13.ogrsb").read_bytes(), UNIT_KEYS)
         assert fileformat.to_bytes(thirteen.project, thirteen.results, "0.0.0", "0.0.0") == current
@@ -199,4 +199,5 @@ def test_the_files_of_earlier_versions_open_without_filter_nor_scaling():
 def test_the_sections_are_registered_last():
     from ogr_suprablock.core.project.sections import SECTIONS
 
-    assert list(SECTIONS)[-2:] == ["mode_filter", "scale"] and MODE_FILTER.since == SCALE.since == 14
+    # spec 016 registers the summary and the report after them
+    assert list(SECTIONS)[-4:-2] == ["mode_filter", "scale"] and MODE_FILTER.since == SCALE.since == 14

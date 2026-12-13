@@ -1,0 +1,407 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""The sections of the report with the data of the model (spec 016, RF-4 to RF-6; plan, «Capas y archivos»).
+
+Each function takes the :class:`~ogr_suprablock.api.report.context.Context` and gives the body of its section, or None
+when the section has no data (decision 6: it hides itself). The values are read as the file writes them (the
+``write`` of each section, internal units) and written with the unit of the project (RF-6).
+"""
+
+from __future__ import annotations
+
+from ogr_coreblock.design import FACTORS
+from ogr_coreblock.strength import MODELS, WAVINESS
+from ogr_coreblock.support import BOLT_PARAMETERS, BOLT_TYPES
+
+from ogr_suprablock.api import units as unit_systems
+from ogr_suprablock.api.report import html
+from ogr_suprablock.api.report.context import Context
+from ogr_suprablock.api.report.texts import (
+    BOLT_PARAMETER_NAMES,
+    FACTOR_NAMES,
+    GROUP_NAMES,
+    JOINT_LABELS,
+    LOAD_LABELS,
+    PARAMETER_NAMES,
+    SCALE_NAMES,
+    SETTINGS_LABELS,
+    SLOPE_GROUPS,
+    SLOPE_LABELS,
+    STANDARD_NAMES,
+    SUPPORT_LABELS,
+    WATER_LABELS,
+)
+from ogr_suprablock.core.project.sections import SECTIONS
+
+#: the quantity of the unit of a parameter of a strength model (OGR-CoreBlock 005 gives its unit in kPa or degrees)
+_UNIT_QUANTITY = {"kPa": "stress", "°": "angle", "": "dimensionless"}
+#: the quantity of the unit of a parameter of a bolt (OGR-CoreBlock 008)
+_BOLT_QUANTITY = {"kN": "force", "kN/m": "force_per_length", "m": "length"}
+
+
+def _written(ctx: Context, key: str) -> dict:
+    return SECTIONS[key].write(ctx.project.section(key))
+
+
+def _label(ctx: Context, table: dict, key: str) -> str:
+    return ctx.t(table[key])
+
+
+# ------------------------------------------------------------ the project settings (RF-5)
+
+
+def mode_filter_text(ctx: Context, excludes) -> str:
+    from ogr_suprablock.core.modes.model import OPTION_NAMES
+
+    return ", ".join(ctx.t(OPTION_NAMES[k]) for k in excludes)
+
+
+def scale_text(ctx: Context, limits: dict) -> str:
+    """The limits of the scaling («trace length joint 1: 10.00 m, volume: 100.00 m³»)."""
+
+    from ogr_suprablock.core.scale.model import WEDGE_PARAMETERS, PLANAR_PARAMETERS
+
+    parameters = {**WEDGE_PARAMETERS, **PLANAR_PARAMETERS}
+    parts = []
+    for key, value in limits.items():
+        measure, role, quantity = parameters[key]
+        name = ctx.t(SCALE_NAMES[measure]) + (f" {ctx.t(SCALE_NAMES[role])}" if role else "")
+        parts.append(f"{name}: {ctx.number(value, quantity)}")
+    return ", ".join(parts)
+
+
+def project_settings(ctx: Context) -> str:
+    from ogr_suprablock.core.bench.model import design_on, persistence_on
+    from ogr_suprablock.core.modes.model import excludes
+    from ogr_suprablock.core.project.compute import ANALYSES, versions
+
+    project = ctx.project
+    settings = project.section("settings")
+    program, core = versions()
+    t = ctx.t
+    rows = [(t(SETTINGS_LABELS["program"]), f"OGR SupraBlock {program}"),
+            (t(SETTINGS_LABELS["core"]), f"OGR-CoreBlock {core}"),
+            (t(SETTINGS_LABELS["units"]), t(unit_systems.label(project.units))),
+            (t(SETTINGS_LABELS["analyses"]), ", ".join(ctx.choice(k) for k in ANALYSES if settings.analyses.get(k))
+             or t(SETTINGS_LABELS["none"])),
+            (t(SETTINGS_LABELS["design_fs"]), ctx.number(settings.design_fs, "safety_factor")),
+            (t(SETTINGS_LABELS["standard"]), t(STANDARD_NAMES.get(settings.design_standard.name,
+                                                                  settings.design_standard.name))
+             if settings.design_standard.predefined else settings.design_standard.name),
+            (t(SETTINGS_LABELS["wedge_shape"]), ctx.choice(settings.block_shape)),
+            (t(SETTINGS_LABELS["socket_wedges"]), ctx.yes(settings.socket_wedges)),
+            (t(SETTINGS_LABELS["orientation_definition"]), ctx.choice(settings.orientation_definition)),
+            (t(SETTINGS_LABELS["block_generation"]), ctx.choice(settings.block_generation)),
+            (t(SETTINGS_LABELS["bolt_force_couple"]), ctx.yes(settings.bolt_force_couple)),
+            (t(SETTINGS_LABELS["analysis_type"]),
+             t(SETTINGS_LABELS["probabilistic" if settings.probabilistic else "deterministic"]))]
+    if settings.probabilistic:
+        rows += [(t(SETTINGS_LABELS["sampling"]), ctx.choice(settings.sampling)),
+                 (t(SETTINGS_LABELS["samples"]), str(settings.samples)),
+                 (t(SETTINGS_LABELS["seed"]), str(settings.seed) if settings.constant_seed
+                  else t(SETTINGS_LABELS["seed_clock"]))]
+    rows += [(t(SETTINGS_LABELS["persistence"]), ctx.choice("applied" if persistence_on(project) else "not_applied")),
+             (t(SETTINGS_LABELS["bench_design"]), ctx.choice("applied" if design_on(project) else "not_applied"))]
+    found = excludes(project.section("mode_filter"))
+    rows.append((t(SETTINGS_LABELS["mode_filter"]), mode_filter_text(ctx, found) if found
+                 else ctx.choice("not_applied")))
+    scale = project.section("scale")
+    limits = {f"{a}": scale.of(a).active() for a in ("wedge", "planar")}
+    scaled = "; ".join(f"{ctx.choice(a)}: {scale_text(ctx, found)}" for a, found in limits.items() if found)
+    rows.append((t(SETTINGS_LABELS["scaling"]), scaled or ctx.choice("not_applied")))
+    applied = project.section("views").active_filter()
+    rows.append((t(SETTINGS_LABELS["result_filter"]), t(applied.name) if applied is not None
+                 else t(SETTINGS_LABELS["none"])))
+    body = html.pairs(rows)
+    standard = settings.design_standard
+    if standard.name != "none" or not standard.predefined:
+        body += html.heading(3, t(SETTINGS_LABELS["factors"]))
+        body += html.grid([t(SETTINGS_LABELS[k]) for k in ("group", "factor", "symbol", "value")],
+                          [[t(GROUP_NAMES.get(info.group, info.group)), t(FACTOR_NAMES.get(info.key, info.key)),
+                            info.symbol, ctx.number(value, "dimensionless")]
+                           for info, value in zip(FACTORS, standard.factors)], numbers=(3,))
+    return body
+
+
+# ------------------------------------------------------------ the slope (spec 002)
+
+
+def slope(ctx: Context) -> str:
+    data = _written(ctx, "slope")
+    t = ctx.t
+    face, upper, base, crack = data["face"], data["upper_face"], data["base"], data["tension_crack"]
+    rows: list[tuple[str, str]] = []
+    shaded: list[int] = []
+
+    def group(key):
+        shaded.append(len(rows))
+        rows.append((t(SLOPE_GROUPS[key]), ""))
+
+    def row(key, value):
+        rows.append((_label(ctx, SLOPE_LABELS, key), value))
+
+    group("face")
+    row("dip", ctx.number(face["dip"], "angle"))
+    row("dip_direction", ctx.number(face["dip_direction"], "angle"))
+    row("height", ctx.number(face["height"], "length"))
+    row("overhanging", ctx.yes(face["overhanging"]))
+    row("length", t(SLOPE_LABELS["length_auto"]) if face["use_default_length"] else ctx.number(face["length"], "length"))
+    group("upper_face")
+    row("dip", ctx.number(upper["dip"], "angle"))
+    row("dip_direction", ctx.number(upper["dip_direction"], "angle"))
+    row("bench_width", t(SLOPE_LABELS["length_auto"]) if upper["use_default_bench_width"]
+        else ctx.number(upper["bench_width"], "length"))
+    group("base")
+    row("inclination", ctx.number(base["inclination"], "angle"))
+    group("tension_crack")
+    row("exists", ctx.yes(crack["exists"]))
+    if crack["exists"]:
+        row("dip", ctx.number(crack["dip"], "angle"))
+        row("dip_direction", ctx.number(crack["dip_direction"], "angle"))
+        row("distance", ctx.number(crack["distance"], "length"))
+        if crack["use_minimum_area"]:
+            row("minimum_area", ctx.number(crack["minimum_area"], "area"))
+    group("material")
+    row("unit_weight", ctx.number(data["material"]["unit_weight"], "unit_weight"))
+    return html.pairs(rows, shaded)
+
+
+# ------------------------------------------------------------ the joints (spec 003)
+
+
+def _property_names(joints: dict) -> dict:
+    return {p["key"]: p["name"] for p in joints["properties"]}
+
+
+def joint_orientations(ctx: Context) -> str:
+    joints = _written(ctx, "joints")
+    names = _property_names(joints)
+    t = ctx.t
+    header = [t(JOINT_LABELS["joint"]), t(SLOPE_LABELS["dip"]), t(SLOPE_LABELS["dip_direction"]),
+              t(JOINT_LABELS["property"])]
+    body = []
+    number = 0
+    for family in joints["families"]:
+        body.append(html.heading(2, family["name"]))
+        if not family["included"]:
+            body.append(html.paragraph(t(JOINT_LABELS["set_excluded"]), "note"))
+        rows = []
+        for orientation in family["orientations"]:
+            number += 1  # numbered in the order of the sets, counting the excluded ones (spec 003, RF-7)
+            rows.append([str(number), ctx.number(orientation["dip"], "angle"),
+                         ctx.number(orientation["dip_direction"], "angle"), names.get(orientation["property"], "")])
+        body.append(html.grid(header, rows, numbers=(0, 1, 2)))
+        toppling = family["toppling"]
+        body.append(html.pairs([
+            (t(JOINT_LABELS["planar_settings"]), ""),
+            (t(JOINT_LABELS["lateral_limits"]), ctx.number(family["planar"]["lateral_limits"], "angle")),
+            (t(JOINT_LABELS["toppling_settings"]), ""),
+            (t(JOINT_LABELS["spacing"]), ctx.number(toppling["spacing"], "length")),
+            (t(JOINT_LABELS["toppling_limits"]), ctx.number(toppling["lateral_limits"], "angle")),
+            (t(JOINT_LABELS["base_property"]), names.get(toppling["base_property"], ""))], shaded_rows=(0, 2)))
+    basal = joints["basal"]["orientations"]
+    if ctx.project.section("settings").block_shape == "basal_joint" and basal:
+        body.append(html.heading(2, t(JOINT_LABELS["basal_set"])))
+        body.append(html.grid(header, [[t(JOINT_LABELS["basal_joint"]).format(row=i), ctx.number(o["dip"], "angle"),
+                                        ctx.number(o["dip_direction"], "angle"), names.get(o["property"], "")]
+                                       for i, o in enumerate(basal, start=1)], numbers=(1, 2)))
+    return "".join(body)
+
+
+def joint_properties(ctx: Context) -> str:
+    joints = _written(ctx, "joints")
+    t = ctx.t
+    models = {info.key: info for info in MODELS.values()}
+    body = []
+    for prop in joints["properties"]:
+        info = models[prop["model"]]
+        body.append(html.heading(2, prop["name"]))
+        rows = [(t(JOINT_LABELS["model"]), f"{ctx.choice(prop['model'])} ({info.formula})")]
+        for parameter, value in zip(info.parameters, prop["parameters"][prop["model"]]):
+            quantity = _UNIT_QUANTITY.get(parameter.unit)
+            text = ctx.number(value, quantity) if quantity else f"{ctx.number(value)} {parameter.unit}"
+            name = f"{t(PARAMETER_NAMES[parameter.key])} ({parameter.symbol})" if parameter.key in PARAMETER_NAMES \
+                else parameter.symbol
+            rows.append((name, text))
+        rows.append((f"{t(JOINT_LABELS['waviness'])} ({WAVINESS.symbol})", ctx.number(prop["waviness"], "angle")))
+        water = prop["water"]
+        rows.append((t(JOINT_LABELS["water"]), ctx.yes(water["apply"])))
+        if ctx.project.section("water").groundwater.method == "custom_pressure":
+            rows.append((t(JOINT_LABELS["water_custom"]), ctx.number(water["pressure"], "stress")))
+        body.append(html.pairs(rows))
+    return "".join(body)
+
+
+# ------------------------------------------------------------ the water (spec 007)
+
+
+def water(ctx: Context) -> str | None:
+    data = _written(ctx, "water")
+    ponded, ground, crack = data["ponded"], data["groundwater"], data["tension_crack"]
+    if not ponded["apply"] and ground["method"] == "dry":
+        return None
+    t = ctx.t
+    rows: list[tuple[str, str]] = [(t(WATER_LABELS["ponded"]), "")]
+    shaded = [0]
+    rows.append((t(WATER_LABELS["ponded"]), ctx.yes(ponded["apply"])))
+    if ponded["apply"]:
+        rows += [(t(WATER_LABELS["elevation"]), ctx.number(ponded["elevation"], "coordinate")),
+                 (t(WATER_LABELS["unit_weight"]), ctx.number(ponded["unit_weight"], "unit_weight"))]
+    shaded.append(len(rows))
+    rows += [(t(WATER_LABELS["groundwater"]), ""), (t(WATER_LABELS["method"]), ctx.choice(ground["method"]))]
+    if ground["method"] != "dry":
+        if ground["method"] == "elevation":
+            rows.append((t(WATER_LABELS["elevation"]), ctx.number(ground["elevation"], "coordinate")))
+        rows += [(t(WATER_LABELS["unit_weight"]), ctx.number(ground["unit_weight"], "unit_weight")),
+                 (t(WATER_LABELS["hu"]), ctx.number(ground["hu"])),
+                 (t(WATER_LABELS["tension_crack"]), ctx.yes(crack["apply"]))]
+        if ground["method"] == "custom_pressure" and crack["apply"]:
+            rows.append((t(WATER_LABELS["pressure"]), ctx.number(crack["pressure"], "stress")))
+    body = html.pairs(rows, shaded)
+    if ground["method"] == "water_surface" and data["phreatic_surface"]:
+        body += html.heading(3, t(WATER_LABELS["phreatic_surface"]))
+        body += html.grid([t(WATER_LABELS["point"]), "x", "z"],
+                          [[str(i), ctx.number(p[0], "coordinate"), ctx.number(p[1], "coordinate")]
+                           for i, p in enumerate(data["phreatic_surface"], start=1)], numbers=(0, 1, 2))
+    return body
+
+
+# ------------------------------------------------------------ the loads (spec 008)
+
+
+def loads(ctx: Context) -> str | None:
+    data = _written(ctx, "loads")
+    t = ctx.t
+    pressures = [(k, data["pressure"][k]) for k in ("slope_face", "upper_face") if data["pressure"][k]["apply"]]
+    seismic = data["seismic"]
+    seismic_on = any(abs(float(seismic[k])) > 0.0 for k in ("horizontal", "vertical", "coefficient")) or \
+        any(abs(float(v)) > 0.0 for v in seismic["vector"])
+    points = data["point_loads"]
+    if not pressures and not seismic_on and not points:
+        return None
+    standard = ctx.project.section("settings").design_standard.name != "none"
+    body = []
+    for key, found in pressures:
+        body.append(html.heading(2, t(LOAD_LABELS[key])))
+        rows = [(t(LOAD_LABELS["pressure"]), ctx.number(found["pressure"], "stress")),
+                (t(LOAD_LABELS["trend"]), ctx.number(found["trend"], "angle")),
+                (t(LOAD_LABELS["plunge"]), ctx.number(found["plunge"], "angle")),
+                (t(LOAD_LABELS["model"]), ctx.choice(found["model"]))]
+        if standard:
+            rows += [(t(LOAD_LABELS["action"]), ctx.choice(found["action"])),
+                     (t(LOAD_LABELS["effect"]), ctx.choice(found["effect"]))]
+        body.append(html.pairs(rows))
+    if seismic_on:
+        body.append(html.heading(2, t(LOAD_LABELS["seismic"])))
+        rows = [(t(LOAD_LABELS["direction"]), ctx.choice(seismic["direction"]))]
+        if seismic["direction"] == "slope":
+            rows += [(t(LOAD_LABELS["horizontal"]), ctx.number(seismic["horizontal"])),
+                     (t(LOAD_LABELS["vertical"]), ctx.number(seismic["vertical"]))]
+        elif seismic["direction"] == "trend_plunge":
+            rows += [(t(LOAD_LABELS["coefficient"]), ctx.number(seismic["coefficient"])),
+                     (t(LOAD_LABELS["trend"]), ctx.number(seismic["trend"], "angle")),
+                     (t(LOAD_LABELS["plunge"]), ctx.number(seismic["plunge"], "angle"))]
+        else:
+            rows.append((t(LOAD_LABELS["vector"]), ", ".join(ctx.number(v) for v in seismic["vector"])))
+        body.append(html.pairs(rows))
+    if points:
+        body.append(html.heading(2, t(LOAD_LABELS["point_loads"])))
+        header = ["#", t(LOAD_LABELS["magnitude"]), t(LOAD_LABELS["trend"]), t(LOAD_LABELS["plunge"]),
+                  t(LOAD_LABELS["face"]), t(LOAD_LABELS["height_below_crest"]), t(LOAD_LABELS["distance_from_crest"])]
+        body.append(html.grid(header, [[str(i), ctx.number(p["magnitude"], "force"), ctx.number(p["trend"], "angle"),
+                                        ctx.number(p["plunge"], "angle"), ctx.choice(p["face"]),
+                                        ctx.number(p["height_below_crest"], "length"),
+                                        ctx.number(p["distance_from_crest"], "length")]
+                                       for i, p in enumerate(points, start=1)], numbers=(0, 1, 2, 3, 5, 6)))
+    if ctx.project.section("settings").analyses.get("toppling") and points:
+        body.append(html.pairs([(t(LOAD_LABELS["application"]), ctx.number(data["application"]["sliding"]))]))
+    return "".join(body)
+
+
+# ------------------------------------------------------------ the support (spec 009)
+
+
+def _used_properties(support: dict) -> set[str]:
+    return {b["property"] for b in support["patterns"]} | {b["property"] for b in support["spot_bolts"]}
+
+
+def bolt_properties(ctx: Context) -> str | None:
+    support = _written(ctx, "support")
+    used = _used_properties(support)
+    if not used:
+        return None
+    t = ctx.t
+    slots = {info.key: info.slots for info in BOLT_TYPES.values()}
+    body = []
+    for prop in support["bolt_properties"]:
+        if prop["key"] not in used:
+            continue
+        body.append(html.heading(2, prop["name"]))
+        rows = [(t(SUPPORT_LABELS["kind"]), ctx.choice(prop["kind"])),
+                (t(SUPPORT_LABELS["active"]), ctx.yes(prop["active"]))]
+        values = prop["parameters"][prop["kind"]]
+        for slot in slots[prop["kind"]]:
+            parameter = BOLT_PARAMETERS[slot]
+            rows.append((f"{t(BOLT_PARAMETER_NAMES[parameter.key])} ({parameter.symbol})",
+                         ctx.number(values[slot], _BOLT_QUANTITY.get(parameter.unit, "dimensionless"))))
+        rows.append((t(SUPPORT_LABELS["efficiency"]), ctx.choice(prop["efficiency"]) if prop["use_efficiency"]
+                     else t(SUPPORT_LABELS["efficiency_off"])))
+        rows.append((t(SUPPORT_LABELS["use_shear"]), ctx.yes(prop["use_shear"])))
+        body.append(html.pairs(rows))
+    return "".join(body)
+
+
+def _bolt_rows(ctx: Context, bolt: dict, names: dict) -> list[tuple[str, str]]:
+    t = ctx.t
+    rows = [(t(SUPPORT_LABELS["property"]), names.get(bolt["property"], "")),
+            (t(SUPPORT_LABELS["length"]), ctx.number(bolt["length"], "length")),
+            (t(SUPPORT_LABELS["orientation"]), ctx.choice(bolt["orientation"]))]
+    if bolt["orientation"] == "trend_plunge":
+        rows += [(t(SUPPORT_LABELS["trend"]), ctx.number(bolt["trend"], "angle")),
+                 (t(SUPPORT_LABELS["plunge"]), ctx.number(bolt["plunge"], "angle"))]
+    rows.append((t(SUPPORT_LABELS["face"]), ctx.choice(bolt["face"])))
+    return rows
+
+
+def bolt_patterns(ctx: Context) -> str | None:
+    support = _written(ctx, "support")
+    if not support["patterns"]:
+        return None
+    t = ctx.t
+    names = {p["key"]: p["name"] for p in support["bolt_properties"]}
+    body = []
+    for number, pattern in enumerate(support["patterns"], start=1):
+        body.append(html.heading(2, t(SUPPORT_LABELS["pattern"]).format(number=number)))
+        rows = _bolt_rows(ctx, pattern, names)
+        rows += [(t(SUPPORT_LABELS[k]), ctx.number(pattern[k], "length"))
+                 for k in ("horizontal_spacing", "vertical_spacing", "horizontal_offset", "vertical_offset")]
+        rows.append((t(SUPPORT_LABELS["optimize"]), ctx.yes(pattern["optimize"])))
+        if pattern["optimize"]:
+            rows.append((t(SUPPORT_LABELS["layout"]), ctx.choice(pattern["layout"])))
+        body.append(html.pairs(rows))
+    return "".join(body)
+
+
+def spot_bolts(ctx: Context) -> str | None:
+    support = _written(ctx, "support")
+    if not support["spot_bolts"]:
+        return None
+    t = ctx.t
+    names = {p["key"]: p["name"] for p in support["bolt_properties"]}
+    body = []
+    for number, bolt in enumerate(support["spot_bolts"], start=1):
+        body.append(html.heading(2, t(SUPPORT_LABELS["spot"]).format(number=number)))
+        rows = _bolt_rows(ctx, bolt, names)
+        rows += [(t(SUPPORT_LABELS[k]), ctx.number(bolt[k], "length")) for k in ("horizontal", "vertical")]
+        body.append(html.pairs(rows))
+    return "".join(body)
+
+
+def shotcrete(ctx: Context) -> str | None:
+    found = _written(ctx, "support")["shotcrete"]
+    if not found["apply"]:
+        return None
+    t = ctx.t
+    return html.pairs([(t(SUPPORT_LABELS["thickness"]), ctx.number(found["thickness"], "length")),
+                       (t(SUPPORT_LABELS["strength"]), ctx.number(found["strength"], "stress")),
+                       (t(SUPPORT_LABELS["unit_weight"]), ctx.number(found["unit_weight"], "unit_weight"))])

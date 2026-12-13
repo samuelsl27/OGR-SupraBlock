@@ -71,7 +71,8 @@ def _check_defaults(defaults: Mapping[str, Any] | None) -> Mapping[str, Any] | N
 
 def project_new(workspace: Workspace, defaults: Mapping[str, Any] | None = None,
                 compute: bool | None = None, names: Mapping[str, str] | None = None) -> dict:
-    """RF-5: the default project (with the settings the user made the default, RF-26). ``names``: the
+    """RF-5: the default project (with the settings the user made the default, RF-26; and the author and the company,
+    spec 016, as ``defaults["summary"]``), created now (spec 016, RF-1). ``names``: the
     names of its joint set and joint property in the language of the caller, ``joint_set`` and
     ``joint_property`` (spec 003, decision 9); English without them."""
 
@@ -81,6 +82,10 @@ def project_new(workspace: Workspace, defaults: Mapping[str, Any] | None = None,
     water = project.section("water")
     project = project.with_section("water", replace(water, ponded=replace(water.ponded, unit_weight=weight),
                                                     groundwater=replace(water.groundwater, unit_weight=weight)))
+    # spec 016, RF-1: the date a new project is created (the model's default is empty, a deterministic value)
+    from ogr_suprablock.core.summary.model import now_text
+
+    project = project.with_section("summary", replace(project.section("summary"), created=now_text()))
     if names:
         project = project.with_section("joints", default_joints(**{k: v for k, v in names.items()
                                                                    if k in ("joint_set", "joint_property")}))

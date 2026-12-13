@@ -125,6 +125,10 @@ class Section(Protocol):
         """The written value without what does not change a result (names, colours, display)."""
         ...
 
+    # A section may also say ``results_independent = True``: it changes no result at all and stays out of the
+    # fingerprint of the model, not even as an empty entry (spec 016, decision 5: the project summary and the options
+    # of the report, added in format 15, leave the results of a file of version 14 current).
+
 
 #: key → section, in the order the file writes them (the order of the work flow)
 SECTIONS: dict[str, Section] = {}
@@ -340,7 +344,8 @@ register(SETTINGS)
 # The sections of the other specs register themselves when imported, after ``settings``, in the order
 # of the work flow (spec 002: the slope; spec 003: the joints; spec 007: the water; spec 008: the loads; spec 009: the
 # support; spec 010: the views; spec 011: the sensitivity analyses; spec 013: the persistence and the bench
-# design; spec 015: the mode filter and the scaling). Imported here so that whoever reads a project knows
+# design; spec 015: the mode filter and the scaling; spec 016: the project summary and the options of the report).
+# Imported here so that whoever reads a project knows
 # them all.
 from ogr_suprablock.core.slope import section as _slope_section  # noqa: E402,F401  (registers «slope»)
 from ogr_suprablock.core.joints import section as _joints_section  # noqa: E402,F401  (registers «joints»)
@@ -352,3 +357,5 @@ from ogr_suprablock.core.sensitivity import section as _sensitivity_section  # n
 from ogr_suprablock.core.bench import section as _bench_section  # noqa: E402,F401  (registers «bench», spec 013)
 from ogr_suprablock.core.modes import section as _modes_section  # noqa: E402,F401  (registers «mode_filter», 015)
 from ogr_suprablock.core.scale import section as _scale_section  # noqa: E402,F401  (registers «scale», spec 015)
+from ogr_suprablock.core.summary import section as _summary_section  # noqa: E402,F401  (registers «summary», 016)
+from ogr_suprablock.core.report import section as _report_section  # noqa: E402,F401  (registers «report», 016)

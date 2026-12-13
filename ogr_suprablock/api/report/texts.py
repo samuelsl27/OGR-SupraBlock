@@ -1,0 +1,199 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""Every text of the report (spec 016, RF-10; rule 2).
+
+The report is written with English keys of ``tr()``; the caller gives the translation of the language of the report
+(the window, ``gui.report.translate``). Data (names of sets and properties, comments, the summary) and numbers are never
+translated. :func:`all_texts` gives the test of the texts every key, so each has its Spanish.
+"""
+
+from __future__ import annotations
+
+#: the title of each section (RF-4), as the reference names them where it has them
+SECTION_TITLES: dict[str, str] = {
+    "cover": "Cover Page", "toc": "Table of Contents", "title": "Title", "project_summary": "Project Summary",
+    "project_settings": "Project Settings", "slope": "Slope", "joint_orientations": "Joint Orientations",
+    "joint_properties": "Joint Properties", "water": "Water Pressure", "loads": "Loading",
+    "bolt_properties": "Bolt Properties", "bolt_patterns": "Bolt Patterns", "spot_bolts": "Spot Bolts",
+    "shotcrete": "Shotcrete", "results_summary": "Results Summary", "block_data": "Block Data",
+    "block_table": "Table of Blocks", "figures": "Figures",
+}
+
+#: texts of the frame of the report
+FRAME: dict[str, str] = {
+    "report": "OGR SupraBlock Analysis Report",
+    "created_on": "Created on {date}",
+    "printed_on": "Report of {date}",
+    "version": "OGR SupraBlock {program} · OGR-CoreBlock {core}",
+    "page": "Page {page} of {pages}",
+    "untitled": "Project {number}",
+    "comment": "Comment",
+    "figure": "Figure {number}. {caption}",
+    "no_data": "There are no data to report.",
+}
+
+#: the rows of the project summary (RF-1)
+SUMMARY_LABELS: dict[str, str] = {
+    "title": "Project title", "analysis": "Analysis", "author": "Author", "company": "Company",
+    "created": "Date created", "comments": "Comments",
+}
+
+#: the rows of the project settings (RF-5)
+SETTINGS_LABELS: dict[str, str] = {
+    "program": "Program", "core": "Block core", "units": "Unit system", "analyses": "Analyses computed",
+    "design_fs": "Design factor of safety", "standard": "Design standard", "factors": "Partial factors",
+    "group": "Group", "factor": "Factor", "symbol": "Symbol", "value": "Value", "wedge_shape": "Wedge shape",
+    "socket_wedges": "Socket wedges", "orientation_definition": "Orientation definition of the planar failure",
+    "block_generation": "Generation of the toppling blocks", "bolt_force_couple": "Bolts as a force couple (toppling)",
+    "analysis_type": "Analysis type", "sampling": "Sampling method", "samples": "Number of samples",
+    "seed": "Seed", "seed_clock": "From the clock at each calculation", "persistence": "Persistence analysis",
+    "bench_design": "Bench design", "mode_filter": "Failure mode filter", "scaling": "Scaling of the blocks",
+    "result_filter": "Result filter applied", "none": "None", "deterministic": "Deterministic",
+    "probabilistic": "Probabilistic",
+}
+
+#: names of the choices of the model
+CHOICES: dict[str, str] = {
+    "wedge": "Wedge", "planar": "Planar", "toppling": "Toppling", "basal_joint": "Basal joint",
+    "true_dip": "True dip", "apparent_dip": "Apparent dip", "equal_area": "Equal area",
+    "goodman_bray": "Goodman and Bray", "latin_hypercube": "Latin Hypercube", "monte_carlo": "Monte Carlo",
+    "yes": "Yes", "no": "No", "applied": "Applied", "not_applied": "Not applied",
+    "mohr_coulomb": "Mohr-Coulomb", "barton_bandis": "Barton-Bandis", "power_curve": "Power curve",
+    "dry": "Dry", "elevation": "Elevation", "water_surface": "Water surface", "custom_pressure": "Custom pressure",
+    "active": "Active", "passive": "Passive", "permanent": "Permanent", "variable": "Variable",
+    "unfavourable": "Unfavourable", "favourable": "Favourable", "neutral": "Neutral",
+    "slope": "Slope direction / Vertical coefficient", "trend_plunge": "Trend / Plunge", "vector": "Vector",
+    "slope_face": "Slope face", "upper_face": "Upper slope face", "normal": "Normal to selected face",
+    "square": "Square", "rectangle": "Rectangle", "simple_bolt_force": "Simple bolt force",
+    "mechanically_anchored": "Mechanically anchored", "grouted_dowel": "Grouted dowel", "cable_bolt": "Cable bolt",
+    "split_set": "Split set", "swellex": "Swellex", "user_defined": "User-defined", "cosine": "Cosine tension/shear",
+    "linear": "Linear tension/shear", "binary": "Tensile only or shear only",
+}
+
+#: the names of the predefined design standards and of the partial factors and their groups (OGR-CoreBlock 009)
+STANDARD_NAMES: dict[str, str] = {
+    "none": "No standard", "eurocode_7_da1_c1": "Eurocode 7, Design Approach 1, Combination 1",
+    "eurocode_7_da1_c2": "Eurocode 7, Design Approach 1, Combination 2",
+    "eurocode_7_da2": "Eurocode 7, Design Approach 2", "eurocode_7_da3": "Eurocode 7, Design Approach 3",
+}
+GROUP_NAMES: dict[str, str] = {
+    "permanent_actions": "Permanent actions", "variable_actions": "Variable actions",
+    "material_parameters": "Material parameters", "resistance": "Resistance", "anchorage": "Anchorage",
+    "seismic": "Seismic", "water": "Water", "shotcrete": "Shotcrete",
+}
+FACTOR_NAMES: dict[str, str] = {
+    "permanent_unfavourable": "Unfavourable", "permanent_favourable": "Favourable",
+    "variable_unfavourable": "Unfavourable", "variable_favourable": "Favourable",
+    "effective_cohesion": "Effective cohesion", "shearing_resistance": "Coefficient of shearing resistance",
+    "weight_density": "Weight density", "shear_strength_other_models": "Shear strength (other models)",
+    "earth_resistance": "Earth resistance", "anchorage_tensile_and_plate": "Tensile and plate strength",
+    "anchorage_bond": "Bond strength", "anchorage_shear": "Shear strength",
+    "seismic_coefficient": "Seismic coefficient", "water_pressure": "Water pressure",
+    "shotcrete_shear_strength": "Shotcrete shear strength",
+}
+
+#: the groups and fields of the slope (spec 002)
+SLOPE_GROUPS: dict[str, str] = {
+    "face": "Slope face", "upper_face": "Upper face", "base": "Overall base", "tension_crack": "Tension crack",
+    "material": "Rock",
+}
+SLOPE_LABELS: dict[str, str] = {
+    "dip": "Dip", "dip_direction": "Dip direction", "height": "Height", "overhanging": "Overhanging",
+    "length": "Slope length", "length_auto": "Automatic", "bench_width": "Bench width",
+    "inclination": "Overall base inclination", "exists": "Tension crack in the model",
+    "distance": "Distance from the crest", "minimum_area": "Minimum area of the wedges",
+    "unit_weight": "Unit weight",
+}
+
+#: the joints (spec 003)
+JOINT_LABELS: dict[str, str] = {
+    "joint": "Joint", "property": "Joint property", "set_excluded": "Left out of the analysis",
+    "planar_settings": "Planar analysis settings", "lateral_limits": "Sliding joint lateral limits",
+    "toppling_settings": "Toppling settings", "spacing": "Joint spacing",
+    "toppling_limits": "Toppling joint lateral limits", "base_property": "Base joint property",
+    "basal_set": "Basal Joint Set", "basal_joint": "Basal joint B{row}", "model": "Strength model",
+    "waviness": "Waviness angle", "water": "Water pressure on the joint", "water_custom": "Custom pressure",
+    "parameter": "Parameter", "unit": "Unit",
+}
+PARAMETER_NAMES: dict[str, str] = {
+    "cohesion": "Cohesion", "friction_angle": "Friction angle", "tensile_strength": "Tensile strength",
+    "residual_friction_angle": "Residual friction angle",
+}  # JRC, JCS, a, b and d are named by their symbol, the same in every language
+
+#: the water (spec 007)
+WATER_LABELS: dict[str, str] = {
+    "ponded": "Ponded water", "groundwater": "Groundwater", "method": "Method", "elevation": "Elevation",
+    "unit_weight": "Unit weight of the water", "hu": "Hu", "tension_crack": "Water in the tension crack",
+    "pressure": "Pressure", "phreatic_surface": "Phreatic surface", "point": "Point",
+}
+
+#: the loads (spec 008)
+LOAD_LABELS: dict[str, str] = {
+    "slope_face": "Pressure on the slope face", "upper_face": "Pressure on the upper face", "trend": "Trend",
+    "plunge": "Plunge", "pressure": "Pressure", "model": "Model", "action": "Action", "effect": "Effect",
+    "seismic": "Seismic load", "direction": "Direction", "horizontal": "Horizontal coefficient",
+    "vertical": "Vertical coefficient", "coefficient": "Seismic coefficient", "vector": "Vector",
+    "point_loads": "Point loads", "magnitude": "Magnitude", "face": "Face",
+    "height_below_crest": "Height below the crest", "distance_from_crest": "Distance from the crest",
+    "application": "Point of force application (toppling)", "sliding": "Sliding block: height ratio",
+}
+
+#: the support (spec 009)
+SUPPORT_LABELS: dict[str, str] = {
+    "name": "Name", "kind": "Bolt type", "active": "Active", "efficiency": "Bolt orientation efficiency",
+    "use_shear": "Use shear capacity", "pattern": "Pattern {number}", "spot": "Spot bolt {number}",
+    "property": "Bolt property", "length": "Bolt length", "orientation": "Orientation", "trend": "Trend",
+    "plunge": "Plunge", "face": "Installation face", "horizontal_spacing": "Horizontal spacing",
+    "vertical_spacing": "Vertical spacing", "horizontal_offset": "Horizontal offset",
+    "vertical_offset": "Vertical offset", "optimize": "Intelligent support optimization", "layout": "Pattern",
+    "horizontal": "Along the crest from its mid-point", "vertical": "From the crest along the face",
+    "thickness": "Thickness", "strength": "Shear strength", "unit_weight": "Unit weight",
+    "passive_bolt": "Passive", "efficiency_off": "Not applied",
+}
+BOLT_PARAMETER_NAMES: dict[str, str] = {
+    "tensile_capacity": "Tensile capacity", "plate_capacity": "Plate capacity", "anchor_capacity": "Anchor capacity",
+    "bond_strength": "Bond strength", "bonded_length": "Bonded length", "shear_capacity": "Shear capacity",
+}
+
+#: the results (specs 004–006, 010, 012, 015)
+RESULT_TEXTS: dict[str, str] = {
+    "min_fs": "{analysis} Analysis Minimum FS",
+    "probability": "{analysis}: probability of failure (FS < {design})",
+    "critical": "Critical block",
+    "no_blocks": "No block is formed",
+    "not_current": "The results do not belong to the model: compute first",
+    "failed": "The calculation failed: {message}",
+    "disabled": "Not computed: the analysis is off in the project settings",
+    "favourable": "Forces that can only raise the factor of safety (B11): {items}",
+    "favourable_none": "No force that can only raise the factor of safety acts on it (B11)",
+    "infinite": "{count} blocks are stable whatever the forces (FS ∞): they are counted as stable and kept out of "
+                "the statistics of the factor of safety (B11)",
+    "block_data": "{analysis} Analysis Current Block Data - Block {block}",
+    "table_of": "{analysis}: table of blocks",
+    "table_rows": "The {shown} blocks of least factor of safety of {total}; the whole table is exported to CSV or Excel",
+    "filter": "Result filter applied: {name}",
+    "mode_filter": "Failure mode filter applied: it excludes {modes}",
+    "scaling": "Blocks scaled to: {limits}",
+    "sampling": "Sampling: {method}, {samples} samples, seed {seed}",
+    "generated": "Blocks generated", "valid": "Valid blocks", "failed_blocks": "Failed blocks",
+    "mean_fs": "Mean FS (finite factors)", "std_fs": "Standard deviation of FS (finite factors)",
+    "reliability": "Reliability index (normal)",
+}
+
+#: the scaling parameters and the modes of the filter as the report names them (spec 015)
+SCALE_NAMES: dict[str, str] = {
+    "trace_length": "trace length", "persistence": "maximum persistence", "volume": "volume", "weight": "weight",
+    "joint_1": "joint 1", "joint_2": "joint 2", "tension_crack": "tension crack", "basal": "basal joint",
+    "joint": "failure plane",
+}
+
+
+def all_texts() -> set[str]:
+    """Every key of the report (the test of the texts, rule 2)."""
+
+    found: set[str] = set()
+    for table in (SECTION_TITLES, FRAME, SUMMARY_LABELS, SETTINGS_LABELS, CHOICES, STANDARD_NAMES, GROUP_NAMES,
+                  FACTOR_NAMES, SLOPE_GROUPS, SLOPE_LABELS, JOINT_LABELS, PARAMETER_NAMES, WATER_LABELS, LOAD_LABELS,
+                  SUPPORT_LABELS, BOLT_PARAMETER_NAMES, RESULT_TEXTS, SCALE_NAMES):
+        found |= set(table.values())
+    return found

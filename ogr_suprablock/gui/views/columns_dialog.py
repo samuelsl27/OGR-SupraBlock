@@ -45,8 +45,10 @@ class ColumnsEditor(QWidget):
         self.list.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
         self.list.itemChanged.connect(self._edited)
         self.list.model().rowsMoved.connect(self._edited)
-        self.up = QPushButton(tr("Up"))
-        self.down = QPushButton(tr("Down"))
+        # «Move Up», not «Up»: OGR-CoreBlock's 3D view names its axis «Up» («Arriba»), and one key cannot have two
+        # Spanish texts (seen in the review of the figures of the report, spec 016)
+        self.up = QPushButton(tr("Move Up"))
+        self.down = QPushButton(tr("Move Down"))
         self.defaults = QPushButton(tr("Default Columns"))
         self.up.clicked.connect(lambda: self._move(-1))
         self.down.clicked.connect(lambda: self._move(1))

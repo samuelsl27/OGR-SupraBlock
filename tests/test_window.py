@@ -45,8 +45,9 @@ def test_the_program_starts_with_the_default_project_and_every_action_in_a_menu(
         assert _menu_titles(window) == ["File", "Edit", "View", "Analysis", "Slope", "Joints", "Loading", "Support",
                                         "Results", "Window", "Help"]  # «Results» since spec 010
         file_menu = [a.text() for a in window.menus["file"].actions() if not a.isSeparator()]
-        assert file_menu == ["New", "Open…", "Open Recent", "Open File Location", "Save", "Save As…", "Close",
-                             "Preferences…", "Exit"]
+        assert file_menu == ["New", "Open…", "Open Recent", "Open File Location", "Save", "Save As…",
+                             "Project Summary…", "Report Generator…", "Export 3D Geometry…", "Print…",  # spec 016
+                             "Close", "Preferences…", "Exit"]
         assert window.calc_label.text() == "Ready"  # no analysis registered: nothing to compute
 
 

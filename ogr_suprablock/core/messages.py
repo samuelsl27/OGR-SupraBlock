@@ -254,6 +254,12 @@ MESSAGES: dict[str, str] = {
     "charts.no_distribution": "{variable} is not a datum sampled with a distribution",
     "charts.not_toppling": "Not in the toppling: its blocks have no backbreak, volume or cells",
     "charts.no_bench_angle": "The bench design has no bench face angle computed",
+    # the project summary, the report and the 3D geometry (spec 016, RF-1, RF-12, RF-15)
+    "summary.date": "{path}: «{found}» is not a date written 2026-12-31T23:59:00",
+    "report.not_written": "{name} cannot be written: {reason}",
+    "geometry.nothing": "There is no block whose results belong to the model: compute first",
+    "geometry.unknown_format": "{path}: the 3D geometry is written as DXF or OBJ, not «{found}»",
+    "geometry.unknown_blocks": "{path}: the blocks are «viewed» or «table», not «{found}»",
     # the API (RF-35)
     "api.no_project": "There is no open project «{project_id}»",
     "api.unsaved": "The project has unsaved changes",

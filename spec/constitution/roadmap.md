@@ -13,7 +13,6 @@ necesita para construirse (dependencia dura).
 
 | Spec | Qué | OGR-CoreBlock | Fase | Estado |
 |---|---|---|---|---|
-| 016 | Informe y exportación | — | 5 | borrador |
 | 017 | API, MCP y lotes | — | 7 | borrador |
 | 018 | Vuelco con flexión (sale de la 006, decisión de la propietaria del 2026-12-09) | C-005 | 4 | borrador: espera a Aydan et al. (1989) en `../Referencias/` |
 
@@ -36,3 +35,4 @@ necesita para construirse (dependencia dura).
 | 013 | Persistencia y diseño de banco | — | 6 | **Hecho** (2026-12-12), con OGR-CoreBlock `v0.1.2` fijada; en [`spec/completed/013-persistencia-y-diseno-de-banco/`](../completed/013-persistencia-y-diseno-de-banco/); formato 13 (`bench`); las gráficas del banco y el escalado de la persistencia se conectan con las specs 014 y 015 |
 | 014 | Gráficas | C-010 | 6 | **Hecho** (2026-12-12), con OGR-CoreBlock `v0.1.2` fijada; en [`spec/completed/014-graficas/`](../completed/014-graficas/); el formato no cambia (las gráficas viven en la ventana); el histograma de valores casi iguales se avisa a OGR-CoreBlock, que lo arregla en la `v0.1.5` (fijada el 2026-12-12, sin la salvaguarda local); las columnas de las specs 015 y 018 entran solas en las variables |
 | 015 | Filtro de modos y escala | C-006, C-013 | 4 | **Hecho** (2026-12-12), con OGR-CoreBlock `v0.1.5` fijada; en [`spec/completed/015-filtro-de-modos-y-escala/`](../completed/015-filtro-de-modos-y-escala/); formato 14 (`mode_filter`, `scale`); el filtro y los límites usados quedan en el resultado para el informe de la 016 |
+| 016 | Informe y exportación | — | 5 | **Hecho** (2026-12-13), con OGR-CoreBlock `v0.1.5` fijada; en [`spec/completed/016-informe-y-exportacion/`](../completed/016-informe-y-exportacion/); formato 15 (`summary`, `report`); PDF, HTML e impresión; geometría 3D a DXF y OBJ; ezdxf como extra de test; la exposición por MCP se conecta con la spec 017 |
