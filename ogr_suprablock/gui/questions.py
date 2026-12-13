@@ -202,3 +202,26 @@ def print_preview(window, paint) -> bool:
     dialog = QPrintPreviewDialog(printer, window)
     dialog.paintRequested.connect(paint)
     return dialog.exec() == QPrintPreviewDialog.DialogCode.Accepted
+
+
+def project_paths(window, parent=None) -> list[str]:
+    """The projects chosen to add to the queue of the batch (spec 017, RF-12), or []."""
+
+    from PySide6.QtWidgets import QFileDialog
+
+    paths, _ = QFileDialog.getOpenFileNames(parent or window, tr("Add Projects"), file_folders.start_folder(window),
+                                            _filters())
+    if paths:
+        file_folders.remember_folder(window, paths[0])
+    return list(paths)
+
+
+def folder_path(window, title: str, parent=None) -> str:
+    """A folder chosen (the projects of a folder, or where the results of the batch go: spec 017, RF-12), or ''."""
+
+    from PySide6.QtWidgets import QFileDialog
+
+    path = QFileDialog.getExistingDirectory(parent or window, title, file_folders.start_folder(window))
+    if path:
+        window._last_folder = path
+    return path

@@ -200,4 +200,23 @@ ES: dict[str, str] = {
     "There is nothing to redo": "No hay nada que rehacer",
     "There is no step {index} in the history": "No hay ningún paso {index} en el historial",
     "There is no operation «{name}»": "No hay ninguna operación «{name}»",
+    # the API, the MCP server and the batch calculation (spec 017)
+    "{operation} takes no argument «{argument}»; it takes: {arguments}":
+        "{operation} no tiene ningún argumento «{argument}»; tiene: {arguments}",
+    "{operation} needs the argument «{argument}»": "{operation} necesita el argumento «{argument}»",
+    "{operation} failed unexpectedly ({kind}): {detail}": "{operation} ha fallado de forma inesperada ({kind}): {detail}",
+    "Say which project: there are {count} open (give project_id)":
+        "Di qué proyecto: hay {count} abiertos (da project_id)",
+    "{path}: «{found}» is not a quantity; the quantities are: {allowed}":
+        "{path}: «{found}» no es una magnitud; las magnitudes son: {allowed}",
+    "{path}: «{found}» is not «units» or «internal»": "{path}: «{found}» no es «units» ni «internal»",
+    "The queue has no project": "La cola no tiene ningún proyecto",
+    "Give the folder where the results go": "Indica la carpeta donde van los resultados",
+    "The results cannot be written in {folder}: {reason}": "Los resultados no se pueden escribir en {folder}: {reason}",
+    "{name} is already in the queue: it is computed once": "{name} ya está en la cola: se calcula una vez",
+    "{name} is not a project file (.ogrsb) nor a folder": "{name} no es un fichero de proyecto (.ogrsb) ni una carpeta",
+    "There is no job «{job_id}»": "No hay ningún trabajo «{job_id}»",
+    "{path} is outside the working folder of the server ({workdir}): the server opens and writes files only there":
+        "{path} está fuera de la carpeta de trabajo del servidor ({workdir}): el servidor solo abre y escribe "
+        "ficheros allí",
 }

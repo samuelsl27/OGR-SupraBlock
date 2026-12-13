@@ -64,7 +64,6 @@ from typing import Callable
 import numpy as np
 from ogr_coreblock.design import NONE, DesignStandard, design_joint, design_water, design_weight
 from ogr_coreblock.strength import PARAMETER_SLOTS, StrengthModel, instantaneous, shear_force
-from scipy.optimize import brentq
 
 from ogr_suprablock.core.joints.combinations import combinations, restricted
 from ogr_suprablock.core.joints.model import MODEL_KEYS, Joints
@@ -87,6 +86,18 @@ from ogr_suprablock.core.toppling.geometry import (
 from ogr_suprablock.core.water.model import Water
 from ogr_suprablock.core.water.toppling import toppling_water
 from ogr_suprablock.core.wedge.analysis import loads_summary, property_arrays, support_summary, water_summary
+
+
+def brentq(*args, **kwargs):
+    """``scipy.optimize.brentq``, imported the first time it is used, which then takes the place of this function in
+    the module (no cost after): SciPy's optimizers cost most of a second to import, and the MCP server must start in
+    less than 2 s (spec 017, «Rendimiento»)."""
+
+    from scipy.optimize import brentq as found
+
+    globals()["brentq"] = found
+    return found(*args, **kwargs)
+
 
 #: the limits of the factor of safety (the theory of toppling of the program of reference; decision 5)
 LOWEST, HIGHEST = 0.1, 25.0
@@ -670,6 +681,7 @@ def compute(project, cancelled, progress) -> dict:
 
 # registered in the host of the calculation (spec 001) when the sections are imported
 from ogr_suprablock.core.project.compute import Analysis, register  # noqa: E402
+
 
 ANALYSIS = Analysis("toppling", "Toppling", compute)
 register(ANALYSIS)

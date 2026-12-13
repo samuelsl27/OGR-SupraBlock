@@ -21,6 +21,8 @@ MAPPED: dict[str, str] = {
     "redo": "redo",
     "history": "history_go_to",
     "compute": "compute",
+    # spec 017
+    "batch_compute": "batch_run",
     "project_settings": "settings_set",
     "slope_geometry": "slope_geometry_set",
     "slope_properties": "slope_properties_set",

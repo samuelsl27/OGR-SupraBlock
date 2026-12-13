@@ -20,6 +20,34 @@ python -m ogr_suprablock [project.ogrsb …]
 Until OGR CoreBlock publishes v0.1.0, run it against the core's tree: see the
 commands in [`AGENTS.md`](AGENTS.md).
 
+## Without the window: Python, MCP and batch (spec 017)
+
+Everything the window does is an operation of the API, in internal units (kN, kPa, m, kN/m³, degrees):
+
+```python
+from ogr_suprablock.api.client import Api
+
+api = Api()
+p = api.project_new()["project_id"]
+api.slope_geometry_set(p, face={"dip": 60.0, "height": 20.0})
+api.seismic_load_set(p, horizontal=0.1)
+print(api.results_table(p, analysis="wedge")["min_fs"])
+print(api.help("joint_orientation_set"))
+```
+
+An AI agent reaches the same operations through the MCP server (`pip install "ogr-suprablock[mcp]"`):
+
+```bash
+ogr-suprablock-mcp --workdir path/to/projects      # stdio; files only inside --workdir
+```
+
+With the program open, the agent's calls act on its windows, and Ctrl+Z undoes them. A batch of saved projects
+(also *File > Batch Compute…*) writes their results to Excel or CSV without changing them:
+
+```bash
+ogr-suprablock-batch slope1.ogrsb projects/ --output results --format xlsx
+```
+
 ## For contributors
 
 Read [`AGENTS.md`](AGENTS.md) (in Spanish) before changing anything, and the

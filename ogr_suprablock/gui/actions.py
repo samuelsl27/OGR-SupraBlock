@@ -63,6 +63,9 @@ ACTIONS: tuple[ActionSpec, ...] = (
                "and the bolts to DXF or OBJ"),
     ActionSpec("print_view", "Print…", "file", "Ctrl+P", "Print the view or the chart in view, with the project "
                "summary at its foot"),
+    # spec 017: the batch calculation (RF-12)
+    ActionSpec("batch_compute", "Batch Compute…", "file", "", "Compute several saved projects and write their results "
+               "to Excel or CSV, without changing them", separator_before=True),
     ActionSpec("close", "Close", "file", "Ctrl+W", "Close this project", separator_before=True),
     ActionSpec("preferences", "Preferences…", "file", "", "Language and theme of the program",
                separator_before=True),

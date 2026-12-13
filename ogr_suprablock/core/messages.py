@@ -277,6 +277,21 @@ MESSAGES: dict[str, str] = {
     "api.nothing_to_redo": "There is nothing to redo",
     "api.no_step": "There is no step {index} in the history",
     "api.unknown_operation": "There is no operation «{name}»",
+    # the API, the MCP server and the batch calculation (spec 017)
+    "api.argument_unknown": "{operation} takes no argument «{argument}»; it takes: {arguments}",
+    "api.argument_missing": "{operation} needs the argument «{argument}»",
+    "api.internal": "{operation} failed unexpectedly ({kind}): {detail}",
+    "api.project_needed": "Say which project: there are {count} open (give project_id)",
+    "units.unknown_quantity": "{path}: «{found}» is not a quantity; the quantities are: {allowed}",
+    "units.direction": "{path}: «{found}» is not «units» or «internal»",
+    "batch.empty": "The queue has no project",
+    "batch.no_output": "Give the folder where the results go",
+    "batch.output_not_writable": "The results cannot be written in {folder}: {reason}",
+    "batch.duplicate": "{name} is already in the queue: it is computed once",
+    "batch.not_a_project": "{name} is not a project file (.ogrsb) nor a folder",
+    "job.unknown": "There is no job «{job_id}»",
+    "mcp.outside_workdir": "{path} is outside the working folder of the server ({workdir}): the server opens and "
+                           "writes files only there",
 }
 
 #: the English types a field.type message names

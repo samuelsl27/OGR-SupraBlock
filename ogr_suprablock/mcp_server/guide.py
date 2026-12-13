@@ -1,0 +1,95 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""What a language model needs to know to use OGR SupraBlock (spec 017, RF-7; non-functional requirement
+«Documentation»).
+
+English on purpose: the reader is a model (as the guides of OGR Slip2D, OGR Data and OGR InfraBlock).
+``INSTRUCTIONS`` travels with every connection; ``GUIDE`` is the whole text, served as the resource
+``ogr-suprablock://guide``. Every rule that changes a number is in the short one.
+"""
+
+SOURCE_URL = "https://github.com/samuelsl27/OGR-SupraBlock"
+
+INSTRUCTIONS = """\
+OGR SupraBlock: rock slope stability against planar, wedge and toppling failure, computed together on
+one slope and one set of joints, with water, loads, seismic force, support, sensitivity, probabilistic,
+persistence and bench design analyses, a report and a batch calculation.
+Units in and out: kN, kPa, m, kN/m3, degrees (whatever units the project shows); units_convert gives
+them in the units of a project. A factor of safety of an unconditionally stable block is "inf"; a value
+that does not exist is null.
+Workflow: project_new (a default slope and four joints) or project_open -> slope_geometry_set /
+slope_properties_set -> joint_orientations_set / joint_properties_set -> (water, loads, support) ->
+results_table(analysis='wedge'|'planar'|'toppling') -> project_save.
+Pass the project_id you get back; it may be left out while only one project is open.
+Rules that change the number:
+- Every pair of joints is tried as a wedge, every joint as a planar block and as a toppling joint;
+  the joints are numbered from 1 across the joint sets (joints_get, «combinations»).
+- settings_set analyses={'wedge':..,'planar':..,'toppling':..} chooses the failures computed.
+- The groundwater acts only with its method (slope_properties_set water.groundwater.method: dry,
+  elevation, water_surface, custom_pressure); water_surface needs the phreatic surface
+  (phreatic_surface_set). A joint property's water acts only with its «apply».
+- The seismic load is a fraction of g (seismic_load_set horizontal=0.1: horizontal, towards the slope).
+- The required support pressure brings the block to the design factor of safety (settings_set design_fs).
+- Every edit is computed at once by this server (compute=false to leave it; compute to compute).
+- compute, sensitivity_run and batch_run may answer a job: poll job_get, stop with job_cancel.
+Every edit is one undo step (undo, redo, history). If the OGR SupraBlock window is open, the calls act
+on ITS projects: the user sees each change and can undo it; server_info says where calls go.
+The server opens and writes files only inside its working folder (server_info «workdir»).
+Full guide: resource ogr-suprablock://guide.
+"""
+
+GUIDE = """\
+# OGR SupraBlock — guide for agents
+
+## Where the calls go
+* `server_info` says it: to the window of the program when it is open (its projects, its history: the user sees
+  every change and undoes it with Ctrl+Z), else to the server's own projects.
+* Files: relative paths are taken from the working folder (`--workdir`, by default the folder the server started
+  in); a path outside it is refused (`mcp.outside_workdir`).
+
+## Units
+Every value you send or receive is in internal units: lengths m, forces kN, stresses and pressures kPa, unit weights
+kN/m3, angles degrees, areas m2, volumes m3. The unit system of a project (settings_set units) changes only what the
+window shows and what the tables of results and the files of the user are written in. `units_convert(values,
+quantity, units|project_id, to='units'|'internal')` converts when you need it.
+
+## The model
+* Slope (`slope_geometry_set`): the slope face (dip, dip_direction, height, length), the upper face (dip,
+  dip_direction, bench width), the overall base inclination (toppling), the tension crack. `slope_properties_set`:
+  the unit weight of the rock, the strength of the intact rock (block flexure toppling) and the water (ponded,
+  groundwater method and elevation, the water of the crack).
+* Joints (`joint_orientations_set`, `joint_properties_set`, `joint_orientation_set` for one joint, `joints_import` from
+  a file): joint sets, each with its orientations (dip, dip_direction, property), its planar and toppling settings
+  (lateral limits, spacing, base property); the joint properties (strength model and parameters, waviness, water);
+  the basal joint set.
+* Water (`phreatic_surface_set`, `water_pressure`), loads (`pressure_loads_set`, `seismic_load_set`, `point_loads_set`,
+  `force_application_set`), support (`bolt_properties_set`, `bolt_patterns_set` with its optimization,
+  `spot_bolts_set`, `shotcrete_set`).
+* Analyses: `settings_set` (failures, design factor of safety and standard, wedge shape, planar orientation
+  definition, toppling block generation and model, probabilistic analysis and its samples), `mode_filter_set`,
+  `scale_set`, `bench_set` (persistence and bench design), `sensitivity_run`.
+
+## Results
+* `results_table(analysis)`: the rows (one per block) with their columns and units, the critical block and the least
+  factor of safety (`min_fs`); `columns='all'` for every column. `result_details` (one block), `toppling_blocks`
+  (the blocks of a toppling joint), `block_view` (the geometry of a block), `probabilistic_summary`, `bench_table`,
+  `chart_*` (the data of the charts), `sensitivity_table`.
+* Exports: `results_export`, `toppling_blocks_export`, `chart_export`, `sensitivity_export` (CSV or Excel),
+  `report_save` (HTML), `geometry_export` (DXF or OBJ).
+
+## Long calculations
+compute, sensitivity_run and batch_run answer their result when they end within 2 s; otherwise
+`{job_id, state: 'running'}`. `job_get(job_id)` gives the state (running, done, failed, cancelled), the progress and,
+at the end, the result or the error; `job_cancel` stops it (the results stay as they were).
+
+## Batch
+`batch_run(paths, output_folder, kind='xlsx'|'csv')`: every .ogrsb of the paths (files or folders) computed apart; a
+file of results per project in the folder of output (a sheet or section per active failure, a row per block, every
+column with its unit, «N/A» where a value does not exist) and a summary with a row per project. No project changes.
+For a parametric study (a table of dips, say), edit a project with the operations above and read results_table after
+each change, or save each case and batch them.
+
+## Errors
+An error says its code, its message, the field it refers to (`joints.families[0].orientations[0].dip`) and the value
+refused, when there are. A value refused leaves the project as it was.
+"""
