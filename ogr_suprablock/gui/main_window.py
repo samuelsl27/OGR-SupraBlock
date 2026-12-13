@@ -361,6 +361,12 @@ class MainWindow(QMainWindow):
             if critical is not None and "blocks" not in critical:  # a sampled joint keeps no blocks (spec 012)
                 tip = tr("Critical toppling joint: {joint}, of sample {sample}").format(joint=critical["joint"],
                                                                                       sample=critical.get("sample"))
+            elif critical is not None and critical.get("model") == "block_flexure":  # spec 018, RF-12
+                modes = [b["mode"] for b in critical["blocks"]]
+                tip = tr("Critical toppling joint: {joint}; blocks: {toppling} toppling, {sliding} sliding, "
+                         "{flexural} bending, {shearing} shearing, {stable} stable").format(
+                    joint=critical["joint"], toppling=modes.count("toppling"), sliding=modes.count("sliding"),
+                    flexural=modes.count("flexural"), shearing=modes.count("shearing"), stable=modes.count("stable"))
             elif critical is not None:
                 modes = [b["mode"] for b in critical["blocks"]]
                 tip = tr("Critical toppling joint: {joint}; blocks: {toppling} toppling, {sliding} sliding, "
@@ -732,8 +738,10 @@ class MainWindow(QMainWindow):
         from ogr_suprablock.gui.slope_dialogs import SlopePropertiesEditor
 
         # the material and the water of the slope (spec 007, RF-22)
+        # spec 018, RF-3: the intact rock only with the block flexure toppling
+        flexure = self.document.project.section("settings").toppling_model == "block_flexure"
         self._open_slope(lambda got: SlopePropertiesEditor(got["slope"], got["units"], got["water"],
-                                                           probabilistic=got["probabilistic"]),
+                                                           probabilistic=got["probabilistic"], flexure=flexure),
                          lambda: tr("Slope Properties"), "slope_properties_set")
 
     def _open_slope(self, make, title, operation: str) -> None:
@@ -836,8 +844,10 @@ class MainWindow(QMainWindow):
     def do_force_application(self) -> None:
         from ogr_suprablock.gui.load_dialogs import ForceApplicationEditor
 
+        flexure = self.document.project.section("settings").toppling_model == "block_flexure"  # spec 018, RF-4
         self._open_loads(lambda got, units: ForceApplicationEditor(got["loads"], units,
-                                                                   probabilistic=self.probabilistic()),
+                                                                   probabilistic=self.probabilistic(),
+                                                                   flexure=flexure),
                          lambda: tr("Point of Force Application"), "force_application_set")
 
     def _open_loads(self, make, title, operation: str) -> None:

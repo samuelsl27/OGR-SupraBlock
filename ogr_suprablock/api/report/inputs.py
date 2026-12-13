@@ -92,9 +92,15 @@ def project_settings(ctx: Context) -> str:
             (t(SETTINGS_LABELS["socket_wedges"]), ctx.yes(settings.socket_wedges)),
             (t(SETTINGS_LABELS["orientation_definition"]), ctx.choice(settings.orientation_definition)),
             (t(SETTINGS_LABELS["block_generation"]), ctx.choice(settings.block_generation)),
+            (t(SETTINGS_LABELS["toppling_model"]), ctx.choice(settings.toppling_model)),  # spec 018, RF-16
             (t(SETTINGS_LABELS["bolt_force_couple"]), ctx.yes(settings.bolt_force_couple)),
             (t(SETTINGS_LABELS["analysis_type"]),
              t(SETTINGS_LABELS["probabilistic" if settings.probabilistic else "deterministic"]))]
+    if settings.toppling_model == "block_flexure":  # spec 018, RF-16: the ratios only it uses
+        application = project.section("loads").application
+        rows.append((t(SETTINGS_LABELS["application_ratios"]),
+                     " · ".join(ctx.number(v) for v in (application.sliding, application.shearing,
+                                                         application.flexural))))
     if settings.probabilistic:
         rows += [(t(SETTINGS_LABELS["sampling"]), ctx.choice(settings.sampling)),
                  (t(SETTINGS_LABELS["samples"]), str(settings.samples)),
@@ -163,6 +169,10 @@ def slope(ctx: Context) -> str:
             row("minimum_area", ctx.number(crack["minimum_area"], "area"))
     group("material")
     row("unit_weight", ctx.number(data["material"]["unit_weight"], "unit_weight"))
+    if ctx.project.section("settings").toppling_model == "block_flexure":  # spec 018, RF-16
+        row("rock_friction_angle", ctx.number(data["material"]["rock_friction_angle"], "angle"))
+        row("rock_cohesion", ctx.number(data["material"]["rock_cohesion"], "stress"))
+        row("rock_tensile_strength", ctx.number(data["material"]["rock_tensile_strength"], "stress"))
     return html.pairs(rows, shaded)
 
 

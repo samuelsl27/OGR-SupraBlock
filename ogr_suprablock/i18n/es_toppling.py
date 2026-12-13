@@ -13,6 +13,16 @@ ES: dict[str, str] = {
         "Igual área: la cara superior de cada bloque corta la superficie del talud en su mitad y los bloques "
         "llenan la sección. Goodman y Bray: las alturas de su artículo (1976), que pueden saltar al cambiar el "
         "espaciado.",
+    # spec 018, RF-1
+    "Block toppling": "Vuelco de bloques",
+    "Block flexure toppling": "Vuelco con flexión",
+    "Toppling model:": "Modelo de vuelco:",
+    "Block toppling: the blocks topple or slide on a stepped base (Goodman and Bray 1976). Block flexure toppling: on "
+    "a straight base perpendicular to the joint, blocks that topple or slide alternate with columns that bend or shear "
+    "through the intact rock (Amini, Majdi and Veshadi 2012).":
+        "Vuelco de bloques: los bloques vuelcan o deslizan sobre una base escalonada (Goodman y Bray 1976). Vuelco con "
+        "flexión: sobre una base recta perpendicular a la junta, bloques que vuelcan o deslizan se alternan con "
+        "columnas que flectan o rompen por corte a través de la roca intacta (Amini, Majdi y Veshadi 2012).",
     "Only the toppling analysis uses it: tick «Toppling» in «Analysis»":
         "Solo la usa el análisis de vuelco: marca «Vuelco» en «Análisis»",
     # the status bar (RF-20, RF-21)
@@ -22,6 +32,10 @@ ES: dict[str, str] = {
     "Toppling FS: ≤ {fs}": "FS vuelco: ≤ {fs}",
     "Critical toppling joint: {joint}; blocks: {toppling} toppling, {sliding} sliding, {stable} stable":
         "Junta de vuelco crítica: {joint}; bloques: {toppling} vuelcan, {sliding} deslizan, {stable} estables",
+    "Critical toppling joint: {joint}; blocks: {toppling} toppling, {sliding} sliding, {flexural} bending, "
+    "{shearing} shearing, {stable} stable":
+        "Junta de vuelco crítica: {joint}; bloques: {toppling} vuelcan, {sliding} deslizan, {flexural} flectan, "
+        "{shearing} rompen por corte, {stable} estables",
     "The factor of safety of the toppling is kept between 0.1 and 25.":
         "El factor de seguridad del vuelco se mantiene entre 0,1 y 25.",
 }

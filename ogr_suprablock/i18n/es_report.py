@@ -40,6 +40,9 @@ ES.update({
     "Symbol": "Símbolo", "Wedge shape": "Forma de la cuña", "Socket wedges": "Cuñas de encaje",
     "Orientation definition of the planar failure": "Definición de la orientación de la rotura plana",
     "Generation of the toppling blocks": "Generación de los bloques de vuelco",
+    "Toppling model": "Modelo de vuelco",
+    "Point of force application (toppling): sliding, shearing and flexural blocks":
+        "Punto de aplicación (vuelco): bloques que deslizan, rompen por corte y flectan",
     "Bolts as a force couple (toppling)": "Bulones como par de fuerzas (vuelco)",
     "Analysis type": "Tipo de análisis", "Number of samples": "Número de muestras", "Seed": "Semilla",
     "From the clock at each calculation": "Del reloj en cada cálculo", "Failure mode filter": "Filtro de modos de rotura",

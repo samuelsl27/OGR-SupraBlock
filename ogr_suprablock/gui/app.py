@@ -169,6 +169,8 @@ class SupraBlockApp:
             settings["planar"] = {"orientation_definition": values["orientation_definition"]}
         if "block_generation" in values:  # spec 006: the generation of the toppling blocks
             settings["toppling"] = {"block_generation": values["block_generation"]}
+            if "toppling_model" in values:  # spec 018, RF-1
+                settings["toppling"]["toppling_model"] = values["toppling_model"]
         stored = {"units": values["units"], "settings": settings}
         self._set(DEFAULTS_KEY, json.dumps(stored))
 

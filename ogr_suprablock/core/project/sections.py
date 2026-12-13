@@ -25,7 +25,7 @@ from ogr_coreblock.design import FACTOR_SLOTS, FACTORS, NONE, STANDARDS, DesignS
 
 from ogr_suprablock.core.messages import TYPE_NAMES, FieldError, Term
 from ogr_suprablock.core.planar.geometry import ORIENTATIONS, TRUE_DIP
-from ogr_suprablock.core.toppling.geometry import EQUAL_AREA, GENERATIONS
+from ogr_suprablock.core.toppling.geometry import BLOCK, EQUAL_AREA, GENERATIONS, TOPPLING_MODELS
 
 
 class NonFinite:
@@ -168,7 +168,8 @@ class Settings:
     safety, the design standard of OGR-CoreBlock 009 (with the standards of the user, kept so that the
     editor does not lose them) and the shape of the wedge (spec 004, RF-1, RF-16, RF-17); the orientation
     definition of the planar failure, ``"true_dip"`` or ``"apparent_dip"`` (spec 005, RF-17); the generation of
-    the toppling blocks, ``"equal_area"`` or ``"goodman_bray"`` (spec 006, RF-1); whether the bolts anchored inside
+    the toppling blocks, ``"equal_area"`` or ``"goodman_bray"`` (spec 006, RF-1); the toppling model, ``"block"`` or
+    ``"block_flexure"`` (spec 018, RF-1); whether the bolts anchored inside
     the toppling blocks act as a force couple (spec 009, RF-14); the statistics of spec 012 (RF-1, RF-9): whether the
     analysis is probabilistic, the sampling method, the number of samples, and the seed, constant (``seed``) or taken
     from the clock at each calculation."""
@@ -187,6 +188,7 @@ class Settings:
     samples: int = DEFAULT_SAMPLES
     constant_seed: bool = True
     seed: int = DEFAULT_SEED
+    toppling_model: str = BLOCK
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "analyses", MappingProxyType(dict(self.analyses)))
@@ -261,7 +263,8 @@ class SettingsSection:
                                for i, item in enumerate(users))
         wedge = expect_object(data["wedge"], f"{path}.wedge", ("block_shape", "socket_wedges"))
         planar = expect_object(data["planar"], f"{path}.planar", ("orientation_definition",))
-        toppling = expect_object(data["toppling"], f"{path}.toppling", ("block_generation", "bolt_force_couple"))
+        toppling = expect_object(data["toppling"], f"{path}.toppling",
+                                 ("block_generation", "toppling_model", "bolt_force_couple"))
         settings = Settings(values, design_fs, standard, user_standards,
                             expect_choice(wedge["block_shape"], f"{path}.wedge.block_shape", BLOCK_SHAPES),
                             expect_bool(wedge["socket_wedges"], f"{path}.wedge.socket_wedges"),
@@ -270,7 +273,10 @@ class SettingsSection:
                             expect_choice(toppling["block_generation"], f"{path}.toppling.block_generation",
                                           GENERATIONS),
                             expect_bool(toppling["bolt_force_couple"], f"{path}.toppling.bolt_force_couple"),
-                            *_statistics(data["statistics"], f"{path}.statistics"))
+                            *_statistics(data["statistics"], f"{path}.statistics"),
+                            # spec 018, RF-1
+                            expect_choice(toppling["toppling_model"], f"{path}.toppling.toppling_model",
+                                          TOPPLING_MODELS))
         check_settings(settings, path)
         return settings
 
@@ -281,7 +287,7 @@ class SettingsSection:
                            "user_standards": [_write_standard(s, False) for s in value.user_standards]},
                 "wedge": {"block_shape": value.block_shape, "socket_wedges": bool(value.socket_wedges)},
                 "planar": {"orientation_definition": value.orientation_definition},
-                "toppling": {"block_generation": value.block_generation,
+                "toppling": {"block_generation": value.block_generation, "toppling_model": value.toppling_model,
                              "bolt_force_couple": bool(value.bolt_force_couple)},
                 "statistics": {"probabilistic": bool(value.probabilistic), "sampling": value.sampling,
                                "samples": int(value.samples), "constant_seed": bool(value.constant_seed),
@@ -290,7 +296,9 @@ class SettingsSection:
     def fingerprint_data(self, value: Settings) -> dict:
         """Without the names of the standards and those not chosen: only what moves a result. The statistics are not
         here: the fingerprint of the model takes them, with the distributions, only when the analysis is
-        probabilistic (spec 012, plan, «La huella del modelo no cambia en determinista»)."""
+        probabilistic (spec 012, plan, «La huella del modelo no cambia en determinista»). Nor is the toppling model:
+        the fingerprint of the model takes it, with the data only the block flexure uses, only with that model, so
+        that a file of format 15 keeps its fingerprint (spec 018)."""
 
         return {"analyses": dict(value.analyses), "design_fs": float(value.design_fs),
                 "factors": [float(v) for v in value.design_standard.factors],

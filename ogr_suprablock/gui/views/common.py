@@ -39,17 +39,20 @@ def tab_title(analysis: str) -> str:
 
 
 #: the toppling modes: colour key of the display options and the letter of each (B4: never the colour alone)
-MODE_COLOURS = {"stable": "toppling_stable", "toppling": "toppling_toppling", "sliding": "toppling_sliding"}
+MODE_COLOURS = {"stable": "toppling_stable", "toppling": "toppling_toppling", "sliding": "toppling_sliding",
+                "flexural": "toppling_flexural", "shearing": "toppling_shearing"}  # spec 018, RF-12
 
 
 def mode_letter(mode: str) -> str:
     """The letter of a toppling mode in each block and in the legend (decision 11)."""
 
-    return {"stable": tr("St"), "toppling": tr("To"), "sliding": tr("Sl")}.get(mode, "?")
+    return {"stable": tr("St"), "toppling": tr("To"), "sliding": tr("Sl"), "flexural": tr("Fl"),
+            "shearing": tr("Sh")}.get(mode, "?")
 
 
 def mode_name(mode: str) -> str:
-    return {"stable": tr("Stable"), "toppling": tr("Toppling"), "sliding": tr("Sliding")}.get(mode, mode)
+    return {"stable": tr("Stable"), "toppling": tr("Toppling"), "sliding": tr("Sliding"),
+            "flexural": tr("Flexural bending"), "shearing": tr("Shearing")}.get(mode, mode)
 
 
 #: the failure modes of the bolts and their colours (the help «Force Diagrams» of the reference; decision 11)

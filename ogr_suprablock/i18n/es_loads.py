@@ -71,12 +71,17 @@ ES: dict[str, str] = {
         "es positivo hacia fuera del talud y el vertical hacia abajo; un coeficiente negativo actúa al revés.",
     # the point of application (RF-16)
     "Sliding block point": "Punto del bloque que desliza",
-    "Toppling: the ratio of the height of the joint with the block above at which a sliding block pushes the one "
-    "below, from 0.5 to 1. A toppling block pushes at the top of the joint. The ratios of shearing and flexural "
-    "blocks come with the block flexure toppling.":
-        "Vuelco: la fracción de la altura de la junta con el bloque de arriba a la que un bloque que desliza empuja "
-        "al de abajo, de 0,5 a 1. Un bloque que vuelca empuja en lo alto de la junta. Las de los bloques que rompen "
-        "por corte y por flexión llegan con el vuelco por flexión.",
+    # spec 018, RF-4
+    "Shearing block point": "Punto del bloque que rompe por corte",
+    "Flex block point": "Punto del bloque que flecta",
+    "Toppling: the ratio of the height of the joint with the block above at which a block that slides, shears or "
+    "bends pushes the one below, from 0.5 to 1. A toppling block pushes at the top of the joint. The ratios of "
+    "shearing and flexural blocks are those of the block flexure toppling.":
+        "Vuelco: la fracción de la altura de la junta con el bloque de arriba a la que un bloque que desliza, rompe "
+        "por corte o flecta empuja al de abajo, de 0,5 a 1. Un bloque que vuelca empuja en lo alto de la junta. Las "
+        "de los bloques que rompen por corte y que flectan son las del vuelco con flexión.",
+    "Only the block flexure toppling uses it: choose it in «Project Settings > Toppling»":
+        "Solo lo usa el vuelco con flexión: elígelo en «Ajustes del proyecto > Vuelco»",
     # the point loads (RF-11, RF-14)
     "In the wedge and the planar failure a point load acts on every block with its face, through its centre of "
     "gravity, as an active bolt. In the toppling it acts per metre of slope on the block under its point: on the "

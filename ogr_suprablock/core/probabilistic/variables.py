@@ -59,7 +59,16 @@ NAMES: dict[str, tuple[str, str]] = {
     "water.groundwater.elevation": ("sensitivity.groundwater_elevation", "coordinate"),
     "water.groundwater.hu": ("sensitivity.hu", ""),
     "loads.application.sliding": ("sensitivity.application", ""),
+    # spec 018, RF-15: only with the block flexure toppling
+    "loads.application.shearing": ("sensitivity.application_shearing", ""),
+    "loads.application.flexural": ("sensitivity.application_flexural", ""),
+    "slope.material.rock_friction_angle": ("sensitivity.rock_friction_angle", "angle"),
+    "slope.material.rock_cohesion": ("sensitivity.rock_cohesion", "stress"),
+    "slope.material.rock_tensile_strength": ("sensitivity.rock_tensile_strength", "stress"),
 }
+#: the data only the block flexure toppling uses (spec 018): they are sampled only with it (rule 7)
+FLEXURE_ONLY = ("material.rock_friction_angle", "material.rock_cohesion", "material.rock_tensile_strength",
+                "application.shearing", "application.flexural")
 
 
 @dataclass(frozen=True)
@@ -139,10 +148,13 @@ def _section_variables(project) -> list[Variable]:
     from ogr_suprablock.core.bench.model import design_on
 
     swept = design_on(project)  # spec 013, RF-17: the bench design sweeps the dip of the face
+    flexure = project.section("settings").toppling_model == "block_flexure"
     for head, section, used, order in (("slope", slope, _used_slope, SLOPE), ("water", water, _used_water, WATER),
                                        ("loads", loads, lambda _s, _k: True, LOADS)):
         for key, distribution in sorted(section.distributions, key=lambda pair: order.index(pair[0])):
             if not distribution.varies() or not used(section, key) or (swept and head == "slope" and key in SWEPT):
+                continue
+            if key in FLEXURE_ONLY and not flexure:
                 continue
             group, name = key.split(".")
             full = f"{head}.{key}"

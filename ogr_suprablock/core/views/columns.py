@@ -233,6 +233,9 @@ def _toppling_columns() -> tuple[Column, ...]:
         c("volume_sliding", "Sliding Block Volume", "volume", _get("volumes", "sliding")),
         c("volume_toppling", "Toppling Block Volume", "volume", _get("volumes", "toppling")),
         c("volume_stable", "Stable Block Volume", "volume", _get("volumes", "stable")),
+        # spec 018, RF-13: the columns of the block flexure toppling
+        c("volume_flexural", "Flexural Bending Block Volume", "volume", _get("volumes", "flexural")),
+        c("volume_shearing", "Shearing Block Volume", "volume", _get("volumes", "shearing")),
         c("volume_failing", "Failing Block Volume", "volume", _get("volumes", "failing")),
         c("volume", "Block Volume", "volume", _get("volumes", "total")),
         c("weight_failing", "Failing Block Weight", "weight", _get("weights", "failing")),
@@ -250,7 +253,10 @@ def _toppling_columns() -> tuple[Column, ...]:
 
 
 _TYPES = {"toe": "Toe", "group": "Group", "individual": "Individual"}
-_MODES = {"stable": "Stable", "toppling": "Toppling", "sliding": "Sliding"}
+_MODES = {"stable": "Stable", "toppling": "Toppling", "sliding": "Sliding", "flexural": "Flexural bending",
+          "shearing": "Shearing"}
+#: the kinds of block of the block flexure toppling (spec 018, RF-11)
+_KINDS = {"block": "Block", "flexural": "Flexural column"}
 
 
 def _toppling_block_columns() -> tuple[Column, ...]:
@@ -265,6 +271,10 @@ def _toppling_block_columns() -> tuple[Column, ...]:
         c("mode", "Mode", "text", lambda r, _x: Text(_MODES.get(r["mode"], r["mode"])), True),
         c("toppling_force", "Force to Prevent Toppling", "force_per_length", _get("toppling_force"), True),
         c("sliding_force", "Force to Prevent Sliding", "force_per_length", _get("sliding_force"), True),
+        # spec 018, RF-13: the kind of block and the needs of a column of the block flexure toppling
+        c("column", "Kind of Block", "text", lambda r, _x: Text(_KINDS[r["column"]]) if r.get("column") else None),
+        c("flexural_force", "Force to Prevent Flexure", "force_per_length", _get("flexural_force")),
+        c("shearing_force", "Force to Prevent Shearing", "force_per_length", _get("shearing_force")),
         c("normal_force", "Transmitted Force", "force_per_length", _get("normal_force"), True),
         c("thrust_height", "Height of the Thrust", "length", _get("thrust_height"), True),
         c("thrust_ratio", "Relative Height of the Thrust", "dimensionless", _get("thrust_ratio"), True),
@@ -313,7 +323,7 @@ def probabilistic_columns(data: Mapping | None, translate: Callable[[str], str] 
 
 #: every text a cell may hold (the keys of :class:`Text`), for the test of texts (rule 2)
 TEXTS = ("Joint {number}", "Basal joint {number}", "Yes", "No", *_TYPES.values(), *_MODES.values(),
-         *SCALING_NAMES.values())
+         *SCALING_NAMES.values(), *_KINDS.values())
 
 
 def column(analysis: str, key: str) -> Column | None:

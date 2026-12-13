@@ -9,7 +9,7 @@ Written in the order of the dialogs, in internal units::
      "seismic": {"direction", "horizontal", "vertical", "coefficient", "trend", "plunge", "vector": [e, n, up]},
      "point_loads": [{"trend", "plunge", "magnitude", "face", "height_below_crest", "distance_from_crest",
                       "action", "effect"}, …],
-     "application": {"sliding"}}
+     "application": {"sliding", "shearing", "flexural"}}
 
 The fingerprint of the model leaves out what no result uses: a pressure unticked, and the data of the ways of the
 seismic load that are not chosen. The section appeared in format version 8: a file of an earlier version takes the
@@ -143,6 +143,8 @@ class LoadsSection:
     def fingerprint_data(self, value: Loads) -> dict:
         data = self.write(value)
         del data["distributions"]  # spec 012: the fingerprint of the model takes them when probabilistic
+        # spec 018: the ratios of shearing and flexural blocks only with the block flexure (``flexure_fingerprint_data``)
+        data["application"] = {"sliding": data["application"]["sliding"]}
         for item in data["point_loads"]:
             del item["distribution"]
         for face in _FACES:

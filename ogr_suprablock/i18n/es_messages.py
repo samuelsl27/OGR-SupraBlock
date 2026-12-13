@@ -111,6 +111,10 @@ ES: dict[str, str] = {
     "Joint {joint} forms no toppling block with the slope": "La junta {joint} no forma bloques de vuelco con el talud",
     # the loads (spec 008)
     "The blocks of joint {joint} may topple upslope": "Los bloques de la junta {joint} pueden volcar talud arriba",
+    "Joint {joint}: the block flexure toppling takes a straight base perpendicular to the joint ({base}°), not the "
+    "overall base inclination of the slope ({given}°)":
+        "Junta {joint}: el vuelco con flexión toma una base recta perpendicular a la junta ({base}°), no la inclinación "
+        "general de la base del talud ({given}°)",
     "Joint {joint}: the point loads {rows} fall on no toppling block and are left out of its toppling":
         "Junta {joint}: las cargas puntuales {rows} no caen sobre ningún bloque de vuelco y no entran en su vuelco",
     # the support (spec 009)

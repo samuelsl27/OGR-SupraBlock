@@ -27,6 +27,9 @@ made while their height is positive.
 **The bench width** (RF-9; decision 4): with a given width B, no block is made behind the first whose rear
 joint meets the surface B or more behind the crest, measured horizontally.
 
+**The block flexure toppling** (spec 018, RF-5): the base is straight and perpendicular to the joint, the overall
+base is 90° − δ and the step nil; the conditions above are checked with it.
+
 **Types** (RF-10): two neighbours touch when the lower one rises past the step (y > b); the chains of blocks
 in contact are the groups, each with its toe (the lowest), and a block that touches none stands alone.
 
@@ -47,6 +50,10 @@ from ogr_suprablock.core.slope.model import Slope
 #: the generations of the blocks (RF-1)
 EQUAL_AREA, GOODMAN_BRAY = "equal_area", "goodman_bray"
 GENERATIONS = (EQUAL_AREA, GOODMAN_BRAY)
+#: the toppling models (spec 018, RF-1): the block toppling of Goodman and Bray (spec 006) and the block flexure toppling
+#: of Amini, Majdi and Veshadi (2012)
+BLOCK, BLOCK_FLEXURE = "block", "block_flexure"
+TOPPLING_MODELS = (BLOCK, BLOCK_FLEXURE)
 #: the types of a block (RF-10)
 INDIVIDUAL, TOE, GROUP = "individual", "toe", "group"
 #: no slope makes this many blocks: a bound that stops a degenerate generation
@@ -211,12 +218,15 @@ def _heights(section_args: dict, generation: str, bench: float | None) -> tuple[
 
 
 def toppling_section(slope: Slope, geometry: SlopeGeometry, joint: int, dip: float, spacing: float,
-                     generation: str) -> TopplingSection | Said:
+                     generation: str, linear: bool = False) -> TopplingSection | Said:
     """The blocks of the toppling joint number ``joint`` (true dip ``dip``, its set's ``spacing``) on ``slope``
-    (values in range, ``geometry`` its geometry without problems), or why it makes none (RF-4 to RF-9)."""
+    (values in range, ``geometry`` its geometry without problems), or why it makes none (RF-4 to RF-9). ``linear``:
+    the block flexure toppling, whose base is straight and perpendicular to the joint, 90° − dip, whatever the overall
+    base of the slope (spec 018, RF-5; decision 4)."""
 
-    face, upper, base = float(geometry.face_angle), float(geometry.upper_angle), float(slope.base.inclination)
     alpha = 90.0 - dip
+    face, upper = float(geometry.face_angle), float(geometry.upper_angle)
+    base = alpha if linear else float(slope.base.inclination)
     if face <= base:
         return say("toppling.face_not_above_base", joint=joint, face=_angle(face), base=_angle(base))
     if alpha > base:  # equal: a step of nil, which the theory of the reference admits (spec 008, RF-18)

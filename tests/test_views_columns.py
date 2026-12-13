@@ -45,7 +45,7 @@ def test_keys_are_unique_and_quantities_known():
         assert len(keys) == len(set(keys)), analysis
         assert all(c.quantity in QUANTITIES for c in columns), analysis
     # every datum of the batch output of the reference has its column (decision 6): 44 of the wedge but its 2 joint
-    # infos named apart, 28 of the planar block, the toppling without the flexural and shear volumes (spec 018)
+    # infos named apart, 28 of the planar block, the toppling with the flexural and shear volumes of spec 018
     assert len(COLUMNS["wedge"]) >= 44 and len(COLUMNS["planar"]) >= 28 and len(COLUMNS["toppling"]) >= 14
 
 
@@ -74,8 +74,14 @@ def test_the_toppling_blocks_have_their_details():
     got = _results()
     orientation = rows("toppling", got["toppling"])[0]
     block = orientation["blocks"][0]
+    # spec 018: the kind of block and the needs of a column belong to the block flexure toppling, empty with the block
+    # toppling of the default project
+    flexure = ("column", "flexural_force", "shearing_force")
     for col in COLUMNS["toppling_blocks"]:
-        assert value(col, block) is not None, col.key
+        if col.key in flexure:
+            assert value(col, block) is None, col.key
+        else:
+            assert value(col, block) is not None, col.key
     assert value(column("toppling_blocks", "mode"), block).key in ("Stable", "Toppling", "Sliding")
 
 

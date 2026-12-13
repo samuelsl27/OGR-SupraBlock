@@ -292,40 +292,57 @@ class SeismicEditor(_Editor):
 # ------------------------------------------------------------ the point of application (RF-16)
 
 
-class ForceApplicationEditor(_Editor):
-    """«Point of Force Application»: the ratio of a sliding block above; in a probabilistic analysis with the button of
-    its distribution (spec 012, RF-2)."""
+#: the ratios of the point of application: field and label (a text of the interface); the last two only with the block
+#: flexure toppling (spec 018, RF-4)
+RATIOS = (("sliding", "Sliding block point"), ("shearing", "Shearing block point"), ("flexural", "Flex block point"))
 
-    def __init__(self, loads: dict, units, parent=None, probabilistic: bool = False) -> None:
+
+class ForceApplicationEditor(_Editor):
+    """«Point of Force Application»: the ratio of a sliding block above and, for the block flexure toppling, those of a
+    shearing and of a flexural block (spec 018, RF-4: grey, saying why, with the block toppling, ``flexure`` False); in
+    a probabilistic analysis with the buttons of their distributions (spec 012, RF-2)."""
+
+    def __init__(self, loads: dict, units, parent=None, probabilistic: bool = False, flexure: bool = False) -> None:
         super().__init__(parent)
         self.units = units
         self.loads = LOADS.read(loads, "loads")
         self.distributions: dict = {}
+        self.flexure = flexure
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         form = QFormLayout()
         layout.addLayout(form)
-        box = self._number(form, "sliding", "application", "sliding", tr("Sliding block point"),
-                           self.loads.application.sliding, in_form=not probabilistic)
-        if probabilistic:
-            from ogr_suprablock.core.probabilistic.distribution import of
-            from ogr_suprablock.gui.probabilistic.distribution import beside
+        why = tr("Only the block flexure toppling uses it: choose it in «Project Settings > Toppling»")
+        for name, label in RATIOS:
+            box = self._number(form, name, "application", name, tr(label), getattr(self.loads.application, name),
+                               in_form=not probabilistic)
+            used = name == "sliding" or flexure
+            box.setEnabled(used)
+            box.setToolTip("" if used else why)
+            box.setProperty("disabled_reason", "" if used else why)
+            if probabilistic and used:  # their distributions only where they are used (spec 012, RF-2)
+                from ogr_suprablock.core.probabilistic.distribution import of
+                from ogr_suprablock.gui.probabilistic.distribution import beside
 
-            row, button = beside(box, "application.sliding", Quantity.DIMENSIONLESS, self.units,
-                                 of(self.loads.distributions, "application.sliding"), lambda: tr("Sliding block point"))
-            button.changed.connect(self.changed)
-            self.distributions["application.sliding"] = button
-            form.addRow(tr("Sliding block point"), row)
-        note = QLabel(tr("Toppling: the ratio of the height of the joint with the block above at which a sliding block "
-                         "pushes the one below, from 0.5 to 1. A toppling block pushes at the top of the joint. The "
-                         "ratios of shearing and flexural blocks come with the block flexure toppling."))
+                key = f"application.{name}"
+                row, button = beside(box, key, Quantity.DIMENSIONLESS, self.units, of(self.loads.distributions, key),
+                                     lambda text=label: tr(text))
+                button.changed.connect(self.changed)
+                self.distributions[key] = button
+                form.addRow(tr(label), row)
+            elif probabilistic:
+                form.addRow(tr(label), box)
+        note = QLabel(tr("Toppling: the ratio of the height of the joint with the block above at which a block that "
+                         "slides, shears or bends pushes the one below, from 0.5 to 1. A toppling block pushes at the "
+                         "top of the joint. The ratios of shearing and flexural blocks are those of the block flexure "
+                         "toppling."))
         note.setWordWrap(True)
         note.setStyleSheet(f"color: {theme_color('muted')};")
         layout.addWidget(note)
         layout.addStretch(1)
 
     def values(self) -> dict:
-        out = {"sliding": self.boxes["sliding"].internal_value()}
+        out = {name: self.boxes[name].internal_value() for name, _label in RATIOS}
         if self.distributions:  # spec 012, RF-2
             from ogr_suprablock.gui.probabilistic.distribution import written
 
@@ -334,7 +351,7 @@ class ForceApplicationEditor(_Editor):
 
     def invalid_reason(self) -> str:
         return self._boxes_reason() or self._merged_reason(
-            {"application": {"sliding": self.boxes["sliding"].internal_value()}})
+            {"application": {name: self.boxes[name].internal_value() for name, _label in RATIOS}})
 
 
 # ------------------------------------------------------------ the point loads (RF-11, RF-14, RF-15)

@@ -166,15 +166,18 @@ class LegendPanel(QWidget):
         self.titles["water"].setText(tr("Water pressure"))
         self._show()
 
-    def set_legend(self, display, toppling: bool, bolts: bool, water: tuple | None, dry: bool) -> None:
+    def set_legend(self, display, toppling: bool, bolts: bool, water: tuple | None, dry: bool,
+                   flexure: bool = False) -> None:
         """``toppling``: there are toppling blocks; ``bolts``: the block in view has bolts; ``water``: (settings,
-        title) of the contours shown, or None."""
+        title) of the contours shown, or None; ``flexure``: the toppling is the block flexure, whose columns bend or
+        shear (spec 018, RF-12)."""
 
         self._water_on = water is not None
         colours = display["colours"]
         note = "" if toppling else tr("No toppling block in view")
         self.toppling.set_rows([(colours[MODE_COLOURS[m]], mode_letter(m), mode_name(m))
-                                for m in ("stable", "toppling", "sliding")], note)
+                                for m in ("stable", "toppling", "sliding") + (("flexural", "shearing") if flexure
+                                                                              else ())], note)
         note = "" if bolts else tr("No bolt in the block in view")
         self.bolts.set_rows([(BOLT_COLOURS[k], "", bolt_mode_name(k))
                              for k in ("pullout", "tensile", "compression", "stripping", "shear", "simple_force",

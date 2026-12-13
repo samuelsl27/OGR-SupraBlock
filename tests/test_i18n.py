@@ -60,7 +60,9 @@ EXCEPTIONS = {("main_window.py", "do_{}"): "the name of the method of an action,
               ("load_dialogs.py", "point_loads.{}.magnitude"): "the key of the datum of a button (spec 012)",
               ("bench/dialog.py", "persistence.{}.mean"): "the key of a box of the dialog (spec 013)",
               ("bench/dialog.py", "persistence.{}"): "the key of the datum of a button (spec 013)",
-              ("bench/dialog.py", "design.{}"): "the key of a box of the dialog (spec 013)"}
+              ("bench/dialog.py", "design.{}"): "the key of a box of the dialog (spec 013)",
+              ("load_dialogs.py", "application.{}"): "the key of the datum of a button (spec 018)",
+              ("slope_dialogs.py", "material.{}"): "the key of the datum of a button (spec 018)"}
 #: entries that are the same in both languages, each a decision
 SAME = {
     "{name}[*] — OGR SupraBlock": "the name of the project and of the program",
@@ -167,6 +169,10 @@ def used_keys() -> set[str]:
     keys |= set(report_window.PAGE_NAMES.values()) | set(report_window.LANGUAGE_NAMES.values())
     keys |= {text for pair in report_window.TOOL_TEXTS.values() for text in pair}
     keys |= set(report_window.FIGURE_NAMES.values()) | set(report_window.FIGURE_TEMPLATES.values())
+    # spec 018: the labels of the ratios of the point of application and of the intact rock
+    from ogr_suprablock.gui import load_dialogs, slope_dialogs
+
+    keys |= {label for _name, label in load_dialogs.RATIOS} | {label for _name, label in slope_dialogs.ROCK_FIELDS}
     return keys
 
 

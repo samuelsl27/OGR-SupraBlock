@@ -78,15 +78,18 @@ def point_loads_set(workspace: Workspace, project_id: str, loads: Sequence[Mappi
     return _change(workspace, project_id, POINT_LOADS_STEP, {"point_loads": rows}, compute)
 
 
-def force_application_set(workspace: Workspace, project_id: str, sliding: float,
-                          distributions: Mapping[str, Any] | None = None, compute: bool | None = None) -> dict:
+def force_application_set(workspace: Workspace, project_id: str, sliding: float | None = None,
+                          distributions: Mapping[str, Any] | None = None, compute: bool | None = None,
+                          shearing: float | None = None, flexural: float | None = None) -> dict:
     """«Loading > Point of Force Application…» (RF-16): the ratio of the height of the joint at which a sliding block
-    pushes the one below, from 0.5 to 1; one step «Point of force application». ``distributions``: that of the ratio,
-    ``{"application.sliding": distribution or None}`` (spec 012, RF-2)."""
+    pushes the one below, from 0.5 to 1, and, for the block flexure toppling, those of a shearing and of a flexural block
+    (spec 018, RF-4); the ratios not given keep their value; one step «Point of force application».
+    ``distributions``: those of the ratios, ``{"application.sliding": distribution or None, …}`` (spec 012, RF-2)."""
 
     from ogr_suprablock.api.ops.slope import merged_distributions
 
-    changes: dict[str, Any] = {"application": {"sliding": sliding}}
+    ratios = {k: v for k, v in (("sliding", sliding), ("shearing", shearing), ("flexural", flexural)) if v is not None}
+    changes: dict[str, Any] = {"application": ratios}
     if distributions is not None:
         current = LOADS.write(workspace.get(project_id).project.section("loads"))["distributions"]
         changes["distributions"] = merged_distributions(current, distributions)

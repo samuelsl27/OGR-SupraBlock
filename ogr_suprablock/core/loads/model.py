@@ -54,8 +54,12 @@ RATIO = Rule(0.5, 1.0)
 ANY = Rule()
 #: the ratio of the point of application of a new project (RF-1)
 SLIDING_POINT = 0.75
-#: the data of the section, besides the magnitude of each point load, that take a distribution (spec 012, RF-2)
-DISTRIBUTED: tuple[str, ...] = ("application.sliding",)
+#: the ratios of a shearing and of a flexural block above, with the block flexure toppling (spec 018, RF-4; the help
+#: «Point of Force Application» of the reference program)
+SHEARING_POINT, FLEXURAL_POINT = 0.75, 0.9
+#: the data of the section, besides the magnitude of each point load, that take a distribution (spec 012, RF-2; spec
+#: 018, RF-15)
+DISTRIBUTED: tuple[str, ...] = ("application.sliding", "application.shearing", "application.flexural")
 
 
 def direction(trend: float, plunge: float) -> np.ndarray:
@@ -136,9 +140,12 @@ class PointLoad:
 @dataclass(frozen=True)
 class Application:
     """The point of application of the force of a sliding block on the one below, as a ratio of the height of their
-    joint (RF-16; spec 006, RF-12)."""
+    joint (RF-16; spec 006, RF-12); with the block flexure toppling, those of a shearing and of a flexural block
+    (spec 018, RF-4)."""
 
     sliding: float = SLIDING_POINT
+    shearing: float = SHEARING_POINT
+    flexural: float = FLEXURAL_POINT
 
 
 @dataclass(frozen=True)
@@ -184,7 +191,7 @@ FIELDS: dict[str, tuple[Field, ...]] = {
                    _number("magnitude", NOT_NEGATIVE, "force"), Field("face", "choice"),
                    _number("height_below_crest", NOT_NEGATIVE, "length"),
                    _number("distance_from_crest", NOT_NEGATIVE, "length")) + _CLASS,
-    "application": (_number("sliding", RATIO, ""),),
+    "application": (_number("sliding", RATIO, ""), _number("shearing", RATIO, ""), _number("flexural", RATIO, "")),
 }
 #: the values of each choice
 CHOICES: dict[str, tuple[str, ...]] = {"model": MODELS, "action": ACTIONS, "effect": EFFECTS, "direction": DIRECTIONS,

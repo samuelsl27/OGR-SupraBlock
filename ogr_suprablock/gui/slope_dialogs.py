@@ -44,7 +44,10 @@ from ogr_suprablock.core.slope.model import DISTRIBUTED, Slope, field_of
 from ogr_suprablock.core.slope.section import SLOPE
 
 QUANTITIES = {"angle": Quantity.ANGLE, "length": Quantity.LENGTH, "area": Quantity.AREA,
-              "unit_weight": Quantity.UNIT_WEIGHT, "coordinate": Quantity.COORDINATE}
+              "unit_weight": Quantity.UNIT_WEIGHT, "coordinate": Quantity.COORDINATE, "stress": Quantity.STRESS}
+#: the strength of the intact rock (spec 018, RF-3): field, label (a text of the interface)
+ROCK_FIELDS = (("rock_friction_angle", "Friction angle"), ("rock_cohesion", "Cohesion"),
+               ("rock_tensile_strength", "Tensile strength"))
 
 #: the field a box or a mark of the figure stands for, as ``group.name``; the boxes that make a datum
 #: automatic stand for that datum, the crack box for the crack
@@ -581,15 +584,16 @@ class SlopeGeometryEditor(QWidget):
 
 
 class SlopePropertiesEditor(QWidget):
-    """«Slope Properties»: the unit weight of the rock on the page «Material Strength», and the water of the slope on
-    the page «Water Parameters» (spec 007, RF-22; as the reference, capture 043). ``water`` is what ``slope_get``
-    gives; one step «Slope properties» takes both. In a probabilistic analysis the unit weight and the water have the
-    buttons of their distributions (spec 012, RF-2)."""
+    """«Slope Properties»: the unit weight of the rock on the page «Material Strength», with the strength of the intact
+    rock of the block flexure toppling (spec 018, RF-3: grey, saying why, with the block toppling, ``flexure`` False),
+    and the water of the slope on the page «Water Parameters» (spec 007, RF-22; as the reference, capture 043).
+    ``water`` is what ``slope_get`` gives; one step «Slope properties» takes both. In a probabilistic analysis the unit
+    weight, the rock and the water have the buttons of their distributions (spec 012, RF-2)."""
 
     changed = Signal()
 
     def __init__(self, slope: dict, units: str, water: dict | None = None, parent=None,
-                 probabilistic: bool = False) -> None:
+                 probabilistic: bool = False, flexure: bool = False) -> None:
         super().__init__(parent)
         from ogr_suprablock.core.water.model import Water
         from ogr_suprablock.core.water.section import WATER
@@ -621,6 +625,38 @@ class SlopePropertiesEditor(QWidget):
             form.addRow(tr("Unit weight"), row)
         else:
             form.addRow(tr("Unit weight"), self.unit_weight)
+        # spec 018, RF-3: the intact rock with Mohr-Coulomb, only for the block flexure toppling
+        page.addWidget(_heading(tr("Shear strength of the intact rock (Mohr-Coulomb)")))
+        rock = QFormLayout()
+        page.addLayout(rock)
+        self.flexure = flexure
+        self.rock: dict[str, ValueBox] = {}
+        why = "" if flexure else tr("Only the block flexure toppling uses it: choose it in «Project Settings > "
+                                    "Toppling»")
+        for name, label in ROCK_FIELDS:
+            box = _number_box("material", name, self.units, getattr(current.material, name))
+            box.valueChanged.connect(self.changed)
+            box.reason_changed.connect(self.changed)
+            box.setEnabled(flexure)
+            box.setToolTip(why)
+            box.setProperty("disabled_reason", why)
+            self.rock[name] = box
+            key = f"material.{name}"
+            if probabilistic and flexure:  # their distributions only where they are used (spec 012, RF-2)
+                from ogr_suprablock.gui.probabilistic.distribution import beside
+
+                quantity = QUANTITIES[field_of("material", name).quantity]
+                row, button = beside(box, key, quantity, self.units, distribution_of(current.distributions, key),
+                                     lambda text=label: tr(text))
+                button.changed.connect(self.changed)
+                self.distributions[key] = button
+                rock.addRow(tr(label), row)
+            else:
+                rock.addRow(tr(label), box)
+        self.rock_note = QLabel(why)
+        self.rock_note.setWordWrap(True)
+        self.rock_note.setVisible(not flexure)
+        page.addWidget(self.rock_note)
         page.addStretch(1)
         self.tabs.addTab(material, tr("Material Strength"))
         self.water = WaterEditor(water if water is not None else WATER.write(Water()), self.units,
@@ -629,7 +665,9 @@ class SlopePropertiesEditor(QWidget):
         self.tabs.addTab(self.water, tr("Water Parameters"))
 
     def values(self) -> dict:
-        out = {"material": {"unit_weight": self.unit_weight.internal_value()}, "water": self.water.values()}
+        out = {"material": {"unit_weight": self.unit_weight.internal_value(),
+                            **{name: box.internal_value() for name, box in self.rock.items()}},
+               "water": self.water.values()}
         if self.distributions or self.water.distributions:  # spec 012, RF-2
             from ogr_suprablock.gui.probabilistic.distribution import written
 
@@ -640,9 +678,16 @@ class SlopePropertiesEditor(QWidget):
         reason = self.unit_weight.invalid_reason()
         if reason:
             return tr("{field}: {reason}").format(field=tr("Unit weight"), reason=reason)
+        for name, label in ROCK_FIELDS:
+            box = self.rock[name]
+            reason = box.invalid_reason() if box.isEnabled() else ""
+            if reason:
+                return tr("{field}: {reason}").format(field=tr(label), reason=reason)
         return self.water.invalid_reason()
 
     def set_units(self, units: str) -> None:
         self.units = units_of(units)
         self.unit_weight.set_units(self.units)
+        for box in self.rock.values():
+            box.set_units(self.units)
         self.water.set_units(self.units)
