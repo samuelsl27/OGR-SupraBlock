@@ -28,7 +28,8 @@ Version 4: spec 004 (``settings.design``, ``settings.wedge``, ``joints.basal``).
 (``water``, and ``water`` in each joint property). Version 8: spec 008 (``loads``). Version 9: spec 009 (``support``,
 and ``settings.toppling.bolt_force_couple``). Version 10: spec 010 (``views``). Version 11: spec 011
 (``sensitivity``). Version 12: spec 012. Version 13: spec 013 (``bench``). Version 14: spec 015 (``mode_filter``,
-``scale``). Version 15: spec 016 (``summary``, ``report``).
+``scale``). Version 15: spec 016 (``summary``, ``report``). Version 16: spec 018 (``settings.toppling.toppling_model``,
+the intact rock in ``slope.material``, ``loads.application.shearing`` and ``.flexural``, two colours of the views).
 """
 
 from __future__ import annotations
@@ -61,8 +62,9 @@ SUFFIX = ".ogrsb"
 #: 11: spec 011 adds the sensitivity analyses; 12: spec 012 adds the statistics of the settings, the distributions of
 #: the data and the option of the probability in the titles; 13: spec 013 adds the persistence and the bench design;
 #: 14: spec 015 adds the mode filter and the scaling of the blocks; 15: spec 016 adds the project summary and the options
-#: of the report)
-CURRENT_VERSION = 15
+#: of the report; 16: spec 018 adds the toppling model, the intact rock, two ratios of the point of application and two
+#: colours of the toppling modes)
+CURRENT_VERSION = 16
 
 
 def _version_1_to_2(document: dict) -> dict:
@@ -308,13 +310,47 @@ def _version_14_to_15(document: dict) -> dict:
     return document
 
 
+def _version_15_to_16(document: dict) -> dict:
+    """Spec 018, RF-2: a file of version 15 had the block toppling only: the model «block», the intact rock, the
+    ratios of shearing and flexural blocks and the colours of their modes take their defaults."""
+
+    model = document.get("model")
+    if not isinstance(model, dict):
+        return document
+    model = dict(model)
+    settings = model.get("settings")
+    if isinstance(settings, dict) and isinstance(settings.get("toppling"), dict) and \
+            "toppling_model" not in settings["toppling"]:
+        toppling = settings["toppling"]
+        model["settings"] = {**settings, "toppling": {"block_generation": toppling.get("block_generation"),
+                                                      "toppling_model": "block",
+                                                      **{k: v for k, v in toppling.items() if k != "block_generation"}}}
+    defaults = {"slope": ("material", SECTIONS["slope"].write(SECTIONS["slope"].default())["material"]),
+                "loads": ("application", SECTIONS["loads"].write(SECTIONS["loads"].default())["application"])}
+    for key, (group, values) in defaults.items():
+        section = model.get(key)
+        if isinstance(section, dict) and isinstance(section.get(group), dict):
+            model[key] = {**section, group: {**values, **section[group]}}
+    views = model.get("views")
+    if isinstance(views, dict) and isinstance(views.get("display"), dict) and \
+            isinstance(views["display"].get("colours"), dict):
+        from ogr_suprablock.core.views.model import COLOURS
+
+        colours = views["display"]["colours"]
+        model["views"] = {**views, "display": {**views["display"],
+                                               "colours": {k: colours.get(k, COLOURS[k]) for k in COLOURS}
+                                               | {k: v for k, v in colours.items() if k not in COLOURS}}}
+    document["model"] = model
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3, 3: _version_3_to_4,
                                                  4: _version_4_to_5, 5: _version_5_to_6, 6: _version_6_to_7,
                                                  7: _version_7_to_8, 8: _version_8_to_9,
                                                  9: _version_9_to_10, 10: _version_10_to_11, 11: _version_11_to_12,
                                                  12: _version_12_to_13, 13: _version_13_to_14,
-                                                 14: _version_14_to_15}
+                                                 14: _version_14_to_15, 15: _version_15_to_16}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")

@@ -45,6 +45,8 @@ SETTINGS_LABELS: dict[str, str] = {
     "group": "Group", "factor": "Factor", "symbol": "Symbol", "value": "Value", "wedge_shape": "Wedge shape",
     "socket_wedges": "Socket wedges", "orientation_definition": "Orientation definition of the planar failure",
     "block_generation": "Generation of the toppling blocks", "bolt_force_couple": "Bolts as a force couple (toppling)",
+    "toppling_model": "Toppling model",
+    "application_ratios": "Point of force application (toppling): sliding, shearing and flexural blocks",
     "analysis_type": "Analysis type", "sampling": "Sampling method", "samples": "Number of samples",
     "seed": "Seed", "seed_clock": "From the clock at each calculation", "persistence": "Persistence analysis",
     "bench_design": "Bench design", "mode_filter": "Failure mode filter", "scaling": "Scaling of the blocks",
@@ -56,7 +58,8 @@ SETTINGS_LABELS: dict[str, str] = {
 CHOICES: dict[str, str] = {
     "wedge": "Wedge", "planar": "Planar", "toppling": "Toppling", "basal_joint": "Basal joint",
     "true_dip": "True dip", "apparent_dip": "Apparent dip", "equal_area": "Equal area",
-    "goodman_bray": "Goodman and Bray", "latin_hypercube": "Latin Hypercube", "monte_carlo": "Monte Carlo",
+    "goodman_bray": "Goodman and Bray", "block": "Block toppling", "block_flexure": "Block flexure toppling",
+    "latin_hypercube": "Latin Hypercube", "monte_carlo": "Monte Carlo",
     "yes": "Yes", "no": "No", "applied": "Applied", "not_applied": "Not applied",
     "mohr_coulomb": "Mohr-Coulomb", "barton_bandis": "Barton-Bandis", "power_curve": "Power curve",
     "dry": "Dry", "elevation": "Elevation", "water_surface": "Water surface", "custom_pressure": "Custom pressure",
@@ -103,6 +106,9 @@ SLOPE_LABELS: dict[str, str] = {
     "inclination": "Overall base inclination", "exists": "Tension crack in the model",
     "distance": "Distance from the crest", "minimum_area": "Minimum area of the wedges",
     "unit_weight": "Unit weight",
+    # spec 018, RF-16: the intact rock of the block flexure toppling
+    "rock_friction_angle": "Friction angle of the intact rock", "rock_cohesion": "Cohesion of the intact rock",
+    "rock_tensile_strength": "Tensile strength of the intact rock",
 }
 
 #: the joints (spec 003)

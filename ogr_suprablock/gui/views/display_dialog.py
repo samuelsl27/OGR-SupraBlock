@@ -41,6 +41,7 @@ COLOUR_NAMES = {"slope": "Slope", "plane": "Failure plane", "block": "Block", "p
                 "seismic_force": "Seismic force", "external_force": "External force", "shotcrete": "Shotcrete",
                 "selection": "Row in view", "toppling_stable": "Toppling: stable",
                 "toppling_toppling": "Toppling: toppling", "toppling_sliding": "Toppling: sliding",
+                "toppling_flexural": "Toppling: flexural bending", "toppling_shearing": "Toppling: shearing",
                 "stereo_face": "Stereonet: slope face", "stereo_upper_face": "Stereonet: upper face",
                 "stereo_wedge": "Stereonet: wedge joints", "stereo_planar": "Stereonet: planar joints",
                 "stereo_toppling": "Stereonet: toppling joints"}

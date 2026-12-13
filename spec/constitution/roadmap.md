@@ -14,7 +14,7 @@ necesita para construirse (dependencia dura).
 | Spec | Qué | OGR-CoreBlock | Fase | Estado |
 |---|---|---|---|---|
 | 017 | API, MCP y lotes | — | 7 | borrador |
-| 018 | Vuelco con flexión (sale de la 006, decisión de la propietaria del 2026-12-09) | C-005 | 4 | borrador: espera a Aydan et al. (1989) en `../Referencias/` |
+| 018 | Vuelco con flexión (sale de la 006, decisión de la propietaria del 2026-12-09) | C-005 | 4 | **abierta** (2026-12-13): implementada y validada con la parte disponible de Aydan et al. (1989) (formato 16); queda abierta, por decisión de la propietaria, hasta tener el artículo completo |
 
 ## Hecho
 

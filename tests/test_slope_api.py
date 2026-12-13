@@ -41,7 +41,8 @@ def test_slope_get_gives_the_data_its_geometry_and_no_problem():
         assert got["units"] == "metric_kpa"
         assert got["slope"]["face"] == {"dip": 65.0, "dip_direction": 185.0, "height": 15.0, "overhanging": False,
                                         "use_default_length": False, "length": 25.0}
-        assert got["slope"]["material"] == {"unit_weight": 26.0}
+        assert got["slope"]["material"] == {"unit_weight": 26.0, "rock_friction_angle": 38.0, "rock_cohesion": 0.0,
+                                            "rock_tensile_strength": 0.0}  # spec 018
         geometry = got["geometry"]
         assert geometry["problems"] == [] and round(geometry["facing"], 9) == 185.0
         assert round(geometry["crest_trend"], 9) == 95.0 and geometry["length_limit"] == 25.0

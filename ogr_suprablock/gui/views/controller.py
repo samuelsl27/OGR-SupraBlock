@@ -491,7 +491,9 @@ class ViewsController(QObject):
     def _show_legend(self) -> None:
         views = self.views()
         project = self.document().project
-        toppling = bool(self.viewed_row("toppling"))
+        viewed = self.viewed_row("toppling")
+        toppling = bool(viewed)
+        flexure = bool(viewed) and viewed.get("model") == "block_flexure"  # spec 018, RF-12
         row = self.viewed_row(self.state.active) if self.state.active in ("wedge", "planar") else None
         bolts = bool(row and row.get("support", {}).get("bolts"))
         water = None
@@ -500,7 +502,7 @@ class ViewsController(QObject):
         if data is not None and getattr(data, "fields", ()):
             item = data.fields[0]
             water = (item.settings, item.title)
-        self.legend.set_legend(views.display, toppling, bolts, water, is_dry(project))
+        self.legend.set_legend(views.display, toppling, bolts, water, is_dry(project), flexure)
 
     def _show_stereonet(self) -> None:
         if self.stereonet is None:

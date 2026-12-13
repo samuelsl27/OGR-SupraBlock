@@ -131,7 +131,8 @@ def test_the_loads_section_is_registered_after_the_water_and_reads_back():
     written = LOADS.write(SOME)
     assert written["pressure"]["slope_face"] == {"apply": True, "trend": 225.0, "plunge": 15.0, "pressure": 30.0,
                                                  "model": "active", "action": "variable", "effect": "neutral"}
-    assert written["seismic"]["vector"] == [1.0, 0.0, 0.0] and written["application"] == {"sliding": 0.9}
+    assert written["seismic"]["vector"] == [1.0, 0.0, 0.0] and written["application"] == {"sliding": 0.9, "shearing": 0.75,
+                                                                                         "flexural": 0.9}  # spec 018
     assert written["point_loads"][0]["face"] == "upper_face"
     assert LOADS.read(json.loads(json.dumps(written)), "model.loads") == SOME
     assert LOADS.default() == Loads()

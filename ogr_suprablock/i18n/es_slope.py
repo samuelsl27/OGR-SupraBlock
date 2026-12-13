@@ -53,4 +53,6 @@ ES: dict[str, str] = {
     "Tension crack": "Grieta de tracción",
     "Origin": "Origen",
     "{field}: {reason}": "{field}: {reason}",
+    # spec 018, RF-3: the intact rock of the block flexure toppling
+    "Shear strength of the intact rock (Mohr-Coulomb)": "Resistencia al corte de la roca intacta (Mohr-Coulomb)",
 }

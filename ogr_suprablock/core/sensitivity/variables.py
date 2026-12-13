@@ -249,8 +249,12 @@ def variables(project, block: Block) -> tuple[Variable, ...]:
                 _slope_variable(slope, "tension_crack", "dip", "sensitivity.crack_dip"),
                 _slope_variable(slope, "tension_crack", "dip_direction", "sensitivity.crack_dip_direction")]
     out += _water_variables(water, slope, toppling)
-    out += _load_variables(loads, toppling)
+    flexure = toppling and project.section("settings").toppling_model == "block_flexure"
+    out += _load_variables(loads, toppling, flexure)
     out.append(_slope_variable(slope, "material", "unit_weight", "sensitivity.unit_weight"))
+    if flexure:  # spec 018, RF-15: the intact rock, which only the block flexure toppling uses (rule 7)
+        out += [_slope_variable(slope, "material", name, f"sensitivity.{name}")
+                for name in ("rock_friction_angle", "rock_cohesion", "rock_tensile_strength")]
     return tuple(out)
 
 
@@ -280,7 +284,7 @@ def _load(loads, group: str, name: str, code: str) -> Variable:
                     found.rule)
 
 
-def _load_variables(loads, toppling: bool) -> list[Variable]:
+def _load_variables(loads, toppling: bool, flexure: bool = False) -> list[Variable]:
     out = []
     seismic = loads.seismic
     if not seismic.is_null():
@@ -291,6 +295,9 @@ def _load_variables(loads, toppling: bool) -> list[Variable]:
             out.append(_load(loads, "seismic", "coefficient", "sensitivity.seismic_coefficient"))
     if toppling:
         out.append(_load(loads, "application", "sliding", "sensitivity.application"))
+    if flexure:  # spec 018, RF-15
+        out += [_load(loads, "application", "shearing", "sensitivity.application_shearing"),
+                _load(loads, "application", "flexural", "sensitivity.application_flexural")]
     return out
 
 

@@ -38,6 +38,15 @@ class Project:
         return Project(units, self.sections)
 
 
+def _merged(written: Any, stored: Any) -> Any:
+    """``stored`` over ``written``: the keys of an object that ``stored`` lacks take those of ``written``, at any
+    depth; anything else is ``stored``."""
+
+    if isinstance(written, Mapping) and isinstance(stored, Mapping):
+        return {**written, **{k: _merged(written.get(k), v) if k in written else v for k, v in stored.items()}}
+    return stored
+
+
 def default_project(units: str, user_defaults: Mapping[str, Any] | None = None) -> Project:
     """RF-5: every registered section with its default values, and the settings the user made the
     default (RF-26), when there are some and they are still valid.
@@ -55,11 +64,9 @@ def default_project(units: str, user_defaults: Mapping[str, Any] | None = None) 
         for key, data in user_defaults.items():
             if key in SECTIONS and key != "units":
                 if isinstance(data, Mapping):  # the groups a stored default lacks keep their defaults, and so
-                    # do the fields a group lacks: an analysis registered later (spec 006) is active
-                    written = SECTIONS[key].write(sections[key])
-                    data = {**written, **{group: {**written[group], **value}
-                                          if isinstance(written.get(group), Mapping) and isinstance(value, Mapping)
-                                          else value for group, value in data.items()}}
+                    # do the fields a group lacks, at any depth: an analysis registered later (spec 006) is active,
+                    # and display options stored before two colours were added keep the rest (spec 018)
+                    data = _merged(SECTIONS[key].write(sections[key]), data)
                 try:
                     sections[key] = SECTIONS[key].read(data, f"defaults.{key}")
                 except FieldError:

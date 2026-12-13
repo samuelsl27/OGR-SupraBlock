@@ -32,6 +32,8 @@ COLOURS: dict[str, str] = {
     "ponded_water": "#03fce7", "loads": "#ff0000", "water_force": "#00a0b0", "seismic_force": "#a0a000",
     "external_force": "#e0559a", "shotcrete": "#c0c0c0", "selection": "#ffe066",
     "toppling_stable": "#8bb946", "toppling_toppling": "#7d9ec0", "toppling_sliding": "#ffd700",
+    # spec 018, RF-12: the modes of the block flexure toppling (the reference: flexural toppling grey, shear dark grey)
+    "toppling_flexural": "#a9a9a9", "toppling_shearing": "#606060",
     "stereo_face": "#d81b60", "stereo_upper_face": "#00838f", "stereo_wedge": "#2e7d32", "stereo_planar": "#1565c0",
     "stereo_toppling": "#6a1b9a",
 }

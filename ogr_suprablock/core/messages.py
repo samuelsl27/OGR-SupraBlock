@@ -99,6 +99,9 @@ MESSAGES: dict[str, str] = {
     "toppling.no_block": "Joint {joint} forms no toppling block with the slope",
     # the loads (spec 008, RF-14, RF-17)
     "toppling.upslope": "The blocks of joint {joint} may topple upslope",
+    # the block flexure toppling (spec 018, RF-5)
+    "toppling.flexure_base": "Joint {joint}: the block flexure toppling takes a straight base perpendicular to the "
+                             "joint ({base}°), not the overall base inclination of the slope ({given}°)",
     "loads.point_off_blocks": "Joint {joint}: the point loads {rows} fall on no toppling block and are left out of its "
                               "toppling",
     # the support (spec 009, RF-2, RF-12, RF-17, RF-18)
@@ -148,6 +151,12 @@ MESSAGES: dict[str, str] = {
     "sensitivity.seismic_vertical": "Vertical seismic coefficient",
     "sensitivity.seismic_coefficient": "Seismic coefficient",
     "sensitivity.application": "Point of application of a sliding block",
+    # spec 018, RF-15: the block flexure toppling
+    "sensitivity.application_shearing": "Point of application of a shearing block",
+    "sensitivity.application_flexural": "Point of application of a flexural block",
+    "sensitivity.rock_friction_angle": "Friction angle of the intact rock",
+    "sensitivity.rock_cohesion": "Cohesion of the intact rock",
+    "sensitivity.rock_tensile_strength": "Tensile strength of the intact rock",
     "sensitivity.joint": "Joint {number} ({orientation}) · {what}",
     "sensitivity.basal": "Basal joint B{row} ({orientation}) · {what}",
     "sensitivity.base": "Base of joint {number} · {what}",

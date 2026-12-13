@@ -72,9 +72,14 @@ class TensionCrack:
 
 @dataclass(frozen=True)
 class Material:
-    """The unit weight of the rock (kN/m³, RF-11); spec 006 adds its internal strength."""
+    """The unit weight of the rock (kN/m³, RF-11) and, for the block flexure toppling (spec 018, RF-3), the strength of
+    the intact rock with Mohr-Coulomb: friction angle (degrees), cohesion and tensile strength (kPa). The defaults are
+    those of the dialog «Material Strength» of the reference program and of its example files."""
 
     unit_weight: float = 26.0
+    rock_friction_angle: float = 38.0
+    rock_cohesion: float = 0.0
+    rock_tensile_strength: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -101,7 +106,8 @@ GROUPS: tuple[str, ...] = ("face", "upper_face", "base", "tension_crack", "mater
 DISTRIBUTED: tuple[str, ...] = ("face.dip", "face.dip_direction", "face.height", "face.length", "upper_face.dip",
                                 "upper_face.dip_direction", "upper_face.bench_width", "base.inclination",
                                 "tension_crack.dip", "tension_crack.dip_direction", "tension_crack.distance",
-                                "material.unit_weight")
+                                "material.unit_weight", "material.rock_friction_angle", "material.rock_cohesion",
+                                "material.rock_tensile_strength")
 #: group → the class of its value
 GROUP_TYPES = {"face": SlopeFace, "upper_face": UpperFace, "base": Base, "tension_crack": TensionCrack,
                "material": Material}
@@ -138,6 +144,8 @@ class Rule:
 
 
 ANGLE = Rule(0.0, 90.0)
+#: a friction angle: from 0° up to 90° (spec 018: that of a joint property of OGR-CoreBlock 005)
+FRICTION = Rule(0.0, 90.0, include_high=False)
 AZIMUTH = Rule(0.0, 360.0)
 OPEN_ANGLE = Rule(0.0, 90.0, include_low=False, include_high=False)
 POSITIVE = Rule(0.0, include_low=False)
@@ -175,7 +183,10 @@ FIELDS: dict[str, tuple[Field, ...]] = {
     "tension_crack": (_box("exists"), _number("dip", ANGLE, "angle"), _number("dip_direction", AZIMUTH, "angle"),
                       _number("distance", NOT_NEGATIVE, "length"), _box("use_minimum_area"),
                       _number("minimum_area", POSITIVE, "area")),
-    "material": (_number("unit_weight", POSITIVE, "unit_weight"),),
+    "material": (_number("unit_weight", POSITIVE, "unit_weight"),
+                 # spec 018, RF-3: the intact rock
+                 _number("rock_friction_angle", FRICTION, "angle"), _number("rock_cohesion", NOT_NEGATIVE, "stress"),
+                 _number("rock_tensile_strength", NOT_NEGATIVE, "stress")),
 }
 
 

@@ -9,7 +9,7 @@ Written in the order of the dialog, in internal units::
      "upper_face": {"dip", "dip_direction", "use_default_bench_width", "bench_width"},
      "base": {"inclination"},
      "tension_crack": {"exists", "dip", "dip_direction", "distance", "use_minimum_area", "minimum_area"},
-     "material": {"unit_weight"}}
+     "material": {"unit_weight", "rock_friction_angle", "rock_cohesion", "rock_tensile_strength"}}
 
 The fingerprint of the model leaves out what no result uses: the length or the bench width when
 they are automatic, the crack when there is none and its minimum area when it is not used (plan, «La
@@ -74,6 +74,8 @@ class SlopeSection:
     def fingerprint_data(self, value: Slope) -> dict:
         data = self.write(value)
         del data["distributions"]  # spec 012: the fingerprint of the model takes them when probabilistic
+        # spec 018: the intact rock only with the block flexure (``flexure_fingerprint_data``)
+        data["material"] = {"unit_weight": data["material"]["unit_weight"]}
         if value.face.use_default_length:
             del data["face"]["length"]
         if value.upper_face.use_default_bench_width:

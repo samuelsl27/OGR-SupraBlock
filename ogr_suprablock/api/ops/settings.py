@@ -22,7 +22,8 @@ def settings_get(workspace: Workspace, project_id: str) -> dict:
     OGR-CoreBlock 009 in their order), the standards of the user, the shape of the wedge and whether the
     socket wedges are included; from spec 005, the orientation definition of the planar failure
     (``"true_dip"`` or ``"apparent_dip"``); from spec 006, the generation of the toppling blocks
-    (``"equal_area"`` or ``"goodman_bray"``); from spec 009, whether the bolts inside the toppling blocks act as a
+    (``"equal_area"`` or ``"goodman_bray"``); from spec 018, the toppling model (``toppling_model``: ``"block"`` or
+    ``"block_flexure"``); from spec 009, whether the bolts inside the toppling blocks act as a
     force couple (``bolt_force_couple``); from spec 012, the statistics: ``probabilistic``, ``sampling``
     (``latin_hypercube`` or ``monte_carlo``), ``samples``, ``constant_seed`` and ``seed``."""
 
@@ -36,6 +37,7 @@ def settings_get(workspace: Workspace, project_id: str) -> dict:
             "wedge_shape": written["wedge"]["block_shape"], "socket_wedges": written["wedge"]["socket_wedges"],
             "orientation_definition": written["planar"]["orientation_definition"],
             "block_generation": written["toppling"]["block_generation"],
+            "toppling_model": written["toppling"]["toppling_model"],
             "bolt_force_couple": written["toppling"]["bolt_force_couple"], **written["statistics"]}
 
 
@@ -44,7 +46,8 @@ def settings_set(workspace: Workspace, project_id: str, units: str | None = None
                  design_standard: Mapping[str, Any] | None = None,
                  user_standards: Sequence[Mapping[str, Any]] | None = None, wedge_shape: str | None = None,
                  socket_wedges: bool | None = None, orientation_definition: str | None = None,
-                 block_generation: str | None = None, bolt_force_couple: bool | None = None,
+                 block_generation: str | None = None, toppling_model: str | None = None,
+                 bolt_force_couple: bool | None = None,
                  probabilistic: bool | None = None, sampling: str | None = None, samples: int | None = None,
                  constant_seed: bool | None = None, seed: int | None = None, compute: bool | None = None) -> dict:
     """One step of the history for everything changed at once (RF-23, RF-26: «Project settings»).
@@ -52,7 +55,7 @@ def settings_set(workspace: Workspace, project_id: str, units: str | None = None
     all analyses unticked is refused (RF-24). The fields of specs 004 to 006 are written as
     ``settings_get`` gives them, and read again whole and checked as a file is, by their path
     (``settings.design...``, ``settings.planar.orientation_definition``,
-    ``settings.toppling.block_generation``)."""
+    ``settings.toppling.block_generation``, ``settings.toppling.toppling_model``)."""
 
     document = workspace.get(project_id)
     project = document.project
@@ -70,6 +73,7 @@ def settings_set(workspace: Workspace, project_id: str, units: str | None = None
                                (socket_wedges, "wedge", "socket_wedges"),
                                (orientation_definition, "planar", "orientation_definition"),
                                (block_generation, "toppling", "block_generation"),
+                               (toppling_model, "toppling", "toppling_model"),  # spec 018, RF-1
                                (bolt_force_couple, "toppling", "bolt_force_couple"),
                                # spec 012, RF-1
                                (probabilistic, "statistics", "probabilistic"), (sampling, "statistics", "sampling"),

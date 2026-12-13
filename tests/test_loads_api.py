@@ -37,7 +37,8 @@ def test_a_new_project_has_no_loads_and_no_standard():
         workspace = Workspace()
         got = call(workspace, "loads_get", project_id=_new(workspace))
         assert got["units"] == "metric_kpa" and got["design"] is False and got["standard"] == "none"
-        assert got["loads"]["point_loads"] == [] and got["loads"]["application"] == {"sliding": 0.75}
+        assert got["loads"]["point_loads"] == [] and got["loads"]["application"] == {"sliding": 0.75, "shearing": 0.75,
+                                                                                           "flexural": 0.9}  # spec 018
 
 
 def test_each_operation_is_one_named_step_that_undo_takes_back():

@@ -27,7 +27,9 @@ def _digest(value: Any) -> str:
 
 def model_fingerprint(project) -> str:
     """Of the model; in a probabilistic analysis also of its statistics and distributions (spec 012), which a
-    deterministic one leaves out, so that its fingerprint is the one of format 11."""
+    deterministic one leaves out, so that its fingerprint is the one of format 11; with the block flexure toppling also
+    of the model and of the data only it uses (spec 018), which the block toppling leaves out, so that its fingerprint
+    is the one of format 15."""
 
     data = {key: SECTIONS[key].fingerprint_data(value) for key, value in project.sections.items()
             if not getattr(SECTIONS[key], "results_independent", False)}  # spec 016, decision 5
@@ -35,6 +37,10 @@ def model_fingerprint(project) -> str:
         from ogr_suprablock.core.probabilistic.variables import fingerprint_data
 
         data["probabilistic"] = fingerprint_data(project)
+    if "settings" in project.sections and getattr(project.section("settings"), "toppling_model", None) == "block_flexure":
+        from ogr_suprablock.core.toppling.analysis import flexure_fingerprint_data
+
+        data["flexure"] = flexure_fingerprint_data(project)  # spec 018: only with the block flexure
     return _digest(data)
 
 
