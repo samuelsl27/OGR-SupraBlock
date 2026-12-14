@@ -11,8 +11,8 @@ import tempfile
 from pathlib import Path
 
 from _gui import answers, program, qapp
-from PySide6.QtCore import QEvent
-from PySide6.QtGui import QFocusEvent, QGuiApplication
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QDialogButtonBox
 
@@ -143,7 +143,11 @@ def test_the_dialog_offers_the_failures_the_block_and_the_variables_with_their_p
         assert [editor.failure.itemData(i) for i in range(editor.failure.count())] == ["wedge", "planar", "toppling"]
         assert editor.block.text() == "Block 3: joints 3 and 4"
         assert editor.intervals.value() == 100 and editor.intervals.minimum() == 1 and editor.intervals.maximum() == 1000
-        editor.intervals.focusInEvent(QFocusEvent(QEvent.Type.FocusIn))  # B8: a number box selects on entering
+        # B8: a number box selects on entering. The focus is given for real, once the dialog is active: a focus event
+        # sent by hand raced the activation of the dialog, whose focus went to its first box and took the selection
+        dialog.activateWindow()
+        assert QTest.qWaitForWindowActive(dialog)
+        editor.intervals.setFocus(Qt.FocusReason.MouseFocusReason)  # Tab selects in Qt by itself
         QTest.qWait(20)
         assert editor.intervals.lineEdit().selectedText() == "100"
         assert editor.values()["rows"] == [{"variable": "slope.face.dip", "from": 60.0, "to": 80.0}]
