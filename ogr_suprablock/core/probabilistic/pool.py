@@ -9,7 +9,7 @@ most the logical processors less one and never more than :data:`MOST`. The pool 
 and kept (starting it costs about 2 s on Windows, which imports the package in every process); it is closed when the
 program ends. A program that ends at once (killed, or aborted by Qt) runs no ``atexit``, and each process waited for
 work for ever, on a queue it holds both ends of: each process now watches its parent and ends with it (review R01-36,
-RF-4; :func:`_watch_parent`).
+RF-4), with OGR-CoreBlock's ``watch_parent`` (spec C-018) as the initializer of the pool.
 
 Each task takes the model written as the project file writes it (plain JSON, read again and kept in the process by
 its digest) and the values of its samples, and gives back for each sample what :func:`run.evaluate_samples` gives. The
@@ -29,6 +29,8 @@ import os
 import threading
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from typing import Callable, Sequence
+
+from ogr_coreblock.processes import watch_parent
 
 #: samples per task
 CHUNK = 25
@@ -66,29 +68,9 @@ def _executor(count: int) -> ProcessPoolExecutor:
             import multiprocessing
 
             _EXECUTOR = ProcessPoolExecutor(count, mp_context=multiprocessing.get_context("spawn"),
-                                            initializer=_watch_parent)
+                                            initializer=watch_parent)
             _EXECUTOR_WORKERS = count
         return _EXECUTOR
-
-
-def _watch_parent() -> None:
-    """In each process of the pool, as it starts: a thread that waits for the program that made it to end, however it
-    ends, and then ends this process (review R01-36, RF-4).
-
-    ``multiprocessing.parent_process()`` holds what the process was given to know its parent: on Windows a handle of
-    the parent process, elsewhere a pipe whose other end only the parent holds. Waiting on it costs nothing."""
-
-    import multiprocessing
-
-    parent = multiprocessing.parent_process()
-    if parent is None:
-        return
-
-    def wait() -> None:
-        parent.join()
-        os._exit(0)
-
-    threading.Thread(target=wait, name="ogr-suprablock-parent", daemon=True).start()
 
 
 def shutdown() -> None:

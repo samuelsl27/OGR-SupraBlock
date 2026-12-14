@@ -15,7 +15,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import QMainWindow, QMenu, QMessageBox, QToolButton
+from PySide6.QtWidgets import QLabel, QMainWindow, QMenu, QMessageBox, QToolButton
 from shiboken6 import isValid
 
 from ogr_ui import command_search, disabled_reasons
@@ -178,7 +178,7 @@ class MainWindow(QMainWindow):
         bar.addPermanentWidget(self.notes_label)
         bar.addPermanentWidget(self.calc_label)
         #: the places other specs fill (FS of each failure, block viewed, filter, coordinates: spec 010)
-        self.status_slots: dict[str, StatusLabel] = {}
+        self.status_slots: dict[str, QLabel] = {}
         self.actions_by_key["show_status_bar"].setChecked(True)
         # spec 010, RF-22: the factor of safety of each failure with its icon, the block in view, the filter, what is
         # under the pointer and the mode of the data tips, in this order
@@ -200,12 +200,13 @@ class MainWindow(QMainWindow):
         self.joint_panel.visibilityChanged.connect(
             lambda _visible: action.setChecked(not self.joint_panel.isHidden()))
 
-    def status_slot(self, key: str) -> StatusLabel:
+    def status_slot(self, key: str) -> QLabel:
         """A permanent place of the status bar, made the first time a spec asks for it (RF-32), left of the
         state of the calculation and in the order they are asked for (the wedge, the planar failure, the toppling)."""
 
         if key not in self.status_slots:
-            label = StatusLabel()  # review R01-36, RF-1
+            # review R01-36, RF-1: a text that never widens the window; an icon is a picture of its own size
+            label = QLabel() if key.endswith("_icon") else StatusLabel()
             label.setObjectName(f"slot_{key}")
             self.statusBar().insertPermanentWidget(len(self.status_slots), label)
             self.status_slots[key] = label
