@@ -91,13 +91,13 @@ def test_no_text_of_the_status_bar_widens_the_window():
         slot = window.status_slot("hover")
         slot.setToolTip("its own tip")
         assert slot.is_cut() and slot.shown_text().endswith("…")
-        assert slot.tip_text() == slot.text() + "\nits own tip"
+        tip = slot.shown_tool_tip()
+        assert "A long text of the status bar" in tip and tip.endswith("<p>its own tip</p>")  # the text, then the tip
         slot.setText("A first line of a data tip " * 100 + "\nFS 1.2")  # the data tips in «Maximum» take two lines
-        first, second = slot.shown_text().split("\n")
-        assert first.endswith("…") and second == "FS 1.2"
+        assert "\n" not in slot.shown_text() and slot.shown_text().endswith("…")
         slot.setText("FS 1.2")
         qapp().processEvents()
-        assert not slot.is_cut() and slot.tip_text() == "its own tip"
+        assert not slot.is_cut() and slot.shown_tool_tip() == "its own tip"
 
 
 def test_warnings_that_do_not_fit_say_how_many_and_a_click_shows_them_all():
@@ -110,9 +110,10 @@ def test_warnings_that_do_not_fit_say_how_many_and_a_click_shows_them_all():
         assert window.actions_by_key["calculation_warnings"].isEnabled()
         window.resize(window.minimumSizeHint().width(), window.height())
         qapp().processEvents()
-        assert label.is_cut() and label.shown_text(2000) == label.text()
-        assert label.shown_text(label.fontMetrics().horizontalAdvance("3 warnings") + 1) == "3 warnings"
-        assert label.tip_text() == "\n".join(label.notes) + "\nClick to see every warning of the calculation"
+        assert label.is_cut() and label.shown_text() == "3 warnings"
+        tip = label.shown_tool_tip()
+        assert all(note in tip for note in label.notes)
+        assert tip.endswith("<p>Click to see every warning of the calculation</p>")
         QTest.mouseClick(label, Qt.MouseButton.LeftButton)
         dialog = window.warnings_dialog
         assert dialog.isVisible() and not dialog.isModal() and dialog.notes() == label.notes
@@ -147,4 +148,4 @@ def test_the_count_of_the_warnings_reads_in_spanish():
         window = _upslope_window(app)
         label = window.notes_label
         assert label.notes[2] == "Los bloques de la junta 1 pueden volcar talud arriba"
-        assert label.shown_text(label.fontMetrics().horizontalAdvance("3 avisos") + 1) == "3 avisos"
+        assert label.shown_text() == "3 avisos"
