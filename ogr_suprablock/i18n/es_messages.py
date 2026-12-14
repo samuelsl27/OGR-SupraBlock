@@ -216,7 +216,6 @@ ES: dict[str, str] = {
     "{name} is already in the queue: it is computed once": "{name} ya está en la cola: se calcula una vez",
     "{name} is not a project file (.ogrsb) nor a folder": "{name} no es un fichero de proyecto (.ogrsb) ni una carpeta",
     "There is no job «{job_id}»": "No hay ningún trabajo «{job_id}»",
-    "{path} is outside the working folder of the server ({workdir}): the server opens and writes files only there":
-        "{path} está fuera de la carpeta de trabajo del servidor ({workdir}): el servidor solo abre y escribe "
-        "ficheros allí",
+    "{path} is outside the working folder {workdir}: files are written only inside it":
+        "{path} está fuera de la carpeta de trabajo {workdir}: los ficheros solo se escriben dentro de ella",
 }

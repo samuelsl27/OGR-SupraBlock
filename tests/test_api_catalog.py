@@ -11,7 +11,8 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
-from ogr_suprablock.api.errors import error_info
+from ogr_coreblock.automation.calls import error_info
+
 from ogr_suprablock.api.ops import OPERATIONS, call
 from ogr_suprablock.api.workspace import ApiError, Workspace
 from ogr_suprablock.core.messages import ProjectError
@@ -221,3 +222,29 @@ def test_h1_the_python_client_calls_the_operations_by_name_and_says_their_errors
         pass
     else:
         raise AssertionError("only the project may go first")
+
+
+# ------------------------------------------------------------ spec 019: the program for OGR-CoreBlock's automation
+
+
+def test_spec019_rf2_the_core_finds_nothing_missing_in_the_program_and_its_messages():
+    from ogr_coreblock.automation.messages import check_messages
+    from ogr_coreblock.automation.program import program_problems
+
+    from ogr_suprablock.api.catalog import CATALOG, READ_PATHS, WRITE_PATHS
+    from ogr_suprablock.api.program import PROGRAM
+    from ogr_suprablock.core.messages import CATALOGUE, MESSAGES
+
+    assert program_problems(PROGRAM) == [] and check_messages(CATALOGUE) == []
+    assert CATALOGUE.templates is MESSAGES  # one source of templates, the one the test of texts reads
+    assert PROGRAM.catalog is CATALOG and PROGRAM.operations is OPERATIONS
+    # every parameter named a path is read or written, never both, and every operation of kind «file» writes one
+    for name, function in OPERATIONS.items():
+        named = set(inspect.signature(function).parameters) & {"path", "paths", "output_folder", "folder"}
+        declared = set(READ_PATHS.get(name, ())) | set(WRITE_PATHS.get(name, ()))
+        assert named == declared, (name, named, declared)
+        assert not set(READ_PATHS.get(name, ())) & set(WRITE_PATHS.get(name, ())), name
+    assert {n for n, kind in CATALOG.kinds.items() if kind == "file"} <= set(WRITE_PATHS)
+    # what an operation reads is what a person opens; what it writes, what a person saves or exports
+    assert set(READ_PATHS) == {"project_open", "project_validate", "joints_import", "result_filter_import", "batch_run"}
+    assert WRITE_PATHS["batch_run"] == ("output_folder",) and WRITE_PATHS["project_save"] == ("path",)

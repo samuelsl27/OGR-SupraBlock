@@ -7,17 +7,25 @@ The core knows no language (principle 5 of Block). A message is a code, its Engl
 its fields. The API returns it in English; the window translates the template with ``tr()`` (the
 template is the key) and the fields of type :class:`Term`. The test of texts reads this catalogue,
 so every template has its Spanish (rule 2).
+
+Spec 019 (OGR-CoreBlock C-017, E2): the machinery of the messages — :class:`Term`, :class:`Said`, the errors and
+``said_of`` — is that of OGR-CoreBlock's automation; the catalogue (:data:`MESSAGES`) stays here, and
+:data:`CATALOGUE` is the core's view of it (the same dictionary, so there is one source of templates).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Callable, Mapping
+from typing import Mapping
 
+from ogr_coreblock.automation.messages import FieldError as _FieldError
+from ogr_coreblock.automation.messages import Messages
+from ogr_coreblock.automation.messages import ProjectError
+from ogr_coreblock.automation.messages import Said as _Said
+from ogr_coreblock.automation.messages import Term
+from ogr_coreblock.automation.messages import said_of as _said_of
 
-class Term(str):
-    """A field that is itself a text of the interface (an analysis name, a step name): the window
-    translates it too; the API writes it as it is."""
+__all__ = ["CATALOGUE", "MESSAGES", "TYPE_NAMES", "FieldError", "ProjectError", "Said", "Term", "said_of", "say"]
 
 
 #: code → English template. Fields are written ``{name}``.
@@ -290,8 +298,8 @@ MESSAGES: dict[str, str] = {
     "batch.duplicate": "{name} is already in the queue: it is computed once",
     "batch.not_a_project": "{name} is not a project file (.ogrsb) nor a folder",
     "job.unknown": "There is no job «{job_id}»",
-    "mcp.outside_workdir": "{path} is outside the working folder of the server ({workdir}): the server opens and "
-                           "writes files only there",
+    # spec 019 (C-017, E5): files are read from any folder and written only inside the working folder
+    "mcp.outside_workdir": "{path} is outside the working folder {workdir}: files are written only inside it",
 }
 
 #: the English types a field.type message names
@@ -299,50 +307,43 @@ TYPE_NAMES = {dict: "an object", list: "a list", str: "a text", bool: "true or f
               float: "a number"}
 
 
+class _Catalogue(Messages):
+    """The catalogue of OGR SupraBlock for the core: its messages are :class:`Said` of this module."""
+
+    def say(self, code: str, **fields) -> "Said":
+        if code not in self.templates:
+            raise KeyError(f"no message «{code}» in the catalogue")
+        return Said(code, dict(fields))
+
+
+#: spec 019: the catalogue as OGR-CoreBlock's automation takes it, with the same dictionary as :data:`MESSAGES`
+CATALOGUE = _Catalogue({})
+CATALOGUE.templates = MESSAGES
+
+
 @dataclass(frozen=True)
-class Said:
-    """A message: its code and its fields. ``english`` writes it."""
+class Said(_Said):
+    """A message: its code and its fields; ``english`` writes it. Of :data:`CATALOGUE` unless another is given, so
+    that a message read back from a result (``Said(code, fields)``) is written with this program's templates."""
 
-    code: str
-    fields: Mapping[str, object] = field(default_factory=dict)
-
-    @property
-    def template(self) -> str:
-        return MESSAGES[self.code]
-
-    @property
-    def english(self) -> str:
-        return self.render(lambda text: text)
-
-    def render(self, translate: Callable[[str], str]) -> str:
-        """The message with ``translate`` applied to its template and to its :class:`Term` fields."""
-
-        values = {k: translate(v) if isinstance(v, Term) else v for k, v in self.fields.items()}
-        return translate(self.template).format(**values)
-
-    def as_dict(self) -> dict:
-        return {"code": self.code, "message": self.english,
-                "fields": {k: str(v) for k, v in self.fields.items()}}
+    catalogue: Messages | None = field(default=CATALOGUE, compare=False, repr=False)
 
 
 def say(code: str, **fields) -> Said:
-    if code not in MESSAGES:
-        raise KeyError(f"no message «{code}» in the catalogue")
-    return Said(code, dict(fields))
+    """The message ``code`` with its fields; a code outside the catalogue raises ``KeyError``."""
+
+    return CATALOGUE.say(code, **fields)
 
 
-class ProjectError(Exception):
-    """An error the user must read: carries its :class:`Said`."""
+def said_of(message: Mapping) -> _Said:
+    """A message as the API gives it (``Said.as_dict``) back to a message of this catalogue (spec 019)."""
 
-    def __init__(self, said: Said) -> None:
-        super().__init__(said.english)
-        self.said = said
+    return _said_of(message, CATALOGUE)
 
 
-class FieldError(ProjectError):
+class FieldError(_FieldError):
     """A field of a project (in a file or from the API) that is not valid; ``path`` names it
     (``model.settings.analyses.wedge``)."""
 
     def __init__(self, code: str, path: str, **fields) -> None:
-        super().__init__(say(code, path=path, **fields))
-        self.path = path
+        super().__init__(say(code, path=path, **fields), path)

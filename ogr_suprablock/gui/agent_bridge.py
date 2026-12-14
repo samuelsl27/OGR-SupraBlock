@@ -1,160 +1,59 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""The window's side of the channel with the MCP server (spec 017, RF-5, RF-8; decisions 14, 15; as OGR InfraBlock's
-spec 015).
+"""The window's side of the channel with the MCP server (spec 017, RF-5, RF-8; decisions 14, 15; spec 019).
 
-The channel (``api.bridge.BridgeServer``) receives the calls in a thread of its own; here each one goes to a queue and
-a signal wakes the window's thread, which runs them one at a time, in the order they came, with the same ``call`` of
-its actions — so an edit is a step of the window's history, which Ctrl+Z undoes (RF-5, B9), and what the user does in
-the window goes to the same thread: nothing is lost — and then shows what changed: a project made or opened in its
-window, one closed with its window, a change in the window of its project (computed as after a change of the window's
-own). The long calculations run with the window's dialog of progress, which has Cancel; a «cancel» from the server
-stops the one running, as that Cancel does.
+Spec 019: the channel and its queue are OGR-CoreBlock's (``ui.agent_bridge.AgentBridge``, C-017). The calls of the
+agent run in the window's thread, one at a time and in their order, with the same ``call`` as the window's actions —
+an edit is a step of the window's history, which Ctrl+Z undoes —; the long ones with the window's dialog of progress
+and its Cancel. While the user computes, the agent's calls wait (RF-6); a cancel of the agent stops only what the
+agent started (RF-5). Here is what the channel needs of this application (:class:`_Host`): its projects, its
+windows, and how a project is shown, closed or redrawn after a call.
 """
 
 from __future__ import annotations
 
-import inspect
-import queue
-import threading
+from ogr_coreblock.ui.agent_bridge import AgentBridge
 
-from ogr_ui.background import TaskCancelled, run_task
-from ogr_ui.i18n import tr
-from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtWidgets import QApplication
-
-import ogr_suprablock
-from ogr_suprablock.api.bridge import BridgeServer
-from ogr_suprablock.api.catalog import KINDS, LONG
-from ogr_suprablock.api.ops import OPERATIONS, call
-from ogr_suprablock.api.workspace import ApiError
-from ogr_suprablock.core.messages import say
+from ogr_suprablock.api.program import PROGRAM
 
 
-class _Request:
-    def __init__(self, data: dict) -> None:
-        self.data = data
-        self.done = threading.Event()
-        self.result = None
-        self.error: BaseException | None = None
-
-
-class AgentBridge(QObject):
-    """The channel of the program ``app`` (``gui.app.SupraBlockApp``)."""
-
-    _wake = Signal()
+class _Host:
+    """``SupraBlockApp`` as the channel of OGR-CoreBlock takes it."""
 
     def __init__(self, app) -> None:
-        super().__init__()
         self.app = app
-        self._queue: queue.Queue[_Request] = queue.Queue()
-        self._busy = False
-        self._wake.connect(self._drain, Qt.ConnectionType.QueuedConnection)
-        self.server = BridgeServer(self._handle, version=ogr_suprablock.__version__)
 
-    def start(self) -> None:
-        self.server.start()
+    @property
+    def workspace(self):
+        return self.app.workspace
 
-    def close(self) -> None:
-        self.server.close()
+    def windows(self) -> list:
+        return self.app.windows()
 
-    # -------------------------------------------------------- the channel's thread
+    def show_project(self, project_id) -> None:
+        """A project made or opened by the agent, in its window: a new one computed as after a change of its own."""
 
-    def _handle(self, data: dict):
-        if "cancel" in data:
-            # at once, not queued: it must stop the calculation that holds the queue (RF-10)
-            for window in self.app.windows():
-                if data["cancel"] in (None, window.project_id):
-                    window.cancel_calculation()
-            return {"cancelled": data["cancel"]}
-        request = _Request(data)
-        self._queue.put(request)
-        self._wake.emit()
-        request.done.wait()
-        if request.error is not None:
-            raise request.error
-        return request.result
+        window = next((w for w in self.app.windows() if w.project_id == project_id), None)
+        if window is not None:
+            self.app.activate(window)
+        elif project_id in self.app.workspace.documents:
+            self.app._show(project_id).changed()
 
-    # -------------------------------------------------------- the window's thread
+    def close_quietly(self, window) -> None:
+        """The project the agent closed goes with its window, without asking to save it (the agent decided)."""
 
-    def _drain(self) -> None:
-        """The requests waiting, one at a time (decision 15); one that comes while a calculation runs waits for it."""
+        window.closing_quietly = True
+        window.close()
 
-        if self._busy:
-            return
-        self._busy = True
-        try:
-            while True:
-                try:
-                    request = self._queue.get_nowait()
-                except queue.Empty:
-                    return
-                try:
-                    request.result = self.dispatch(request.data["op"], dict(request.data.get("kwargs") or {}))
-                except BaseException as error:  # noqa: BLE001  (every failure goes back to the server)
-                    request.error = error
-                finally:
-                    request.done.set()
-        finally:
-            self._busy = False
+    def changed(self, window) -> None:
+        window.changed()
 
-    def _window(self, project_id):
-        windows = self.app.windows()
-        if project_id is None:
-            active = QApplication.activeWindow()
-            return active if active in windows else (windows[0] if windows else None)
-        return next((w for w in windows if w.project_id == project_id), None)
+    def refresh(self, window) -> None:
+        window.refresh()
 
-    def dispatch(self, name: str, kwargs: dict):
-        result = self._long(name, kwargs) if name in LONG else call(self.app.workspace, name, **kwargs)
-        self._show(name, kwargs, result)
-        return result
 
-    def _long(self, name: str, kwargs: dict):
-        """A long calculation with the window's dialog of progress and its Cancel (decision 15)."""
+def agent_bridge(app, run_task=None) -> AgentBridge:
+    """The channel of the windows of ``app`` (``gui.app.SupraBlockApp``); ``run_task`` replaces OGR-GUI's dialog of
+    progress (the tests give one of their own)."""
 
-        window = self._window(kwargs.get("project_id"))
-        takes = inspect.signature(OPERATIONS[name]).parameters
-        if window is None or "progress" not in takes:
-            return call(self.app.workspace, name, **kwargs)
-        if "translate" in takes:
-            kwargs.setdefault("translate", tr)  # the files the window writes are in its language (decision 26)
-
-        def task(progress):
-            worker = getattr(window, "task_worker", None)
-            extra = {}
-            if "cancelled" in takes and worker is not None:
-                extra["cancelled"] = worker.stop.is_set
-            return call(self.app.workspace, name, progress=progress, **kwargs, **extra)
-
-        try:
-            return run_task(window, task, tr("Computing"))
-        except TaskCancelled:
-            raise ApiError(say("compute.cancelled")) from None
-
-    def _show(self, name: str, kwargs: dict, result) -> None:
-        """What changed, in its window."""
-
-        if name in ("project_new", "project_open") and isinstance(result, dict):
-            project_id = result.get("project_id")
-            window = self._window(project_id)
-            if window is None and project_id in self.app.workspace.documents:
-                window = self.app._show(project_id)
-                window.changed()
-            elif window is not None:
-                self.app.activate(window)
-            return
-        if name == "project_close":
-            window = self._window(kwargs.get("project_id"))
-            if window is not None:
-                window.closing_quietly = True
-                window.close()
-            return
-        window = self._window(kwargs.get("project_id")) if "project_id" in kwargs else None
-        if window is None:
-            return
-        kind = KINDS.get(name, "read")
-        if kind in ("edit", "history"):
-            window.changed()
-        elif kind in ("compute", "project", "file") or name in LONG:
-            window.refresh()
+    return AgentBridge(_Host(app), PROGRAM, run_task=run_task)

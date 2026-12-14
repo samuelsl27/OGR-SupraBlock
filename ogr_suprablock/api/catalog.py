@@ -16,12 +16,17 @@ so every example works; the MCP server writes the first example of each operatio
 the files the walk reads that no step writes.
 
 ``PARAMETERS`` describes the parameters many operations share; the docstring of an operation names the others.
-``PATHS`` are the parameters that are paths of files or folders (the MCP server takes relative ones from its working
-folder and refuses those outside it, RF-9). ``HIDDEN`` are the parameters a call from outside cannot give (functions,
-pictures).
+``READ_PATHS`` and ``WRITE_PATHS`` are, by operation, the parameters that are paths of files or folders it reads or
+writes: the MCP server takes relative ones from its working folder, reads from any folder and writes only inside it
+(spec 019, RF-4; OGR-CoreBlock C-017, E5). ``HIDDEN`` are the parameters a call from outside cannot give (functions,
+pictures). ``OPEN_ENDED`` names the one parameter of the operations that take open-ended fields.
+
+``CATALOG`` is all of it as OGR-CoreBlock's automation takes it (spec 019, RF-2).
 """
 
 from __future__ import annotations
+
+from ogr_coreblock.automation.program import Catalog
 
 KINDS: dict[str, str] = {
     "project_new": "project", "project_open": "project", "project_save": "project", "project_close": "project",
@@ -323,8 +328,31 @@ PARAMETERS: dict[str, str] = {
     "highlight": "The values highlighted, [{field, operator, value}].",
 }
 
-#: the parameters that are paths (the MCP server takes relative ones from its working folder: RF-9)
-PATHS = ("path", "paths", "output_folder")
+#: spec 019, RF-4 (C-017, E5): by operation, its parameters that are paths it reads…
+READ_PATHS: dict[str, tuple[str, ...]] = {
+    "project_open": ("path",), "project_validate": ("path",), "joints_import": ("path",),
+    "result_filter_import": ("path",),
+    # the projects of a batch are only read: their results go to «output_folder» (spec 017, decisions 19, 20, 22)
+    "batch_run": ("paths",),
+}
+#: … and those it writes (only inside the working folder of the MCP server)
+WRITE_PATHS: dict[str, tuple[str, ...]] = {
+    "project_save": ("path",), "results_export": ("path",), "toppling_blocks_export": ("path",),
+    "result_filter_export": ("path",), "sensitivity_export": ("path",), "chart_export": ("path",),
+    "report_save": ("path",), "geometry_export": ("path",), "batch_run": ("output_folder",),
+}
+#: every parameter that is a path, read or written
+PATHS = tuple(dict.fromkeys(p for paths in (*READ_PATHS.values(), *WRITE_PATHS.values()) for p in paths))
+
+#: the open-ended operations (``**fields``): the name and the description of their one parameter in a tool
+OPEN_ENDED: dict[str, tuple[str, str]] = {
+    "mode_filter_set": ("fields", "The options of the failure mode filter and their values, as mode_filter_get "
+                                  "writes them (applied, both, joint_1, joint_2, basal, stable…)."),
+    "summary_set": ("fields", "The fields of the project summary and their values, as summary_get writes them "
+                              "(title, analysis, author, company, comments…)."),
+    "report_options_set": ("fields", "The options of the report and their values, as report_options_get writes them "
+                                     "(sections, comments, style, header, footer, watermark…)."),
+}
 
 #: what a call from outside cannot give: functions of the window (cancel, progress, translator) and its pictures
 HIDDEN = ("cancelled", "progress", "translate", "figures", "cover_png", "viewed", "pages")
@@ -334,3 +362,13 @@ def first_example(name: str) -> dict | None:
     """The arguments of the first example of ``name`` in the walk, or None."""
 
     return next((dict(arguments) for operation, arguments in EXAMPLES if operation == name), None)
+
+
+#: spec 019, RF-2: the catalogue as OGR-CoreBlock's automation takes it (C-017, RF-54, RF-57)
+CATALOG = Catalog(
+    kinds=KINDS, destructive=DESTRUCTIVE, long=LONG, parameters=PARAMETERS, hidden=HIDDEN, examples=EXAMPLES,
+    read_paths=READ_PATHS, write_paths=WRITE_PATHS,
+    writes_origin=("project_save",),  # without a path it writes the file the project came from
+    open_ended=OPEN_ENDED,
+    opens_project=("project_new", "project_open"), closes_project=("project_close",),
+)

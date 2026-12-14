@@ -485,14 +485,6 @@ class MainWindow(QMainWindow):
                 self.statusBar().showMessage(text_of(say("compute.cancelled")), 10000)
         self.refresh()
 
-    def cancel_calculation(self) -> None:
-        """Stop the calculation running, as its Cancel button does (spec 017, RF-10: a «job_cancel» of the MCP server
-        through the channel); the previous results stay, out of date (RF-22)."""
-
-        worker = getattr(self, "task_worker", None)
-        if worker is not None:
-            worker.stop.set()
-
     # -------------------------------------------------------- File (RF-9 to RF-11, RF-17)
 
     def do_new(self) -> None:

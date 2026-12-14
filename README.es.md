@@ -16,8 +16,9 @@ CoreBlock publique la v0.1.0, contra el árbol del núcleo: los comandos están 
 
 Sin ventana (spec 017): todo lo que hace la ventana es una operación de la API, en unidades internas (kN, kPa, m,
 kN/m³, grados), desde Python (`from ogr_suprablock.api.client import Api`), desde un agente de IA por el servidor
-MCP (`ogr-suprablock-mcp --workdir carpeta`, con el extra `[mcp]`; con el programa abierto, sus llamadas actúan
-sobre sus ventanas y se deshacen con Ctrl+Z) y en lote sobre proyectos guardados, que no se cambian
+MCP (`ogr-suprablock-mcp --workdir carpeta`, con el extra `[mcp]`: lee de cualquier carpeta y solo escribe dentro
+de esa; con el programa abierto, sus llamadas actúan sobre sus ventanas, se deshacen con Ctrl+Z y esperan a que
+acabe el cálculo del usuario, que el agente no puede cancelar) y en lote sobre proyectos guardados, que no se cambian
 (`ogr-suprablock-batch proyecto.ogrsb carpeta/ --output resultados --format xlsx`, o *Archivo > Cálculo por
 lotes…*).
 

@@ -8,5 +8,5 @@ A thin layer over ``ogr_suprablock.api``, published with the official MCP SDK (`
     ogr-suprablock-mcp --workdir C:\\path\\to\\projects
 
 Importable without the SDK (nothing here imports ``mcp``), so the command can say how to install the extra instead of
-failing. With the program's window open, the calls act on its projects (``api.bridge``).
+failing. With the program's window open, the calls act on its projects (OGR-CoreBlock's channel, spec 019).
 """

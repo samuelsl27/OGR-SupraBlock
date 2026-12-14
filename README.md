@@ -38,10 +38,11 @@ print(api.help("joint_orientation_set"))
 An AI agent reaches the same operations through the MCP server (`pip install "ogr-suprablock[mcp]"`):
 
 ```bash
-ogr-suprablock-mcp --workdir path/to/projects      # stdio; files only inside --workdir
+ogr-suprablock-mcp --workdir path/to/projects      # stdio; reads anywhere, writes only inside --workdir
 ```
 
-With the program open, the agent's calls act on its windows, and Ctrl+Z undoes them. A batch of saved projects
+With the program open, the agent's calls act on its windows, and Ctrl+Z undoes them; while you compute, they wait,
+and the agent's cancel never stops your calculation. A batch of saved projects
 (also *File > Batch Compute…*) writes their results to Excel or CSV without changing them:
 
 ```bash
