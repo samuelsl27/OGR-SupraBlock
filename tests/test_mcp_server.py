@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
 """Spec 017, RF-4, RF-7 to RF-11 (decisions 11 to 17): the MCP server, driven through the SDK's client in memory (the
-protocol, the schemas and the validation crossed without a process), and its command."""
+protocol, the schemas and the validation crossed without a process), and its command. Spec 019: the server is
+OGR-CoreBlock's; files are read from any folder and written only inside the working folder (RF-4, RF-9)."""
 
 from __future__ import annotations
 
@@ -22,9 +23,11 @@ from pathlib import Path
 
 from _shared import ROOT
 
+from ogr_coreblock.automation.bridge import Router
+
 from ogr_suprablock.api import catalog
-from ogr_suprablock.api.bridge import Router
-from ogr_suprablock.api.ops import OPERATIONS
+from ogr_suprablock.api.ops import OPERATIONS, call
+from ogr_suprablock.api.program import PROGRAM
 from ogr_suprablock.api.workspace import Workspace
 
 OWN_TOOLS = {"server_info", "job_get", "job_cancel", "job_list"}
@@ -45,7 +48,7 @@ def _server(workdir=None, router=None):
 
     root = logging.getLogger()
     handlers, level = list(root.handlers), root.level
-    server = build_server(router or Router(Workspace(auto_compute=True), window=False), workdir=workdir)
+    server = build_server(router or Router(PROGRAM, Workspace(auto_compute=True), window=False), workdir=workdir)
     root.handlers[:], root.level = handlers, level  # building a server may configure the log (rule 5)
     return server
 
@@ -102,6 +105,11 @@ def test_rf7_rf8_rf9_the_tools_work_say_where_they_act_keep_to_their_folder_and_
     with _folder() as base:
         folder = base / "work"
         folder.mkdir()
+        elsewhere = base / "elsewhere.ogrsb"  # a project of the user outside the working folder
+        source = Workspace(auto_compute=False)
+        call(source, "project_save", project_id=call(source, "project_new")["project_id"], path=str(elsewhere))
+        (base / "joints.csv").write_bytes(catalog.FILES["joints.csv"].encode("utf-8"))
+        before = elsewhere.read_bytes()
         server = _server(workdir=folder)
 
         async def script(client):
@@ -116,20 +124,33 @@ def test_rf7_rf8_rf9_the_tools_work_say_where_they_act_keep_to_their_folder_and_
             refused = await _call(client, "joint_orientation_set", {"number": 1, "dip": 95.0})
             assert refused["error"].startswith("[field.between] joints.families[0].orientations[0].dip: ")
             assert refused["error"].endswith("; field: joints.families[0].orientations[0].dip; value: 95")
-            # RF-9: inside its folder, relative paths from it; outside, refused before anything is written
+            # RF-9 of spec 017, RF-4 of spec 019: relative paths from its folder; a file is written only inside it
             saved = await _call(client, "project_save", {"path": "slope.ogrsb"})
             assert Path(saved["path"]).resolve() == (folder / "slope.ogrsb").resolve() and (folder / "slope.ogrsb").is_file()
             for arguments in ({"path": str(base / "out.ogrsb")}, {"path": "../out.ogrsb"}):
                 outside = await _call(client, "project_save", arguments)
                 assert outside["error"].startswith("[mcp.outside_workdir]"), outside
+                assert "files are written only inside it" in outside["error"], outside
             outside = await _call(client, "batch_run", {"paths": ["slope.ogrsb"], "output_folder": str(base / "out")})
             assert outside["error"].startswith("[mcp.outside_workdir]")
-            opened = await _call(client, "project_open", {"path": str(base / "elsewhere.ogrsb")})
-            assert opened["error"].startswith("[mcp.outside_workdir]")
-            assert sorted(p.name for p in base.iterdir()) == ["work"]
-            batch = await _call(client, "batch_run", {"paths": ["."], "output_folder": "results", "kind": "csv"})
-            assert [p["state"] for p in batch["projects"]] == ["computed"]
+            exported = await _call(client, "results_export", {"analysis": "wedge", "path": str(base / "wedge.csv")})
+            assert exported["error"].startswith("[mcp.outside_workdir]")
+            # … and read from any folder: a project, joints, the projects of a batch
+            imported = await _call(client, "joints_import", {"path": str(base / "joints.csv")})
+            assert "error" not in imported, imported
+            batch = await _call(client, "batch_run", {"paths": [".", str(elsewhere)], "output_folder": "results",
+                                                      "kind": "csv"})
+            assert [p["state"] for p in batch["projects"]] == ["computed", "computed"]
             assert (folder / "results" / "slope results.csv").is_file()
+            assert (folder / "results" / "elsewhere results.csv").is_file()
+            opened = await _call(client, "project_open", {"path": str(elsewhere)})
+            assert opened["project_id"] and Path(opened["path"]).resolve() == elsewhere.resolve(), opened
+            # saving it where it came from is writing outside
+            again = await _call(client, "project_save", {"project_id": opened["project_id"]})
+            assert again["error"].startswith("[mcp.outside_workdir]"), again
+            await _call(client, "project_close", {"project_id": opened["project_id"], "discard": True})
+            assert sorted(p.name for p in base.iterdir()) == ["elsewhere.ogrsb", "joints.csv", "work"]
+            assert elsewhere.read_bytes() == before  # read, never written
             await _call(client, "project_new")
             both = await _call(client, "results_table", {"analysis": "wedge"})
             assert both["error"].startswith("[api.project_needed]")
@@ -139,7 +160,7 @@ def test_rf7_rf8_rf9_the_tools_work_say_where_they_act_keep_to_their_folder_and_
             guide = await client.read_resource("ogr-suprablock://guide")
             assert "## Units" in guide.contents[0].text
             undo = await _call(client, "undo", {"project_id": new["project_id"]})
-            assert undo["redo"] == "Slope geometry"
+            assert undo["redo"] == "Import joints"  # the last step: the joints read from outside
             infinite = await _call(client, "project_summary", {"project_id": new["project_id"]})
             json.dumps(infinite)  # every answer is JSON (an infinite factor is «inf»)
             return True
@@ -148,7 +169,7 @@ def test_rf7_rf8_rf9_the_tools_work_say_where_they_act_keep_to_their_folder_and_
 
 
 def test_rf10_a_long_calculation_is_a_job_with_its_state_progress_and_a_cancel_that_stops():
-    server = _server(router=Router(Workspace(auto_compute=False), window=False))
+    server = _server(router=Router(PROGRAM, Workspace(auto_compute=False), window=False))
     server.state.jobs.wait_seconds = 0.0  # every long call answers its job at once
 
     async def script(client):
@@ -202,18 +223,20 @@ def test_decision11_the_command_says_its_version_and_refuses_a_folder_that_is_no
 
 
 def test_rf8_with_a_window_the_tools_act_on_it():
-    from ogr_suprablock.api.bridge import BridgeServer
-    from ogr_suprablock.api.ops import call
+    from ogr_coreblock.automation.bridge import BridgeServer
+
+    from ogr_suprablock import __version__
 
     window_projects = Workspace(auto_compute=False)
-    channel = BridgeServer(lambda request: call(window_projects, request["op"], **request["kwargs"]), version="9.9")
+    channel = BridgeServer(PROGRAM, lambda request: call(window_projects, request["op"], **request["kwargs"]))
     channel.start()
     try:
-        server = _server(router=Router(Workspace()))  # it finds the window by itself
+        server = _server(router=Router(PROGRAM, Workspace()))  # it finds the window by itself
 
         async def script(client):
             info = await _call(client, "server_info")
-            assert info["calls_go_to"] == "window" and info["window"]["version"] == "9.9"
+            assert info["calls_go_to"] == "window" and info["window"]["version"] == __version__
+            assert info["window"]["title"] == "OGR SupraBlock"
             new = await _call(client, "project_new")
             assert new["project_id"] in window_projects.documents
             return True
@@ -232,18 +255,23 @@ def test_rf11_the_server_and_the_channel_make_no_network_call():
     opens no connection that leaves the machine (asyncio's own pair of sockets on Windows is a loopback one: it is the
     event loop's, and it never leaves the machine)."""
 
+    import ogr_coreblock.automation
+
     package = ROOT / "ogr_suprablock"
+    automation = Path(ogr_coreblock.automation.__file__).parent  # spec 019: the channel and the jobs are the core's
     files = sorted((package / "mcp_server").glob("*.py")) + [package / "api" / name for name in
-                                                             ("bridge.py", "jobs.py", "catalog.py", "errors.py")]
+                                                             ("catalog.py", "program.py")] \
+        + sorted(automation.rglob("*.py"))
+    assert len(files) > 12
     for path in files:
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             names = [a.name for a in node.names] if isinstance(node, ast.Import) else \
                 [node.module or ""] if isinstance(node, ast.ImportFrom) else []
             for name in names:
                 assert name.split(".")[0] not in NETWORK, (path.name, name)
-    from ogr_suprablock.api.bridge import new_address
+    from ogr_coreblock.automation.bridge import new_address
 
-    assert new_address()[1] in ("AF_PIPE", "AF_UNIX")
+    assert new_address(PROGRAM)[1] in ("AF_PIPE", "AF_UNIX")
     opened = []
     connect, create = socket.socket.connect, socket.create_connection
 
@@ -262,7 +290,7 @@ def test_rf11_the_server_and_the_channel_make_no_network_call():
 
     socket.socket.connect, socket.create_connection = watched_connect, watched_create
     try:
-        server = _server(router=Router(Workspace()))
+        server = _server(router=Router(PROGRAM, Workspace()))
 
         async def script(client):
             await _call(client, "server_info")

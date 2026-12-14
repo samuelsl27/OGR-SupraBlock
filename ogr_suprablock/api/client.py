@@ -25,8 +25,9 @@ from __future__ import annotations
 import inspect
 from typing import Any
 
+from ogr_coreblock.automation.calls import error_info
+
 from ogr_suprablock.api.catalog import KINDS, first_example
-from ogr_suprablock.api.errors import error_info
 from ogr_suprablock.api.ops import OPERATIONS, call
 from ogr_suprablock.api.workspace import ApiError, Workspace
 from ogr_suprablock.core.messages import ProjectError, say

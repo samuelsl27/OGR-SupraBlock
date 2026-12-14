@@ -20,7 +20,7 @@ import time
 began = time.perf_counter()
 from ogr_suprablock.mcp_server.server import build_server
 server = build_server(window=False)
-assert len(server.registered_tools) > 80
+assert len(server.state.registered) > 80
 print(f"{time.perf_counter() - began:.3f}")
 """
 

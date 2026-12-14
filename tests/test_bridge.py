@@ -1,103 +1,27 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""Spec 017, RF-5, RF-8, RF-11 (decisions 14, 15): the channel between the window and the MCP server."""
+"""Spec 017, RF-5, RF-8 (decisions 14, 15) and spec 019, RF-5 to RF-7: the window of the program and the channel of
+the MCP server.
+
+Spec 019: the channel, its discovery file and its queue are OGR-CoreBlock's (C-017), whose suite tests them; here is
+what this program adds: its windows, its history and its catalogue through the channel."""
 
 from __future__ import annotations
 
-import json
-import os
 import threading
 import time
-from multiprocessing.connection import Client
+from types import SimpleNamespace
 
-from ogr_suprablock.api import bridge
-from ogr_suprablock.api.errors import error_info
-from ogr_suprablock.api.ops import call
+from ogr_coreblock.automation.bridge import BridgeServer, Router, find_window
+from ogr_coreblock.automation.messages import Messages
+from ogr_coreblock.automation.messages import ProjectError as CoreProjectError
+
+from ogr_suprablock.api.program import PROGRAM
 from ogr_suprablock.api.workspace import Workspace
 from ogr_suprablock.core.messages import ProjectError
 
 
-def _window_of_the_test(workspace: Workspace):
-    """A channel whose «window» runs each call on ``workspace`` (the window of the program hands them to its thread:
-    T10), one at a time."""
-
-    lock = threading.Lock()
-
-    def handler(request: dict):
-        if "cancel" in request:
-            return {"cancelled": request["cancel"]}
-        if request["op"] == "picture":
-            return {"png": b"\x89PNG\r\n\x1a\n"}
-        with lock:
-            return call(workspace, request["op"], **request["kwargs"])
-
-    return bridge.BridgeServer(handler, version="0.0.test")
-
-
-def test_rf8_a_window_that_announces_its_channel_receives_the_calls_and_its_errors_come_back():
-    window_projects, own = Workspace(auto_compute=False), Workspace(auto_compute=False)
-    server = _window_of_the_test(window_projects)
-    assert bridge.find_window() is None
-    server.start()
-    try:
-        info = json.loads(bridge.discovery_path().read_text(encoding="utf-8"))
-        assert info["pid"] == os.getpid() and info["version"] == "0.0.test" and len(info["authkey"]) == 64
-        assert info["family"] in ("AF_PIPE", "AF_UNIX")  # RF-11: never a network address
-        router = bridge.Router(own)
-        assert router.status()["target"] == "window" and router.status()["window"]["version"] == "0.0.test"
-        new = router.call("project_new")
-        assert new["project_id"] in window_projects.documents and not own.documents
-        try:
-            router.call("joint_orientation_set", project_id=new["project_id"], number=1, dip=95.0)
-        except ProjectError as error:
-            found = error_info(error)
-            assert found["field"] == "joints.families[0].orientations[0].dip" and found["code"] == "field.between"
-            assert found["value"] == "95"
-        else:
-            raise AssertionError("no error came back")
-        assert router.call("picture") == {"png": b"\x89PNG\r\n\x1a\n"}
-        assert bridge.find_window().call("project_list")["projects"][0]["project_id"] == new["project_id"]
-        # a peer without the key is refused, and the channel goes on
-        try:
-            Client(server.address, family=server.family, authkey=b"not the key").close()
-        except Exception:  # noqa: BLE001
-            pass
-        answers = []
-        threads = [threading.Thread(target=lambda: answers.append(router.call("project_new")["project_id"]))
-                   for _ in range(4)]
-        for thread in threads:
-            thread.start()
-        for thread in threads:
-            thread.join(10)
-        assert sorted(answers) == sorted(set(answers)) and len(answers) == 4  # none lost, each its own
-        # without the window (the option of the server), its own projects
-        assert bridge.Router(own, window=False).call("project_new")["project_id"] in own.documents
-    finally:
-        server.close()
-    assert not bridge.discovery_path().exists() and bridge.find_window() is None
-    assert bridge.Router(own).status() == {"target": "server", "window": None}
-
-
-def test_rf8_a_discovery_file_left_by_a_window_that_ended_badly_is_not_a_window():
-    path = bridge.discovery_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    address, family = bridge.new_address()
-    path.write_text(json.dumps({"protocol": 1, "address": address + "-gone", "family": family, "authkey": "00" * 32,
-                                "pid": 1, "version": "x"}), encoding="utf-8")
-    try:
-        assert bridge.find_window() is None
-        assert bridge.Router(Workspace()).call("project_list") == {"projects": []}
-        path.write_text(json.dumps({"protocol": 1, "address": ["127.0.0.1", 9], "family": "AF_INET",
-                                    "authkey": "00" * 32, "pid": 1}), encoding="utf-8")
-        assert bridge.read_discovery() is None  # RF-11: a network address is never used
-    finally:
-        path.unlink()
-
-
-# ------------------------------------------------------------ the window of the program (T10)
-
-
-def _through(function):
+def _through(function, wait: float = 60.0):
     """``function`` in a thread, as the MCP server calls, while the window runs its events; its result."""
 
     from _gui import qapp
@@ -112,7 +36,7 @@ def _through(function):
 
     thread = threading.Thread(target=run)
     thread.start()
-    application, deadline = qapp(), time.monotonic() + 60
+    application, deadline = qapp(), time.monotonic() + wait
     while thread.is_alive() and time.monotonic() < deadline:
         application.processEvents()
         time.sleep(0.002)
@@ -122,16 +46,25 @@ def _through(function):
     return box["result"]
 
 
+def _events(seconds: float) -> None:
+    from _gui import qapp
+
+    application, deadline = qapp(), time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        application.processEvents()
+        time.sleep(0.002)
+
+
 def test_rf8_rf5_the_calls_act_on_the_window_and_its_history_undoes_them():
     from _gui import program
 
-    from ogr_suprablock.gui.agent_bridge import AgentBridge
+    from ogr_suprablock.gui.agent_bridge import agent_bridge
 
     with program() as app:
-        channel = AgentBridge(app)
+        channel = agent_bridge(app)
         channel.start()
         try:
-            router = bridge.Router(Workspace())
+            router = Router(PROGRAM, Workspace())
             pid = _through(lambda: router.call("project_new"))["project_id"]
             assert [w.project_id for w in app.windows()] == [pid]  # RF-8: in its window
             window = app.windows()[0]
@@ -152,6 +85,14 @@ def test_rf8_rf5_the_calls_act_on_the_window_and_its_history_undoes_them():
             _through(lambda: [thread.join(30) for thread in threads])
             assert len(answers) == 3 and all(a["projects"][0]["project_id"] == pid for a in answers)
             assert window.document.history.steps()[-1] == "Slope properties"
+            # a value refused comes back with its field (spec 017, RF-3)
+            try:
+                _through(lambda: router.call("joint_orientation_set", project_id=pid, number=1, dip=95.0))
+            except ProjectError as error:
+                assert error.said.code == "field.between"
+                assert error.path == "joints.families[0].orientations[0].dip"
+            else:
+                raise AssertionError("no error came back")
             # a long one with the window's task, and the project closed with its window
             done = _through(lambda: router.call("compute", project_id=pid, everything=True))
             assert done["results"]["wedge"]["state"] == "current"
@@ -159,4 +100,78 @@ def test_rf8_rf5_the_calls_act_on_the_window_and_its_history_undoes_them():
             assert app.windows() == [] and pid not in app.workspace.documents
         finally:
             channel.close()
-    assert bridge.find_window() is None
+    assert find_window(PROGRAM) is None
+
+
+def test_spec019_rf6_rf5_while_the_user_computes_the_agent_waits_and_its_cancel_does_not_stop_the_user():
+    from _gui import program
+
+    from ogr_suprablock.gui.agent_bridge import agent_bridge
+
+    with program() as app:
+        channel = agent_bridge(app)
+        channel.start()
+        try:
+            router = Router(PROGRAM, Workspace())
+            pid = _through(lambda: router.call("project_new"))["project_id"]
+            window = app.windows()[0]
+            steps = list(window.document.history.steps())
+            box: dict = {}
+
+            def edit():
+                try:
+                    box["result"] = router.call("seismic_load_set", project_id=pid, horizontal=0.1)
+                except BaseException as error:  # noqa: BLE001
+                    box["error"] = error
+
+            # the user's Compute, as OGR-GUI's run_task puts it while it computes
+            users = SimpleNamespace(stop=threading.Event())
+            window.task_worker = users
+            try:
+                agent = threading.Thread(target=edit)
+                agent.start()
+                _events(0.5)
+                # RF-6: it waits in the queue: the model the user's calculation reads does not change
+                assert agent.is_alive() and window.document.history.steps() == steps
+                assert window.document.project.section("loads").seismic.horizontal == 0.0
+                # RF-5: the agent's cancel drops its own call and leaves the user's calculation alone
+                find_window(PROGRAM).cancel(pid)
+                agent.join(10)
+                _events(0.2)
+                assert not agent.is_alive() and box["error"].said.code == "compute.cancelled"
+                assert not users.stop.is_set() and window.document.history.steps() == steps
+                # another call waits too, and runs once the user's calculation ends
+                box.clear()
+                later = threading.Thread(target=edit)
+                later.start()
+                _events(0.3)
+                assert later.is_alive()
+            finally:
+                window.task_worker = None
+            _through(lambda: later.join(30))
+            assert "error" not in box and window.document.history.steps()[-1] == "Seismic load"
+        finally:
+            channel.close()
+
+
+def test_spec019_rf7_an_error_with_a_code_this_side_does_not_know_is_said_as_internal():
+    """A window of a later version may say a message this server's catalogue lacks (anomaly R1 of C-017)."""
+
+    later = Messages({"later.code": "A message of a later version about {x}"})
+
+    def handler(request):
+        raise CoreProjectError(later.say("later.code", x="the slope"))
+
+    window = BridgeServer(PROGRAM, handler)
+    window.start()
+    try:
+        try:
+            Router(PROGRAM, Workspace()).call("project_list")
+        except ProjectError as error:
+            assert error.said.code == "api.internal"
+            assert error.said.english == ("bridge failed unexpectedly (later.code): A message of a later version "
+                                          "about the slope")
+        else:
+            raise AssertionError("no error came back")
+    finally:
+        window.close()

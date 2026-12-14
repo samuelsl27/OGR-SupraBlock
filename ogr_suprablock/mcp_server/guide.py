@@ -5,8 +5,14 @@
 
 English on purpose: the reader is a model (as the guides of OGR Slip2D, OGR Data and OGR InfraBlock).
 ``INSTRUCTIONS`` travels with every connection; ``GUIDE`` is the whole text, served as the resource
-``ogr-suprablock://guide``. Every rule that changes a number is in the short one.
+``ogr-suprablock://guide``. Every rule that changes a number is in the short one. ``DESCRIPTION`` is what OGR-CoreBlock's
+MCP server takes of this program (spec 019); this module does not import the SDK of MCP, so that the command can say
+how to install it.
 """
+
+from __future__ import annotations
+
+from ogr_coreblock.automation.mcp.description import ServerDescription
 
 SOURCE_URL = "https://github.com/samuelsl27/OGR-SupraBlock"
 
@@ -31,10 +37,11 @@ Rules that change the number:
 - The seismic load is a fraction of g (seismic_load_set horizontal=0.1: horizontal, towards the slope).
 - The required support pressure brings the block to the design factor of safety (settings_set design_fs).
 - Every edit is computed at once by this server (compute=false to leave it; compute to compute).
-- compute, sensitivity_run and batch_run may answer a job: poll job_get, stop with job_cancel.
+- compute, sensitivity_run and batch_run may answer a job: poll job_get, stop with job_cancel (it stops
+  only what you started, never a calculation of the user).
 Every edit is one undo step (undo, redo, history). If the OGR SupraBlock window is open, the calls act
 on ITS projects: the user sees each change and can undo it; server_info says where calls go.
-The server opens and writes files only inside its working folder (server_info «workdir»).
+Files are read from any folder and written only inside the working folder (server_info «workdir»).
 Full guide: resource ogr-suprablock://guide.
 """
 
@@ -44,8 +51,10 @@ GUIDE = """\
 ## Where the calls go
 * `server_info` says it: to the window of the program when it is open (its projects, its history: the user sees
   every change and undoes it with Ctrl+Z), else to the server's own projects.
+* While the user computes in the window, your calls wait until the calculation ends.
 * Files: relative paths are taken from the working folder (`--workdir`, by default the folder the server started
-  in); a path outside it is refused (`mcp.outside_workdir`).
+  in). A file is read from any folder; it is written only inside the working folder, and a path to write outside it
+  is refused (`mcp.outside_workdir`), saving a project opened from outside it included.
 
 ## Units
 Every value you send or receive is in internal units: lengths m, forces kN, stresses and pressures kPa, unit weights
@@ -80,7 +89,8 @@ quantity, units|project_id, to='units'|'internal')` converts when you need it.
 ## Long calculations
 compute, sensitivity_run and batch_run answer their result when they end within 2 s; otherwise
 `{job_id, state: 'running'}`. `job_get(job_id)` gives the state (running, done, failed, cancelled), the progress and,
-at the end, the result or the error; `job_cancel` stops it (the results stay as they were).
+at the end, the result or the error; `job_cancel` stops it (the results stay as they were). It stops only what the
+agent started: a calculation the user started in the window goes on.
 
 ## Batch
 `batch_run(paths, output_folder, kind='xlsx'|'csv')`: every .ogrsb of the paths (files or folders) computed apart; a
@@ -93,3 +103,24 @@ each change, or save each case and batch them.
 An error says its code, its message, the field it refers to (`joints.families[0].orientations[0].dip`) and the value
 refused, when there are. A value refused leaves the project as it was.
 """
+
+
+#: RF-4 of spec 017: the line every description of a tool ends with
+UNITS_LINE = "Values in internal units: kN, kPa, m, kN/m3, degrees."
+
+
+def _workspace():
+    """The server's own projects, computed after each change (spec 017, decision 14)."""
+
+    from ogr_suprablock.api.workspace import Workspace
+
+    return Workspace(auto_compute=True)
+
+
+#: spec 019: what OGR SupraBlock says of its MCP server to OGR-CoreBlock's
+DESCRIPTION = ServerDescription(
+    text="Rock slope stability against planar, wedge and toppling failure: water, loads, seismic force, support, "
+         "sensitivity, probabilistic, persistence and bench design analyses, report and batch calculation.",
+    instructions=INSTRUCTIONS, guide=GUIDE, source_url=SOURCE_URL, units_line=UNITS_LINE,
+    units="kN, kPa, m, kN/m3, degrees", workspace=_workspace,
+)

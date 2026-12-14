@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+"""Spec 019, RF-3 (E3 of OGR-CoreBlock's C-017): what an agent sees of the MCP server stays as it was.
+
+``data/mcp_contract_017.json`` is the contract (tools: name, schema, description, annotations; resources) of the server
+of spec 017 (``df074ab``), saved with ``automation.mcp.contract`` before the server moved to the core. Only the texts of
+the four tools of the server itself may change: they lose the spec they cited and say the new rule of the paths."""
+
+from __future__ import annotations
+
+import json
+import logging
+
+from _shared import ROOT
+
+SAVED = ROOT / "tests" / "data" / "mcp_contract_017.json"
+#: the tools of the server itself, whose text the core writes
+OWN_TOOLS = ("server_info", "job_get", "job_cancel", "job_list")
+
+
+def _contract() -> dict:
+    from ogr_coreblock.automation.mcp.contract import contract
+
+    from ogr_suprablock.mcp_server.server import build_server
+
+    root = logging.getLogger()
+    handlers, level = list(root.handlers), root.level
+    try:
+        return contract(build_server(window=False))
+    finally:
+        root.handlers[:], root.level = handlers, level  # rule 5
+
+
+def test_rf3_the_tools_and_the_guide_are_those_of_spec_017_but_the_texts_of_the_server():
+    saved = json.loads(SAVED.read_text(encoding="utf-8"))
+    now = _contract()
+    assert now["resources"] == saved["resources"]
+    before = {tool["name"]: tool for tool in saved["tools"]}
+    after = {tool["name"]: tool for tool in now["tools"]}
+    assert sorted(after) == sorted(before) and len(after) == 85
+    for name, tool in after.items():
+        if name in OWN_TOOLS:
+            assert {k: v for k, v in tool.items() if k != "description"} == \
+                {k: v for k, v in before[name].items() if k != "description"}, name
+        else:
+            assert tool == before[name], name
+    assert all(tool["annotations"].get("openWorldHint") is False for tool in after.values())
+    # RF-9 of spec 019: the server says the rule of the paths
+    assert "files are written only inside it" in after["server_info"]["description"]

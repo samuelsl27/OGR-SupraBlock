@@ -13,9 +13,10 @@ from pathlib import Path
 
 from _batch import read_sections, save, tutorial_1
 from _gui import folder, program
+from ogr_coreblock.automation.bridge import Router
 
-from ogr_suprablock.api.bridge import Router
 from ogr_suprablock.api.ops import call
+from ogr_suprablock.api.program import PROGRAM
 from ogr_suprablock.api.workspace import Workspace
 from ogr_suprablock.core.project.model import default_project
 
@@ -47,7 +48,7 @@ def _by_mcp(path: Path) -> dict:
 
     root = logging.getLogger()
     handlers, level = list(root.handlers), root.level
-    server = build_server(Router(Workspace(auto_compute=True), window=False), workdir=path.parent)
+    server = build_server(Router(PROGRAM, Workspace(auto_compute=True), window=False), workdir=path.parent)
     root.handlers[:], root.level = handlers, level
 
     async def main():
