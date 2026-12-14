@@ -112,6 +112,16 @@ MESSAGES: dict[str, str] = {
                              "joint ({base}°), not the overall base inclination of the slope ({given}°)",
     "loads.point_off_blocks": "Joint {joint}: the point loads {rows} fall on no toppling block and are left out of its "
                               "toppling",
+    # the same warnings of the toppling said once for several joints or samples (review R01-36, RF-2)
+    "toppling.upslope.joints": "The blocks of joints {joints} may topple upslope",
+    "loads.point_off_blocks.joints": "Joints {joints}: the point loads {rows} fall on no toppling block and are left "
+                                     "out of their toppling",
+    "toppling.flexure_base.joints": "Joints {joints}: the block flexure toppling takes a straight base perpendicular "
+                                    "to each joint, not the overall base inclination of the slope ({given}°)",
+    "toppling.flexure_base.samples": "Joint {joint}: the block flexure toppling takes a straight base perpendicular "
+                                     "to the joint of each sample, not the overall base inclination of the slope "
+                                     "({given}°)",
+    "toppling.in_samples": "{message} (in {count} of {total} samples)",
     # the support (spec 009, RF-2, RF-12, RF-17, RF-18)
     "support.no_property": "{path}: at least one bolt property is needed",
     "support.unknown_property": "{path}: there is no bolt property «{key}»",

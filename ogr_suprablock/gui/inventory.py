@@ -107,4 +107,7 @@ UI_ONLY: dict[str, str] = {
     "zoom_chart": "it frames a chart of the window; nothing of the project changes",
     "close_chart": "it closes a tab of the window; nothing of the project changes",
     "print_view": "a picture of a view on paper; block_view and chart_* give what it draws, summary_get its foot",
+    # review R01-36
+    "calculation_warnings": "it lists what the status bar says of the results; project_summary gives each message "
+                            "and the warnings of each toppling joint",
 }

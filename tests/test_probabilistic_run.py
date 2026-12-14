@@ -171,3 +171,91 @@ def test_cancelling_in_parallel_leaves_no_task_working():
         pool.shutdown()
     assert seen and seen[-1] < 400
     assert math.isfinite(seen[-1])
+
+
+#: a program that starts the pool with two processes, says their numbers and waits to be killed (review R01-36)
+_PROGRAM = """
+import sys, time
+from ogr_suprablock.core.probabilistic import pool
+executor = pool._executor(2)
+for future in [executor.submit(time.sleep, 0.5) for _ in range(4)]:
+    future.result()
+print("READY", *executor._processes, flush=True)
+time.sleep(120)
+"""
+
+
+def _alive_handles(pids):
+    """A handle to wait on each process of ``pids`` (Windows), or the numbers themselves elsewhere."""
+
+    import sys
+
+    if sys.platform != "win32":
+        return list(pids)
+    import _winapi
+
+    synchronize = 0x00100000
+    return [_winapi.OpenProcess(synchronize, False, pid) for pid in pids]
+
+
+def _ended_within(handles, seconds: float) -> bool:
+    import os
+    import sys
+    import time
+
+    end = time.monotonic() + seconds
+    if sys.platform == "win32":
+        import _winapi
+
+        try:
+            for handle in handles:
+                left = max(0, int((end - time.monotonic()) * 1000))
+                if _winapi.WaitForSingleObject(handle, left) != _winapi.WAIT_OBJECT_0:
+                    return False
+            return True
+        finally:
+            for handle in handles:
+                _winapi.CloseHandle(handle)
+    while time.monotonic() < end:
+        try:
+            for pid in handles:
+                os.kill(pid, 0)
+        except ProcessLookupError:
+            handles = [p for p in handles if _exists(p)]
+            if not handles:
+                return True
+        time.sleep(0.1)
+    return False
+
+
+def _exists(pid: int) -> bool:
+    import os
+
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def test_the_processes_of_the_pool_end_with_a_program_killed_at_once():
+    """Review R01-36, RF-4: a program that ends at once (killed, or aborted by Qt: no ``atexit``) leaves none of the
+    processes of its pool; they used to wait for work for ever, 16 of them, 670 MB."""
+
+    import subprocess
+    import sys
+
+    program = subprocess.Popen([sys.executable, "-c", _PROGRAM], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                               text=True)
+    handles = []
+    try:
+        line = program.stdout.readline().split()
+        assert line and line[0] == "READY", line
+        pids = [int(p) for p in line[1:]]
+        assert len(pids) == 2
+        handles = _alive_handles(pids)
+    finally:
+        program.kill()
+        program.wait(30)
+        program.stdout.close()
+    assert _ended_within(handles, 5.0), "a process of the pool outlived its program"
