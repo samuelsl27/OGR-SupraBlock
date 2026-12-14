@@ -441,3 +441,20 @@ def test_the_sensitivity_chart_has_the_panel_of_options():
         assert QGuiApplication.clipboard().text().startswith("Percent of Range (%)")
         window.actions_by_key["chart_options"].trigger()
         assert tab.panel.isHidden()
+
+
+def test_the_windows_go_with_all_they_own_before_the_cleanup_of_the_runner():
+    """A chart tab has a toolbar that overflows, whose menu Qt owns with a bare pointer: the windows of a test are
+    deleted with all they own when it ends, so the runner's cleanup, which deletes every top-level widget in any
+    order, finds none of them (``_gui.delete_windows``; it crashed the process now and then)."""
+
+    with program() as app:
+        window = app.new_project()
+        _tutorial_1(window)
+        assert window.run_chart("histogram", {"analysis": "wedge", "variable": "volume", "bins": 4})
+        tab = window.views.plots["chart:histogram:wedge"]
+        tab.bar.setFixedWidth(60)  # the bar of the chart overflows, as in a narrow window
+        qapp().processEvents()
+        assert any(type(w).__name__ == "QMenu" and w.parent() is not None
+                   and w.parent().objectName() == "qt_toolbar_ext_button" for w in qapp().topLevelWidgets())
+    assert qapp().topLevelWidgets() == []

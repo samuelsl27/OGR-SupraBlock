@@ -23,6 +23,28 @@ def qapp() -> QApplication:
     return QApplication.instance() or QApplication([])
 
 
+def delete_windows() -> None:
+    """Delete the windows left (those without a parent), each with all it owns, and only them.
+
+    The runner's cleanup between tests (OGR-CoreBlock, ``testing._suite.cleanup_windows``) deletes every top-level
+    widget, in the order of a set of pointers, and that includes the popups Qt owns inside a window: the menu of
+    the overflow button of a toolbar (``qt_toolbar_ext_button``) is one. Qt keeps a bare pointer to it, so when that
+    menu goes before its window, deleting the window touches freed memory: an access violation, now and then (the
+    chart tabs have a toolbar that overflows: ``test_charts_window.py``). Deleted here with their window, nothing of
+    them is left for that cleanup."""
+
+    from PySide6.QtCore import QCoreApplication, QEvent
+
+    application = QApplication.instance()
+    if application is None:
+        return
+    for widget in [w for w in QApplication.topLevelWidgets() if w.parent() is None]:
+        widget.hide()
+        widget.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    application.processEvents()
+
+
 @contextmanager
 def program():
     """A controller with empty preferences; every window closed after, without questions."""
@@ -51,6 +73,7 @@ def program():
             window.closing_quietly = True
             window.close()
         application.processEvents()
+        delete_windows()
         prefs.settings().clear()
         prefs.settings().sync()
         set_language(language)
