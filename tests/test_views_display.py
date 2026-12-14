@@ -37,6 +37,24 @@ def _project(display=None, water=None):
     return project
 
 
+def _flexure_project():
+    """Tutorial 1 with the block flexure toppling (spec 018) and a rock (σt 400 kPa, c 10 kPa, φ 20°) whose
+    orientation of joint 1 has blocks of the five modes: stable, toppling, sliding, flexural and shearing."""
+
+    project = _project()
+    slope = project.section("slope")
+    rock = replace(slope.material, rock_tensile_strength=400.0, rock_cohesion=10.0, rock_friction_angle=20.0)
+    project = project.with_section("slope", replace(slope, material=rock))
+    return project.with_section("settings", replace(project.section("settings"), toppling_model="block_flexure"))
+
+
+def _pixels(section) -> bytes:
+    # the image is kept while its bytes are copied: the buffer of a temporary QImage is freed before bytes() reads
+    # it, and the first bytes read then are those the allocator wrote there (a test passed or failed by chance)
+    image = section.render_image(600, 400)
+    return bytes(image.constBits())
+
+
 def test_every_decimal_moves_its_text():
     from ogr_suprablock.api.workspace import Workspace
     from ogr_suprablock.core.project.document import Document
@@ -84,6 +102,9 @@ def test_every_colour_moves_a_drawing():
     planar = copy.deepcopy(results["planar"]["blocks"][0])
     planar["loads"]["seismic"] = [-500.0, 0.0, 0.0]  # a seismic load and a point load on the planar block
     planar["loads"]["point_loads"] = [0.0, 0.0, -300.0]
+    flexure = _flexure_project()  # the colours of the modes of spec 018 (RF-12) need blocks in those modes
+    bending = compute(flexure)["toppling"].data["orientations"][0]
+    assert {b["mode"] for b in bending["blocks"]} == {"stable", "toppling", "sliding", "flexural", "shearing"}
     qapp()
     section = SectionView()
 
@@ -92,20 +113,23 @@ def test_every_colour_moves_a_drawing():
         local = project.with_section("views", views)
         scene = build(local, "wedge", wedge, views)
         topple = build(local, "toppling", orientation, views)
+        bent_local = flexure.with_section("views", views)
+        bent = build(bent_local, "toppling", bending, views)
         stereo = stereonet_data(stereo_data(local, results, viewed={"wedge": results["wedge"]["wedges"][0],
                                                          "planar": results["planar"]["blocks"][0]}),
                                 views.display)
         images = []
         for found in (block_section(local, "planar", planar),
-                      toppling_section(local, orientation)):
+                      toppling_section(local, orientation), toppling_section(bent_local, bending)):
             section.set_section(found, views.display, lambda v, q: f"{v:.2f}")
-            images.append(bytes(section.render_image(600, 400).constBits()))
-        return (str([(b.colour, b.face_colours) for b in scene.blocks + topple.blocks]),
+            images.append(_pixels(section))
+        return (str([(b.colour, b.face_colours) for b in scene.blocks + topple.blocks + bent.blocks]),
                 str([(s.colour, s.opacity) for s in scene.surfaces]), str([a.colour for a in scene.arrows]),
                 str([(p.colour, i.colour) for p in stereo.planes for i in stereo.intersections[:1]]
                     + [line.colour for line in stereo.lines]), images)
 
     base = drawn(default_display())
+    assert drawn(default_display()) == base  # the same options draw the same: else every colour would «move» it
     for key in COLOURS:
         if key == "selection":
             continue  # the row in view of the table: below
@@ -139,7 +163,7 @@ def test_the_2d_options_that_draw_without_a_list_change_the_picture():
         display = default_display()
         display["view2d"].update(view2d)
         section.set_section(found, display, lambda v, q: f"{v:.2f}")
-        return bytes(section.render_image(600, 400).constBits())
+        return _pixels(section)
 
     planar = block_section(project, "planar", results["planar"]["blocks"][0])
     topple = toppling_section(project, results["toppling"]["orientations"][0])
