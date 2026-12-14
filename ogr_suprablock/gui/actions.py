@@ -105,6 +105,9 @@ ACTIONS: tuple[ActionSpec, ...] = (
     ActionSpec("compute", "Compute", "analysis", "F9", "Compute the results that do not belong to the model"),
     ActionSpec("auto_compute", "Auto Compute", "analysis", "",
                "Compute again after every change of the model", checkable=True),
+    # review R01-36, RF-3: the warnings the status bar can only count
+    ActionSpec("calculation_warnings", "Calculation Warnings…", "analysis", "",
+               "Every warning of the last calculation, in a list"),
     ActionSpec("project_settings", "Project Settings…", "analysis", "",
                "Units and analyses of the project", separator_before=True),
     # spec 011: the sensitivity analysis (RF-1)

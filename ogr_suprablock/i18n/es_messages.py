@@ -117,6 +117,19 @@ ES: dict[str, str] = {
         "general de la base del talud ({given}°)",
     "Joint {joint}: the point loads {rows} fall on no toppling block and are left out of its toppling":
         "Junta {joint}: las cargas puntuales {rows} no caen sobre ningún bloque de vuelco y no entran en su vuelco",
+    # review R01-36, RF-2: the same warnings once for several joints or samples
+    "The blocks of joints {joints} may topple upslope": "Los bloques de las juntas {joints} pueden volcar talud arriba",
+    "Joints {joints}: the point loads {rows} fall on no toppling block and are left out of their toppling":
+        "Juntas {joints}: las cargas puntuales {rows} no caen sobre ningún bloque de vuelco y no entran en su vuelco",
+    "Joints {joints}: the block flexure toppling takes a straight base perpendicular to each joint, not the overall "
+    "base inclination of the slope ({given}°)":
+        "Juntas {joints}: el vuelco con flexión toma una base recta perpendicular a cada junta, no la inclinación "
+        "general de la base del talud ({given}°)",
+    "Joint {joint}: the block flexure toppling takes a straight base perpendicular to the joint of each sample, not "
+    "the overall base inclination of the slope ({given}°)":
+        "Junta {joint}: el vuelco con flexión toma una base recta perpendicular a la junta de cada muestra, no la "
+        "inclinación general de la base del talud ({given}°)",
+    "{message} (in {count} of {total} samples)": "{message} (en {count} de {total} muestras)",
     # the support (spec 009)
     "{path}: at least one bolt property is needed": "{path}: hace falta al menos una propiedad de bulón",
     "{path}: there is no bolt property «{key}»": "{path}: no hay ninguna propiedad de bulón «{key}»",

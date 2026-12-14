@@ -77,6 +77,13 @@ ES: dict[str, str] = {
     "Computing…": "Calculando…",
     "Computing": "Calculando",
     "Results not computed": "Resultados sin calcular",
+    # review R01-36: the warnings of the calculation, counted when they do not fit, and their list
+    "{count} warnings": "{count} avisos",
+    "Click to see every warning of the calculation": "Pulse para ver todos los avisos del cálculo",
+    "Calculation Warnings…": "Avisos del cálculo…",
+    "Every warning of the last calculation, in a list": "Todos los avisos del último cálculo, en una lista",
+    "The calculation has given no warning": "El cálculo no ha dado ningún aviso",
+    "Calculation Warnings": "Avisos del cálculo",
     "{quantity}: {unit}": "{quantity}: {unit}",
     # the questions (RF-11, RF-15)
     "Unsaved changes": "Cambios sin guardar",

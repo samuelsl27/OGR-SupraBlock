@@ -15,7 +15,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import QLabel, QMainWindow, QMenu, QMessageBox, QToolButton
+from PySide6.QtWidgets import QMainWindow, QMenu, QMessageBox, QToolButton
 from shiboken6 import isValid
 
 from ogr_ui import command_search, disabled_reasons
@@ -28,12 +28,14 @@ from ogr_suprablock.core.messages import ProjectError, Said, Term, say
 from ogr_suprablock.core.project.compute import ANALYSES
 from ogr_suprablock.core.project.document import State
 from ogr_suprablock.core.slope.geometry import slope_geometry
+from ogr_suprablock.core.toppling.warnings import toppling_warnings
 from ogr_suprablock.core.water.model import water_problems
 from ogr_suprablock.gui import questions
 from ogr_suprablock.gui.actions import ACTIONS, TOOLBAR, gate, menus_in_use
 from ogr_suprablock.gui.history_dialog import HistoryDialog, step_names
 from ogr_suprablock.gui.joint_panel import JointPanel
 from ogr_suprablock.gui.project_settings import ProjectSettingsDialog
+from ogr_suprablock.gui.status_labels import NotesLabel, StatusLabel
 from ogr_suprablock.gui.views.common import analysis_icon, analysis_name, excluded_by_filter
 from ogr_suprablock.gui.views.controller import ViewsController
 
@@ -164,16 +166,19 @@ class MainWindow(QMainWindow):
     def _build_status_bar(self) -> None:
         bar = ElidingStatusBar(self)
         self.setStatusBar(bar)
+        # review R01-36, RF-1: no label of the bar asks for its whole text as the least width of the window
         #: the state of the calculation (RF-32)
-        self.calc_label = QLabel()
+        self.calc_label = StatusLabel()
         self.calc_label.setObjectName("calc_state")
-        #: what each analysis says when it is disabled or failed (RF-21, RF-27)
-        self.notes_label = QLabel()
+        #: what each analysis says when it is disabled or failed (RF-21, RF-27); how many, and a click to see them all,
+        #: when they do not fit (R01-36, RF-3)
+        self.notes_label = NotesLabel()
         self.notes_label.setObjectName("analysis_notes")
+        self.notes_label.clicked.connect(self.do_calculation_warnings)
         bar.addPermanentWidget(self.notes_label)
         bar.addPermanentWidget(self.calc_label)
         #: the places other specs fill (FS of each failure, block viewed, filter, coordinates: spec 010)
-        self.status_slots: dict[str, QLabel] = {}
+        self.status_slots: dict[str, StatusLabel] = {}
         self.actions_by_key["show_status_bar"].setChecked(True)
         # spec 010, RF-22: the factor of safety of each failure with its icon, the block in view, the filter, what is
         # under the pointer and the mode of the data tips, in this order
@@ -195,12 +200,12 @@ class MainWindow(QMainWindow):
         self.joint_panel.visibilityChanged.connect(
             lambda _visible: action.setChecked(not self.joint_panel.isHidden()))
 
-    def status_slot(self, key: str) -> QLabel:
+    def status_slot(self, key: str) -> StatusLabel:
         """A permanent place of the status bar, made the first time a spec asks for it (RF-32), left of the
         state of the calculation and in the order they are asked for (the wedge, the planar failure, the toppling)."""
 
         if key not in self.status_slots:
-            label = QLabel()
+            label = StatusLabel()  # review R01-36, RF-1
             label.setObjectName(f"slot_{key}")
             self.statusBar().insertPermanentWidget(len(self.status_slots), label)
             self.status_slots[key] = label
@@ -271,18 +276,22 @@ class MainWindow(QMainWindow):
                 notes.append(text_of(document.results[key].error))
         # what the water says while it is computed: the phreatic surface missing (spec 007, RF-13)
         notes += [text_of(said) for said in water_problems(document.project.section("water"))]
-        # what the toppling warns: upslope toppling, point loads left out (spec 008, RF-14, RF-17)
+        # what the toppling warns: upslope toppling, point loads left out (spec 008, RF-14, RF-17), each warning once
+        # with its joints or how many samples (review R01-36, RF-2: one per sample made the window too wide to be)
         toppling = document.results.get("toppling")
         if states.get("toppling") is State.CURRENT and toppling is not None and toppling.data:
-            for orientation in toppling.data.get("orientations", []):
-                notes += [text_of(Said(w["code"], w.get("fields", {}))) for w in orientation.get("warnings", [])]
+            notes += [text_of(said) for said in toppling_warnings(toppling.data)]
         # what the optimization of the bolt pattern says (spec 009, RF-17, RF-18)
         optimization = self._optimization(states)
         if optimization is not None and optimization.get("reason"):
             reason = optimization["reason"]
             notes.append(text_of(Said(reason["code"], reason.get("fields", {}))))
-        self.notes_label.setText(" · ".join(notes))
-        self.notes_label.setVisible(bool(notes))
+        self.notes_label.set_notes(notes)
+        # review R01-36, RF-3: every warning in a list, from the menu as from a click on them
+        gate(self.actions_by_key["calculation_warnings"], bool(notes), tr("The calculation has given no warning"))
+        dialog = getattr(self, "warnings_dialog", None)
+        if dialog is not None and isValid(dialog) and dialog.isVisible():
+            dialog.set_notes(notes)
         self._show_wedge(states)
         self._show_planar(states)
         self._show_toppling(states)
@@ -699,6 +708,21 @@ class MainWindow(QMainWindow):
 
     def do_auto_compute(self, on: bool) -> None:
         self.app.set_auto_compute(on)
+
+    def do_calculation_warnings(self) -> None:
+        """Every warning of the calculation in a list that is not modal and follows the results (review R01-36,
+        RF-3): the status bar says only how many when they do not fit."""
+
+        if not self.notes_label.notes:
+            return
+        from ogr_suprablock.gui.warnings_dialog import WarningsDialog
+
+        dialog = getattr(self, "warnings_dialog", None)
+        if dialog is None or not isValid(dialog):
+            dialog = self.warnings_dialog = WarningsDialog(self)
+        dialog.set_notes(self.notes_label.notes)
+        dialog.show()
+        dialog.raise_()
 
     def do_project_settings(self) -> None:
         settings = self.run("settings_get")
