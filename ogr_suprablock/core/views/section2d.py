@@ -183,8 +183,11 @@ def block_section(project, analysis: str, row: Mapping, polyhedron: Polyhedron |
             dims.append(Dimension("angle", "Failure Plane Angle", angle, "angle", lowest, from_angle=0.0,
                                   to_angle=angle))
             if slope.tension_crack.exists and row.get("tension_crack"):
-                dims.append(Dimension("length", "Distance to Crest", slope.tension_crack.distance, "length", (0.0, 0.0),
-                                      (slope.tension_crack.distance, 0.0), offset=-0.16 * slope.face.height))
+                # review R01-03, RF-2: the scaling moves the crack with the block about the point of the crest (spec
+                # 015, decision 7), to s · d of it
+                reach = slope.tension_crack.distance * float(row.get("scaling", 1.0))
+                dims.append(Dimension("length", "Distance to Crest", reach, "length", (0.0, 0.0), (reach, 0.0),
+                                      offset=-0.16 * slope.face.height))
         top = max(z for _, z in outline)
         if top > 1e-9:
             highest = max(outline, key=lambda p: p[1])
