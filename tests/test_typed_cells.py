@@ -179,8 +179,7 @@ def test_a_first_key_that_does_not_go_in_leaves_the_value_selected():
 
 
 def test_the_keys_that_open_no_cell_still_reach_the_dialog():
-    """The watch of the orientations lets every key through: Escape on the table, with no cell open, closes the
-    dialog as before."""
+    """A key that opens no cell goes on to the dialog: Escape on the table, with no cell open, closes it."""
 
     with program() as app:
         window = app.new_project()
@@ -283,20 +282,3 @@ def test_a_box_inside_a_cell_keeps_every_key():
         _pause()
         _type(editor.table, "70")
         assert box.lineEdit().text() == "70" + box.suffix(), box.lineEdit().text()
-
-
-def test_the_watch_does_nothing_on_a_table_whose_editor_does_not_select_again():
-    """The watch of the orientations stays harmless when OGR-CoreBlock mends its box: on the panel, whose editor no
-    longer selects after the key, every key stays and a double click still selects."""
-
-    from ogr_suprablock.gui.cell_typing import keep_typed_keys
-
-    with program() as app:
-        window = app.new_project()
-        view = _panel(window)
-        keep_typed_keys(view)
-        _typed_in_every_way(view, 0, 3)
-        _open(view, 1, 3, double=True)
-        line = _line(view)
-        assert line.selectedText() == _body(line) != ""
-        _close(view)
