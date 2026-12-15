@@ -358,4 +358,7 @@ ES: dict[str, str] = {
         "Ángulo de Barton-Bandis por encima de 70° y sin limitar (70° a partir de 90°) en: {faces}",
     "sliding plane": "plano de deslizamiento", "toppling joints": "juntas de vuelco",
     "base of the blocks": "base de los bloques",
+    # R01-34: the tension crack that does not reach a block
+    "The tension crack does not reach this block: it is computed without it":
+        "La grieta de tracción no alcanza este bloque: se calcula sin ella",
 }

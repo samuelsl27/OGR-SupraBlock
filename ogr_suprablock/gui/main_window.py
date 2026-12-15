@@ -27,6 +27,7 @@ from ogr_suprablock.api.ops import call
 from ogr_suprablock.core.messages import ProjectError, Said, Term, say
 from ogr_suprablock.core.project.compute import ANALYSES
 from ogr_suprablock.core.project.document import State
+from ogr_suprablock.core.slope.crack import crack_warnings
 from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.toppling.warnings import toppling_warnings
 from ogr_suprablock.core.water.model import water_problems
@@ -282,6 +283,11 @@ class MainWindow(QMainWindow):
         toppling = document.results.get("toppling")
         if states.get("toppling") is State.CURRENT and toppling is not None and toppling.data:
             notes += [text_of(said) for said in toppling_warnings(toppling.data)]
+        # R01-34, RF-2: the wedges and planar blocks the tension crack does not reach, computed without it, said once
+        for key in ("wedge", "planar"):
+            found = document.results.get(key)
+            if states.get(key) is State.CURRENT and found is not None and found.data:
+                notes += [text_of(said) for said in crack_warnings(key, found.data)]
         # what the optimization of the bolt pattern says (spec 009, RF-17, RF-18)
         optimization = self._optimization(states)
         if optimization is not None and optimization.get("reason"):

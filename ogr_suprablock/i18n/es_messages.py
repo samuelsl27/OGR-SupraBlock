@@ -65,8 +65,18 @@ ES: dict[str, str] = {
         "Las juntas {first} y {second} no forman cuña: su línea de intersección no aflora en la cara del talud",
     "Joints {first} and {second}: the wedge they form is not removable":
         "Juntas {first} y {second}: la cuña que forman no es removible",
-    "Joints {first} and {second}: no block is formed: the tension crack does not cut the wedge":
-        "Juntas {first} y {second}: no se forma ningún bloque: la grieta de tracción no corta la cuña",
+    # R01-34
+    "Joints {first} and {second}: no block is formed: the tension crack does not truncate the rear of the wedge":
+        "Juntas {first} y {second}: no se forma ningún bloque: la grieta de tracción no recorta la parte trasera de "
+        "la cuña",
+    "Joints {first} and {second}: no block is formed: the tension crack crosses the slope face of the wedge; it "
+    "must cut only its rear vertex":
+        "Juntas {first} y {second}: no se forma ningún bloque: la grieta de tracción atraviesa la cara del talud de "
+        "la cuña; solo debe cortar su vértice trasero",
+    "Joints {first} and {second}: no block is formed: the tension crack leaves the slope face of the wedge behind "
+    "it, with no rock in front":
+        "Juntas {first} y {second}: no se forma ningún bloque: la grieta de tracción deja detrás la cara del "
+        "talud de la cuña, sin roca por delante",
     "With a basal joint the slope length and the bench width must be given: without them the wedges grow "
     "without limit":
         "Con junta basal hay que dar la longitud del talud y la anchura de berma: sin ellas las cuñas crecen sin "
@@ -85,8 +95,17 @@ ES: dict[str, str] = {
         "La junta {joint} no forma bloque plano: no corta la cara superior detrás de la cresta (buza {plane}° en "
         "sección; la cara superior, {upper}°)",
     "Joint {joint} forms no planar block with the slope": "La junta {joint} no forma bloque plano con el talud",
-    "Joint {joint}: no block is formed: the tension crack does not cut the block":
-        "Junta {joint}: no se forma ningún bloque: la grieta de tracción no corta el bloque",
+    # R01-34
+    "Joint {joint}: no block is formed: the tension crack does not truncate the rear of the block":
+        "Junta {joint}: no se forma ningún bloque: la grieta de tracción no recorta la parte trasera del bloque",
+    "Joint {joint}: no block is formed: the tension crack crosses the slope face of the block; it must cut only its "
+    "rear":
+        "Junta {joint}: no se forma ningún bloque: la grieta de tracción atraviesa la cara del talud del bloque; "
+        "solo debe cortar su parte trasera",
+    "Joint {joint}: no block is formed: the tension crack leaves the slope face of the block behind it, with no rock "
+    "in front":
+        "Junta {joint}: no se forma ningún bloque: la grieta de tracción deja detrás la cara del talud del bloque, "
+        "sin roca por delante",
     # the toppling blocks (spec 006)
     "Joint {joint} forms no toppling blocks: the slope face ({face}° in section) is not steeper than the overall "
     "base inclination ({base}°)":
@@ -130,6 +149,11 @@ ES: dict[str, str] = {
         "Junta {joint}: el vuelco con flexión toma una base recta perpendicular a la junta de cada muestra, no la "
         "inclinación general de la base del talud ({given}°)",
     "{message} (in {count} of {total} samples)": "{message} (en {count} de {total} muestras)",
+    # R01-34, RF-2
+    "The tension crack does not reach the wedges of the pairs of joints {pairs}: they are computed without it":
+        "La grieta de tracción no alcanza las cuñas de los pares de juntas {pairs}: se calculan sin ella",
+    "The tension crack does not reach the planar blocks of the joints {joints}: they are computed without it":
+        "La grieta de tracción no alcanza los bloques planos de las juntas {joints}: se calculan sin ella",
     # the support (spec 009)
     "{path}: at least one bolt property is needed": "{path}: hace falta al menos una propiedad de bulón",
     "{path}: there is no bolt property «{key}»": "{path}: no hay ninguna propiedad de bulón «{key}»",

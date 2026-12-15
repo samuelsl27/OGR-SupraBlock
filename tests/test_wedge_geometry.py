@@ -181,15 +181,13 @@ def test_the_tension_crack_cuts_the_rear_of_the_limited_wedge():
     assert abs(_volume(shape) - (_volume(plain) - cut)) <= 1e-9 * _volume(plain)
 
 
-def test_a_crack_that_does_not_cut_the_wedge_leaves_no_block_unless_its_area_is_under_the_minimum():
+def test_a_crack_that_does_not_cut_the_wedge_leaves_it_whole_with_or_without_a_minimum_area():
     """The trace of joint 1 on the upper face of the default wedge is about 8.4 m: a crack 20 m back
-    does not cut it."""
+    does not cut it, and the wedge is the one without crack (review R01-34, RF-1; until then, no block)."""
 
-    said = _wedge(_crack(20.0), DEFAULT, 1, 2)
-    assert said.code == "wedge.crack_not_cutting"
-    assert said.english == "Joints 1 and 2: no block is formed: the tension crack does not cut the wedge"
-    shape = _wedge(_crack(20.0, minimum=0.01), DEFAULT, 1, 2)
-    assert not shape.crack and abs(_volume(shape) - 245.604) < 0.001
+    for slope in (_crack(20.0), _crack(20.0, minimum=0.01)):
+        shape = _wedge(slope, DEFAULT, 1, 2)
+        assert not shape.crack and shape.crack_outside and abs(_volume(shape) - 245.604) < 0.001
 
 
 def test_a_crack_of_less_area_than_the_minimum_is_ignored():
@@ -198,9 +196,10 @@ def test_a_crack_of_less_area_than_the_minimum_is_ignored():
     assert _wedge(_crack(3.0, minimum=0.01), DEFAULT, 1, 2).crack
 
 
-def test_a_bench_width_that_leaves_the_wedge_shorter_than_the_crack_leaves_no_block():
+def test_a_bench_width_that_leaves_the_wedge_shorter_than_the_crack_leaves_it_whole():
     """The bench width scales the wedge before the crack is placed: a crack 8.45 m back cuts the maximum
-    wedge (its trace is about 8.6 m) but not the one the bench width of 7.5 m leaves."""
+    wedge (its trace is about 8.6 m) but not the one the bench width of 7.5 m leaves, which is the one without
+    crack (review R01-34, RF-1; until then, no block)."""
 
     p, c1, c2, rear, _ = _hand_tetrahedron(Slope(), DEFAULT[0], DEFAULT[1])
     full = np.linalg.norm(rear - c1)
@@ -208,4 +207,5 @@ def test_a_bench_width_that_leaves_the_wedge_shorter_than_the_crack_leaves_no_bl
     distance = 0.5 * (full + scaled)
     unlimited = with_group(_crack(distance), "upper_face", use_default_bench_width=True)
     assert _wedge(unlimited, DEFAULT, 1, 2).crack
-    assert _wedge(_crack(distance), DEFAULT, 1, 2).code == "wedge.crack_not_cutting"
+    shape = _wedge(_crack(distance), DEFAULT, 1, 2)
+    assert not shape.crack and shape.crack_outside and abs(_volume(shape) - 245.604) < 0.001

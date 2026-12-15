@@ -182,6 +182,8 @@ def used_keys() -> set[str]:
     # R01-04: the sentences that say where the angle of Barton-Bandis passes 70°, and the names of the joints
     keys |= set(result_ops.ANGLE_TEXTS.values()) | {n for names in result_ops.ANGLE_FACE_NAMES.values()
                                                      for n in names.values()}
+    # R01-34: the sentence that says the tension crack does not reach a block
+    keys |= set(result_ops.CRACK_TEXTS.values())
     return keys
 
 

@@ -80,6 +80,10 @@ ANGLE_FACE_NAMES = {"wedge": {"joint_1": "joint 1", "joint_2": "joint 2", "basal
 ANGLE_TEXTS = {"limited": "Barton-Bandis angle limited to 70° on: {faces}",
                "not_limited": "Barton-Bandis angle above 70° and not limited (70° from 90° on) on: {faces}"}
 
+#: R01-34, RF-2: the sentence that says the tension crack does not go through a wedge or a planar block, computed
+#: without it (a text of the interface)
+CRACK_TEXTS = {"outside": "The tension crack does not reach this block: it is computed without it"}
+
 Translate = Callable[[str], str]
 
 
@@ -111,6 +115,13 @@ def angle_limit_of(analysis: str, data: Mapping, row: Mapping, translate: Transl
 
     return angle_limit_text(analysis, row.get("angle_above_70") or (), bool(data.get("barton_bandis_limit", True)),
                             translate)
+
+
+def crack_note_of(row: Mapping, translate: Translate | None = None) -> str:
+    """R01-34, RF-2: the sentence that says the tension crack does not reach the block of ``row``, empty when it
+    does (or the row is of a result saved before R01-34, or of the toppling, which has no crack)."""
+
+    return (translate or _same)(CRACK_TEXTS["outside"]) if row.get("crack_outside") else ""
 
 
 def _views(project) -> Views:
@@ -335,7 +346,10 @@ def result_details(workspace: Workspace, project_id: str, analysis: str, block_i
             # that says so, empty without any (not in the text above, which is the contract of the MCP server, spec 019)
             "angle_above_70": list(row.get("angle_above_70") or ()),
             "barton_bandis_limit": bool(data.get("barton_bandis_limit", True)),
-            "angle_limit": angle_limit_of(analysis, data, row, translate)}
+            "angle_limit": angle_limit_of(analysis, data, row, translate),
+            # R01-34, RF-2: the tension crack does not reach the block, computed without it, and the sentence that says
+            # so, empty when it does
+            "crack_outside": bool(row.get("crack_outside")), "crack_note": crack_note_of(row, translate)}
 
 
 def toppling_blocks(workspace: Workspace, project_id: str, orientation_id: int | None = None,

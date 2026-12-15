@@ -470,6 +470,8 @@ def _wedge_data(candidate, roles, result, n, equilibrium, strengths, i, faces, w
         "crack_trace": float(max(edges[crack, face], edges[crack, upper])) if crack >= 0 else 0.0,
         "crack_persistence": float(result.persistence[n, crack]) if crack >= 0 else 0.0,
         "socket": bool(shape.socket), "tension_crack": bool(shape.crack),
+        # review R01-34, RF-2: the tension crack does not go through the wedge, which is computed without it
+        "crack_outside": bool(shape.crack_outside),
         "favourable": favoured,
         # the water on the wedge (spec 007, RF-25): the design force of all of it, the groundwater on the crack,
         # the ponded water

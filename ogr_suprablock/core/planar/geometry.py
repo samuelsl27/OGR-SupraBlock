@@ -29,7 +29,10 @@ planar theory of the program of reference writes it, C = B + (T, T tan ψs)). It
 truncates the block above the joint: it cuts away a rear vertex (of the joint and the upper face, behind the
 crest) and leaves every vertex of the slope face on the side kept; with an oblique joint and the true dip it
 may cut part of the length only. A crack of less area than the minimum (with that box ticked) is ignored.
-It cuts the block after the bench width.
+It cuts the block after the bench width. A crack that is not admitted (review R01-34,
+:func:`~ogr_suprablock.core.slope.crack.crack_verdict`): one that does not go through the block (behind the
+outcrop of the joint on the upper face or beyond the bench width, or in the air) leaves the block whole, which
+says so (RF-1, RF-2); through the slope face (RF-4), or with the slope face behind it (RF-3), there is no block.
 
 **The persistence** (spec 013, RF-4, RF-5; its decisions 6 and 8): the block is 2D (per metre, or the same section
 along the length given), so the length of its joint is the length of the plane in section, the area of its face over
@@ -57,6 +60,7 @@ from ogr_coreblock.orientation import apparent_dip, plane_normal
 
 from ogr_suprablock.core.bench.persistence import LARGE, SMALL, JointLimit, face_points, polygon_area
 from ogr_suprablock.core.messages import Said, say
+from ogr_suprablock.core.slope.crack import CUTS_FACE, NO_FRONT, OUTSIDE, crack_verdict
 from ogr_suprablock.core.slope.geometry import SlopeGeometry, slope_geometry
 from ogr_suprablock.core.slope.model import Slope
 
@@ -66,6 +70,8 @@ ROLES = (JOINT, FACE, UPPER, SIDE_1, SIDE_2)
 #: the lateral release surfaces and the crack cut the block without strength (spec 002)
 KINDS = {JOINT: FaceKind.JOINT, FACE: FaceKind.FREE, UPPER: FaceKind.FREE, SIDE_1: FaceKind.CLIP,
          SIDE_2: FaceKind.CLIP, CRACK: FaceKind.CLIP}
+#: why a crack that is not admitted leaves no block (review R01-34, RF-4, RF-3)
+_NOT_ADMITTED = {CUTS_FACE: "planar.crack_cuts_face", NO_FRONT: "planar.crack_no_front"}
 #: the definitions of orientation (RF-5, RF-6)
 TRUE_DIP, APPARENT_DIP = "true_dip", "apparent_dip"
 ORIENTATIONS = (TRUE_DIP, APPARENT_DIP)
@@ -100,6 +106,8 @@ class PlanarShape:
     #: it is not scaled)
     scaling: float = 1.0
     scaling_by: str = ""
+    #: the tension crack does not go through the block, which is the one without it (review R01-34, RF-1, RF-2)
+    crack_outside: bool = False
 
     @property
     def layout(self) -> BlockLayout:
@@ -272,17 +280,19 @@ def planar_blocks(slope: Slope, geometry: SlopeGeometry, joints: Sequence[tuple[
         cuts = _crack(built, normals, slope, geometry, origin, back, upper, tolerance)
     for k, (term, points, maximum, scaled_by) in built.items():
         index = rows[k]
-        normals_k, roles, crack, crack_angle = normals[k], ROLES, False, 0.0
+        normals_k, roles, crack, crack_angle, outside = normals[k], ROLES, False, 0.0, False
         cut = cuts.get(k)
-        if cut == "planar.crack_not_cutting":
+        if isinstance(cut, str) and cut == OUTSIDE:
+            outside = True  # review R01-34, RF-1: the block without crack
+        elif isinstance(cut, str):
             out[index] = say(cut, joint=numbers[index])
             continue
-        if cut is not None:
+        elif cut is not None:
             normals_k, term, crack_angle = cut
             roles, crack = ROLES + (CRACK,), True
         block_height = _height(points, origin, crest)
         out[index] = PlanarShape(normals_k, term, roles, block_height, maximum, block_height / maximum, scaled_by,
-                                 crack, length, per_metre, float(psi[index]), crack_angle)
+                                 crack, length, per_metre, float(psi[index]), crack_angle, crack_outside=outside)
     if scale:
         shaped = [i for i, shape in enumerate(out) if isinstance(shape, PlanarShape)]
         for i, shape in zip(shaped, scaled_planar([out[i] for i in shaped], scale, slope.material.unit_weight, origin,
@@ -401,8 +411,9 @@ def _bench(built: dict, normals, origin, back, width, tolerance, label: str = "b
 
 def _crack(built: dict, normals, slope, geometry, origin, back, upper, tolerance) -> dict:
     """For each block of ``built``: its half-spaces cut by the crack, their terms and the angle of the crack in
-    section; None when it is ignored (an area under the minimum); or the code of why there is no block (RF-4).
-    The admitted cuts are measured in one batch."""
+    section; None when it is ignored (an area under the minimum); :data:`~ogr_suprablock.core.slope.crack.OUTSIDE`
+    when it does not go through the block, which is then the one without crack (review R01-34, RF-1); or the code of
+    why there is no block (RF-4; R01-34, RF-3, RF-4). The admitted cuts are measured in one batch."""
 
     tension = slope.tension_crack
     # the point of the upper face T behind the crest, horizontally and perpendicular to it, at the origin
@@ -427,10 +438,17 @@ def _crack(built: dict, normals, slope, geometry, origin, back, upper, tolerance
         # slope face on the side kept (with an oblique joint it may cut part of the length only)
         if rear.any() and side[rear].max() > tolerance and side[on_face].max() <= tolerance:
             admitted[k] = (np.vstack([normals[k], normal]), np.append(term, float(normal @ point)))
+            continue
+        # review R01-34: outside the block it leaves the block whole (RF-1); through its slope face (RF-4) or with that
+        # face behind it (RF-3) there is no block, unless the box of the minimum area is ticked: then it counts as an
+        # area of 0 and is ignored, as before
+        verdict = crack_verdict(points - point, normal, back, on_face, tolerance)
+        if verdict == OUTSIDE:
+            out[k] = OUTSIDE
         elif tension.use_minimum_area:
             out[k] = None  # no area: under any minimum, the block is computed without the crack
         else:
-            out[k] = "planar.crack_not_cutting"
+            out[k] = _NOT_ADMITTED.get(verdict, "planar.crack_not_cutting")
     if admitted:
         keys = list(admitted)
         result = _blocks(np.array([admitted[k][0] for k in keys]), np.array([admitted[k][1] for k in keys]),
