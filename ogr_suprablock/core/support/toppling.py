@@ -15,9 +15,16 @@ In 3D each row j of a pattern is a row of bolts: per metre of slope, n_j · T / 
 length L of the slope (decision 5 of the spec; with the automatic length the section is per metre: T / Sh); a spot
 bolt, T / L (T per metre). T is the tensile capacity of the force diagram of its property (OGR-CoreBlock 008,
 ``force_diagram``, with the design properties of the standard, ``design_bolts`` of OGR-CoreBlock 009) where it
-crosses the base of the blocks, or, for a couple, where it leaves the block of its head. The head is on the top of the
-block under the point of the face, as a point load of spec 008 (``point_u``); the direction, the projection on the
-section of that of the bolt (x into the slope, z up; along the crest it does no work).
+crosses the base of the blocks, or, for a couple, where it leaves the block of its head; the direction, the projection
+on the section of that of the bolt (x into the slope, z up; along the crest it does no work).
+
+**Where it acts** (R01-02). The head is on the surface of the slope: on the face, on the line of the face at its level
+H − h (h its height below the crest); on the upper face, d behind the crest horizontally. The force acts there, along
+the bolt, on the block under the head (⌊u / Δx⌋, u the head along the base of the blocks); its length, the bedrock and
+the end of a couple are measured from it. That is where the program of reference applies a bolt: its batch results of
+the toppling tutorial on slope design with one and two bolts, horizontal and inclined, come out to 1e-7 with it (1.0 to
+5.9 % apart with the head moved onto the top of the block, which this program did before), and its tutorial 4 of
+slopes with the pattern of 2 m (2.093) needs the block under the head, not the one the bolt enters first.
 
 Units: lengths and coordinates in m, forces in kN per metre of slope.
 """
@@ -31,8 +38,6 @@ import numpy as np
 from ogr_coreblock.design import DesignStandard
 from ogr_coreblock.support import force_diagram
 
-from ogr_suprablock.core.loads.model import PointLoad
-from ogr_suprablock.core.loads.toppling import point_u
 from ogr_suprablock.core.slope.geometry import SlopeGeometry
 from ogr_suprablock.core.support.blocks import _design_properties
 from ogr_suprablock.core.support.layout import frame, sources
@@ -58,6 +63,19 @@ class TopplingBolts(NamedTuple):
     """The forces of the bolts on each block of a joint."""
 
     forces: list[list[BoltForce]]
+
+
+def _head(section, face: str, distance: float) -> tuple[float, float] | None:
+    """The head of a bolt in the section: on the slope face ``distance`` below the crest (its level H − h, the face
+    line at it), on the upper face ``distance`` behind it horizontally; None below the toe."""
+
+    if face == SLOPE_FACE:
+        z = section.height - distance
+        if z < -_TINY * section.spacing:
+            return None
+        return max(z, 0.0) / math.tan(math.radians(section.face_angle)), max(z, 0.0)
+    crest_x = section.height / math.tan(math.radians(section.face_angle))
+    return crest_x + distance, section.height + distance * math.tan(math.radians(section.upper_angle))
 
 
 def _bedrock_at(section, t_values, head, direction, n: int):
@@ -136,19 +154,16 @@ def toppling_bolts(support: Support | None, section, geometry: SlopeGeometry, or
             continue
         kind, params, table, *_ = props[source.property]
         for w, per_metre in source.rows(reach, length):
-            if source.face == SLOPE_FACE:
-                load = PointLoad(height_below_crest=w * down)
-            else:
-                load = PointLoad(face="upper_face", distance_from_crest=w * behind)
-            u = point_u(section, load)
-            if u is None:
+            head = _head(section, source.face, w * (down if source.face == SLOPE_FACE else behind))
+            if head is None:
                 continue
+            # the block under the head, as the program of reference (R01-02)
+            u = head[0] * math.cos(a) + head[1] * math.sin(a)
             i = int(math.floor(u / dx))
             if i == count and u <= count * dx * (1.0 + _TINY):
                 i = count - 1
             if not 0 <= i < count:
                 continue
-            head = section.to_section(u, section.top(i))
             t_rock = _bedrock_at(section, _crossings(section, head, planar, count), head, planar, count)
 
             def capacity(distance: float) -> float:

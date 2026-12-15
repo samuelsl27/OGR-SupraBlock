@@ -24,7 +24,7 @@ from ogr_suprablock.core.loads.model import (
     Seismic,
     SLOPE,
 )
-from ogr_suprablock.core.loads.toppling import point_u, toppling_loads
+from ogr_suprablock.core.loads.toppling import toppling_loads
 from ogr_suprablock.core.messages import Said
 from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.slope.model import Base, Material, Slope, SlopeFace, UpperFace
@@ -89,22 +89,18 @@ def test_a_pressure_acts_on_the_tops_with_the_crest_block_split_in_halves():
     assert all(abs(f.fx * math.cos(a) + f.fz * math.sin(a)) > 0.0 for f in found.forces[0])
 
 
-def test_a_point_load_acts_per_metre_on_the_top_of_the_block_under_its_point():
-    """RF-13: 6000 kN on a slope of 100 m are 60 kN/m; on the face, the point H − h above the toe; on the upper face,
-    d behind the crest, horizontally; on the top of the block under it."""
+def test_a_point_load_acts_per_metre_on_the_outline_of_the_blocks_at_its_point():
+    """RF-13 (R01-02): 6000 kN on a slope of 100 m are 60 kN/m; on the face, on the stepped outline of the blocks at
+    the level H − h; on the upper face, on the outline straight below the point d behind the crest, horizontally."""
 
     section, found = _forces(Loads(point_loads=(PointLoad(180.0, 0.0, 6000.0, height_below_crest=52.5),
                                                 PointLoad(180.0, 60.0, 9000.0, UPPER_FACE, 0.0, 18.0))))
     [(i, face), (j, upper)] = [(i, f) for i, forces in enumerate(found.forces) for f in forces]
     assert found.ignored == []
-    u = point_u(section, PointLoad(height_below_crest=52.5))
-    surface = section.surface_point(u)
-    assert abs(surface[1] - 40.0) < 1e-9 and i == int(u // section.spacing)
-    assert np.allclose((face.x, face.z), section.to_section(u, section.top(i)))
+    assert (i, face.x, face.z) == section.outline_at_level(40.0)
     assert np.allclose((face.fx, face.fz), (60.0, 0.0))
     crest_x = section.surface_point(section.crest_u)[0]
-    v = point_u(section, PointLoad(face=UPPER_FACE, distance_from_crest=18.0))
-    assert abs(section.surface_point(v)[0] - (crest_x + 18.0)) < 1e-9 and j == int(v // section.spacing)
+    assert (j, upper.x, upper.z) == section.outline_below(crest_x + 18.0)
     assert np.allclose((upper.fx, upper.fz), (90.0 * 0.5, -90.0 * math.sin(math.radians(60.0))))
 
 
