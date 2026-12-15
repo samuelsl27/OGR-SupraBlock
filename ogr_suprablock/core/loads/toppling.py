@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
 """The forces of the loads on the toppling blocks of a joint, in the section of the slope (spec 008, RF-6, RF-10,
-RF-13, RF-14, RF-15; plan, «Fuerzas del vuelco», «El punto de una carga puntual en el vuelco»).
+RF-13, RF-14, RF-15; plan, «Fuerzas del vuelco»; R01-02, the point of a point load).
 
 Per metre of slope, in the section of spec 006 (x horizontal into the slope from the toe, z up; u along the base of
 the blocks into the slope, v along the joints). The direction d̂ of a load is projected on the section: its component
@@ -15,12 +15,14 @@ toppling all forces are external forces of the block, whatever the model of a pr
   program of reference for toppling): each block takes p times the part of its width Δx that lies under the loaded
   face, at the middle of that part; the crest block splits its width in two halves, the front one for the slope face
   and the rear one for the upper face (decision 5 of the spec).
-- **A point load** of F kN is F / L kN per metre (L the length of the slope; 1 m with an automatic length), on the top
-  of the block under its point: on the slope face, the point H − h above the toe (h its height below the crest); on
-  the upper face, the point d behind the crest, horizontally. Both lie on straight pieces of the surface, linear in u:
-  u = z / (sin α + tan(θ − α) cos α) on the face, u = u_c + d / (cos α − tan(θu − α) sin α) behind the crest; the
-  block is ⌊u / Δx⌋ and the point is on its top at that u. A point off the face, or behind the last block, is left
-  out and said (RF-14).
+- **A point load** of F kN is F / L kN per metre (L the length of the slope; 1 m with an automatic length), on the
+  stepped outline of the blocks (R01-02; ``TopplingSection.outline``): on the slope face, at the level H − h above the
+  toe (h its height below the crest), the point of the outline a horizontal line meets first, on the top of a block or
+  on the exposed part of its joint; on the upper face, straight below the point d behind the crest (horizontally), the
+  point of the outline a vertical line meets first. That is where the program of reference applies them: its batch
+  results of the toppling tutorial on slope design and of problems 7 and 8 of its verification manual come out to
+  1e-7 with it, and 0.3 to 3.4 % apart with the top of the block under the point that this program used before. A
+  point below the toe, off the outline or on the rock of a step of the base is left out and said (RF-14).
 - **The seismic load**: k · W of each block at its centre of gravity (Hoek and Bray 1981), W its design weight.
 
 Each force takes the partial factor of the design standard (RF-15), as in the wedge (``core.loads.blocks``).
@@ -72,21 +74,20 @@ def _tan(degrees: float) -> float:
     return math.tan(math.radians(degrees))
 
 
-def point_u(section, load: PointLoad) -> float | None:
-    """The u of the point of a point load on the surface of the section, or None when it is off the slope face (RF-13,
+def point_position(section, load: PointLoad) -> tuple[int, float, float] | None:
+    """The block of a point load and its point (x, z) in the section, on the stepped outline of the blocks (R01-02):
+    at its level on the slope face, straight below it on the upper face; None when it falls on no block (RF-13,
     RF-14)."""
 
-    a = math.radians(section.base_angle)
     if load.face == SLOPE_FACE:
         z = section.height - load.height_below_crest
-        if z < 0.0:
-            return None
-        rise = math.sin(a) + _tan(section.face_angle - section.base_angle) * math.cos(a)
-        return z / rise if rise > 0.0 else None
-    run = math.cos(a) - _tan(section.upper_angle - section.base_angle) * math.sin(a)
-    if run <= 0.0:
+        found = section.outline_at_level(z) if z >= 0.0 else None
+    else:
+        crest_x = section.height / _tan(section.face_angle)
+        found = section.outline_below(crest_x + load.distance_from_crest)
+    if found is None or found[0] is None:
         return None
-    return section.crest_u + load.distance_from_crest / run
+    return found
 
 
 def toppling_loads(loads: Loads | None, section, weights, back, facing, length: float,
@@ -110,19 +111,16 @@ def toppling_loads(loads: Loads | None, section, weights, back, facing, length: 
             if hi - lo > _TINY * dx:
                 x, z = section.to_section(0.5 * (lo + hi), section.top(i))
                 forces[i].append(LoadForce("pressure", value * (hi - lo) * fx, value * (hi - lo) * fz, x, z))
-    # the point loads, per metre, on the block under their point (RF-13, RF-14)
+    # the point loads, per metre, on the stepped outline of the blocks (RF-13, RF-14; R01-02)
     ignored = []
     for row, load in enumerate(loads.point_loads, start=1):
-        u = point_u(section, load)
-        block = None if u is None else int(math.floor(u / dx))
-        if block is not None and block == count and u <= count * dx * (1.0 + _TINY):
-            block = count - 1  # the rear end of the last block
-        if block is None or not 0 <= block < count:
+        found = point_position(section, load)
+        if found is None:
             ignored.append(row)
             continue
+        block, x, z = found
         value = load.magnitude * load_factor(load.action, load.effect, standard) / length
         fx, fz = _in_section(load.unit(), back)
-        x, z = section.to_section(u, section.top(block))
         forces[block].append(LoadForce("point_load", value * fx, value * fz, x, z))
     # the seismic load at the centre of gravity (RF-10)
     acceleration = seismic_acceleration(loads, facing, standard)

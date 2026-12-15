@@ -388,8 +388,8 @@ class PointLoadsEditor(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         note = QLabel(tr("In the wedge and the planar failure a point load acts on every block with its face, through "
                          "its centre of gravity, as an active bolt. In the toppling it acts per metre of slope on the "
-                         "block under its point: on the slope face, its height below the crest; on the upper face, its "
-                         "horizontal distance from the crest."))
+                         "stepped outline of the blocks: on the slope face, at its level (its height below the crest); "
+                         "on the upper face, straight below its point (its horizontal distance from the crest)."))
         note.setWordWrap(True)
         layout.addWidget(note)
         self.table = QTableWidget(0, len(COLUMNS) + (1 if probabilistic else 0))

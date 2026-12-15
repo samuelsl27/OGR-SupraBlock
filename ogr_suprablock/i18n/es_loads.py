@@ -84,11 +84,13 @@ ES: dict[str, str] = {
         "Solo lo usa el vuelco con flexión: elígelo en «Ajustes del proyecto > Vuelco»",
     # the point loads (RF-11, RF-14)
     "In the wedge and the planar failure a point load acts on every block with its face, through its centre of "
-    "gravity, as an active bolt. In the toppling it acts per metre of slope on the block under its point: on the "
-    "slope face, its height below the crest; on the upper face, its horizontal distance from the crest.":
+    "gravity, as an active bolt. In the toppling it acts per metre of slope on the stepped outline of the blocks: on "
+    "the slope face, at its level (its height below the crest); on the upper face, straight below its point (its "
+    "horizontal distance from the crest).":
         "En la cuña y en la plana una carga puntual actúa sobre todo bloque que tenga su cara, por su centro de "
-        "gravedad, como un bulón activo. En el vuelco actúa por metro de talud sobre el bloque bajo su punto: en la "
-        "cara del talud, su altura bajo la cresta; en la cara superior, su distancia horizontal desde la cresta.",
+        "gravedad, como un bulón activo. En el vuelco actúa por metro de talud sobre el perfil escalonado de los "
+        "bloques: en la cara del talud, a su cota (su altura bajo la cresta); en la cara superior, en la vertical de "
+        "su punto (su distancia horizontal desde la cresta).",
     "Add Rows": "Añadir filas",
     "Copy": "Copiar",
     "Trend ({unit})": "Dirección ({unit})",

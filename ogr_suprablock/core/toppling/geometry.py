@@ -33,6 +33,9 @@ base is 90° − δ and the step nil; the conditions above are checked with it.
 **Types** (RF-10): two neighbours touch when the lower one rises past the step (y > b); the chains of blocks
 in contact are the groups, each with its toe (the lowest), and a block that touches none stands alone.
 
+**The stepped outline** (R01-02): the tops of the blocks and the exposed parts of the joints between them, from the
+toe. Point loads and bolts act on it, not on the plane of the face (``core.loads.toppling``, ``core.support.toppling``).
+
 Section coordinates for drawing (RF-17, RF-18): x horizontal into the slope from the toe, z up from it.
 
 Units: lengths and coordinates in m, angles in degrees.
@@ -182,6 +185,59 @@ class TopplingSection:
 
         return [self.point(i, 0.0, 0.0), self.point(i, 1.0, 0.0), self.point(i, 1.0, self.heights[i]),
                 self.point(i, 0.0, self.heights[i])]
+
+    # ---------------------------------------------------- the stepped outline (R01-02)
+
+    def outline(self) -> list[tuple[int | None, Point, Point]]:
+        """The stepped outline of the blocks in the section, from the toe: the exposed part of each joint between two
+        blocks (of the taller one: the front joint of a block that rises past the one before, the rear joint of one
+        that stands above the one after) and the top of each block, as pieces (block, start, end) in section
+        coordinates. Where the top of a block is below the base of the next, the step of the overall base shows
+        between them: a piece of rock, block None."""
+
+        dx = self.spacing
+        pieces: list[tuple[int | None, Point, Point]] = []
+        before = 0.0  # the level of the outline at the front joint of block k: the toe, then the top of block k − 1
+        for k in range(len(self.heights)):
+            u, top, base = k * dx, self.top(k), self.base_level(k)
+            if top > before:
+                if before < base:
+                    pieces.append((None, self.to_section(u, before), self.to_section(u, base)))
+                    before = base
+                pieces.append((k, self.to_section(u, before), self.to_section(u, top)))
+            elif top < before:
+                pieces.append((k - 1, self.to_section(u, before), self.to_section(u, top)))
+            pieces.append((k, self.to_section(u, top), self.to_section(u + dx, top)))
+            before = top
+        return pieces
+
+    def outline_at_level(self, z: float) -> tuple[int | None, float, float] | None:
+        """(block, x, z): the point of the outline at the level z that a horizontal line from outside the slope meets
+        first (the least x); None when the outline does not reach that level."""
+
+        found = None
+        tol = _TOL * self.spacing
+        for block, (x0, z0), (x1, z1) in self.outline():
+            if abs(z1 - z0) <= tol or not min(z0, z1) - tol <= z <= max(z0, z1) + tol:
+                continue  # a level piece (vertical joints): the joints at its ends hold its level
+            x = x0 + (x1 - x0) * (z - z0) / (z1 - z0)
+            if found is None or x < found[1] - tol:
+                found = (block, x, z)
+        return found
+
+    def outline_below(self, x: float) -> tuple[int | None, float, float] | None:
+        """(block, x, z): the point of the outline straight below x that a vertical line from above meets first (the
+        highest); None when the outline does not reach that x."""
+
+        found = None
+        tol = _TOL * self.spacing
+        for block, (x0, z0), (x1, z1) in self.outline():
+            if abs(x1 - x0) <= tol or not min(x0, x1) - tol <= x <= max(x0, x1) + tol:
+                continue  # an upright piece (vertical joints): the tops at its ends hold its x
+            z = z0 + (z1 - z0) * (x - x0) / (x1 - x0)
+            if found is None or z > found[2] + tol:
+                found = (block, x, z)
+        return found
 
 
 def _heights(section_args: dict, generation: str, bench: float | None) -> tuple[list[float], int, bool]:

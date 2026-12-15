@@ -30,17 +30,17 @@ def _toppling(support=None, couple=False, slope=SLOPE_78, joints=JOINTS_78):
 
 
 def test_a_bolt_anchored_in_the_bedrock_is_its_capacity_per_metre_at_its_head():
-    """RF-13 (the theory of toppling, §6.2): a spot bolt of T in a slope of L m is T / L kN/m at its head, on the top of
-    the block under its point, along the bolt in the section; the others none."""
+    """RF-13 (the theory of toppling, §6.2): a spot bolt of T in a slope of L m is T / L kN/m at its head, on the face
+    at its level (R01-02), along the bolt in the section; the others none."""
 
     _, orientation = _toppling(replace(PROBLEM_7A, spot_bolts=BOLTS[:1]))
     acting = [(b["index"], f) for b in orientation["blocks"] for f in b["bolt_forces"]]
     [(index, force)] = acting
     assert force["source"] == "spot_bolt:1" and force["end"] == "head"
     assert abs(force["force"][0] - 6000.0 / 100.0) < 1e-9 and abs(force["force"][1]) < 1e-9
-    block = orientation["blocks"][index - 1]
-    tops = [p for p in block["corners"]]
-    assert min(p[1] for p in tops) - 1e-9 <= force["point"][1] <= max(p[1] for p in tops) + 1e-9
+    level = 92.5 - HEIGHTS[0]
+    assert abs(force["point"][1] - level) < 1e-9
+    assert abs(force["point"][0] - level / math.tan(math.radians(56.6))) < 1e-9
 
 
 def test_a_row_of_a_pattern_is_its_bolts_along_the_length():
