@@ -270,3 +270,37 @@ def test_the_report_says_the_model_the_rock_and_the_ratios():
     assert "Point of force application (toppling): sliding, shearing and flexural blocks 0.75 · 0.75 · 0.90" in found
     assert "Friction angle of the intact rock 38.00°" in found and "Tensile strength of the intact rock 0.00 kPa" \
         in found
+
+
+def test_the_report_says_the_moment_is_calibrated_and_how_the_cohesion_acts():
+    """R01-01, RF-3 and RF-4: with the block flexure toppling the report says that the moment the columns resist is
+    calibrated and that the cohesion of the joints acts without a push, unlike in the block toppling; in Spanish too."""
+
+    import html
+    import re
+
+    from ogr_suprablock.api.ops import call
+    from ogr_suprablock.api.workspace import Document, Workspace
+
+    from ogr_suprablock.i18n import spanish
+
+    words = spanish()
+
+    def text(workspace, pid, language="en"):
+        translate = (lambda key: words.get(key, key)) if language == "es" else None
+        found = call(workspace, "report_html", project_id=pid, language=language, translate=translate)
+        body = found["html"].split("<body>", 1)[1]
+        return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body)))
+
+    workspace = Workspace(auto_compute=False)
+    pid = workspace.add(Document(default_project("metric_kpa")))
+    assert "calibrated" not in text(workspace, pid)
+    call(workspace, "settings_set", project_id=pid, toppling_model="block_flexure", compute=False)
+    found = text(workspace, pid)
+    assert ("Bending moment the columns resist M = 2/3·Δx²·(σt/F + N/Δx), calibrated against finite element results: "
+            "four times that of beam theory") in found
+    assert "Cohesion of the toppling joints Acts even where the block above does not push" in found
+    assert "only where it is pushed" in found
+    found = text(workspace, pid, "es")
+    assert "Momento que resisten las columnas M = 2/3·Δx²·(σt/F + N/Δx), calibrado con resultados de elementos" in found
+    assert "Cohesión de las juntas de vuelco Actúa aunque el bloque de arriba no empuje" in found

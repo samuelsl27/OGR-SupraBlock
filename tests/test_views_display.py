@@ -38,12 +38,13 @@ def _project(display=None, water=None):
 
 
 def _flexure_project():
-    """Tutorial 1 with the block flexure toppling (spec 018) and a rock (σt 400 kPa, c 10 kPa, φ 20°) whose
-    orientation of joint 1 has blocks of the five modes: stable, toppling, sliding, flexural and shearing."""
+    """Tutorial 1 with the block flexure toppling (spec 018, with the rules of R01-01) and a rock (σt 0 kPa, c 0 kPa,
+    φ 20°) whose orientation of joint 1 has blocks of the five modes: stable, toppling, sliding, flexural and
+    shearing."""
 
     project = _project()
     slope = project.section("slope")
-    rock = replace(slope.material, rock_tensile_strength=400.0, rock_cohesion=10.0, rock_friction_angle=20.0)
+    rock = replace(slope.material, rock_tensile_strength=0.0, rock_cohesion=0.0, rock_friction_angle=20.0)
     project = project.with_section("slope", replace(slope, material=rock))
     return project.with_section("settings", replace(project.section("settings"), toppling_model="block_flexure"))
 

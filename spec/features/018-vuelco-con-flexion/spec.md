@@ -1,7 +1,9 @@
 # Spec 018 — Vuelco con flexión
 
 > Estado: implementada y validada, **abierta** a falta del artículo completo de Aydan et al. (1989) (decisión de la
-> propietaria del 2026-12-13, a la vista de la demostración). Aprobada y reevaluada (2026-12-13). Sale de la spec 006 (su decisión 1): la propietaria decidió el
+> propietaria del 2026-12-13, a la vista de la demostración). **Cambiada por R01-01 (2026-12-15)**: el pie es de tipo 1,
+> el momento resistente es el calibrado y se valida contra los 22 casos de verificación del programa de referencia
+> (ver «Cambio R01-01»; RF-6, RF-8, RF-9, RF-10 y la tabla de validación). Aprobada y reevaluada (2026-12-13). Sale de la spec 006 (su decisión 1): la propietaria decidió el
 > 2026-12-09 llevar aquí el vuelco con flexión hasta tener una fuente que cerrara sus ecuaciones. El 2026-12-13 pidió
 > reevaluarla contra el código y la bibliografía, redactar el plan y las tareas e implementarla hasta completarla; dejó
 > ese día la parte disponible de Aydan et al. (1989), decidió seguir con ella (la versión completa está pedida) y
@@ -90,14 +92,14 @@ Ajuste y datos:
 Formación:
 
 - **RF-5** (estado): MIENTRAS el modelo sea vuelco con flexión, EL SISTEMA formará los bloques de cada junta de vuelco como la spec 006 (RF-3, RF-6 a RF-9) pero sobre una base recta perpendicular a la junta, sin escalones (la inclinación general de la base es 90° − buzamiento); las condiciones de RF-5 de la spec 006 se comprueban con esa base; y SI la inclinación general de la base del talud no coincide con ella, ENTONCES EL SISTEMA lo avisará en el resultado de esa junta con los dos ángulos.
-- **RF-6** (estado): MIENTRAS el modelo sea vuelco con flexión, EL SISTEMA hará de tipo 1 (de bloque) el bloque más alto de la junta y alternará hacia el pie: dos bloques vecinos nunca son del mismo tipo (Amini et al. 2012).
+- **RF-6** (estado): MIENTRAS el modelo sea vuelco con flexión, EL SISTEMA hará de tipo 1 (de bloque) el bloque del pie de cada grupo y alternará hacia arriba: dos bloques vecinos nunca son del mismo tipo (Amini et al. 2012; el pie, R01-01, RF-1).
 
 Equilibrio y FS:
 
 - **RF-7** (estado): MIENTRAS el modelo sea vuelco con flexión, EL SISTEMA resolverá cada bloque de tipo 1 como la spec 006 (RF-11, RF-13, RF-15): la fuerza que necesita para no volcar y para no deslizar, y la mayor positiva pasa al de abajo.
-- **RF-8** (estado): MIENTRAS el modelo sea vuelco con flexión, EL SISTEMA dará a cada bloque de tipo 2 la fuerza que necesita del de abajo para no flectar, por momentos respecto al centro de su base con el momento resistente de la sección, (Δx²/6)·(σt/F + N/Δx), siendo N la fuerza normal en la base (peso y fuerzas externas; Amini et al. 2012, ecuaciones 8 a 10), y la que necesita para no romper por corte de la roca, por el equilibrio de deslizamiento con la resistencia de la roca intacta en su base (su ecuación 13); la mayor positiva pasa al de abajo, y el bloque flecta si es la de flexión y rompe por corte si es la de corte.
-- **RF-9** (ubicuo): EL SISTEMA aplicará la fuerza que pasa un bloque en lo alto del contacto con el de abajo si vuelca, y a la relación del punto de aplicación (RF-4 y spec 008) de esa altura si desliza, rompe por corte o flecta; en un bloque de tipo 2 la fuerza del de abajo actúa a la relación de flexión de su contacto.
-- **RF-10** (ubicuo): EL SISTEMA dividirá por F todas las resistencias del vuelco con flexión: la de las juntas, la de la base, la cohesión y la fricción de la roca y su resistencia a tracción, con los valores de cálculo de la norma de diseño del proyecto (spec 004, RF-17; la roca con los factores de Mohr-Coulomb de OGR-CoreBlock 009), y dará el FS como la spec 006 (RF-14): el primer F con el que el pie necesita fuerza, entre 0,1 y 25.
+- **RF-8** (estado): MIENTRAS el modelo sea vuelco con flexión, EL SISTEMA dará a cada bloque de tipo 2 la fuerza que necesita del de abajo para no flectar, por momentos respecto al centro de su base (Amini et al. 2012, ecuaciones 8 a 10) con el momento resistente **calibrado** ⅔·Δx²·(σt/F + N/Δx), siendo N la fuerza normal transmitida, W·cos α + Nₑ + máx(0, Qₙ − Qₙ₋₁) (R01-01, RF-2 y RF-3), y la que necesita para no romper por corte de la roca, c·Δx + máx(0, N′)·tan φ con N′ la normal de su equilibrio (su ecuación 13); la mayor positiva pasa al de abajo, y el bloque flecta si es la de flexión y rompe por corte si es la de corte. La fuerza de corte por la roca, y la de deslizamiento de un bloque de tipo 1, se calculan primero sin el corte de la junta de abajo, y con él solo si así necesita fuerza (R01-01, RF-2).
+- **RF-9** (ubicuo): EL SISTEMA aplicará la fuerza que pasa un bloque a la relación de su modo (1 si vuelca; la del punto de aplicación, RF-4 y spec 008, si desliza, rompe por corte o flecta) de su altura, sin pasar de la altura del de abajo: Mₙ = mín(λ·hₙ₊₁, yₙ); la fuerza que recibe cada bloque del de abajo actúa en lo alto de su contacto (R01-01, RF-2). La junta entre dos bloques lleva su cohesión aunque el de arriba no empuje (R01-01, RF-4).
+- **RF-10** (ubicuo): EL SISTEMA dividirá por F todas las resistencias del vuelco con flexión salvo la resistencia a tracción de la base de un bloque de tipo 1, σt·Δx²/3 (R01-01, RF-6): la de las juntas, la de la base, la cohesión y la fricción de la roca y su resistencia a tracción, con los valores de cálculo de la norma de diseño del proyecto (spec 004, RF-17; la roca con los factores de Mohr-Coulomb de OGR-CoreBlock 009); y dará el FS recorriendo F desde 0,1 con un paso de 0,01 hasta el primero con el que el pie necesita fuerza, con bisección entre ese y el anterior, entre 0,1 y 25 (R01-01, RF-5).
 
 Resultados:
 
@@ -117,15 +119,18 @@ Validación numérica (regla 1; decisión 1). Tolerancias: las cifras que imprim
 
 | Caso | Fuente | Qué se compara |
 |---|---|---|
+| Los 22 casos de vuelco con flexión del manual de verificación del programa de referencia (R01-01) | Sus resultados por lotes (15 cifras) | El FS: los 21 sin presión en la cara a 1e-7 relativo; el de presión en la cara a menos del 3 % (fuera de alcance de R01-01, como en R01-02) |
+| Las tablas por bloque de los casos 1a, 2b, 2e y 3a (R01-01) | Las tablas de la referencia, para 100 m de talud | Las fuerzas de cada bloque, la que recibe y el corte de su junta de arriba, al FS de la referencia, a 0,1 kN en los 100 m |
+| Tutorial de vuelco con flexión de la referencia (R01-01) | Publicado | 0,912 con la roca por defecto (φ 38°) y 0,845 con φ 30°, a tres decimales |
+| Elementos finitos del manual de verificación (R01-01) | Publicado (15 casos) | Error absoluto medio por debajo del 4,5 % |
 | Chalus, columnas de tipo 1 | Amini et al. (2012), tabla 1 | Fuerzas de vuelco (8 columnas) y de deslizamiento con la cohesión de la base (7; la columna 2 tiene una errata, decisión 3) a F = 1, a ±0,001 MN (una unidad de la última cifra: las alturas van redondeadas al centímetro) |
 | Chalus, columnas de tipo 2 | Amini et al. (2012), tabla 1 | Fuerzas de flexión y de corte por la roca (6; las columnas 15 y 13 reciben del bloque de arriba una fuerza que la tabla no imprime, decisión 3; φ de la roca 58,31°) a F = 1, a ±0,001 MN |
 | Galandrood | Amini et al. (2012), tabla 2 | Fuerzas de vuelco de los 48 bloques de tipo 1 con la fuerza que reciben de la tabla; de flexión de los 42 de tipo 2 cuyo bloque de arriba no empata vuelco y deslizamiento (relación 1 si vuelca y 0,5 si desliza); de corte de los 47; de deslizamiento de los 28 bloques que no reciben fuerza; a ±0,001 MN |
-| Columna en voladizo | Teoría de vigas (σ máx = 6M/Δx² − N/Δx) | FS de flexión de un pie de tipo 2 bajo un bloque estable: σt·Δx²/6 / (½Wy sin α − WΔx cos α/6), a 1e-9 relativo |
-| Corte de la roca | Equilibrio de deslizamiento con Mohr-Coulomb | FS de corte de ese pie: (c·Δx + W cos α tan φ)/(W sin α), a 1e-9 relativo |
+| Columna en voladizo | Teoría de vigas (σ máx = 6M/Δx² − N/Δx) | El momento que resiste la sección con κ = ⅙ (``bending_capacity``), a 1e-12 relativo; el programa usa κ = ⅔ (R01-01) |
 | Modos combinados | Aydan et al. (1989), ecuaciones 6–8 y 17–19 | Las fronteras de una columna suelta (vuelco, deslizamiento, ambos) que dan sus ecuaciones 17–19 a 1e-9; y que, mientras valen, las fuerzas de las 18 y 19 nunca pasan de la mayor de vuelco y deslizamiento (decisión 2) |
 
-- Los FS publicados de Amini (2,6037 y 1,3802) y los de los casos de verificación del programa de referencia (1a–4c)
-  no son reproducibles (decisión 1): se dan en el informe de validación como comparación, sin tolerancia de aprobado.
+- Los FS publicados de Amini (2,6037 y 1,3802) no son reproducibles (decisión 1). Los de los casos de verificación del
+  programa de referencia sí, desde R01-01 (arriba).
 - Rendimiento: 10 orientaciones de 40 bloques con el vuelco con flexión en < 400 ms (B2), como el vuelco de bloques.
 
 ## UX
@@ -227,6 +232,8 @@ Clarificación contra el código de las specs 001–016, la `v0.1.5` de OGR-Core
    se desprecian en N) y los cortes de las juntas en el momento con la función de corte de la spec 006 (con la
    cohesión de la junta, que Amini no tiene). El manual de la referencia mete los cortes en N y repite el cálculo sin
    ellos tomando el menor; no se reproduce con él ningún caso (decisión 1) y la tabla de Amini sale con N ≅ W cos α.
+   **Cambiada por R01-01**: con el momento calibrado, la N del manual de la referencia (máx(0, Qₙ − Qₙ₋₁), que es
+   tomar el menor de los dos cálculos) sí reproduce sus casos; la de Amini queda para validar su tabla.
 7. **Puntos de aplicación (RF-9; antes RF-4).** La ayuda de la referencia: relaciones de 0,5 a 1 de la altura de la
    junta con el bloque de arriba, 0,75 si desliza o rompe por corte y 0,9 si flecta (Aydan y Kawamoto 1992 dan 0,75–1;
    Amini usa 1 en sus tablas y 0,5 para el bloque que desliza). La spec 008 ya tiene el diálogo con la del bloque que
@@ -241,6 +248,42 @@ Clarificación contra el código de las specs 001–016, la `v0.1.5` de OGR-Core
 10. **Colores, letras y columnas (RF-12, RF-13).** Los de la referencia: «Shear (gris oscuro), Flexural toppling (gris)»
     en sus opciones, y las columnas «Flexural Bending Block Vol.» y «Shearing Block Vol.» de su cálculo por lotes,
     que la spec 010 dejó para esta.
+
+## Cambio R01-01 (2026-12-15)
+
+La revisión 01 del programa (spec R01-01, fuera del repositorio porque nombra el programa de referencia) comparó este
+vuelco con flexión con los 22 casos del manual de verificación del programa de referencia: no acertaba ninguno, con un
+error medio del 24,5 % frente a sus elementos finitos, en los dos sentidos (el 2b daba por estable un talud en el
+límite). De la tabla por bloque de la referencia se dedujeron sus reglas, que reproducen los 21 casos sin presión en la
+cara a 1e-7 y sus tablas al céntimo. La propietaria decidió el 2026-12-14 adoptarlas, con el momento calibrado. Cambian
+RF-6, RF-8, RF-9, RF-10 y la decisión 6:
+
+1. **El pie es de tipo 1** y los tipos alternan hacia arriba (antes, el bloque más alto).
+2. **El momento resistente es ⅔·Δx²·(σt/F + N/Δx)**, cuatro veces el de la teoría de vigas, con N = W cos α + Nₑ +
+   máx(0, Qₙ − Qₙ₋₁). **Está calibrado**: no tiene deducción publicada. Es el que mejor se ajusta a los elementos
+   finitos publicados en ese manual: un 4,1 % de diferencia media en valor absoluto, frente a un 14,7 % por debajo con
+   ½ (sección agotada) y un 33,8 % por debajo con ⅙ (teoría de vigas). Lo dicen el informe y la nota del modelo.
+3. **El empuje del bloque de arriba** actúa a la relación de su modo de su propia altura, sin pasar de la del bloque
+   que lo recibe, Mₙ = mín(λ·hₙ₊₁, yₙ); **el de abajo**, en lo alto del contacto (antes, a la relación de flexión).
+4. **La cohesión de la junta actúa aunque el bloque de arriba no empuje.** En el vuelco de bloques no (spec 006,
+   decisión 5), y los dos modelos difieren a propósito. En el de bloques, los bloques giran sobre su esquina y se
+   separan, y una junta sin empuje está abierta. En el de flexión, las columnas siguen en contacto. Así lo calibra la
+   referencia: sin cohesión no sale ninguna de sus tablas, y su vuelco de bloques la aplica solo con empuje
+   (R01-33). El informe lo dice.
+5. **El corte por la roca y el deslizamiento del tipo 1 se calculan primero sin el corte de la junta de abajo**, y
+   con él solo si así el bloque necesita fuerza. El corte por la roca es c·Δx + máx(0, N′)·tan φ: la cohesión de la
+   roca actúa en toda la base.
+6. **La tracción de la base de un bloque de tipo 1**, σt·Δx²/3, no se divide por F.
+7. **La búsqueda del FS recorre F con un paso de 0,01.** La necesidad del pie no es monótona: cuando un bloque de
+   arriba pasa de deslizar a volcar, la altura de su empuje salta y el pie puede fallar en un intervalo estrecho de F.
+   La referencia no ve el de 1a (un 0,08 % de F, en 1,963; da 2,012) y sí el de 4a con Barton-Bandis (un 1,1 %, en
+   1,595). Cualquier paso entre 0,005 y 0,1 da los 22 casos. El vuelco de bloques conserva su búsqueda (spec 006,
+   decisión 5).
+
+Las tablas de Amini et al. (2012) siguen validando la ecuación de flexión con el momento de la teoría de vigas, que
+queda como su forma publicada (``flexure.bender`` con κ = ⅙). Las pruebas del voladizo y del corte de un pie de tipo 2
+dejan de aplicarse (el pie es de tipo 1) y se sustituyen por un caso cerrado de dos bloques y por las ecuaciones del
+estado límite (`tests/test_flexure_analysis.py`); la validación externa nueva está en `tests/test_flexure_reference.py`.
 
 ## Recibido de la spec 006 (2026-12-09)
 

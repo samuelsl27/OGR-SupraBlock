@@ -266,7 +266,8 @@ class TopplingPage(QWidget):
         self.model_note = QLabel(tr("Block toppling: the blocks topple or slide on a stepped base (Goodman and Bray "
                                     "1976). Block flexure toppling: on a straight base perpendicular to the joint, "
                                     "blocks that topple or slide alternate with columns that bend or shear through "
-                                    "the intact rock (Amini, Majdi and Veshadi 2012)."))
+                                    "the intact rock (Amini, Majdi and Veshadi 2012); the moment the columns resist "
+                                    "is calibrated against finite element results."))
         self.model_note.setWordWrap(True)
         layout.addRow("", self.model_note)
         self.couple = QCheckBox(tr("Internal bolts act as a force couple"))

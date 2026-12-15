@@ -19,10 +19,12 @@ ES: dict[str, str] = {
     "Toppling model:": "Modelo de vuelco:",
     "Block toppling: the blocks topple or slide on a stepped base (Goodman and Bray 1976). Block flexure toppling: on "
     "a straight base perpendicular to the joint, blocks that topple or slide alternate with columns that bend or shear "
-    "through the intact rock (Amini, Majdi and Veshadi 2012).":
+    "through the intact rock (Amini, Majdi and Veshadi 2012); the moment the columns resist is calibrated against "
+    "finite element results.":
         "Vuelco de bloques: los bloques vuelcan o deslizan sobre una base escalonada (Goodman y Bray 1976). Vuelco con "
         "flexión: sobre una base recta perpendicular a la junta, bloques que vuelcan o deslizan se alternan con "
-        "columnas que flectan o rompen por corte a través de la roca intacta (Amini, Majdi y Veshadi 2012).",
+        "columnas que flectan o rompen por corte a través de la roca intacta (Amini, Majdi y Veshadi 2012); el "
+        "momento que resisten las columnas está calibrado con resultados de elementos finitos.",
     "Only the toppling analysis uses it: tick «Toppling» in «Analysis»":
         "Solo la usa el análisis de vuelco: marca «Vuelco» en «Análisis»",
     # the status bar (RF-20, RF-21)
