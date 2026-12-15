@@ -19,7 +19,7 @@ import math
 import numpy as np
 
 from ogr_suprablock.core.joints.model import Family, JointProperty, Joints, Orientation, default_parameters
-from ogr_suprablock.core.planar.analysis import planar_results
+from ogr_suprablock.core.planar.analysis import PlanarOptions, planar_results
 from ogr_suprablock.core.slope.model import Material, Slope, SlopeFace, TensionCrack, UpperFace
 
 
@@ -40,8 +40,8 @@ def _joints(plane, model="mohr_coulomb", parameters=(0.0, 35.0, 0.0), waviness=0
     return Joints((prop,), (family,))
 
 
-def _block(slope, joints):
-    data = planar_results(slope, joints)
+def _block(slope, joints, options=PlanarOptions()):
+    data = planar_results(slope, joints, options)
     assert len(data["blocks"]) == 1, data["skipped"]
     assert data["per_metre"]
     return data["blocks"][0]
@@ -121,7 +121,9 @@ def test_cedar_bluff():
 
 #: Miller (1988), the 96 planar cases of the verification manuals of planar sliding (problem 5) and of
 #: slopes (planar, problem 1): for each set (JRC, waviness) and strength, the FS at 35° and 50° for the
-#: heights 30, 15, 6 and 3 m.
+#: heights 30, 15, 6 and 3 m. Miller computed Barton-Bandis without the limit of 70° (four of JRC 11 reach 70.0° to
+#: 77.7°): the project option of R01-04 unticked, as the source.
+MILLER_OPTIONS = PlanarOptions(barton_bandis_limit=False)
 MILLER = {
     (3.0, 3.0): {
         "power": ((1.269, 0.863), (1.414, 0.963), (1.634, 1.118), (1.828, 1.256)),
@@ -169,7 +171,7 @@ def test_the_96_cases_of_miller():
             for height, pair in zip((30.0, 15.0, 6.0, 3.0), rows):
                 for plane, fs in zip((35.0, 50.0), pair):
                     planar = _block(_slope(64.0, height, upper=14.0, unit_weight=2.7),
-                                    _miller_joints(name, jrc, waviness, plane))
+                                    _miller_joints(name, jrc, waviness, plane), MILLER_OPTIONS)
                     got.append(planar["fs"])
                     expected.append(fs)
     assert len(got) == 96
@@ -180,6 +182,7 @@ def test_the_first_case_of_miller_in_detail():
     """The same manuals, H 30 m, ψ 35°, JRC 3: W 1558.66 t/m, plane length 71.3487 m, σn 17.895 t/m², τ
     15.1448 t/m² (the length in section is the area of the plane per metre)."""
 
-    planar = _block(_slope(64.0, 30.0, upper=14.0, unit_weight=2.7), _miller_joints("jrc", 3.0, 3.0, 35.0))
+    planar = _block(_slope(64.0, 30.0, upper=14.0, unit_weight=2.7), _miller_joints("jrc", 3.0, 3.0, 35.0),
+                    MILLER_OPTIONS)
     assert abs(planar["weight"] - 1558.66) < 5e-3 and abs(planar["areas"]["joint"] - 71.3487) < 5e-5
     assert abs(planar["normal_stress"] - 17.895) < 5e-4 and abs(planar["shear_strength"] - 15.1448) < 1e-4

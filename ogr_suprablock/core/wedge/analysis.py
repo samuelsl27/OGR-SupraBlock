@@ -30,7 +30,7 @@ from ogr_coreblock.design import NONE, DesignStandard, design_joint, design_wate
 from ogr_coreblock.geometry import block, face_angle
 from ogr_coreblock.mechanics import FailureMode, block_equilibrium, sliding_direction
 from ogr_coreblock.orientation import intersection_line
-from ogr_coreblock.strength import MODELS, PARAMETER_SLOTS, shear_strength
+from ogr_coreblock.strength import HOEK_MAX_ANGLE, MODELS, PARAMETER_SLOTS, shear_strength
 
 from ogr_suprablock.core.bench.model import blocked
 from ogr_suprablock.core.bench.persistence import JointLimit, limit_of
@@ -111,6 +111,16 @@ class WedgeOptions:
     mode_filter: ModeFilter | None = None
     #: the limits the wedges are scaled to (spec 015, RF-10), key of the parameter → value: None without them
     scale: Mapping[str, float] | None = None
+    #: the angle of Barton-Bandis limited to 70° (R01-04, RF-1); without it, as OGR-CoreBlock 005 leaves it (RF-4)
+    barton_bandis_limit: bool = True
+
+
+def max_angle(limit: bool) -> float | None:
+    """The largest angle of Barton-Bandis OGR-CoreBlock 005 is given (its ``max_angle``, RF-9): the 70° of Hoek (2007,
+    ch. 4) with the limit of the project (R01-04, RF-1), None without it (RF-4: not limited up to 90°, 70° from 90° on).
+    Shared with the planar failure and the toppling."""
+
+    return HOEK_MAX_ANGLE if limit else None
 
 
 @dataclass(frozen=True)
@@ -162,19 +172,21 @@ def required_pressure(design_fs: float, fs: float, driving: float, resisting: fl
     return max(0.0, (design_fs * driving - resisting) / face_area) if face_area > 0.0 else math.nan
 
 
-def shear_strengths(model, designed, normal_force, normal_stress) -> np.ndarray:
+def shear_strengths(model, designed, normal_force, normal_stress, limit: float | None = None):
     """The shear strength τ(σn) of each face in contact, kPa, with the design values of its joint property
     (OGR-CoreBlock 005 and 009: its parameters and waviness, divided by its strength factor); 0 on a face the
     block leaves (spec 004, RF-10, decision 12). ``model`` and the rows of ``designed`` go face by face, as
-    ``normal_force`` (kN) and ``normal_stress`` (kPa) flattened. Shared with the planar failure (spec 005)."""
+    ``normal_force`` (kN) and ``normal_stress`` (kPa) flattened; ``limit`` is the largest angle of Barton-Bandis
+    (:func:`max_angle`). Also, face by face, whether the angle of Barton-Bandis of a face in contact passes 70°
+    (OGR-CoreBlock 005, ``beyond_angle_limit``; R01-04, RF-2). Shared with the planar failure (spec 005)."""
 
     force = np.asarray(normal_force, dtype=float).reshape(-1)
     stress = np.asarray(normal_stress, dtype=float).reshape(-1)
     contact = force > 0.0
     result = shear_strength(model, designed.params.reshape(-1, PARAMETER_SLOTS), designed.waviness.reshape(-1),
-                            np.where(contact, stress, 1.0))
+                            np.where(contact, stress, 1.0), max_angle=limit)
     tau = result.tau / np.asarray(designed.strength_factor, dtype=float).reshape(-1)
-    return np.where(contact, tau, 0.0)
+    return np.where(contact, tau, 0.0), contact & np.asarray(result.beyond_angle_limit, dtype=bool)
 
 
 def water_of(water: Water | None, slope: Slope, geometry, roles, result, keys_by_slot, joints: Joints,
@@ -366,15 +378,20 @@ def _measure(group: list[_Candidate], slope: Slope, geometry, joints: Joints, nu
         if bolted is not None:
             active = active + bolted.active[rows]
             passive = passive + bolted.passive[rows]
+        limit = max_angle(options.barton_bandis_limit)  # R01-04, RF-1
         equilibrium = block_equilibrium(
             unit[rows][:, list(faces)], result.face_area[rows][:, list(faces)], model.reshape(-1, k),
             designed.params.reshape(-1, k, PARAMETER_SLOTS), designed.waviness.reshape(-1, k), design_w, active,
-            passive, strength_factor=designed.strength_factor.reshape(-1, k))
-        strengths = shear_strengths(model, designed, equilibrium.normal_force, equilibrium.normal_stress).reshape(-1, k)
+            passive, max_angle=limit,
+            strength_factor=designed.strength_factor.reshape(-1, k))
+        strengths, above = shear_strengths(model, designed, equilibrium.normal_force, equilibrium.normal_stress, limit)
+        strengths, above = strengths.reshape(-1, k), above.reshape(-1, k)
         for i, n in enumerate(rows):
             out[n] = _wedge_data(group[n], roles, result, n, equilibrium, strengths[i], i, faces, weight[i],
                                  favourable[i * k:(i + 1) * k], angles, line, origin, back, slope, options,
                                  numbers, water, water_force_design[n], loads, bolted, shotcreted)
+            # R01-04, RF-2: the joints whose angle of Barton-Bandis passes 70°
+            out[n]["angle_above_70"] = [roles[faces[j]] for j in range(k) if above[i, j]]
     return out
 
 
@@ -544,7 +561,8 @@ def wedge_results(slope: Slope, joints: Joints, options: WedgeOptions = WedgeOpt
                "min_fs": None, "reason": None, "problems": [p.as_dict() for p in geometry.problems],
                "water": water_summary(options.water), "loads": loads_summary(options.loads),
                "support": support_summary(options.support), "optimization": None, "excluded": [],
-               "mode_filter": filtering.summary(options.mode_filter), "scale": {"limits": dict(options.scale or {})}}
+               "mode_filter": filtering.summary(options.mode_filter), "scale": {"limits": dict(options.scale or {})},
+               "barton_bandis_limit": bool(options.barton_bandis_limit)}  # R01-04, RF-2
     if geometry.problems:
         summary["reason"] = geometry.problems[0].as_dict()
         return summary
@@ -588,7 +606,8 @@ def options_of(settings) -> WedgeOptions:
     """The options of the project settings (spec 001's section, with the fields of this spec)."""
 
     return WedgeOptions(getattr(settings, "design_fs", 1.0), getattr(settings, "design_standard", NONE),
-                        getattr(settings, "block_shape", "wedge"), getattr(settings, "socket_wedges", False))
+                        getattr(settings, "block_shape", "wedge"), getattr(settings, "socket_wedges", False),
+                        barton_bandis_limit=getattr(settings, "barton_bandis_limit", True))
 
 
 def compute(project, cancelled, progress) -> dict:

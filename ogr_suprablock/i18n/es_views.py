@@ -352,4 +352,10 @@ ES: dict[str, str] = {
     'External': 'Externas',
     'Driving': 'Motora',
     'Normal': 'Normal',
+    # R01-04: where the angle of Barton-Bandis passes 70°
+    "Barton-Bandis angle limited to 70° on: {faces}": "Ángulo de Barton-Bandis limitado a 70° en: {faces}",
+    "Barton-Bandis angle above 70° and not limited (70° from 90° on) on: {faces}":
+        "Ángulo de Barton-Bandis por encima de 70° y sin limitar (70° a partir de 90°) en: {faces}",
+    "sliding plane": "plano de deslizamiento", "toppling joints": "juntas de vuelco",
+    "base of the blocks": "base de los bloques",
 }

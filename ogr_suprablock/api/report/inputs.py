@@ -94,6 +94,7 @@ def project_settings(ctx: Context) -> str:
             (t(SETTINGS_LABELS["block_generation"]), ctx.choice(settings.block_generation)),
             (t(SETTINGS_LABELS["toppling_model"]), ctx.choice(settings.toppling_model)),  # spec 018, RF-16
             (t(SETTINGS_LABELS["bolt_force_couple"]), ctx.yes(settings.bolt_force_couple)),
+            (t(SETTINGS_LABELS["barton_bandis_limit"]), ctx.yes(settings.barton_bandis_limit)),  # R01-04, RF-5
             (t(SETTINGS_LABELS["analysis_type"]),
              t(SETTINGS_LABELS["probabilistic" if settings.probabilistic else "deterministic"]))]
     if settings.toppling_model == "block_flexure":  # spec 018, RF-16: the ratios only it uses

@@ -172,7 +172,8 @@ class Settings:
     ``"block_flexure"`` (spec 018, RF-1); whether the bolts anchored inside
     the toppling blocks act as a force couple (spec 009, RF-14); the statistics of spec 012 (RF-1, RF-9): whether the
     analysis is probabilistic, the sampling method, the number of samples, and the seed, constant (``seed``) or taken
-    from the clock at each calculation."""
+    from the clock at each calculation; whether the angle of Barton-Bandis is limited to 70° (R01-04, RF-1: Barton and
+    Choubey 1977; Hoek 2007, ch. 4), ticked by default."""
 
     analyses: Mapping[str, bool]
     design_fs: float = 1.0
@@ -189,6 +190,7 @@ class Settings:
     constant_seed: bool = True
     seed: int = DEFAULT_SEED
     toppling_model: str = BLOCK
+    barton_bandis_limit: bool = True
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "analyses", MappingProxyType(dict(self.analyses)))
@@ -248,7 +250,8 @@ class SettingsSection:
         return Settings({key: True for key in self._registered()})
 
     def read(self, data: Any, path: str) -> Settings:
-        data = expect_object(data, path, ("analyses", "design", "wedge", "planar", "toppling", "statistics"))
+        data = expect_object(data, path, ("analyses", "design", "wedge", "planar", "toppling", "statistics",
+                                          "strength"))
         registered = self._registered()
         analyses = expect_object(data["analyses"], f"{path}.analyses", registered)
         values = {key: expect_bool(analyses[key], f"{path}.analyses.{key}") for key in registered}
@@ -265,6 +268,7 @@ class SettingsSection:
         planar = expect_object(data["planar"], f"{path}.planar", ("orientation_definition",))
         toppling = expect_object(data["toppling"], f"{path}.toppling",
                                  ("block_generation", "toppling_model", "bolt_force_couple"))
+        strength = expect_object(data["strength"], f"{path}.strength", ("barton_bandis_limit",))  # R01-04
         settings = Settings(values, design_fs, standard, user_standards,
                             expect_choice(wedge["block_shape"], f"{path}.wedge.block_shape", BLOCK_SHAPES),
                             expect_bool(wedge["socket_wedges"], f"{path}.wedge.socket_wedges"),
@@ -276,7 +280,9 @@ class SettingsSection:
                             *_statistics(data["statistics"], f"{path}.statistics"),
                             # spec 018, RF-1
                             expect_choice(toppling["toppling_model"], f"{path}.toppling.toppling_model",
-                                          TOPPLING_MODELS))
+                                          TOPPLING_MODELS),
+                            # R01-04, RF-5
+                            expect_bool(strength["barton_bandis_limit"], f"{path}.strength.barton_bandis_limit"))
         check_settings(settings, path)
         return settings
 
@@ -291,14 +297,17 @@ class SettingsSection:
                              "bolt_force_couple": bool(value.bolt_force_couple)},
                 "statistics": {"probabilistic": bool(value.probabilistic), "sampling": value.sampling,
                                "samples": int(value.samples), "constant_seed": bool(value.constant_seed),
-                               "seed": int(value.seed)}}
+                               "seed": int(value.seed)},
+                "strength": {"barton_bandis_limit": bool(value.barton_bandis_limit)}}
 
     def fingerprint_data(self, value: Settings) -> dict:
         """Without the names of the standards and those not chosen: only what moves a result. The statistics are not
         here: the fingerprint of the model takes them, with the distributions, only when the analysis is
         probabilistic (spec 012, plan, «La huella del modelo no cambia en determinista»). Nor is the toppling model:
         the fingerprint of the model takes it, with the data only the block flexure uses, only with that model, so
-        that a file of format 15 keeps its fingerprint (spec 018)."""
+        that a file of format 15 keeps its fingerprint (spec 018). Nor is the limit of Barton-Bandis: the fingerprint of
+        the model takes it only when a joint property uses that model, so that a file of format 16 without it keeps
+        its fingerprint (R01-04)."""
 
         return {"analyses": dict(value.analyses), "design_fs": float(value.design_fs),
                 "factors": [float(v) for v in value.design_standard.factors],

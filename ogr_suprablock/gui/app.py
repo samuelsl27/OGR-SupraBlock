@@ -171,6 +171,8 @@ class SupraBlockApp:
             settings["toppling"] = {"block_generation": values["block_generation"]}
             if "toppling_model" in values:  # spec 018, RF-1
                 settings["toppling"]["toppling_model"] = values["toppling_model"]
+        if "barton_bandis_limit" in values:  # R01-04, RF-5
+            settings["strength"] = {"barton_bandis_limit": bool(values["barton_bandis_limit"])}
         stored = {"units": values["units"], "settings": settings}
         self._set(DEFAULTS_KEY, json.dumps(stored))
 

@@ -39,4 +39,13 @@ ES: dict[str, str] = {
     "The project as it is now": "El proyecto tal como está ahora",
     "Close": "Cerrar",
     "Project {number}": "Proyecto {number}",
+    # R01-04: the limit of the angle of Barton-Bandis
+    "Limit the Barton-Bandis angle to 70°": "Limitar a 70° el ángulo de Barton-Bandis",
+    "φr + JRC·log(JCS/σn) grows without limit at low normal stress; Barton and Choubey (1977) and Hoek (2007) advise "
+    "not to pass 70°": "φr + JRC·log(JCS/σn) crece sin límite con tensiones normales bajas; Barton y Choubey (1977) y "
+                       "Hoek (2007) aconsejan no pasar de 70°",
+    "Untick it only to repeat a case computed without the limit, such as Miller (1988): between 70° and 90° the "
+    "factor of safety soars, and from 90° on 70° is used.":
+        "Desmárcala solo para repetir un caso calculado sin el tope, como Miller (1988): entre 70° y 90° el factor de "
+        "seguridad se dispara, y a partir de 90° se usan 70°.",
 }

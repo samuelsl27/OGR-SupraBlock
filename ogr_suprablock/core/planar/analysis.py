@@ -63,6 +63,7 @@ from ogr_suprablock.core.wedge.analysis import (
     loads_data,
     loads_favoured,
     loads_summary,
+    max_angle,
     kept_bolts,
     movement_without_bolts,
     ponded_favours,
@@ -106,6 +107,8 @@ class PlanarOptions:
     mode_filter: ModeFilter | None = None
     #: the limits the blocks are scaled to (spec 015, RF-10), key of the parameter → value: None without them
     scale: Mapping[str, float] | None = None
+    #: the angle of Barton-Bandis limited to 70° (R01-04, RF-1); without it, as OGR-CoreBlock 005 leaves it (RF-4)
+    barton_bandis_limit: bool = True
 
 
 def _finite(value) -> float | None:
@@ -156,12 +159,14 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
                                  shapes[0].layout, normals, ds, result, movement, options.standard,
                                  options.bolt_details)
         active, passive = active + bolted.active, passive + bolted.passive
+    limit = max_angle(options.barton_bandis_limit)  # R01-04, RF-1
     equilibrium = block_equilibrium(
         unit[:, [joint]], result.face_area[:, [joint]], model.reshape(-1, 1),
         designed.params.reshape(-1, 1, PARAMETER_SLOTS), designed.waviness.reshape(-1, 1), design_w, active,
-        passive, strength_factor=designed.strength_factor.reshape(-1, 1))
+        passive, max_angle=limit,
+        strength_factor=designed.strength_factor.reshape(-1, 1))
 
-    strengths = shear_strengths(model, designed, equilibrium.normal_force, equilibrium.normal_stress)
+    strengths, above = shear_strengths(model, designed, equilibrium.normal_force, equilibrium.normal_stress, limit)
     origin = np.array(slope.origin, dtype=float)
     back = np.array(geometry.back_vector, dtype=float)
     out = []
@@ -220,6 +225,8 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
             "loads": loads_data(loads, i),
             # its bolts and its shotcrete (spec 009, RF-19)
             "support": support_data(bolted, shotcreted, i),
+            # R01-04, RF-2: the sliding joint, when its angle of Barton-Bandis passes 70°
+            "angle_above_70": ["joint"] if above[i] else [],
         })
     return out
 
@@ -234,7 +241,8 @@ def planar_results(slope: Slope, joints: Joints, options: PlanarOptions = Planar
                "problems": [p.as_dict() for p in geometry.problems], "water": water_summary(options.water),
                "loads": loads_summary(options.loads), "support": support_summary(options.support),
                "optimization": None, "excluded": [], "mode_filter": filtering.summary(options.mode_filter),
-               "scale": {"limits": dict(options.scale or {})}}
+               "scale": {"limits": dict(options.scale or {})},
+               "barton_bandis_limit": bool(options.barton_bandis_limit)}  # R01-04, RF-2
     if geometry.problems:
         summary["reason"] = geometry.problems[0].as_dict()
         return summary
@@ -279,7 +287,8 @@ def options_of(settings) -> PlanarOptions:
     """The options of the project settings (spec 001's section, with the fields of specs 004 and 005)."""
 
     return PlanarOptions(getattr(settings, "design_fs", 1.0), getattr(settings, "design_standard", NONE),
-                         getattr(settings, "orientation_definition", TRUE_DIP))
+                         getattr(settings, "orientation_definition", TRUE_DIP),
+                         barton_bandis_limit=getattr(settings, "barton_bandis_limit", True))
 
 
 def compute(project, cancelled, progress) -> dict:
