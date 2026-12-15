@@ -134,9 +134,10 @@ def test_the_persistence_acts_only_in_a_probabilistic_analysis():
     assert not persistence_on(on) and not design_on(on)
     probabilistic = on.with_section("settings", replace(on.section("settings"), probabilistic=True))
     assert persistence_on(probabilistic) and design_on(probabilistic)
-    # with the bench design on, its persistence (spacing and joints) is the one of its first analysis (decision 16)
+    # with the bench design on, the persistence of its first analysis is that of the other tab only when ticked:
+    # unticked, infinite joints (R01-37, which corrects decision 16)
     only_design = probabilistic.with_section("bench", Bench(Persistence(active=False), Design(active=True)))
-    assert persistence_on(only_design)
+    assert not persistence_on(only_design) and design_on(only_design)
 
 
 # ------------------------------------------------------------ format 13 (RF-21)

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""Spec 013, «Validación numérica» (a) to (c): the bench design against external references (rule 1).
+"""Spec 013, «Validación numérica» (a) to (c): the bench design against external references (rule 1); and R01-37: the
+tutorial (b) with the persistence analysis unticked, as the program of reference computes it.
 
 The programs of reference are not named (rule 9): «tutorial 6» is that of the integrated one (its file and capture
 164), «the wedge tutorial 10» and «the planar tutorial 6» those of its wedge and planar programs (their help, with every
@@ -22,7 +23,7 @@ from dataclasses import replace
 import test_toppling_analysis as toppling_cases
 from _probabilistic import tutorial_5
 
-from ogr_suprablock.core.bench.aggregate import angle_summary
+from ogr_suprablock.core.bench.aggregate import angle_summary, finish
 from ogr_suprablock.core.bench.design import _rows_and_generated, angled, run_bench
 from ogr_suprablock.core.bench.model import SMALL, Bench, Design, JointLength, Persistence
 from ogr_suprablock.core.joints.model import DIP_DIP_DIRECTION, FISHER
@@ -132,6 +133,43 @@ def test_the_bench_design_of_the_wedge_tutorial_10():
         assert abs(item["probability_of_failure"] - expected) <= tolerance, (angle, item["probability_of_failure"])
         if angle in WEDGE_10_WIDTH:
             assert abs(item["minimum_width"] - WEDGE_10_WIDTH[angle]) <= 0.4, (angle, item["minimum_width"])
+
+
+def test_the_wedge_tutorial_10_with_the_persistence_off():
+    """R01-37: the tutorial as the program of reference computes it with the persistence analysis unticked (its
+    default spacing, large, is not applied): its chart within the margin of (b), no fall from 45° to 90° (it rises to
+    90°, says its text; its chart is flat from 75°, so within 0.01, the noise of the plateau, where the defect fell by
+    0.09), the angle of normalized frequency 0.2 at 55° (its text: 20 % of failures admitted, Carvalho 2002), and at
+    90° the probabilistic analysis of that angle (spec 013, NFR d). 2000 samples, half those of (b): the tolerance
+    grows with them."""
+
+    from ogr_suprablock.core.probabilistic.run import run
+
+    project = _wedge_tutorial_10(2000)
+    design = replace(project.section("bench").design, minimum=40.0)
+    project = project.with_section("bench", Bench(Persistence(), design))
+    samples = draw(project)
+    assert "persistence.position" not in samples.names
+    items = []
+    for angle, expected in WEDGE_10_FAILURE.items():
+        model = angled(project, float(angle), design.bench_width)
+        rows, generated = _rows_and_generated(model, "wedge", samples, lambda: False, None, PROCESSES)
+        item = angle_summary("wedge", float(angle), design.bench_width, design, 1.0,
+                             [r for r in rows if r["weight"] >= 1.0], generated)
+        tolerance = 3.0 * math.sqrt(_se(expected, 2000) ** 2 + _se(expected, 10000) ** 2) + 0.005
+        assert abs(item["probability_of_failure"] - expected) <= tolerance, (angle, item["probability_of_failure"])
+        items.append(item)
+    curve = [i["probability_of_failure"] for i in items if i["angle"] >= 45.0]
+    assert all(b >= a - 0.01 for a, b in zip(curve, curve[1:])), curve
+    assert abs(finish(items, design)["normalized_angle"] - 55.0) <= 2.5
+    # 90°: every wedge of the bench (no minimum weight) is that of the probabilistic analysis of the face at 90°
+    slope = project.section("slope")
+    vertical = project.with_section("slope", replace(slope, face=replace(slope.face, dip=90.0))).with_section(
+        "bench", Bench())
+    summary = run(vertical, "wedge", count=PROCESSES)["probabilistic"]["summary"]
+    assert (generated, len(rows)) == (summary["generated"], summary["valid"])
+    assert angle_summary("wedge", 90.0, design.bench_width, design, 1.0, rows, generated)[
+        "probability_of_failure"] == summary["probability_of_failure"]
 
 
 # ------------------------------------------------------------ (c) tutorial 6 of the planar program

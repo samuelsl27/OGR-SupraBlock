@@ -177,13 +177,21 @@ def blocked(project) -> Said | None:
 
 
 def persistence_on(project) -> bool:
-    """Whether the persistence acts on the calculation (RF-1): probabilistic and ticked, or the bench design on."""
+    """Whether the persistence acts on the calculation (RF-1): probabilistic and ticked. The bench design alone does not
+    turn it on: its first analysis then takes infinite joints, as the probabilistic analysis of each angle (R01-37,
+    RF-1; it corrects decision 16, which applied the spacing of an unticked persistence)."""
 
     settings = project.section("settings")
     if not settings.probabilistic or "bench" not in project.sections:
         return False
-    bench = project.section("bench")
-    return bench.persistence.active or bench.design.active
+    return bool(project.section("bench").persistence.active)
+
+
+def bench_on(project) -> bool:
+    """Whether the ``bench`` section acts (probabilistic, and the persistence or the bench design ticked): what keeps
+    the scaling off (spec 015, RF-14) and what enters the fingerprint (RF-21)."""
+
+    return persistence_on(project) or design_on(project)
 
 
 def design_on(project) -> bool:

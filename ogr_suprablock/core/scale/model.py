@@ -114,9 +114,9 @@ def scaling_on(project) -> bool:
 def scale_blocked(project) -> Said | None:
     """What keeps the scaling off (RF-14): the persistence analysis or the bench design acting (spec 013), or None."""
 
-    from ogr_suprablock.core.bench.model import persistence_on
+    from ogr_suprablock.core.bench.model import bench_on
 
-    if persistence_on(project):
+    if bench_on(project):  # the persistence or the bench design (R01-37: no longer one function)
         return say("scale.blocked_persistence")
     return None
 

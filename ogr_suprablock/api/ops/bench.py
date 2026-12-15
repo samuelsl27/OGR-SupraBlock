@@ -56,6 +56,16 @@ TEXTS = {
     "no_failures": "no block fails",
     "second": "The probability of sliding of each cell comes from a second analysis, separate from the first: large "
               "joint spacing and infinite joints, so that every block the geometry admits is formed.",
+    # R01-37, RF-3: how the first analysis was computed
+    "first_off": "First analysis without the persistence analysis: infinite joints, as the probabilistic analysis of "
+                 "each angle.",
+    "first_on": "First analysis with the persistence analysis: {spacing} joint spacing, joint length as {length}; "
+                "{joints}.",
+    "large": "large", "small": "small (ubiquitous joints)",
+    "persistence": "persistence", "trace_length": "trace length",
+    "joint_1": "joint 1", "joint_2": "joint 2", "sliding_plane": "joint 1 (the sliding plane)",
+    "infinite": "{joint} infinite", "finite": "{joint} of {mean} {unit}",
+    "sampled": "{joint} of mean {mean} {unit}, sampled",
 }
 
 
@@ -116,6 +126,35 @@ def _bench_data(workspace: Workspace, project_id: str, analysis: str) -> Mapping
     if "bench" not in data:
         raise ApiError(say("bench.no_result", analysis=Term(NAMES[analysis])))
     return data["bench"]
+
+
+def first_note(bench: Mapping, analysis: str, units: str, places: int, translate: Translate) -> str | None:
+    """R01-37, RF-3: how the first analysis of the bench design ``bench`` (as the result keeps it) was computed: without
+    the persistence (infinite joints), or its spacing, the definition of the length and the length of each joint (in
+    the planar failure only joint 1, the sliding plane: spec 013, RF-3). None for the toppling, which takes no
+    persistence (spec 013, RF-7). A result written before R01-37 has no ``persistence_applied``: its first analysis
+    applied the persistence written, ticked or not."""
+
+    from ogr_suprablock.core.probabilistic.distribution import read_optional
+
+    if analysis == "toppling":
+        return None
+    if not bench.get("persistence_applied", True):
+        return translate(TEXTS["first_off"])
+    persistence = bench["persistence"]
+    joints = []
+    for key in ("joint_1",) if analysis == "planar" else ("joint_1", "joint_2"):
+        joint = persistence[key]
+        name = translate(TEXTS["sliding_plane" if analysis == "planar" else key])
+        if not joint["active"]:
+            joints.append(translate(TEXTS["infinite"]).format(joint=name))
+            continue
+        distribution = read_optional(joint["distribution"], key)
+        kind = "sampled" if distribution is not None and distribution.varies() else "finite"
+        mean = _text(shown(joint["mean"], "length", units), places, "")
+        joints.append(translate(TEXTS[kind]).format(joint=name, mean=mean, unit=unit_symbol(units, "length")))
+    return translate(TEXTS["first_on"]).format(spacing=translate(TEXTS[persistence["spacing"]]),
+                                               length=translate(TEXTS[persistence["length"]]), joints="; ".join(joints))
 
 
 def _text(value, places: int, missing: str) -> str:
@@ -187,7 +226,10 @@ def bench_table(workspace: Workspace, project_id: str, analysis: str, angle: flo
            "skipped": skipped, "angles": [a["angle"] for a in computed], "steepest": bench["steepest"],
            "normalized_angle": bench["normalized_angle"], "threshold": bench["threshold"],
            "persistence": bench["persistence"], "cells": None, "angle": None,
-           "second_note": translate(TEXTS["second"]) if bench.get("second") else None}
+           "second_note": translate(TEXTS["second"]) if bench.get("second") else None,
+           # R01-37, RF-3: the persistence of the first analysis (the docstring is text of the MCP contract)
+           "persistence_applied": bool(bench.get("persistence_applied", True)) and analysis != "toppling",
+           "first_note": first_note(bench, analysis, units, places["length"], translate)}
     if not blocks or not computed:
         return out
     chosen = computed[0] if angle is None else next((a for a in computed if abs(a["angle"] - float(angle)) < 1e-9),

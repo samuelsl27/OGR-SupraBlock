@@ -170,9 +170,10 @@ class BenchEditor(QWidget):
             include_maximum=False))
         form.addRow(_note(tr("Each bench face angle is computed with the same samples, its dip fixed: the distribution "
                              "of the dip of the slope face and that of the bench width are kept and not sampled. The "
-                             "persistence of the first analysis is that of the other tab; a second analysis, with "
-                             "large spacing and infinite joints, gives the probability of sliding of each cell. The "
-                             "spill width is that of Gibson et al. (2006).")))
+                             "first analysis takes the persistence of the other tab only when «Persistence analysis» "
+                             "is ticked; without it the joints are infinite, as in the probabilistic analysis of each "
+                             "angle. A second analysis, with large spacing and infinite joints, gives the probability "
+                             "of sliding of each cell. The spill width is that of Gibson et al. (2006).")))
         return page
 
     # -------------------------------------------------------- state
@@ -182,8 +183,9 @@ class BenchEditor(QWidget):
         self.changed.emit()
 
     def _update(self) -> None:
-        """Grey what does not act, saying why (B6): everything with a crack or a basal joint (RF-6); the joints while
-        neither box is ticked; the width or the angle of the option not chosen."""
+        """Grey what does not act, saying why (B6): everything with a crack or a basal joint (RF-6); the length, the
+        spacing and the joints while the persistence is not ticked, also with the bench design (R01-37, RF-2: it takes
+        infinite joints then); the width or the angle of the option not chosen."""
 
         blocked = self.bench.get("blocked") or ""
         for box in (self.persistence, self.design):
@@ -191,8 +193,8 @@ class BenchEditor(QWidget):
                 _enable(box, False, blocked)
             else:
                 _enable(box, True, "")
-        acting = self.persistence.isChecked() or self.design.isChecked()
-        off = tr("Tick «Persistence analysis» or «Bench design» first")
+        acting = self.persistence.isChecked()
+        off = tr("Tick «Persistence analysis» first: without it the joints are infinite, also in the bench design")
         for widget in (self.length, self.spacing, *self.joints.values()):
             _enable(widget, acting, off)
         for key, tick in self.joints.items():
