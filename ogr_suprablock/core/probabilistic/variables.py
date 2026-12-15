@@ -477,13 +477,15 @@ def fingerprint_data(project) -> dict | None:
 
 
 def _bench_fingerprint(project) -> dict | None:
-    """The persistence and the bench design when they act (spec 013, RF-21, decision 19)."""
+    """The persistence and the bench design when they act (spec 013, RF-21, decision 19): the persistence only when it
+    is ticked (R01-37), so that a bench design computed with the persistence it applied unticked is no longer
+    current, and the fingerprint of a ticked one is that of before."""
 
-    from ogr_suprablock.core.bench.model import persistence_on
+    from ogr_suprablock.core.bench.model import bench_on, persistence_on
     from ogr_suprablock.core.bench.section import write_design, write_persistence
 
-    if "bench" not in project.sections or not persistence_on(project):
+    if "bench" not in project.sections or not bench_on(project):
         return None
     bench = project.section("bench")
-    return {"persistence": write_persistence(bench.persistence),
+    return {"persistence": write_persistence(bench.persistence) if persistence_on(project) else None,
             "design": write_design(bench.design) if bench.design.active else None}

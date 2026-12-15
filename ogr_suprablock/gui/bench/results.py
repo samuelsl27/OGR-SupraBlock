@@ -6,8 +6,8 @@ A window that is not modal: the failure (those with a current bench design), the
 blocks, the probabilities, the normalized frequency, the mean volume, the backbreak and the spill width at the
 threshold and the minimum bench width, each with its unit or criterion), the recommended angles, the angle chosen and
 its table by backbreak cell (occurrence, cumulative occurrence, and the probabilities of sliding and of failure of the
-second analysis, with «unreliable» where a cell has too few blocks), and the note that the second analysis is separate
-(RF-15). «Copy» writes both tables, tab-separated. Everything comes from the API (``bench_table``): nothing is counted
+second analysis, with «unreliable» where a cell has too few blocks), the note of the persistence of the first analysis
+(R01-37, RF-3) and the note that the second analysis is separate (RF-15). «Copy» writes both tables, tab-separated. Everything comes from the API (``bench_table``): nothing is counted
 here. The charts are those of spec 014.
 """
 
@@ -176,7 +176,8 @@ class BenchResultsWindow(QDialog):
                                  "width"))
             return
         _fill(self.cells, cells["header"], cells["texts"])
-        self.note.setText(found["second_note"] or "")
+        # R01-37, RF-3: how the first analysis was computed, then the second analysis (spec 013, RF-15)
+        self.note.setText("\n".join(t for t in (found.get("first_note"), found["second_note"]) if t))
 
     def text(self) -> str:
         return _text_of(self.angles) + "\n\n" + _text_of(self.cells)

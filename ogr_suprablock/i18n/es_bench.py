@@ -92,14 +92,18 @@ ES: dict[str, str] = {
     "Swelling factor": "Coeficiente de esponjamiento",
     "Angle of repose of the failed rock": "Ángulo de reposo del material caído",
     "Each bench face angle is computed with the same samples, its dip fixed: the distribution of the dip of the slope "
-    "face and that of the bench width are kept and not sampled. The persistence of the first analysis is that of the "
-    "other tab; a second analysis, with large spacing and infinite joints, gives the probability of sliding of each "
-    "cell. The spill width is that of Gibson et al. (2006).":
+    "face and that of the bench width are kept and not sampled. The first analysis takes the persistence of the other "
+    "tab only when «Persistence analysis» is ticked; without it the joints are infinite, as in the probabilistic "
+    "analysis of each angle. A second analysis, with large spacing and infinite joints, gives the probability of "
+    "sliding of each cell. The spill width is that of Gibson et al. (2006).":
         "Cada ángulo de cara de banco se calcula con las mismas muestras y su buzamiento fijo: las distribuciones del "
-        "buzamiento de la cara y de la anchura de berma se conservan y no se muestrean. La persistencia del primer "
-        "análisis es la de la otra pestaña; un segundo análisis, con espaciado grande y juntas infinitas, da la "
-        "probabilidad de deslizamiento de cada celda. La anchura de derrame es la de Gibson et al. (2006).",
-    "Tick «Persistence analysis» or «Bench design» first": "Marque antes «Análisis de persistencia» o «Diseño de banco»",
+        "buzamiento de la cara y de la anchura de berma se conservan y no se muestrean. El primer análisis toma la "
+        "persistencia de la otra pestaña solo si está marcado «Análisis de persistencia»; sin él las juntas son "
+        "infinitas, como en el probabilístico de cada ángulo. Un segundo análisis, con espaciado grande y juntas "
+        "infinitas, da la probabilidad de deslizamiento de cada celda. La anchura de derrame es la de Gibson et al. "
+        "(2006).",
+    "Tick «Persistence analysis» first: without it the joints are infinite, also in the bench design":
+        "Marque antes «Análisis de persistencia»: sin él las juntas son infinitas, también en el diseño de banco",
     "Tick the joint: without it the joint is infinite": "Marque la junta: sin marcar es infinita",
     "Tick «Bench design» first": "Marque antes «Diseño de banco»",
     "The bench width comes from the inter-ramp angle": "La anchura de berma sale del ángulo entre rampas",
@@ -141,4 +145,16 @@ ES: dict[str, str] = {
     "and infinite joints, so that every block the geometry admits is formed.":
         "La probabilidad de deslizamiento de cada celda sale de un segundo análisis, independiente del primero: "
         "espaciado grande y juntas infinitas, para que se forme todo bloque que la geometría admite.",
+    # R01-37, RF-3: the persistence of the first analysis
+    "First analysis without the persistence analysis: infinite joints, as the probabilistic analysis of each angle.":
+        "Primer análisis sin análisis de persistencia: juntas infinitas, como el probabilístico de cada ángulo.",
+    "First analysis with the persistence analysis: {spacing} joint spacing, joint length as {length}; {joints}.":
+        "Primer análisis con análisis de persistencia: espaciado {spacing}, longitud de junta como {length}; {joints}.",
+    "large": "grande",
+    "small (ubiquitous joints)": "pequeño (juntas ubicuas)",
+    "persistence": "persistencia",
+    "joint 1 (the sliding plane)": "junta 1 (el plano de deslizamiento)",
+    "{joint} infinite": "{joint} infinita",
+    "{joint} of {mean} {unit}": "{joint} de {mean} {unit}",
+    "{joint} of mean {mean} {unit}, sampled": "{joint} de media {mean} {unit}, muestreada",
 }

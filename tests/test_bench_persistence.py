@@ -229,7 +229,7 @@ def test_the_bench_design_does_not_sample_the_dip_of_the_face():
     project = project.with_section("slope", replace(slope, distributions={"face.dip": Distribution("normal", 3, 9, 9)}))
     assert _keys(project) == ["slope.face.dip"]
     designed = project.with_section("bench", Bench(design=Design(active=True)))
-    assert _keys(designed) == ["persistence.position"]  # the default persistence: large spacing, infinite joints
+    assert _keys(designed) == []  # the persistence unticked does not act, not even its spacing (R01-37)
     assert designed.section("slope").distributions == project.section("slope").distributions  # kept (decision 10)
 
 

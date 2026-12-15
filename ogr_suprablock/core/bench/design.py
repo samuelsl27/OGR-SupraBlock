@@ -9,7 +9,8 @@ inter-ramp angle; an angle not steeper than it is skipped and said) is computed 
 of spec 012 (the same samples for every angle: the dip of the face is not a variable while the bench design is on,
 decision 15):
 
-1. the **first analysis**, with the persistence given (its spacing and its joints): the probabilities, the volume, the
+1. the **first analysis**, with the persistence given (its spacing and its joints) when it is ticked, and infinite
+   joints without it, as the probabilistic analysis of each angle (R01-37): the probabilities, the volume, the
    minimum bench width and the occurrence of each backbreak cell;
 2. in the wedge and the planar failure, the **second analysis**, separate from the first (RF-15): large spacing and
    infinite joints, so that nearly every block the geometry admits is formed in its cell, for the probability of
@@ -25,7 +26,7 @@ from dataclasses import replace
 from typing import Callable
 
 from ogr_suprablock.core.bench.aggregate import BLOCKS, angle_summary, finish
-from ogr_suprablock.core.bench.model import LARGE, VERTICAL, JointLength, angles, bench_width
+from ogr_suprablock.core.bench.model import LARGE, VERTICAL, JointLength, angles, bench_width, persistence_on
 from ogr_suprablock.core.bench.section import write_persistence
 from ogr_suprablock.core.messages import say
 
@@ -121,4 +122,6 @@ def run_bench(project, analysis: str, cancelled: Callable[[], bool] = lambda: Fa
     persistence = bench.persistence
     return {"option": design.option, "threshold": float(design.threshold), "cells": int(design.cells),
             "swelling": float(design.swelling), "repose": float(design.repose),
-            "persistence": write_persistence(persistence), "second": blocks, "angles": items, **found}
+            "persistence": write_persistence(persistence),
+            # R01-37, RF-3: whether the first analysis applied it (a result without this key applied it always)
+            "persistence_applied": persistence_on(project), "second": blocks, "angles": items, **found}
