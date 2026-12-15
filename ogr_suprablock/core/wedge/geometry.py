@@ -22,8 +22,12 @@ the homothety); one that is already smaller is left as it is.
 **The tension crack** (RF-8): a plane without strength through the point at its distance from C₁ along
 the trace of joint 1 on the upper face, going back. It is admitted when it leaves the rear vertex
 (joint 1, joint 2 and the upper face) beyond it and the other three on the side of the face; a crack of
-less area than the minimum (with that box ticked) is ignored. It cuts the wedge after the limits (the
-bench width cannot leave the wedge shorter than the crack: then there is no block).
+less area than the minimum (with that box ticked) is ignored. It cuts the wedge after the limits. A crack
+that is not admitted (review R01-34, :func:`~ogr_suprablock.core.slope.crack.crack_verdict`): one that does
+not go through the wedge (behind it, beside it or in the air) leaves the wedge whole, which says so (RF-1,
+RF-2; also when the bench width or the length leave the wedge shorter than the crack, as the program of
+reference keeps it and as ORWA computes it); through the slope face (RF-4), or with the slope face behind it
+(RF-3), there is no block.
 
 **The persistence** (spec 013, RF-4, RF-5; its decision 8): with a :class:`JointLimit`, small spacing reduces the
 wedge already limited about the point of the crest until the length of each joint fits the one given (persistence or
@@ -50,6 +54,7 @@ from ogr_coreblock.orientation import plane_normal
 
 from ogr_suprablock.core.bench.persistence import LARGE, SMALL, JointLimit, persistence, trace_length, face_points
 from ogr_suprablock.core.messages import Said, say
+from ogr_suprablock.core.slope.crack import CUTS_FACE, NO_FRONT, OUTSIDE, crack_verdict
 from ogr_suprablock.core.slope.geometry import SlopeGeometry
 from ogr_suprablock.core.slope.model import Slope
 
@@ -61,6 +66,8 @@ KINDS = {JOINT_1: FaceKind.JOINT, JOINT_2: FaceKind.JOINT, BASAL: FaceKind.JOINT
 _TINY = 1e-9
 #: points within this many metres of a plane are on it
 _ON = 1e-9
+#: why a crack that is not admitted leaves no wedge (review R01-34, RF-4, RF-3)
+_NOT_ADMITTED = {CUTS_FACE: "wedge.crack_cuts_face", NO_FRONT: "wedge.crack_no_front"}
 
 
 @dataclass(frozen=True)
@@ -85,6 +92,8 @@ class WedgeShape:
     #: it is not scaled)
     scaling: float = 1.0
     scaling_by: str = ""
+    #: the tension crack does not go through the wedge, which is the one without it (review R01-34, RF-1, RF-2)
+    crack_outside: bool = False
 
     @property
     def layout(self) -> BlockLayout:
@@ -257,13 +266,15 @@ def _limited(slope, geometry, first, second, n1, top, code, normals, points, lim
     wedge_ds[2] = float(face @ top)
     points = top + scale * (points - top)
 
-    crack = False
+    crack = outside = False
     tension = slope.tension_crack
     if tension.exists:
         cut = _crack(wedge_normals, wedge_ds, points, top, back, upper, n1, tension)
-        if isinstance(cut, str):
+        if isinstance(cut, str) and cut == OUTSIDE:
+            outside = True  # review R01-34, RF-1: the wedge without crack
+        elif isinstance(cut, str):
             return say(cut, first=first, second=second)
-        if cut is not None:
+        elif cut is not None:
             wedge_normals, wedge_ds = cut
             roles = roles + (CRACK,)
             crack = True
@@ -271,7 +282,8 @@ def _limited(slope, geometry, first, second, n1, top, code, normals, points, lim
     # centred on the origin of the slope along the crest (spec 009, decision 3)
     shift = centring(points, top, face, upper, crest, np.asarray(slope.origin, dtype=float))
     wedge_ds = wedge_ds + wedge_normals @ shift
-    return WedgeShape(wedge_normals, wedge_ds, roles, code, scale, governs, scale * slope.face.height, crack)
+    return WedgeShape(wedge_normals, wedge_ds, roles, code, scale, governs, scale * slope.face.height, crack,
+                      crack_outside=outside)
 
 
 def joint_lengths(limit: JointLimit, normals: np.ndarray, points: np.ndarray, top: np.ndarray,
@@ -327,8 +339,9 @@ def centring(points: np.ndarray, top: np.ndarray, face: np.ndarray, upper: np.nd
 
 
 def _crack(normals, ds, points, top, back, upper, n1, tension):
-    """The half-spaces of the wedge cut by the tension crack, None when it is ignored (an area under the
-    minimum), or why there is no block (RF-8)."""
+    """The half-spaces of the wedge cut by the tension crack; None when it is ignored (an area under the
+    minimum); :data:`~ogr_suprablock.core.slope.crack.OUTSIDE` when it does not reach the wedge, which is then the one
+    without crack (review R01-34, RF-1); or why there is no block (RF-8; R01-34, RF-3, RF-4)."""
 
     trace = np.cross(upper, n1)
     size = np.linalg.norm(trace)
@@ -345,14 +358,21 @@ def _crack(normals, ds, points, top, back, upper, n1, tension):
     side = (points - point) @ normal
     is_rear = np.isclose((points - top) @ back, (rear - top) @ back)
     admitted = bool(side[is_rear].min() > _ON and side[~is_rear].max() <= _ON)
-    area = 0.0
+    if not admitted:
+        # review R01-34: outside the wedge it leaves the wedge whole (RF-1); through its slope face (RF-4) or with that
+        # face behind it (RF-3) there is no block, unless the box of the minimum area is ticked: then it counts as an
+        # area of 0 and is ignored, as before
+        on = _ON * max(float(np.ptp(points, axis=0).max()), 1.0)  # relative: a vertex on the crack, to rounding
+        verdict = crack_verdict(points - point, normal, back, ~is_rear, on)
+        if verdict == OUTSIDE:
+            return OUTSIDE
+        if tension.use_minimum_area:
+            return None
+        return _NOT_ADMITTED.get(verdict, "wedge.crack_not_cutting")
     cut_normals = np.vstack([normals, normal])
     cut_ds = np.append(ds, float(normal @ point))
-    if admitted:
-        result = _blocks(cut_normals, cut_ds, (JOINT_1, JOINT_2, FACE, UPPER, CRACK))
-        area = float(result.face_area[0, 4]) if result.valid[0] else 0.0
+    result = _blocks(cut_normals, cut_ds, (JOINT_1, JOINT_2, FACE, UPPER, CRACK))
+    area = float(result.face_area[0, 4]) if result.valid[0] else 0.0
     if tension.use_minimum_area and area < tension.minimum_area:
         return None
-    if not admitted:
-        return "wedge.crack_not_cutting"
     return cut_normals, cut_ds

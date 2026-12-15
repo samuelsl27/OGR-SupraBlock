@@ -20,6 +20,7 @@ from typing import Mapping
 from ogr_suprablock.api.ops.results import (
     NAMES,
     angle_limit_of,
+    crack_note_of,
     favourable_names,
     result_details,
     results_table,
@@ -130,6 +131,9 @@ def results_summary(ctx: Context) -> str | None:
             angle = angle_limit_of(analysis, data, critical, ctx.t)  # R01-04, RF-2
             if angle:
                 body.append(html.paragraph(angle, "note"))
+            crack = crack_note_of(critical, ctx.t)  # R01-34, RF-2
+            if crack:
+                body.append(html.paragraph(crack, "note"))
         if probabilistic is not None:
             if found["infinite"]:
                 body.append(html.paragraph(t(RESULT_TEXTS["infinite"]).format(count=found["infinite"]), "note"))
@@ -169,6 +173,8 @@ def block_data(ctx: Context, viewed: Mapping | None = None) -> str | None:
         body.append(html.paragraph(favourable_line(ctx, row), "note"))
         if details.get("angle_limit"):  # R01-04, RF-2
             body.append(html.paragraph(details["angle_limit"], "note"))
+        if details.get("crack_note"):  # R01-34, RF-2
+            body.append(html.paragraph(details["crack_note"], "note"))
         if analysis == "toppling":
             table = toppling_blocks(ctx.workspace, ctx.project_id, block, ctx.t)
             body.append(html.heading(3, table["title"]))

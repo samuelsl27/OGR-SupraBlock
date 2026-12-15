@@ -78,8 +78,14 @@ MESSAGES: dict[str, str] = {
     "wedge.no_daylight": "Joints {first} and {second} form no wedge: their line of intersection does not daylight "
                          "on the slope face",
     "wedge.not_removable": "Joints {first} and {second}: the wedge they form is not removable",
-    "wedge.crack_not_cutting": "Joints {first} and {second}: no block is formed: the tension crack does not cut "
-                               "the wedge",
+    # what the crack does to a wedge it does not truncate at its rear (review R01-34, RF-3, RF-4; the crack behind the
+    # wedge leaves it whole, RF-1)
+    "wedge.crack_not_cutting": "Joints {first} and {second}: no block is formed: the tension crack does not truncate "
+                               "the rear of the wedge",
+    "wedge.crack_cuts_face": "Joints {first} and {second}: no block is formed: the tension crack crosses the slope "
+                             "face of the wedge; it must cut only its rear vertex",
+    "wedge.crack_no_front": "Joints {first} and {second}: no block is formed: the tension crack leaves the slope face "
+                            "of the wedge behind it, with no rock in front",
     "wedge.basal_needs_limits": "With a basal joint the slope length and the bench width must be given: "
                                 "without them the wedges grow without limit",
     "wedge.basal_with_crack": "With a basal joint the tension crack is not considered yet: take it away or "
@@ -91,7 +97,13 @@ MESSAGES: dict[str, str] = {
     "planar.no_upper_face": "Joint {joint} forms no planar block: it does not meet the upper face behind the crest "
                             "(it dips {plane}° in section, the upper face {upper}°)",
     "planar.no_block": "Joint {joint} forms no planar block with the slope",
-    "planar.crack_not_cutting": "Joint {joint}: no block is formed: the tension crack does not cut the block",
+    # review R01-34, RF-3, RF-4 (the crack behind the block leaves it whole, RF-1)
+    "planar.crack_not_cutting": "Joint {joint}: no block is formed: the tension crack does not truncate the rear of "
+                                "the block",
+    "planar.crack_cuts_face": "Joint {joint}: no block is formed: the tension crack crosses the slope face of the "
+                              "block; it must cut only its rear",
+    "planar.crack_no_front": "Joint {joint}: no block is formed: the tension crack leaves the slope face of the block "
+                             "behind it, with no rock in front",
     # the toppling blocks (spec 006, RF-5)
     "toppling.face_not_above_base": "Joint {joint} forms no toppling blocks: the slope face ({face}° in section) "
                                     "is not steeper than the overall base inclination ({base}°)",
@@ -122,6 +134,11 @@ MESSAGES: dict[str, str] = {
                                      "to the joint of each sample, not the overall base inclination of the slope "
                                      "({given}°)",
     "toppling.in_samples": "{message} (in {count} of {total} samples)",
+    # the blocks the tension crack does not reach, computed without it (review R01-34, RF-2)
+    "crack.outside.wedges": "The tension crack does not reach the wedges of the pairs of joints {pairs}: they are "
+                           "computed without it",
+    "crack.outside.planar": "The tension crack does not reach the planar blocks of the joints {joints}: they are "
+                           "computed without it",
     # the support (spec 009, RF-2, RF-12, RF-17, RF-18)
     "support.no_property": "{path}: at least one bolt property is needed",
     "support.unknown_property": "{path}: there is no bolt property «{key}»",

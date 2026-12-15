@@ -211,13 +211,16 @@ def test_the_crack_is_at_its_horizontal_distance_from_the_crest():
     _close(cut.height, 60.0)
 
 
-def test_a_crack_that_does_not_cut_the_block_above_the_joint_leaves_no_block():
-    """RF-4: a crack through the crest flatter than the face cuts the face; one beyond the bench width (the
-    backbreak is 7.5 m) misses the block: «the tension crack does not cut the block»."""
+def test_a_crack_that_does_not_go_through_the_block_leaves_it_whole():
+    """RF-4, as review R01-34 (RF-1) changes it: a crack through the crest flatter than the face (it goes through the
+    air) and one beyond the bench width (the backbreak is 7.5 m) miss the block, which is the one without crack (until
+    then, no block: «the tension crack does not cut the block»)."""
 
+    plain = _shape(Slope(), 30.0, 185.0)
     for slope in (_with_crack(Slope(), 50.0, 185.0, 0.0), _with_crack(Slope(), 90.0, 185.0, 10.0)):
         shape = _shape(slope, 30.0, 185.0)
-        assert isinstance(shape, Said) and shape.code == "planar.crack_not_cutting", shape
+        assert not shape.crack and shape.crack_outside and shape.roles == plain.roles
+        assert np.array_equal(shape.normals, plain.normals) and np.array_equal(shape.ds, plain.ds)
 
 
 def test_a_crack_of_less_area_than_the_minimum_is_ignored():

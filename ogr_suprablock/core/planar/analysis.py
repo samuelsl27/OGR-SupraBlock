@@ -209,6 +209,8 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
             "required_pressure": required_pressure(options.design_fs, fs, driving, resisting, face_area,
                                                    mode == "stable"),
             "scale": float(shape.scale), "scaled_by": shape.scaled_by, "tension_crack": bool(shape.crack),
+            # review R01-34, RF-2: the tension crack does not go through the block, which is computed without it
+            "crack_outside": bool(shape.crack_outside),
             # the scaling of the user (spec 015, RF-15): its factor and the parameter that governs it ("" without it)
             "scaling": float(shape.scaling), "scaling_by": shape.scaling_by,
             "favourable": favoured,
