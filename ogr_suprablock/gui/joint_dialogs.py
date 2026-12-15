@@ -50,7 +50,6 @@ from ogr_suprablock.core.joints.combinations import combinations
 from ogr_suprablock.core.joints.model import LATERAL_LIMITS, MODEL_KEYS, Family, Joints, Orientation, new_family
 from ogr_suprablock.core.joints.section import JOINTS
 from ogr_suprablock.core.slope.model import POSITIVE
-from ogr_suprablock.gui.cell_typing import keep_typed_keys
 from ogr_suprablock.gui.slope_dialogs import units_of
 
 
@@ -165,7 +164,6 @@ class JointOrientationsEditor(QWidget):
         self.planar_group = None
         self.table = JointOrientationTable(units=self.units)
         self.table.set_properties(self.properties)
-        keep_typed_keys(self.table.view)  # R01-07: the first key stays (until OGR-CoreBlock mends its box)
 
         head = QFormLayout()
         name_row = QHBoxLayout()
