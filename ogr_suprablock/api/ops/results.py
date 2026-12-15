@@ -532,15 +532,20 @@ def block_view(workspace: Workspace, project_id: str, analysis: str, block_id: i
         return {"vertices": p.vertices.tolist(), "faces": [list(f) for f in p.faces], "roles": list(p.roles),
                 "volume": p.volume}
 
+    # review R01-03, RF-1: a row of a sample is drawn with the model of its sample (spec 012, RF-16)
+    model = geometry.sample_of(project, row, data)
     if analysis == "toppling":
+        if "probabilistic" in data:  # spec 012, decision 1: a sampled joint has its blocks computed again
+            from ogr_suprablock.core.probabilistic.run import full_row
+
+            row = full_row(project, data, "toppling", row)
         blocks = [{"index": b.index, "mode": b.mode, **solid(b.polyhedron)}
-                  for b in geometry.toppling_blocks(project, row)]
-        section = section2d.toppling_section(project, row)
+                  for b in geometry.toppling_blocks(model, row)]
+        section = section2d.toppling_section(model, row)
         found: dict = {"blocks": blocks}
     else:
-        polyhedron = geometry.wedge_polyhedron(project, row) if analysis == "wedge" else \
-            geometry.planar_polyhedron(project, row)
-        section = section2d.block_section(project, analysis, row, polyhedron)
+        polyhedron = geometry.block_polyhedron(project, analysis, row, data)
+        section = section2d.block_section(model, analysis, row, polyhedron)
         found = {"block": solid(polyhedron)}
     return {"analysis": analysis, "id": block_id, **found,
             "section": {"blocks": [{"mode": m, "outline": list(o)} for m, o in section.blocks],

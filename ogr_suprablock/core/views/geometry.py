@@ -2,8 +2,10 @@
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
 """The geometry of what the views draw (spec 010, RF-6, RF-7, RF-11, RF-27; decision 12).
 
-The results keep no vertices: the block in view is built again here with the functions that made it (specs 004 and
-005: ``tetrahedral``, ``basal_wedge``, ``planar_blocks``) and ``block`` of OGR-CoreBlock 004; the blocks of a toppling
+The results keep no vertices: the block in view is built again here as the calculation built it (``wedge_shape`` and
+``planar_shape`` of specs 004 and 005, with the options the calculation takes: the limits, the persistence of spec 013,
+the tension crack and the scaling of spec 015; review R01-03) and ``block`` of OGR-CoreBlock 004; a row of a sample of a
+probabilistic result, with the model of its sample (spec 012, ``block_polyhedron``); the blocks of a toppling
 joint are the corners of spec 006 extruded along the crest. The slope is drawn as the convex polyhedron of its two
 faces and its base cut by a box around the block; the phreatic surface (spec 007) as its polyline extruded along the
 crest. Global axes x East, y North, z up, in metres (spec 002).
@@ -107,27 +109,16 @@ def _numbered(slope, joints) -> dict:
 
 
 def wedge_polyhedron(project, wedge: Mapping) -> Polyhedron:
-    """The wedge of a row of the wedge result (its joints and its basal joint) built again (decision 12)."""
+    """The wedge of a row of the wedge result (its joints and its basal joint) built again (decision 12) as the
+    calculation built it: with the limits, the persistence, the tension crack and the scaling of the user (review
+    R01-03, RF-1). ``project`` is the model of the row: that of its sample in a probabilistic result
+    (:func:`block_polyhedron`)."""
 
-    from ogr_suprablock.core.wedge.basal import basal_wedge
-    from ogr_suprablock.core.wedge.geometry import tetrahedral, upward
+    from ogr_suprablock.core.wedge.analysis import wedge_shape
 
     slope, joints = project.section("slope"), project.section("joints")
-    settings = project.section("settings")
-    geometry = slope_geometry(slope)
-    numbers = _numbered(slope, joints)
-    first, second = wedge["joints"]
-    n1 = upward(numbers[first].dip, numbers[first].dip_direction)
-    n2 = upward(numbers[second].dip, numbers[second].dip_direction)
-    if wedge.get("basal") is not None:
-        orientation = joints.basal_set().orientations[wedge["basal"] - 1]
-        shape = basal_wedge(slope, geometry, first, second, wedge["basal"], n1, n2,
-                            upward(orientation.dip, orientation.dip_direction),
-                            getattr(settings, "socket_wedges", False))
-    else:
-        from ogr_suprablock.core.bench.persistence import limit_of
-
-        shape = tetrahedral(slope, geometry, first, second, n1, n2, limit_of(project))  # spec 013: as computed
+    shape = wedge_shape(project, tuple(wedge["joints"]), wedge.get("basal"), _numbered(slope, joints),
+                        slope_geometry(slope))
     if isinstance(shape, Said):
         return Polyhedron(np.zeros((0, 3)), (), ())
     result = block(shape.normals[None], shape.ds[None], shape.layout)
@@ -135,21 +126,36 @@ def wedge_polyhedron(project, wedge: Mapping) -> Polyhedron:
 
 
 def planar_polyhedron(project, planar: Mapping) -> Polyhedron:
-    """The planar block of a row of the planar result (its joint) built again (decision 12)."""
+    """The planar block of a row of the planar result (its joint) built again (decision 12) as the calculation built
+    it: with the limits, the persistence, the tension crack and the scaling of the user (review R01-03, RF-1)."""
 
-    from ogr_suprablock.core.bench.persistence import limit_of
-    from ogr_suprablock.core.planar.geometry import planar_blocks
+    from ogr_suprablock.core.planar.analysis import planar_shape
 
     slope, joints = project.section("slope"), project.section("joints")
-    settings = project.section("settings")
-    numbers = _numbered(slope, joints)
-    joint = numbers[planar["joint"]]
-    shape = planar_blocks(slope, slope_geometry(slope), [(joint.number, joint.dip, joint.dip_direction)],
-                          getattr(settings, "orientation_definition", "true_dip"), limit_of(project))[0]
+    shape = planar_shape(project, planar["joint"], _numbered(slope, joints), slope_geometry(slope))
     if isinstance(shape, Said):
         return Polyhedron(np.zeros((0, 3)), (), ())
     result = block(shape.normals[None], shape.ds[None], shape.layout)
     return _from_result(result, shape.roles, np.asarray(shape.normals, dtype=float))
+
+
+def block_polyhedron(project, analysis: str, row: Mapping, data: Mapping | None = None) -> Polyhedron:
+    """The wedge or the planar block of ``row`` of the result ``data`` of ``analysis``: in a probabilistic result, a
+    row of a sample built with the model of its sample (spec 012, RF-16; review R01-03, RF-1), else with ``project``."""
+
+    model = sample_of(project, row, data)
+    return wedge_polyhedron(model, row) if analysis == "wedge" else planar_polyhedron(model, row)
+
+
+def sample_of(project, row: Mapping | None, data: Mapping | None):
+    """The model ``row`` was computed with: that of its sample when ``data`` is a probabilistic result (spec 012), else
+    ``project``."""
+
+    if row is None or data is None or "probabilistic" not in data or "sample" not in row:
+        return project
+    from ogr_suprablock.core.probabilistic.run import sample_model
+
+    return sample_model(project, data, row["sample"])
 
 
 def _orient(vertices: np.ndarray, faces: list[tuple[int, ...]]) -> tuple:

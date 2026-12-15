@@ -77,13 +77,12 @@ def _blocks(project, analysis: str, data: Mapping, chosen: Sequence[Mapping], bo
                 from ogr_suprablock.core.probabilistic.run import full_row
 
                 row = full_row(project, data, "toppling", row)
-            for found in geometry.toppling_blocks(project, row):
+            for found in geometry.toppling_blocks(geometry.sample_of(project, row, data), row):
                 if not found.polyhedron.empty:
                     _add_solid(pieces, _layer_name("TOPPLING", row["id"], "BLOCK", found.index), found.polyhedron)
                     points.append(found.polyhedron.vertices)
         else:
-            solid = geometry.wedge_polyhedron(project, row) if analysis == "wedge" else \
-                geometry.planar_polyhedron(project, row)
+            solid = geometry.block_polyhedron(project, analysis, row, data)  # a sample with its model (R01-03)
             if solid.empty:
                 continue
             _add_solid(pieces, _layer_name(analysis, row["id"]), solid)

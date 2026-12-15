@@ -612,19 +612,56 @@ def options_of(settings) -> WedgeOptions:
                         barton_bandis_limit=getattr(settings, "barton_bandis_limit", True))
 
 
+def shape_options(project) -> WedgeOptions:
+    """The options of ``project`` the shape of a wedge depends on, as the calculation takes them: the settings, the
+    persistence (spec 013, RF-1: only in a probabilistic analysis), the mode filter and the limits of the scaling (spec
+    015). The views build the wedge with them too (review R01-03: one place, so what is drawn is what is computed)."""
+
+    from ogr_suprablock.core.scale.model import extra_options
+
+    return replace(options_of(project.section("settings")), persistence=limit_of(project),
+                   **extra_options(project, "wedge"))
+
+
+def wedge_shape(project, joints: tuple[int, int], basal: int | None = None, numbers: Mapping | None = None,
+                geometry=None) -> WedgeShape | Said:
+    """One wedge of ``project`` built as :func:`wedge_results` builds it (review R01-03, RF-1): of the joints ``joints``
+    (their numbers, spec 003) and the orientation ``basal`` of the basal joint set (row from 1) or None, with its
+    limits, its persistence, its tension crack and the scaling of the user; or why it forms none. ``numbers``: the
+    numbered joints of the slope (number → its orientation) and ``geometry`` that of the slope (spec 002), when the
+    caller has them."""
+
+    slope = project.section("slope")
+    geometry = slope_geometry(slope) if geometry is None else geometry
+    options = shape_options(project)
+    if numbers is None:
+        numbers = {n.number: n for n in combinations(slope, project.section("joints")).numbers}
+    first, second = joints
+    n1 = upward(numbers[first].dip, numbers[first].dip_direction)
+    n2 = upward(numbers[second].dip, numbers[second].dip_direction)
+    if basal is not None:
+        orientation = project.section("joints").basal_set().orientations[basal - 1]
+        shape = basal_wedge(slope, geometry, first, second, basal, n1, n2,
+                            upward(orientation.dip, orientation.dip_direction), options.socket_wedges)
+    else:
+        shape = tetrahedra(slope, geometry, [(first, second, n1, n2)], options.persistence)[0]
+    if isinstance(shape, Said):
+        return shape
+    return _scaled([_Candidate((first, second), basal, shape)], slope, geometry, options)[0].shape
+
+
 def compute(project, cancelled, progress) -> dict:
     """The analysis «wedge» of the host of the calculation (spec 001)."""
 
-    from ogr_suprablock.core.scale.model import extra_options
     from ogr_suprablock.core.support.optimize import resolved_support
 
     limit = limit_of(project)  # spec 013, RF-1: only in a probabilistic analysis
     if limit is not None and blocked(project) is not None:
         raise ProjectError(blocked(project))  # RF-6
     support, optimization = resolved_support(project, cancelled, progress)  # spec 009, RF-15
-    options = replace(options_of(project.section("settings")), water=project.section("water"),
-                      loads=project.section("loads"), support=support, persistence=limit,
-                      **extra_options(project, "wedge"))  # spec 015: the mode filter and the scaling
+    # spec 015: the mode filter and the scaling; review R01-03: the shape from the options the views take too
+    options = replace(shape_options(project), water=project.section("water"), loads=project.section("loads"),
+                      support=support)
     data = wedge_results(project.section("slope"), project.section("joints"), options)
     data["optimization"] = optimization
     return data

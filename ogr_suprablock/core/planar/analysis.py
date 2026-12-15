@@ -293,19 +293,45 @@ def options_of(settings) -> PlanarOptions:
                          barton_bandis_limit=getattr(settings, "barton_bandis_limit", True))
 
 
+def shape_options(project) -> PlanarOptions:
+    """The options of ``project`` the shape of a planar block depends on, as the calculation takes them: the settings
+    (the orientation definition), the persistence (spec 013, RF-1: only in a probabilistic analysis), the mode filter
+    and the limits of the scaling (spec 015). The views build the block with them too (review R01-03)."""
+
+    from ogr_suprablock.core.scale.model import extra_options
+
+    return replace(options_of(project.section("settings")), persistence=limit_of(project),
+                   **extra_options(project, "planar"))
+
+
+def planar_shape(project, joint: int, numbers: Mapping | None = None, geometry=None) -> PlanarShape | Said:
+    """The planar block of joint ``joint`` (its number, spec 003) of ``project`` built as :func:`planar_results` builds
+    it (review R01-03, RF-1): with its limits, its persistence, its tension crack and the scaling of the user; or why it
+    forms none. ``numbers``: the numbered joints of the slope (number → its orientation) and ``geometry`` that of the
+    slope (spec 002), when the caller has them."""
+
+    slope = project.section("slope")
+    options = shape_options(project)
+    if numbers is None:
+        numbers = {n.number: n for n in combinations(slope, project.section("joints")).numbers}
+    found = numbers[joint]
+    geometry = slope_geometry(slope) if geometry is None else geometry
+    return planar_blocks(slope, geometry, [(joint, found.dip, found.dip_direction)], options.orientation,
+                         options.persistence, options.scale)[0]
+
+
 def compute(project, cancelled, progress) -> dict:
     """The analysis «planar» of the host of the calculation (spec 001)."""
 
-    from ogr_suprablock.core.scale.model import extra_options
     from ogr_suprablock.core.support.optimize import resolved_support
 
     limit = limit_of(project)  # spec 013, RF-1: only in a probabilistic analysis
     if limit is not None and blocked(project) is not None:
         raise ProjectError(blocked(project))  # RF-6
     support, optimization = resolved_support(project, cancelled, progress)  # spec 009, RF-15
-    options = replace(options_of(project.section("settings")), water=project.section("water"),
-                      loads=project.section("loads"), support=support, persistence=limit,
-                      **extra_options(project, "planar"))  # spec 015: the mode filter and the scaling
+    # spec 015: the mode filter and the scaling; review R01-03: the shape from the options the views take too
+    options = replace(shape_options(project), water=project.section("water"), loads=project.section("loads"),
+                      support=support)
     data = planar_results(project.section("slope"), project.section("joints"), options)
     data["optimization"] = optimization
     return data
