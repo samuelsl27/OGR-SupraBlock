@@ -85,7 +85,8 @@ class AnalysisPage(QWidget):
     """One box per registered analysis (RF-23, RF-24, RF-27; specs 004 and 005 register the wedge and the
     planar failure), the design factor of safety (spec 004, RF-16): a number greater than 0, checked while
     it is written, and the orientation definition of the planar failure (spec 005, RF-17): grey, saying
-    why, while the planar analysis is not ticked."""
+    why, while the planar analysis is not ticked; and whether the angle of Barton-Bandis is limited to 70°
+    (R01-04, RF-5), for every failure."""
 
     title = "Analysis"
     changed = Signal()
@@ -124,6 +125,17 @@ class AnalysisPage(QWidget):
             layout.addLayout(orientation)
             self.orientation.currentIndexChanged.connect(self.changed)
             self.boxes["planar"].toggled.connect(self._gate)
+        # R01-04, RF-5: the limit of the angle of Barton-Bandis, for every failure
+        self.barton_bandis = QCheckBox(tr("Limit the Barton-Bandis angle to 70°"))
+        self.barton_bandis.setToolTip(tr("φr + JRC·log(JCS/σn) grows without limit at low normal stress; Barton and "
+                                         "Choubey (1977) and Hoek (2007) advise not to pass 70°"))
+        self.barton_bandis.toggled.connect(self.changed)
+        layout.addWidget(self.barton_bandis)
+        self.barton_bandis_note = QLabel(tr("Untick it only to repeat a case computed without the limit, such as "
+                                            "Miller (1988): between 70° and 90° the factor of safety soars, and from "
+                                            "90° on 70° is used."))
+        self.barton_bandis_note.setWordWrap(True)
+        layout.addWidget(self.barton_bandis_note)
         self.design_fs.valueChanged.connect(self.changed)
         self.design_fs.reason_changed.connect(self.changed)
         self.warning = QLabel()
@@ -156,6 +168,7 @@ class AnalysisPage(QWidget):
             index = self.orientation.findData(settings.get("orientation_definition", "true_dip"))
             self.orientation.setCurrentIndex(max(index, 0))
             self._gate()
+        self.barton_bandis.setChecked(bool(settings.get("barton_bandis_limit", True)))
         self._loaded_fs = float(settings.get("design_fs", 1.0))
         self.design_fs.set_internal(self._loaded_fs)
         self._shown_fs = self.design_fs.value()
@@ -163,7 +176,8 @@ class AnalysisPage(QWidget):
     def values(self) -> dict:
         # an untouched box gives back its datum to the last bit (it shows 3 decimals)
         fs = self._loaded_fs if self.design_fs.value() == self._shown_fs else self.design_fs.internal_value()
-        values = {"analyses": {key: box.isChecked() for key, box in self.boxes.items()}, "design_fs": fs}
+        values = {"analyses": {key: box.isChecked() for key, box in self.boxes.items()}, "design_fs": fs,
+                  "barton_bandis_limit": self.barton_bandis.isChecked()}
         if self.orientation is not None:
             values["orientation_definition"] = self.orientation.currentData()
         return values
@@ -464,7 +478,8 @@ FACTORY = {"units": unit_systems.DEFAULT_UNITS, "design_fs": 1.0, "design_standa
            "wedge_shape": "wedge", "socket_wedges": False, "orientation_definition": "true_dip",
            "block_generation": "equal_area", "toppling_model": "block", "bolt_force_couple": False,
            # spec 012, RF-1
-           "probabilistic": False, "sampling": "latin_hypercube", "samples": 1000, "constant_seed": True, "seed": 10116}
+           "probabilistic": False, "sampling": "latin_hypercube", "samples": 1000, "constant_seed": True, "seed": 10116,
+           "barton_bandis_limit": True}  # R01-04
 
 
 class ProjectSettingsDialog(QDialog):

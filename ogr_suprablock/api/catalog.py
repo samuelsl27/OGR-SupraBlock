@@ -281,7 +281,7 @@ PARAMETERS: dict[str, str] = {
     "y": "The variable of the y axis (by default «fs»).",
     "language": "The language of the report («en» or «es»).",
     "blocks": "Which blocks: «viewed» (those in view) or «table» (every block of the table).",
-    # settings_set (specs 001, 004–006, 009, 012, 018)
+    # settings_set (specs 001, 004–006, 009, 012, 018; R01-04)
     "design_standard": "The design standard: {name, predefined, factors (the fifteen partial factors)}.",
     "user_standards": "The design standards of the user, each as design_standard.",
     "wedge_shape": "The shape of the wedge: «wedge» (tetrahedral) or «basal_joint» (with the basal joint set).",
@@ -295,6 +295,8 @@ PARAMETERS: dict[str, str] = {
     "samples": "The number of samples of the probabilistic analysis.",
     "constant_seed": "The same seed each time (the results repeat).",
     "seed": "The seed of the random numbers.",
+    "barton_bandis_limit": "Whether the angle of Barton-Bandis, φr + JRC·log10(JCS/σn), is limited to 70° (true by "
+                           "default); false computes it as it is up to 90°.",
     # joints_import (spec 003)
     "planes": "Which planes of the file: «poles» (every pole), «means» (the mean plane of each set) or «user» (the user planes).",
     "keep_sets": "Keep the sets of the file as joint sets.",

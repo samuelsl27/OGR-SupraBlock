@@ -85,7 +85,7 @@ from ogr_suprablock.core.toppling.geometry import (
 )
 from ogr_suprablock.core.water.model import Water
 from ogr_suprablock.core.water.toppling import toppling_water
-from ogr_suprablock.core.wedge.analysis import loads_summary, property_arrays, support_summary, water_summary
+from ogr_suprablock.core.wedge.analysis import loads_summary, max_angle, property_arrays, support_summary, water_summary
 
 
 def brentq(*args, **kwargs):
@@ -151,15 +151,19 @@ class TopplingOptions:
     model: str = BLOCK
     shearing_point: float = SHEARING_POINT
     flexural_point: float = FLEXURAL_POINT
+    #: the angle of Barton-Bandis of the joints and the base limited to 70° (R01-04, RF-1); without it, as
+    #: OGR-CoreBlock 005 leaves it (RF-4)
+    barton_bandis_limit: bool = True
 
 
 class _Strength:
     """The design strength of a joint property (OGR-CoreBlock 005 and 009): the shear force S(N, A) kN on a
     contact of length A m (per metre) under a normal force N kN, and the tensile strength kPa. With
     Mohr-Coulomb its line, c + σn (tan φ + tan i), is read once from the core and evaluated here; the other
-    models ask the core each time."""
+    models ask the core each time, with the largest angle of Barton-Bandis ``limit`` (R01-04, RF-1;
+    :func:`~ogr_suprablock.core.wedge.analysis.max_angle`)."""
 
-    def __init__(self, prop, standard: DesignStandard) -> None:
+    def __init__(self, prop, standard: DesignStandard, limit: float | None = None) -> None:
         values = list(prop.values()) + [0.0] * (PARAMETER_SLOTS - len(prop.values()))
         model = MODEL_KEYS[prop.model]
         designed = design_joint(np.array([int(model)]), np.array([values], dtype=float),
@@ -168,6 +172,7 @@ class _Strength:
         self.params = designed.params.reshape(1, PARAMETER_SLOTS)
         self.waviness = designed.waviness.reshape(1)
         self.factor = float(designed.strength_factor[0])
+        self.limit = limit
         unit = shear_force(self.model, self.params, self.waviness, np.array([0.0]), np.array([1.0]),
                            np.array([True]))
         self.tension = float(unit.tensile[0]) / self.factor
@@ -195,8 +200,18 @@ class _Strength:
         if normal < 0.0:
             return 0.0
         found = shear_force(self.model, self.params, self.waviness, np.array([normal]), np.array([length]),
-                            np.array([True]))
+                            np.array([True]), max_angle=self.limit)
         return float(found.shear[0]) / self.factor
+
+    def above_70(self, normal: float, length: float) -> bool:
+        """Whether the angle of Barton-Bandis passes 70° under N kN on A m (OGR-CoreBlock 005, ``beyond_angle_limit``;
+        R01-04, RF-2); never with the other models, without contact or under tension."""
+
+        if self.linear or length <= 0.0 or normal <= 0.0:
+            return False
+        found = shear_force(self.model, self.params, self.waviness, np.array([normal]), np.array([length]),
+                            np.array([True]), max_angle=self.limit)
+        return bool(found.beyond_angle_limit[0])
 
 
 def mohr_coulomb(cohesion: float, friction: float, tension: float = 0.0, standard: DesignStandard = NONE) -> _Strength:
@@ -449,8 +464,9 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
                  section: TopplingSection, options: TopplingOptions, geometry) -> dict:
     """The result of one toppling joint (RF-16 to RF-18)."""
 
-    joint = _Strength(joints.property(prop_key), options.standard)
-    base = _Strength(joints.property(base_key), options.standard)
+    limit = max_angle(options.barton_bandis_limit)  # R01-04, RF-1
+    joint = _Strength(joints.property(prop_key), options.standard, limit)
+    base = _Strength(joints.property(base_key), options.standard, limit)
     dx = section.spacing
     unit_weight = slope.material.unit_weight
     areas = [dx * y for y in section.heights]
@@ -512,6 +528,7 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
 
     length = 1.0 if slope.face.use_default_length else slope.face.length
     out_blocks, thrust_line = [], []
+    above = set()  # R01-04, RF-2: «joint» and «base» when their angle of Barton-Bandis passes 70° at the limit state
     sin, cos = blocks.sin, blocks.cos
     for i, (area, weight) in enumerate(zip(areas, weights)):
         ext_along, ext_across, _ = blocks.external[i]
@@ -530,6 +547,8 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
             row = rows[i]
             lower = section.lower_contact(i)
             below = joint.shear(row.passed, lower) / fs if row.passed > 0.0 and types[i] != TOE else 0.0
+            if row.passed > 0.0 and types[i] != TOE and joint.above_70(row.passed, lower):
+                above.add("joint")
             if column == FLEXURAL_COLUMN:  # the normal of a column leaves the shears of its joints out (decision 6)
                 normal = row.across - row.shear_above
                 shear = rock.shear(normal, dx) / fs if row.mode == SHEARING else row.along - row.passed
@@ -538,6 +557,8 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
             else:
                 normal = row.across - below
                 shear = base.shear(normal, dx) / fs if row.mode == SLIDING else row.along - row.passed
+                if base.above_70(normal, dx):
+                    above.add("base")
                 forces = {"toppling_force": row.toppling, "sliding_force": row.sliding, "flexural_force": None,
                           "shearing_force": None}
             group = next(v for (lo, hi), v in group_fs.items() if lo <= i <= hi)
@@ -549,6 +570,8 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
         else:
             topple, slide = single[i]
             normal = design[i] * cos + ext_across
+            if base.above_70(normal, dx):
+                above.add("base")
             data.update({"fs": _clamped(min(topple, slide))[0], "toppling_force": 0.0, "sliding_force": 0.0,
                          "flexural_force": None, "shearing_force": None, "normal_force": 0.0, "thrust_height": 0.0, "thrust_ratio": 0.0, "joint_shear": 0.0,
                          "base_normal": normal, "base_shear": design[i] * sin + ext_along,
@@ -599,6 +622,7 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
         "favourable": favoured,
         "upslope_toppling": upslope, "ignored_point_loads": loads.ignored,
         "warnings": [w.as_dict() for w in warnings],
+        "angle_above_70": [role for role in ("joint", "base") if role in above],  # R01-04, RF-2
     }
 
 
@@ -612,6 +636,7 @@ def toppling_results(slope: Slope, joints: Joints, options: TopplingOptions = To
                "problems": [p.as_dict() for p in geometry.problems], "water": water_summary(options.water),
                "loads": loads_summary(options.loads), "support": support_summary(options.support),
                "bolt_force_couple": bool(options.bolt_force_couple), "optimization": None,
+               "barton_bandis_limit": bool(options.barton_bandis_limit),  # R01-04, RF-2
                # the shotcrete is not applied to the toppling (spec 009, RF-12)
                "notes": [say("support.shotcrete_toppling").as_dict()]
                if options.support is not None and options.support.shotcrete.apply else []}
@@ -663,7 +688,8 @@ def options_of(settings) -> TopplingOptions:
 
     return TopplingOptions(getattr(settings, "design_standard", NONE), getattr(settings, "block_generation", EQUAL_AREA),
                            bolt_force_couple=getattr(settings, "bolt_force_couple", False),
-                           model=getattr(settings, "toppling_model", BLOCK))
+                           model=getattr(settings, "toppling_model", BLOCK),
+                           barton_bandis_limit=getattr(settings, "barton_bandis_limit", True))
 
 
 def compute(project, cancelled, progress) -> dict:

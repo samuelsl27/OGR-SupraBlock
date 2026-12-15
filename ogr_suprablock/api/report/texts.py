@@ -45,7 +45,7 @@ SETTINGS_LABELS: dict[str, str] = {
     "group": "Group", "factor": "Factor", "symbol": "Symbol", "value": "Value", "wedge_shape": "Wedge shape",
     "socket_wedges": "Socket wedges", "orientation_definition": "Orientation definition of the planar failure",
     "block_generation": "Generation of the toppling blocks", "bolt_force_couple": "Bolts as a force couple (toppling)",
-    "toppling_model": "Toppling model",
+    "toppling_model": "Toppling model", "barton_bandis_limit": "Barton-Bandis angle limited to 70°",
     "application_ratios": "Point of force application (toppling): sliding, shearing and flexural blocks",
     "analysis_type": "Analysis type", "sampling": "Sampling method", "samples": "Number of samples",
     "seed": "Seed", "seed_clock": "From the clock at each calculation", "persistence": "Persistence analysis",

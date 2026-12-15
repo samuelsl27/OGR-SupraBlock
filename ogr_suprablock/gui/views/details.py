@@ -3,7 +3,7 @@
 """The details of the block in view and the legend (spec 010, RF-17, RF-18).
 
 The details: every datum of the block in a table (name, value, unit) with a filter by text, and what in it is
-favourable (B11). The legend: the toppling modes with their colours and letters, the failure modes of the bolts with
+favourable (B11), and where the angle of Barton-Bandis passes 70° (R01-04, RF-2). The legend: the toppling modes with their colours and letters, the failure modes of the bolts with
 their colours and the scale of the water pressure, chosen with a selector; each part says when it does not apply.
 """
 
@@ -52,12 +52,17 @@ class DetailsPanel(QWidget):
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.favourable = QLabel()
         self.favourable.setWordWrap(True)
+        # R01-04, RF-2: the joints whose angle of Barton-Bandis passes 70°, limited or not
+        self.angle_limit = QLabel()
+        self.angle_limit.setWordWrap(True)
+        self.angle_limit.hide()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(2, 2, 2, 2)
         layout.addWidget(self.heading)
         layout.addWidget(self.search)
         layout.addWidget(self.table, 1)
         layout.addWidget(self.favourable)
+        layout.addWidget(self.angle_limit)
         self.retranslate()
 
     def retranslate(self) -> None:
@@ -76,6 +81,8 @@ class DetailsPanel(QWidget):
                 self.table.setItem(row, col, cell)
         self.favourable.setText(favourable_text(details.get("favourable", ())) if details else "")
         self.favourable.setVisible(bool(self.favourable.text()))
+        self.angle_limit.setText(details.get("angle_limit", "") if details else "")
+        self.angle_limit.setVisible(bool(self.angle_limit.text()))
         self._filter(self.search.text())
 
     def _filter(self, text: str) -> None:

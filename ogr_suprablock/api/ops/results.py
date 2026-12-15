@@ -71,6 +71,15 @@ FAVOURABLE_NAMES = {"cohesion": "cohesion", "ponded_water": "ponded water", "pre
                     "point_loads": "point loads", "seismic": "seismic load", "passive_support": "passive support",
                     "shotcrete": "shotcrete", "active_bolts": "active bolts"}
 
+#: R01-04, RF-2: the joints of a block whose angle of Barton-Bandis passes 70°, by failure and by the key its results
+#: give them (``angle_above_70``), and the sentence that names them, with the limit and without it (texts of the
+#: interface)
+ANGLE_FACE_NAMES = {"wedge": {"joint_1": "joint 1", "joint_2": "joint 2", "basal": "basal joint"},
+                    "planar": {"joint": "sliding plane"},
+                    "toppling": {"joint": "toppling joints", "base": "base of the blocks"}}
+ANGLE_TEXTS = {"limited": "Barton-Bandis angle limited to 70° on: {faces}",
+               "not_limited": "Barton-Bandis angle above 70° and not limited (70° from 90° on) on: {faces}"}
+
 Translate = Callable[[str], str]
 
 
@@ -83,6 +92,25 @@ def favourable_names(keys, translate: Translate | None = None) -> list[str]:
 
     translate = translate or _same
     return [translate(FAVOURABLE_NAMES[k]) if k in FAVOURABLE_NAMES else str(k) for k in keys]
+
+
+def angle_limit_text(analysis: str, faces, limited: bool, translate: Translate | None = None) -> str:
+    """R01-04, RF-2: the sentence that names the joints ``faces`` of a block of ``analysis`` whose angle of Barton-Bandis
+    passes 70°, ``limited`` to 70° by the option of the project or not; empty without any."""
+
+    if not faces:
+        return ""
+    translate = translate or _same
+    names = ANGLE_FACE_NAMES.get(analysis, {})
+    shown = ", ".join(translate(names[f]) if f in names else str(f) for f in faces)
+    return translate(ANGLE_TEXTS["limited" if limited else "not_limited"]).format(faces=shown)
+
+
+def angle_limit_of(analysis: str, data: Mapping, row: Mapping, translate: Translate | None = None) -> str:
+    """:func:`angle_limit_text` of a row of a result ``data`` (a result saved before R01-04 says nothing)."""
+
+    return angle_limit_text(analysis, row.get("angle_above_70") or (), bool(data.get("barton_bandis_limit", True)),
+                            translate)
 
 
 def _views(project) -> Views:
@@ -302,7 +330,12 @@ def result_details(workspace: Workspace, project_id: str, analysis: str, block_i
         v, text = cell(col, value(col, row, ctx), project.units, decimals, translate)
         items.append({"key": col.key, "name": translate(col.title), "value": v, "text": text,
                       "unit": unit_of(col, project.units)})
-    return {"analysis": analysis, "block": block_id, "items": items, "favourable": list(row.get("favourable", ()))}
+    return {"analysis": analysis, "block": block_id, "items": items, "favourable": list(row.get("favourable", ())),
+            # R01-04, RF-2: the joints whose angle of Barton-Bandis passes 70°, whether it is limited and the sentence
+            # that says so, empty without any (not in the text above, which is the contract of the MCP server, spec 019)
+            "angle_above_70": list(row.get("angle_above_70") or ()),
+            "barton_bandis_limit": bool(data.get("barton_bandis_limit", True)),
+            "angle_limit": angle_limit_of(analysis, data, row, translate)}
 
 
 def toppling_blocks(workspace: Workspace, project_id: str, orientation_id: int | None = None,

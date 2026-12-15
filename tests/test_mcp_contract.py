@@ -16,6 +16,22 @@ from _shared import ROOT
 SAVED = ROOT / "tests" / "data" / "mcp_contract_017.json"
 #: the tools of the server itself, whose text the core writes
 OWN_TOOLS = ("server_info", "job_get", "job_cancel", "job_list")
+#: the arguments a later change added to a tool, by its name: the rest of the tool stays as it was (R01-04: the limit of
+#: the angle of Barton-Bandis among the project settings)
+ADDED = {"settings_set": ("barton_bandis_limit",)}
+
+
+def _without_added(name: str, tool: dict) -> dict:
+    """``tool`` without the arguments :data:`ADDED` gives it, each of which must be there."""
+
+    added = ADDED.get(name, ())
+    if not added:
+        return tool
+    properties = dict(tool["inputSchema"]["properties"])
+    for argument in added:
+        assert argument in properties, (name, argument)
+        del properties[argument]
+    return {**tool, "inputSchema": {**tool["inputSchema"], "properties": properties}}
 
 
 def _contract() -> dict:
@@ -39,6 +55,7 @@ def test_rf3_the_tools_and_the_guide_are_those_of_spec_017_but_the_texts_of_the_
     after = {tool["name"]: tool for tool in now["tools"]}
     assert sorted(after) == sorted(before) and len(after) == 85
     for name, tool in after.items():
+        tool = _without_added(name, tool)
         if name in OWN_TOOLS:
             assert {k: v for k, v in tool.items() if k != "description"} == \
                 {k: v for k, v in before[name].items() if k != "description"}, name

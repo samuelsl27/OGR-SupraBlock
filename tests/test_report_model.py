@@ -74,14 +74,14 @@ def test_they_change_the_document_but_not_the_model():
 
 
 def test_the_files_of_earlier_versions_open_with_the_defaults():
-    assert fileformat.CURRENT_VERSION == 16
+    assert fileformat.CURRENT_VERSION == 17
     with analyses():  # the samples were written with no analysis registered
         for version in range(1, 15):
             loaded = fileformat.from_bytes((DATA / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
             assert loaded.converted_from == version, version
             assert loaded.project.section("summary") == Summary(), version
             assert loaded.project.section("report") == ReportOptions(), version
-        current = (DATA / "format_v16.ogrsb").read_bytes()
+        current = (DATA / "format_v17.ogrsb").read_bytes()
         assert fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
         fourteen = fileformat.from_bytes((DATA / "format_v14.ogrsb").read_bytes(), UNIT_KEYS)
         assert fileformat.to_bytes(fourteen.project, fourteen.results, "0.0.0", "0.0.0") == current

@@ -192,4 +192,5 @@ ES.update({
     "The report was not made again: cancelled": "El informe no se ha rehecho: cancelado",
     "{pages} pages": "{pages} páginas", "{title} — page {page}": "{title} — página {page}",
     "Report written to {path}": "Informe escrito en {path}", "A4": "A4",
+    "Barton-Bandis angle limited to 70°": "Ángulo de Barton-Bandis limitado a 70°",  # R01-04
 })

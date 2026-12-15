@@ -29,7 +29,8 @@ def model_fingerprint(project) -> str:
     """Of the model; in a probabilistic analysis also of its statistics and distributions (spec 012), which a
     deterministic one leaves out, so that its fingerprint is the one of format 11; with the block flexure toppling also
     of the model and of the data only it uses (spec 018), which the block toppling leaves out, so that its fingerprint
-    is the one of format 15."""
+    is the one of format 15; with a joint property of Barton-Bandis also of the limit of its angle (R01-04), which
+    moves nothing without one, so that its fingerprint is the one of format 16."""
 
     data = {key: SECTIONS[key].fingerprint_data(value) for key, value in project.sections.items()
             if not getattr(SECTIONS[key], "results_independent", False)}  # spec 016, decision 5
@@ -41,6 +42,9 @@ def model_fingerprint(project) -> str:
         from ogr_suprablock.core.toppling.analysis import flexure_fingerprint_data
 
         data["flexure"] = flexure_fingerprint_data(project)  # spec 018: only with the block flexure
+    if "settings" in project.sections and "joints" in project.sections and \
+            any(p.model == "barton_bandis" for p in project.section("joints").properties):
+        data["barton_bandis"] = {"limit": bool(project.section("settings").barton_bandis_limit)}  # R01-04
     return _digest(data)
 
 
