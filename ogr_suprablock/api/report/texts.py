@@ -171,7 +171,9 @@ BOLT_PARAMETER_NAMES: dict[str, str] = {
 #: the results (specs 004–006, 010, 012, 015)
 RESULT_TEXTS: dict[str, str] = {
     "min_fs": "{analysis} Analysis Minimum FS",
-    "probability": "{analysis}: probability of failure (FS < {design})",
+    # R01-08, RF-4: each probability with its division
+    "probability": "{analysis}: probability of failure (FS < {design}, failed / generated)",
+    "sliding": "{analysis}: probability of sliding (failed / valid)",
     "critical": "Critical block",
     "no_blocks": "No block is formed",
     "not_current": "The results do not belong to the model: compute first",

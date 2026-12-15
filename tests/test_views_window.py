@@ -166,6 +166,131 @@ def test_a_row_chosen_is_drawn_and_said_and_the_critical_one_is_marked():
         assert views.state.viewed["wedge"] == model.critical
 
 
+# ------------------------------------------------------------ R01-08: the block in view and its title (RF-1, RF-2)
+
+
+def _water(window, water):
+    document = window.document
+    document.edit("Water", document.project.with_section("water", water))
+    window.changed()
+
+
+def test_after_a_calculation_the_view_shows_the_new_critical_block_and_its_title_says_its_factor():
+    """R01-08, RF-1, RF-2: tutorial 3 of the reference (the slope and joints of its tutorial 1). Dry, the critical
+    wedge is wedge 2 (0.700); with the water by elevation at −5 m it is wedge 1, 0.237 (the help of the tutorial); with
+    its whole water (ponded and phreatic surface), wedge 1, 0.401 (the batch results of the reference, spec 007). The
+    view used to stay on wedge 2 (0.608) under the title of wedge 1."""
+
+    from ogr_suprablock.core.water.model import ELEVATION, Groundwater, Water
+    from test_water_validation import TUTORIAL_3_WATER
+
+    with program() as app:
+        window = app.new_project()
+        _tutorial_1(window)
+        views = window.views
+        pane = views.all.panes["wedge"]
+        assert views.state.viewed["wedge"] == 2 and pane.title() == "Wedge FS: 0.700"
+        _water(window, Water(groundwater=Groundwater(ELEVATION, -5.0)))
+        assert views.state.viewed["wedge"] == 1 and pane.footer.text() == "Block 1"
+        assert pane.title() == "Wedge FS: 0.237"
+        assert views.table.model.row_id(views.table.view.currentIndex().row()) == 1
+        assert _visible(window, "viewing") == "Viewing: wedge block 1"
+        _water(window, TUTORIAL_3_WATER)
+        assert views.state.viewed["wedge"] == 1 and pane.title() == "Wedge FS: 0.401"
+
+
+def test_a_block_chosen_in_the_table_stays_after_a_calculation_and_the_title_gives_its_factor_and_the_least():
+    """R01-08, RF-1, RF-2 (the open question, answered): a wedge chosen in the table stays in view while it exists,
+    with its factor and the least one in the title; «Show Minimum FS Block» gives the view back to the critical one,
+    which the next calculation follows."""
+
+    from ogr_suprablock.core.water.model import ELEVATION, Groundwater, Water
+
+    with program() as app:
+        window = app.new_project()
+        _tutorial_1(window)
+        views = window.views
+        pane = views.all.panes["wedge"]
+        model = views.table.model
+        views.table.view.selectRow(next(r for r in range(model.rowCount()) if model.row_id(r) == 3))
+        assert views.state.viewed["wedge"] == 3
+        assert pane.title() == "Wedge FS: 0.700"  # wedges 2 and 3 tie at 0.700: no «minimum» twice
+        views.table.view.selectRow(next(r for r in range(model.rowCount()) if model.row_id(r) == 1))
+        assert pane.title() == "Wedge FS: 1.096 (minimum 0.700)"
+        _water(window, Water(groundwater=Groundwater(ELEVATION, -5.0)))
+        assert views.state.viewed["wedge"] == 1 and pane.title() == "Wedge FS: 0.237"  # it is the critical one now
+        views.table.view.selectRow(next(r for r in range(model.rowCount()) if model.row_id(r) == 2))
+        assert pane.title() == "Wedge FS: 0.608 (minimum 0.237)"
+        assert views.tab("wedge").details.heading.text().startswith("Wedge FS: 0.608 (minimum 0.237)")
+        _water(window, Water(groundwater=Groundwater(ELEVATION, -4.0)))  # it still exists: it stays
+        assert views.state.viewed["wedge"] == 2 and pane.title().startswith("Wedge FS: 0.")
+        assert "(minimum " in pane.title()
+        window.do_show_min_fs()
+        assert views.state.viewed["wedge"] == 1 and "(minimum" not in pane.title()
+        _water(window, Water())  # dry: wedge 2 is the critical one again and the view follows it
+        assert views.state.viewed["wedge"] == 2 and pane.title() == "Wedge FS: 0.700"
+
+
+def test_a_filter_that_leaves_out_the_critical_block_gives_both_factors():
+    """R01-08, RF-1: the least factor of the title is that of the whole analysis, as in the status bar (spec 010,
+    decision 13); the block drawn is the least of those that pass the filter."""
+
+    with program() as app:
+        window = app.new_project()
+        _tutorial_1(window)
+        views = window.views
+        window.run("result_filters_set", filters=[{"name": "dry wedge 1", "root": {"mode": "and", "items": [
+            {"field": "fs", "operator": ">", "value": 1.0}]}}], applied="dry wedge 1")
+        window.refresh()
+        assert views.state.viewed["wedge"] == 1
+        assert views.all.panes["wedge"].title() == "Wedge FS: 1.096 (minimum 0.700)"
+
+
+def test_the_title_of_a_block_drawn_with_its_factor_and_the_least():
+    """R01-08, RF-1 and its limit cases: the critical block, another one, a tie (1e-9 relative, as the analyses choose
+    their critical block), a block stable without limit, a row without factor and the limits of the toppling."""
+
+    from ogr_suprablock.gui.views.common import fs_title
+
+    data = {"min_fs": 0.2368, "limited": None}
+    assert fs_title("wedge", data) == "Wedge FS: 0.237"
+    assert fs_title("wedge", data, row={"fs": 0.2368}) == "Wedge FS: 0.237"
+    assert fs_title("wedge", data, row={"fs": 0.2368 * (1 + 1e-12)}) == "Wedge FS: 0.237"  # a tie
+    assert fs_title("wedge", data, row={"fs": 0.6082}) == "Wedge FS: 0.608 (minimum 0.237)"
+    assert fs_title("wedge", data, row={"fs": float("inf")}) == "Wedge FS: ∞ (minimum 0.237)"
+    assert fs_title("wedge", data, row={"fs": None}) == "Wedge FS: 0.237"
+    assert fs_title("wedge", data, decimals=2, row={"fs": 0.6082}) == "Wedge FS: 0.61 (minimum 0.24)"
+    over = {"min_fs": 0.2368, "over_design": True}
+    assert fs_title("planar", over, row={"fs": 0.6082}) == "Planar FS: 0.608 (minimum 0.237) (over-design factor)"
+    toppling = {"min_fs": 0.5, "limited": "lower"}
+    assert fs_title("toppling", toppling, row={"fs": 10.0, "limited": "upper"}) == \
+        "Toppling FS: ≥ 10.000 (minimum ≤ 0.500)"
+    assert fs_title("wedge", {"min_fs": float("inf")}, row={"fs": float("inf")}) == "Wedge: stable without limit"
+
+
+def test_a_new_language_keeps_the_block_chosen_as_chosen():
+    """R01-08, RF-2: the window rebuilt in Spanish still keeps the block chosen in the table after a calculation."""
+
+    from ogr_suprablock.core.water.model import ELEVATION, Groundwater, Water
+
+    with program() as app:
+        window = app.new_project()
+        _tutorial_1(window)
+        model = window.views.table.model
+        window.views.table.view.selectRow(next(r for r in range(model.rowCount()) if model.row_id(r) == 1))
+        app.change_language("es")
+        qapp().processEvents()
+        [new] = app.windows()
+        try:
+            _water(new, Water(groundwater=Groundwater(ELEVATION, -4.0)))
+            assert new.views.state.viewed["wedge"] == 1
+            _water(new, Water())
+            assert new.views.state.viewed["wedge"] == 1
+            assert new.views.all.panes["wedge"].title() == "FS de Cuña: 1.096 (mínimo 0.700)"
+        finally:
+            set_language("en")
+
+
 def test_sorting_keeps_the_rows_and_infinity_last():
     with program() as app:
         window = app.new_project()

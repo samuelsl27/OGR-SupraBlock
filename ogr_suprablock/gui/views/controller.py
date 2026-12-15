@@ -7,7 +7,8 @@ under them the table of the failure active and the legend. The state of the view
 view of each one) belongs to the window, not to the model: it is copied when the window is rebuilt in another language.
 Choosing a row draws its block in the views of its failure, its section, its details and the stereonet, and the status
 bar says it (RF-11). After every calculation each failure shows the block of least factor of safety among those that
-pass the filter, unless the one chosen is still there (decision 13).
+pass the filter, unless the user chose one in the table and it is still there (decision 13; R01-08, RF-2: the block
+the program chose is not kept, or the view stays on the critical block of the calculation before).
 
 VTK is imported in a thread once the window is shown (decision 9): until then the views say they are being prepared,
 and the table, the sections and the stereonet already work.
@@ -54,6 +55,7 @@ class ViewState:
     viewed: dict = field(default_factory=dict)  # failure → id of the row in view
     sections: dict = field(default_factory=dict)  # failure → the 2D section shown
     signatures: dict = field(default_factory=dict)  # failure → (id, joints) of the row in view
+    chosen: set = field(default_factory=set)  # the failures whose block in view the user chose in the table (R01-08)
     stereonet: bool = False
     charts: dict = field(default_factory=dict)  # failure → the result of its sensitivity analysis shown (spec 011)
     plots: dict = field(default_factory=dict)  # key of a chart tab → what it asks and its options (spec 014)
@@ -284,7 +286,10 @@ class ViewsController(QObject):
             self._data[analysis] = data
             self._kept[analysis] = view_filters.passing(selected, analysis, data, ctx) if data else []
             kept = self._kept[analysis]
-            if not any(signature(r) == self.state.signatures.get(analysis) for r in kept):
+            # R01-08, RF-2: only a block chosen in the table stays while it exists; else the critical one is seen
+            if analysis not in self.state.chosen or \
+                    not any(signature(r) == self.state.signatures.get(analysis) for r in kept):
+                self.state.chosen.discard(analysis)
                 lowest = least(kept)
                 self.state.viewed[analysis] = lowest["id"] if lowest is not None else None
                 self.state.signatures[analysis] = signature(lowest)
@@ -327,13 +332,18 @@ class ViewsController(QObject):
         return ""
 
     def _title(self, analysis: str) -> str:
+        """The title of the views of ``analysis``: its least factor, and that of the block drawn when it is another
+        (R01-08, RF-1)."""
+
         data = self._data.get(analysis)
         display = self.views().display
         decimals = int(display["decimals"]["safety_factor"])
+        row = self.viewed_row(analysis)
         if analysis in self.mean_mode and data:  # spec 012, RF-16: the block of the means
-            return tr("{title} (mean block)").format(title=fs_title(analysis, data, decimals=decimals))
+            return tr("{title} (mean block)").format(title=fs_title(analysis, data, decimals=decimals, row=row))
         percent = bool(display.get("results", {}).get("probability_percent", False))
-        return fs_title(analysis, data, decimals=decimals, percent=percent) if data else analysis_name(analysis)
+        return fs_title(analysis, data, decimals=decimals, percent=percent, row=row) if data else \
+            analysis_name(analysis)
 
     def project_for(self, analysis: str, row):
         """The model a row is drawn with: that of its sample in a probabilistic result (spec 012, RF-16), else the
@@ -561,15 +571,22 @@ class ViewsController(QObject):
             self.activate(analysis)
             self.area.show_key(analysis)
 
-    def choose(self, analysis: str, block_id) -> None:
-        """A row chosen: its block in the views of its failure, its section, its details, the stereonet (RF-11)."""
+    def choose(self, analysis: str, block_id, on_purpose: bool = True) -> None:
+        """A row chosen: its block in the views of its failure, its section, its details, the stereonet (RF-11).
+        ``on_purpose``: chosen by the user in the table, it stays after a calculation while it exists (R01-08, RF-2);
+        else the view follows the critical block."""
 
         if analysis in self.mean_mode and block_id is not None:  # spec 012: a sampled row leaves the mean block
             self.mean_mode.discard(analysis)
             self.state.viewed[analysis] = None
             self.refresh()
-        if block_id is None or self.state.viewed.get(analysis) == block_id or \
-                not any(r.get("id") == block_id for r in self.kept_rows(analysis)):
+        if block_id is None or not any(r.get("id") == block_id for r in self.kept_rows(analysis)):
+            return
+        if on_purpose:
+            self.state.chosen.add(analysis)
+        else:
+            self.state.chosen.discard(analysis)
+        if self.state.viewed.get(analysis) == block_id:
             return
         self.state.viewed[analysis] = block_id
         self.state.signatures[analysis] = signature(next(r for r in self.kept_rows(analysis) if r.get("id") == block_id))
@@ -588,6 +605,7 @@ class ViewsController(QObject):
         self.mean_mode.add(analysis)
         self.state.viewed[analysis] = None
         self.state.signatures[analysis] = None
+        self.state.chosen.discard(analysis)  # R01-08, RF-2: the program chooses again
         self.refresh()
 
     def show_minimum(self) -> None:
@@ -601,7 +619,7 @@ class ViewsController(QObject):
             self.refresh()
         lowest = least(self.kept_rows(self.state.active))
         if lowest is not None:
-            self.choose(self.state.active, lowest["id"])
+            self.choose(self.state.active, lowest["id"], on_purpose=False)  # R01-08, RF-2: it follows the critical
 
     def _tab_activated(self, key: str) -> None:
         if getattr(self, "_building", False) or self.window.closing_quietly or \
@@ -939,7 +957,7 @@ class ViewsController(QObject):
 
         self.state = ViewState(active=old.state.active, viewed=dict(old.state.viewed),
                                sections=dict(old.state.sections), signatures=dict(old.state.signatures),
-                               stereonet=old.state.stereonet, chart_panel=old.state.chart_panel,
+                               chosen=set(old.state.chosen), stereonet=old.state.stereonet, chart_panel=old.state.chart_panel,
                                sensitivity_options=dict(old.state.sensitivity_options))
         if self.state.stereonet:
             self.open_stereonet()

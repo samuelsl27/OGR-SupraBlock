@@ -78,9 +78,32 @@ def excluded_by_filter(data) -> bool:
     return bool(data) and (data.get("reason") or {}).get("code") == "filter.all_excluded"
 
 
-def fs_title(analysis: str, data, over_design: bool = False, decimals: int = 3, percent: bool = False) -> str:
+def _fs_text(fs: float, limited, decimals: int) -> str:
+    """A factor of safety of a title with the mark of its limit (spec 006): «0.989», «≥ 10.000», «∞»."""
+
+    if math.isinf(fs):
+        return "∞"
+    text = format_number(fs, decimals)
+    if limited == "upper":
+        return "≥ " + text
+    if limited == "lower":
+        return "≤ " + text
+    return text
+
+
+def is_least(fs, least_fs) -> bool:
+    """Whether a factor is the least one of its analysis: two factors within 1e-9 relative are equal, as the analyses
+    choose their critical block (specs 004–006)."""
+
+    return fs <= least_fs + 1e-9 * abs(least_fs)
+
+
+def fs_title(analysis: str, data, over_design: bool = False, decimals: int = 3, percent: bool = False,
+             row=None) -> str:
     """«Wedge FS: 0.989» of a result, or what it has instead (B5, B11; RF-2, RF-8); of a probabilistic one, its
-    probability of failure with its criterion, «Wedge PF (FS < 1): 0.342» (spec 012, RF-15)."""
+    probability of failure with its criterion, «Wedge PF (FS < 1): 0.342» (spec 012, RF-15), and that of the blocks
+    formed when some blocks generated form none (R01-08, RF-3). ``row``: the block drawn; when its factor is not the
+    least one, the title gives both, «Wedge FS: 0.608 (minimum 0.237)» (R01-08, RF-1)."""
 
     name = analysis_name(analysis)
     if data is None:
@@ -92,22 +115,27 @@ def fs_title(analysis: str, data, over_design: bool = False, decimals: int = 3, 
         if not summary["valid"]:
             return tr("{analysis}: 0 valid blocks of {generated} generated").format(analysis=name,
                                                                                    generated=summary["generated"])
-        return tr("{analysis} PF (FS < {design}): {probability}").format(
+        title = tr("{analysis} PF (FS < {design}): {probability}").format(
             analysis=name, design=design, probability=probability_text(summary["probability_of_failure"], percent))
+        formed = summary.get("probability_of_sliding")
+        if summary.get("invalid") and formed is not None:  # R01-08, RF-3: the PF is diluted by those that form none
+            title = tr("{title}; of the blocks formed: {probability}").format(
+                title=title, probability=probability_text(formed, percent))
+        return title
     fs = data.get("min_fs")
     if fs is None and excluded_by_filter(data):  # spec 015, RF-5: not «no block is formed»
         return tr("{analysis}: the mode filter excludes every block").format(analysis=name)
     if fs is None:
         return tr("{analysis}: no block is formed").format(analysis=name)
-    if math.isinf(fs):
+    drawn = None if row is None else row.get("fs")
+    if drawn is not None and not is_least(drawn, fs):  # R01-08, RF-1: the factor of the block drawn and the least
+        title = tr("{analysis} FS: {fs} (minimum {minimum})").format(
+            analysis=name, fs=_fs_text(drawn, row.get("limited"), decimals),
+            minimum=_fs_text(fs, data.get("limited"), decimals))
+    elif math.isinf(fs):
         return tr("{analysis}: stable without limit").format(analysis=name)
-    text = format_number(fs, decimals)
-    limited = data.get("limited")
-    if limited == "upper":
-        text = "≥ " + text
-    elif limited == "lower":
-        text = "≤ " + text
-    title = tr("{analysis} FS: {fs}").format(analysis=name, fs=text)
+    else:
+        title = tr("{analysis} FS: {fs}").format(analysis=name, fs=_fs_text(fs, data.get("limited"), decimals))
     if over_design or data.get("over_design"):
         title += " " + tr("(over-design factor)")
     return title

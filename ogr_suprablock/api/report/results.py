@@ -114,6 +114,8 @@ def results_summary(ctx: Context) -> str | None:
             design = ctx.number(found["design_fs"], "safety_factor")
             rows += [(t(RESULT_TEXTS["probability"]).format(analysis=name, design=design),
                       _probability(found["probability_of_failure"])),
+                     (t(RESULT_TEXTS["sliding"]).format(analysis=name),  # R01-08, RF-4
+                      _probability(found["probability_of_sliding"])),
                      (t(RESULT_TEXTS["generated"]), str(found["generated"])),
                      (t(RESULT_TEXTS["valid"]), str(found["valid"])),
                      (t(RESULT_TEXTS["failed_blocks"]), str(found["failed"])),
