@@ -106,7 +106,9 @@ ES.update({
     "Bonded length": "Longitud adherida", "Shear capacity": "Capacidad a corte",
     # the results
     "{analysis} Analysis Minimum FS": "FS mínimo del análisis de {lower}",
-    "{analysis}: probability of failure (FS < {design})": "{analysis}: probabilidad de rotura (FS < {design})",
+    "{analysis}: probability of failure (FS < {design}, failed / generated)":
+        "{analysis}: probabilidad de rotura (FS < {design}, fallan / generados)",
+    "{analysis}: probability of sliding (failed / valid)": "{analysis}: probabilidad de deslizamiento (fallan / válidos)",
     "Critical block": "Bloque crítico",
     "The results do not belong to the model: compute first": "Los resultados no son del modelo actual: calcule antes",
     "The calculation failed: {message}": "El cálculo falló: {message}",

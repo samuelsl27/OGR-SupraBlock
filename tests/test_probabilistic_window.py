@@ -208,8 +208,10 @@ def test_the_title_the_table_and_the_block_of_a_sample():
         views = window.views
         pane = views.all.panes["wedge"]
         data = window.document.results["wedge"].data
-        probability = data["probabilistic"]["summary"]["probability_of_failure"]
-        assert pane.title() == f"Wedge PF (FS < 1): {probability:.3f}"
+        summary = data["probabilistic"]["summary"]
+        probability, formed = summary["probability_of_failure"], summary["probability_of_sliding"]
+        assert summary["invalid"]  # R01-08, RF-3: the six pairs of joints do not all form a wedge
+        assert pane.title() == f"Wedge PF (FS < 1): {probability:.3f}; of the blocks formed: {formed:.3f}"
         project = window.document.project
         window.run("display_options_set", display={**{k: v for k, v in project.section("views").display.items()},
                                                    "results": {"probability_percent": True}})
@@ -233,6 +235,45 @@ def test_the_title_the_table_and_the_block_of_a_sample():
         assert pane.title().startswith("Wedge PF")
 
 
+def test_the_title_gives_the_probability_of_the_blocks_formed_when_some_combinations_form_none():
+    """R01-08, RF-3: the joints of tutorial 5 in the planar analysis, where only joint 4 forms a plane (as in the
+    probabilistic tutorial of planar sliding of the reference, with its four joints: 0.042 and 0.166 by hand). Each
+    sample tries the four joints: generated 4 N, valid N; the probability of failure is failed / generated and that of
+    the blocks formed failed / valid. With joint 4 alone every combination forms a plane: the title of always."""
+
+    with program() as app:
+        window = app.new_project()
+        _probabilistic(window, samples=8)
+        pane = window.views.all.panes["planar"]
+        summary = window.document.results["planar"].data["probabilistic"]["summary"]
+        assert summary["generated"] == 4 * 8 and summary["valid"] == 8 and summary["failed"]
+        failed = summary["failed"]
+        assert pane.title() == f"Planar PF (FS < 1): {failed / 32:.3f}; of the blocks formed: {failed / 8:.3f}"
+        project = window.document.project
+        window.run("display_options_set", display={**project.section("views").display,
+                                                   "results": {"probability_percent": True}})
+        window.refresh()
+        assert pane.title().endswith(f"; of the blocks formed: {100 * failed / 8:.1f} %")
+        joints = project.section("joints")
+        family = joints.families[0]
+        alone = replace(joints, families=(replace(family, orientations=(replace(family.orientations[3], fisher=None),)),))
+        window.document.edit("Joint 4", window.document.project.with_section("joints", alone))
+        window.changed()
+        summary = window.document.results["planar"].data["probabilistic"]["summary"]
+        assert summary["generated"] == summary["valid"] == 8 and summary["invalid"] == 0
+        assert "formed" not in pane.title() and pane.title().startswith("Planar PF (FS < 1): ")
+        set_language("es")
+        try:
+            window.document.edit("Joints", window.document.project.with_section("joints", joints))
+            window.changed()
+            app.rebuild_windows()
+            window = app.windows()[0]
+            title = window.views.all.panes["planar"].title()
+            assert title.startswith("Plana PR (FS < 1): ") and "; de los bloques formados: " in title, title
+        finally:
+            set_language("en")
+
+
 # ------------------------------------------------------------ T24: the summary (RF-14, RF-17, RF-19)
 
 
@@ -247,7 +288,8 @@ def test_the_summary_of_each_failure_with_its_cap():
         summary = window.summary_window
         assert [summary.table.horizontalHeaderItem(c).text() for c in range(3)] == ["Wedge", "Planar", "Toppling"]
         names = [summary.table.verticalHeaderItem(r).text() for r in range(summary.table.rowCount())]
-        assert names[0] == "Probability of failure (FS < 1)" and "Mean FS (finite factors)" in names
+        assert names[:2] == ["Probability of failure (FS < 1, failed / generated)",  # R01-08, RF-4
+                            "Probability of sliding (failed / valid)"] and "Mean FS (finite factors)" in names
         assert "Seed used" in names and summary.table.item(names.index("Seed used"), 0).text() == "10116"
         summary.cap_box.setChecked(True)
         names = [summary.table.verticalHeaderItem(r).text() for r in range(summary.table.rowCount())]
@@ -297,6 +339,7 @@ def test_the_window_reads_in_spanish():
         window.do_probabilistic_summary()
         names = [window.summary_window.table.verticalHeaderItem(r).text()
                  for r in range(window.summary_window.table.rowCount())]
-        assert names[0] == "Probabilidad de rotura (FS < 1)" and "Semilla usada" in names
+        assert names[:2] == ["Probabilidad de rotura (FS < 1, fallan / generados)",  # R01-08, RF-4
+                            "Probabilidad de deslizamiento (fallan / válidos)"] and "Semilla usada" in names
         window.summary_window.close()
         qapp().processEvents()

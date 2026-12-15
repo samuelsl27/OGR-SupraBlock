@@ -109,7 +109,7 @@ class SummaryWindow(QDialog):
         design = f"{float(next(iter(found.values()))['design_fs']):g}" if found else "1"
         method = {"latin_hypercube": tr("Latin Hypercube"), "monte_carlo": tr("Monte Carlo")}
         return [
-            (tr("Probability of failure (FS < {design})").format(design=design),
+            (tr("Probability of failure (FS < {design}, failed / generated)").format(design=design),  # R01-08, RF-4
              each(lambda s: "—" if s["probability_of_failure"] is None else
                   probability_text(s["probability_of_failure"], percent))),
             (tr("Probability of sliding (failed / valid)"),

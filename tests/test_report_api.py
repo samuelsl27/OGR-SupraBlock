@@ -256,9 +256,14 @@ def test_a_probabilistic_report_says_the_sampling_and_keeps_the_stable_ones_apar
     workspace, pid = _workspace(project)
     call(workspace, "compute", project_id=pid, analyses=["wedge"])
     text = _text(_report(workspace, pid))
-    assert "Wedge: probability of failure (FS < 1.000)" in text
-    assert "Sampling: Latin Hypercube, 20 samples, seed 10116" in text
     summary = call(workspace, "probabilistic_summary", project_id=pid)["summaries"]["wedge"]
+    # R01-08, RF-4: each probability with its division, the two of the summary
+    failure, sliding = summary["probability_of_failure"], summary["probability_of_sliding"]
+    assert f"Wedge: probability of failure (FS < 1.000, failed / generated) {failure:.4f}" in text
+    assert f"Wedge: probability of sliding (failed / valid) {sliding:.4f}" in text
+    assert abs(failure - summary["failed"] / summary["generated"]) < 1e-12
+    assert abs(sliding - summary["failed"] / summary["valid"]) < 1e-12
+    assert "Sampling: Latin Hypercube, 20 samples, seed 10116" in text
     assert f"Blocks generated {summary['generated']}" in text and f"Valid blocks {summary['valid']}" in text
     if summary["infinite"]:
         assert f"{summary['infinite']} blocks are stable whatever the forces" in text

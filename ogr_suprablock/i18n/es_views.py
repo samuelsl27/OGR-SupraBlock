@@ -305,6 +305,7 @@ ES: dict[str, str] = {
     'seismic load': 'carga sísmica',
     'x = {x}, z = {z}': 'x = {x}, z = {z}',
     '{analysis} FS: {fs}': 'FS de {analysis}: {fs}',
+    '{analysis} FS: {fs} (minimum {minimum})': 'FS de {analysis}: {fs} (mínimo {minimum})',  # R01-08, RF-1
     '{analysis} block {id}': '{analysis}, bloque {id}',
     '{analysis} {shown} of {total}': '{analysis} {shown} de {total}',
     '{analysis}: no block is formed': '{analysis}: no se forma ningún bloque',

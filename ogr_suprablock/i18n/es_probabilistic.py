@@ -83,6 +83,7 @@ ES: dict[str, str] = {
     "{field}: write numbers in the deviation and the limits": "{field}: escribe números en la desviación y los límites",
     "Critical toppling joint: {joint}, of sample {sample}": "Junta de vuelco crítica: {joint}, de la muestra {sample}",
     "{analysis} PF (FS < {design}): {probability}": "{analysis} PR (FS < {design}): {probability}",
+    "{title}; of the blocks formed: {probability}": "{title}; de los bloques formados: {probability}",  # R01-08
     "{analysis}: 0 valid blocks of {generated} generated": "{analysis}: 0 bloques válidos de {generated} generados",
     "{title} (mean block)": "{title} (bloque medio)",
     "Show the probability of failure as a percentage": "Mostrar la probabilidad de rotura en tanto por ciento",
@@ -93,7 +94,8 @@ ES: dict[str, str] = {
     "Probabilistic Summary…": "Resumen probabilístico…",
     "Probability of failure, counts, statistics of the factor of safety and reliability index of each failure":
         "Probabilidad de rotura, recuentos, estadísticas del factor de seguridad e índice de fiabilidad de cada rotura",
-    "Probability of failure (FS < {design})": "Probabilidad de rotura (FS < {design})",
+    "Probability of failure (FS < {design}, failed / generated)":
+        "Probabilidad de rotura (FS < {design}, fallan / generados)",  # R01-08, RF-4
     "Probability of sliding (failed / valid)": "Probabilidad de deslizamiento (fallan / válidos)",
     "Blocks generated": "Bloques generados",
     "Valid blocks": "Bloques válidos",
