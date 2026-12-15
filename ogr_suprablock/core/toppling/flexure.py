@@ -14,11 +14,22 @@ S_j the shear of the joint with the block below over their contact and S_b that 
 force it is P = Pₙ + [W(sin α − cos α tan φ_b/F) − c_b·Δx/F] / (1 − tan φ_j tan φ_b/F²).
 
 **Flexure** (Amini et al. 2012, eqs. 7 to 10): moments about the middle of the base of the column,
-P·L + S_j(P)/F·Δx/2 = Pₙ·Mₙ − Qₙ·Δx/2 + ½·W·y·sin α + Mₑ − M_r, where the bending moment the section resists,
-M_r = Δx²/6·(σt/F + N/Δx) (their 9.2), is that at which the tension of the base of a rectangular section under the
-moment M and the normal force N, σ = 6M/Δx² − N/Δx, reaches the tensile strength of the rock (beam theory). N is the
-weight and the external forces across the base: the shears of the two joints are left out of it (their 8.1, N ≅ W
+P·L + S_j(P)/F·Δx/2 = Pₙ·Mₙ − Qₙ·Δx/2 + ½·W·y·sin α + Mₑ − M_r, where the bending moment the section resists is
+M_r = κ·Δx²·(σt/F + N/Δx). With κ = ⅙ (Amini et al. 2012, their 9.2; ``BEAM``) it is the moment at which the tension
+of the base of a rectangular section under the moment M and the normal force N, σ = 6M/Δx² − N/Δx, reaches the tensile
+strength of the rock (beam theory), and N is the weight and the external forces across the base (their 8.1, N ≅ W
 cos α).
+
+The program uses the **calibrated** form of R01-01 (``CALIBRATED``): κ = ⅔, four times that of beam theory, and N =
+W cos α + Nₑ + max(0, Qₙ − Qₙ₋₁), the shear of the joint above passed to the base when it exceeds that of the joint
+below. It has no published derivation: it is the one that reproduces the 22 verification cases of block flexure
+toppling of the program of reference and comes nearest to their finite element results (3.9 % on average, against
+14.7 % below them with κ = ½, the plastic section, and 33.8 % below with ⅙).
+
+**Shear through the rock** (Amini et al. 2012, eq. 13; R01-01): the force P a column needs not to shear through the
+intact rock of its base, along − P − (c_r·Δx + max(0, across − S_j(P)/F)·tan φ_r)/F = 0, the cohesion of the rock
+acting over the whole base. As the sliding of a block of the block flexure toppling, it is first found without the
+shear of the joint below, S_j(P), and only a column that needs a force with it.
 
 The strengths are objects with ``linear``, ``cohesion`` and ``friction`` (the line of Mohr-Coulomb, design values) and
 ``shear(normal, length)`` (``_Strength`` of ``analysis``). Units: forces per metre of slope, lengths in m, stresses in
@@ -43,6 +54,9 @@ def brentq(*args, **kwargs):
 
 #: the bracket of a force a block needs, kN/m
 BRACKET = 1e9
+#: the coefficient κ of the bending moment M_r = κ·Δx²·(σt/F + N/Δx) a column resists: beam theory (Amini et al. 2012,
+#: eq. 9.2) and the calibrated one of the block flexure toppling (R01-01, RF-3)
+BEAM, CALIBRATED = 1.0 / 6.0, 2.0 / 3.0
 
 
 def toppling_need(drive: float, above: float, above_height: float, above_shear: float, width: float,
@@ -55,50 +69,149 @@ def toppling_need(drive: float, above: float, above_height: float, above_shear: 
     return (drive + above * above_height - above_shear * width - resisting) / lever
 
 
-def bending_capacity(width: float, tension: float, normal: float, factor: float) -> float:
-    """The bending moment M_r = Δx²/6·(σt/F + N/Δx) a column of width Δx resists at its base under the normal force N
-    with the tensile strength σt reduced by F (Amini et al. 2012, eq. 9.2; beam theory)."""
+def bending_capacity(width: float, tension: float, normal: float, factor: float, coefficient: float = BEAM) -> float:
+    """The bending moment M_r = κ·Δx²·(σt/F + N/Δx) a column of width Δx resists at its base under the normal force N
+    with the tensile strength σt reduced by F: κ = ⅙ (``BEAM``), beam theory (Amini et al. 2012, eq. 9.2), or ⅔
+    (``CALIBRATED``, R01-01)."""
 
-    return width * width / 6.0 * (tension / factor + normal / width)
+    return coefficient * width * width * (tension / factor + normal / width)
 
 
 def flexural_need(drive: float, above: float, above_height: float, above_shear: float, width: float, normal: float,
-                  tension: float, lever: float, contact: float, joint, factor: float) -> float:
+                  tension: float, lever: float, contact: float, joint, factor: float, coefficient: float = BEAM,
+                  transmitted: bool = False) -> float:
     """The force P a flexural column needs from the one below at the height ``lever`` not to break in flexure (Amini
     et al. 2012, eq. 10): P·lever + S_j(P, contact)/F·Δx/2 = drive + Pₙ·Mₙ − Qₙ·Δx/2 − M_r, with ``drive`` the moment
     of the weight and the external forces about the middle of the base (½·W·y·sin α + Mₑ), ``above`` Pₙ at
-    ``above_height`` Mₙ with its shear ``above_shear`` Qₙ (already reduced), and no joint below (``contact`` 0) for the
-    toe."""
+    ``above_height`` Mₙ with its shear ``above_shear`` Qₙ (already reduced), ``normal`` the weight and the external
+    forces across the base, and no joint below (``contact`` 0) for the toe. M_r is :func:`bending_capacity` with
+    ``coefficient``; ``transmitted`` adds max(0, Qₙ − S_j(P)/F) to its normal force (R01-01, RF-2)."""
 
-    return bender(joint, width, tension, factor)(drive, above, above_height, above_shear, normal, lever, contact)
+    return bender(joint, width, tension, factor, coefficient, transmitted)(drive, above, above_height, above_shear,
+                                                                           normal, lever, contact)
 
 
-def bender(joint, width: float, tension: float, factor: float) -> Callable[..., float]:
-    """:func:`flexural_need` with the joint, the width, the tensile strength and F bound: the walk of a group calls it
-    for every column at one F (``analysis``)."""
+def _line_root(constant: float, beta: float, lever: float, held: float, friction: float, factor: float) -> float:
+    """The first root, from the left, of g(P) = constant + beta·Q(P) − lever·P with the shear of a joint of
+    Mohr-Coulomb Q(P) = max(0, held + friction·P)/F: a line until the shear starts and another after it;
+    ``BRACKET`` if g never reaches 0."""
+
+    if friction <= 0.0:
+        return (constant + beta * (held if held > 0.0 else 0.0) / factor) / lever
+    if constant + lever * held / friction <= 0.0:  # g at the start of the shear, P = −held/friction
+        return constant / lever
+    slope = lever - beta * friction / factor
+    if slope <= 0.0:
+        return BRACKET
+    return (constant + beta * held / factor) / slope
+
+
+def _straight_root(constant: float, slope: float) -> float:
+    """The root of constant − slope·P; ±``BRACKET`` if the line is flat."""
+
+    if slope != 0.0:
+        return constant / slope
+    return BRACKET if constant > 0.0 else -BRACKET
+
+
+def first_root(g: Callable[[float], float]) -> float:
+    """The force at which ``g`` (positive: the block needs more) crosses 0, for the strengths without a closed form:
+    the root in (−``BRACKET``, ``BRACKET``) if g changes sign there; otherwise the first from 0 upwards, if g(0) > 0
+    (``BRACKET`` if none), or from 0 downwards (−``BRACKET`` if none)."""
+
+    low, high = g(-BRACKET), g(BRACKET)
+    if low > 0.0 > high:
+        return float(brentq(g, -BRACKET, BRACKET, xtol=1e-12, rtol=1e-14, maxiter=1000))
+    at_zero = g(0.0)
+    if at_zero > 0.0:
+        step = 1.0
+        while step < BRACKET:
+            if g(step) <= 0.0:
+                return float(brentq(g, 0.0, step, xtol=1e-12, rtol=1e-14, maxiter=1000))
+            step *= 1.5
+        return BRACKET
+    if low > 0.0:
+        return float(brentq(g, -BRACKET, 0.0, xtol=1e-12, rtol=1e-14, maxiter=1000))
+    return -BRACKET if at_zero < 0.0 else 0.0
+
+
+def bender(joint, width: float, tension: float, factor: float, coefficient: float = BEAM,
+           transmitted: bool = False) -> Callable[..., float]:
+    """:func:`flexural_need` with the joint, the width, the tensile strength, F, κ and the normal force bound: the walk
+    of a group calls it for every column at one F (``analysis``)."""
 
     half = width / 2.0 / factor
-    strength = width * width * tension / factor  # with the normal force, 6·M_r (``bending_capacity``)
+    fixed = coefficient * width * width * tension / factor  # M_r without the normal force
+    lean = coefficient * width  # M_r per unit of normal force
     linear = joint is not None and joint.linear
     cohesion, friction = (joint.cohesion, joint.friction) if linear else (0.0, 0.0)
 
     def need(drive: float, above: float, above_height: float, above_shear: float, normal: float, lever: float,
              contact: float) -> float:
-        rhs = drive + above * above_height - above_shear * width / 2.0 - width * (strength / width + normal) / 6.0
+        rhs = drive + above * above_height - above_shear * width / 2.0 - fixed - lean * normal
         if contact <= 0.0 or joint is None:
+            if transmitted and above_shear > 0.0:
+                rhs -= lean * above_shear
             return rhs / lever
         if linear:
-            # Mohr-Coulomb: S = max(0, c·A + P tan φ)/F, so the left side is P·lever up to the force where the shear
-            # starts and a steeper line after it
             held = cohesion * contact
-            if friction <= 0.0:
-                return (rhs - (held if held > 0.0 else 0.0) * half) / lever
-            alone = rhs / lever
-            if alone <= -held / friction:
-                return alone
-            return (rhs - held * half) / (lever + friction * half)
-        return float(brentq(lambda p: p * lever + joint.shear(p, contact) * half - rhs, -BRACKET, BRACKET,
-                            xtol=1e-12, rtol=1e-14, maxiter=1000))
+            if not transmitted:
+                # Mohr-Coulomb: g(P) = rhs − Q(P)·Δx/2 − lever·P, a line until the shear Q(P) starts and a steeper
+                # one after it
+                return _line_root(rhs, -width / 2.0, lever, held, friction, factor)
+            # with the shear passed to the base, g is the lesser of rhs − Q(P)·Δx/2 − lever·P and rhs − κΔx·(Qₙ −
+            # Q(P)) − Q(P)·Δx/2 − lever·P, so its root the lesser of theirs (R01-01, RF-2); the shear of the joint
+            # below follows its line Q(P) = (c·A + P tan φ)/F also under tension, as the program of reference (it
+            # changes only forces below −c·A/tan φ, never whether a column needs a force)
+            alone = _straight_root(rhs + -width / 2.0 * held / factor, lever + width / 2.0 * friction / factor)
+            beta = lean - width / 2.0
+            passed = _straight_root(rhs - lean * above_shear + beta * held / factor, lever - beta * friction / factor)
+            return passed if passed < alone else alone
+        if not transmitted:
+            return float(brentq(lambda p: p * lever + joint.shear(p, contact) * half - rhs, -BRACKET, BRACKET,
+                                xtol=1e-12, rtol=1e-14, maxiter=1000))
+
+        def g(p: float) -> float:
+            below = joint.shear(p, contact) / factor
+            gap = above_shear - below
+            return rhs - below * width / 2.0 - (lean * gap if gap > 0.0 else 0.0) - lever * p
+
+        return first_root(g)
+
+    return need
+
+
+def shearer(joint, rock, width: float, factor: float) -> Callable[[float, float, float], float]:
+    """The force a column of the block flexure toppling needs from the one below not to shear through the intact rock
+    of its base (R01-01; Amini et al. 2012, eq. 13), as ``need(along, across, contact)`` with ``along`` and ``across``
+    the forces along and across the base, those of the block above included, and ``contact`` the length of the joint
+    below (0 for the toe): along − P − (c_r·Δx + max(0, across − S_j(P)/F)·tan φ_r)/F = 0. First without the shear of
+    the joint below: only a column that needs a force without it takes it (the program of reference)."""
+
+    held, rubbing = rock.cohesion * width / factor, rock.friction / factor
+    linear = joint.linear
+    cohesion, friction = (joint.cohesion, joint.friction) if linear else (0.0, 0.0)
+
+    def need(along: float, across: float, contact: float) -> float:
+        alone = along - held - (across if across > 0.0 else 0.0) * rubbing
+        if alone <= 0.0 or contact <= 0.0:
+            return alone
+        if linear:
+            # P > 0 here, so the shear of the joint below is (c·A + P tan φ)/F: while the base is pressed r(P) is a
+            # line of slope tan φ_r tan φ/F² − 1, and −1 once the joint below takes the whole normal force
+            loose = along - held
+            span = 1.0 - rubbing * friction / factor
+            if span > 0.0:
+                pressed = (loose - rubbing * (across - cohesion * contact / factor)) / span
+                if across - (cohesion * contact + friction * pressed) / factor > 0.0:
+                    return pressed
+            return loose
+
+        def r(p: float) -> float:
+            normal = across - joint.shear(p, contact) / factor
+            return along - p - held - (normal if normal > 0.0 else 0.0) * rubbing
+
+        return first_root(r)
 
     return need
 

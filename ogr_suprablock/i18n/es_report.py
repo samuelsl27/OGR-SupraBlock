@@ -41,6 +41,17 @@ ES.update({
     "Orientation definition of the planar failure": "Definición de la orientación de la rotura plana",
     "Generation of the toppling blocks": "Generación de los bloques de vuelco",
     "Toppling model": "Modelo de vuelco",
+    # R01-01, RF-3, RF-4
+    "Bending moment the columns resist": "Momento que resisten las columnas",
+    "M = 2/3·Δx²·(σt/F + N/Δx), calibrated against finite element results: four times that of beam theory, with no "
+    "published derivation":
+        "M = 2/3·Δx²·(σt/F + N/Δx), calibrado con resultados de elementos finitos: cuatro veces el de la teoría de "
+        "vigas, sin deducción publicada",
+    "Cohesion of the toppling joints": "Cohesión de las juntas de vuelco",
+    "Acts even where the block above does not push, as the columns stay in contact (in the block toppling the blocks "
+    "turn apart and a joint resists only where it is pushed)":
+        "Actúa aunque el bloque de arriba no empuje, porque las columnas siguen en contacto (en el vuelco de bloques "
+        "los bloques giran y se separan, y una junta solo resiste donde la empujan)",
     "Point of force application (toppling): sliding, shearing and flexural blocks":
         "Punto de aplicación (vuelco): bloques que deslizan, rompen por corte y flectan",
     "Bolts as a force couple (toppling)": "Bulones como par de fuerzas (vuelco)",

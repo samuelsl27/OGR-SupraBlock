@@ -47,6 +47,13 @@ SETTINGS_LABELS: dict[str, str] = {
     "block_generation": "Generation of the toppling blocks", "bolt_force_couple": "Bolts as a force couple (toppling)",
     "toppling_model": "Toppling model", "barton_bandis_limit": "Barton-Bandis angle limited to 70°",
     "application_ratios": "Point of force application (toppling): sliding, shearing and flexural blocks",
+    # R01-01, RF-3, RF-4: what the block flexure toppling takes that is not published or differs from the block toppling
+    "flexure_moment": "Bending moment the columns resist",
+    "flexure_moment_value": "M = 2/3·Δx²·(σt/F + N/Δx), calibrated against finite element results: four times that "
+                            "of beam theory, with no published derivation",
+    "flexure_cohesion": "Cohesion of the toppling joints",
+    "flexure_cohesion_value": "Acts even where the block above does not push, as the columns stay in contact (in the "
+                              "block toppling the blocks turn apart and a joint resists only where it is pushed)",
     "analysis_type": "Analysis type", "sampling": "Sampling method", "samples": "Number of samples",
     "seed": "Seed", "seed_clock": "From the clock at each calculation", "persistence": "Persistence analysis",
     "bench_design": "Bench design", "mode_filter": "Failure mode filter", "scaling": "Scaling of the blocks",

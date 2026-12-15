@@ -25,20 +25,27 @@ one that slides at 0.75 of that height (the ratio of the point of application of
 spec 008 makes it a datum of the loads, RF-16). The toe has no block below: its forces are those of a support on its face
 without shear (the toppling one over its height, for the report only).
 
-**Block flexure toppling** (spec 018; Amini, Majdi and Veshadi 2012): on a straight base perpendicular to the joint
-(``toppling_section(linear=True)``), the top block is of type 1 and the types alternate down to the toe (RF-6). A block
-of type 1 is the one above (RF-7: the combined modes of Aydan et al. 1989 never need more, decision 2 of the spec); a
-column of type 2 needs the larger of the force not to bend, by moments about the middle of its base with the moment
-its section resists, and the force not to shear through the intact rock, its base taking the strength of the rock
-(RF-8; ``flexure``). A block that slides, shears or bends pushes the one below at the ratio of the point of application
-of its mode (RF-9), and every strength is divided by F (RF-10).
+**Block flexure toppling** (spec 018; Amini, Majdi and Veshadi 2012; R01-01): on a straight base perpendicular to the
+joint (``toppling_section(linear=True)``), the toe is of type 1 and the types alternate up the group (R01-01, RF-1). A
+block of type 1 needs the larger of the force not to topple and not to slide, as above (RF-7: the combined modes of
+Aydan et al. 1989 never need more, decision 2 of the spec); a column of type 2 the larger of the force not to bend, by
+moments about the middle of its base with the calibrated moment its section resists, and the force not to shear
+through the intact rock (R01-01, RF-2, RF-3; ``flexure``). A block that slides, shears or bends pushes the one below at
+the ratio of the point of application of its mode of the height of the block, Mₙ = min(λ·yₙ₊₁, yₙ); the push from below
+acts at the top of their contact. As in the program of reference, whose 22 verification cases of block flexure
+toppling this reproduces (R01-01): the joint between two blocks takes its cohesion even when the block above does not
+push (in the block toppling a joint resists only when pushed: there the blocks turn apart, R01-01, RF-4); a block or a
+column needs a force not to slide, or to shear through the rock, with the shear of the joint below only if it needs one
+without it; the tension of the base of a block of type 1, σt·Δx²/3, is not divided by F. Every other strength is
+divided by F (RF-10).
 
 **Factor of safety** (RF-14; decision 5): the toe of a group fails at F when it needs a positive force. The
 factor of safety of the group is the **first** F, from 0.1, at which it fails: with joints without cohesion
 or tension that is the root of a continuous function; with them, the cohesion of a contact appears when its
 force leaves 0 and the need of the toe jumps, and the search looks just before every jump. A block that stands
 alone fails at the smaller of its toppling and sliding factors, in closed form. The factor of the joint is
-the least of all, from 0.1 to 25, and says when it stopped at a limit.
+the least of all, from 0.1 to 25, and says when it stopped at a limit. The block flexure toppling steps F by 0.01 to
+the first at which the toe fails instead, as the program of reference (R01-01, RF-5; ``_Blocks._stepped_fs``).
 
 **Upslope toppling** (spec 008, RF-17; its decision 1): with external forces the blocks may turn the other way. As
 the theory of toppling of the program of reference checks it, a warning, not a factor: a group that reaches the last
@@ -74,7 +81,7 @@ from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.slope.model import Slope
 from ogr_suprablock.core.support.model import Support
 from ogr_suprablock.core.support.toppling import toppling_bolts
-from ogr_suprablock.core.toppling.flexure import bender, slider, toppling_need
+from ogr_suprablock.core.toppling.flexure import CALIBRATED, bender, shearer, slider, toppling_need
 from ogr_suprablock.core.toppling.geometry import (
     BLOCK,
     BLOCK_FLEXURE,
@@ -115,6 +122,9 @@ BLOCK_COLUMN, FLEXURAL_COLUMN = "block", "flexural"
 _TIE = 1e-9
 #: the grid of the search of the factor of safety: 41 points from 0.1 to 25 (steps of 15 %)
 _GRID = np.geomspace(LOWEST, HIGHEST, 41)
+#: the step of the search of the factor of safety of the block flexure toppling (R01-01): a failure between two steps
+#: is not seen
+FLEXURE_STEP = 0.01
 #: the relative width at which the search of the first failure stops, and at which a jump is located
 _RESOLUTION = 1e-13
 _EVENT = 1e-9
@@ -272,8 +282,12 @@ class _Blocks:
         self.across = [w * self.cos + e[1] for w, e in zip(weights, self.external)]
         self.top = [section.upper_contact(i) for i in range(count)]
         self.lower = [section.lower_contact(i) for i in range(count)]
-        self.columns = [FLEXURAL_COLUMN if rock is not None and (count - 1 - i) % 2 else BLOCK_COLUMN
-                        for i in range(count)]
+        # R01-01, RF-1: the toe of each group is of type 1 and the types alternate up to its top block
+        self.columns = [BLOCK_COLUMN] * count
+        if rock is not None:
+            for lo, hi in section.groups()[0]:
+                for i in range(lo + 1, hi + 1, 2):
+                    self.columns[i] = FLEXURAL_COLUMN
         self.bending = [column == FLEXURAL_COLUMN for column in self.columns]
         # the moment of the weight and of the external forces about the middle of the base of a column (spec 018,
         # RF-8): that about the lower corner plus half the width times the force across the base
@@ -300,20 +314,18 @@ class _Blocks:
         """The group (lo, hi) at F = ``factor``, from the top down: the need of its toe and which contacts carry a
         force; with ``rows``, each block's row there."""
 
-        joint, base, dx, rock = self.joint, self.base, self.section.spacing, self.rock
+        if self.rock is not None:
+            return self._flexure_walk(lo, hi, factor, rows)
+        joint, base, dx = self.joint, self.base, self.section.spacing
         step = self.section.step
         linear, cohesion, friction = joint.linear, joint.cohesion, joint.friction
-        heights, tops, lowers, bending = self.section.heights, self.top, self.lower, self.bending
-        drives, centres, alongs, acrosses, points = self.drive, self.centre, self.along, self.across, self.points
+        heights, tops, lowers = self.section.heights, self.top, self.lower
+        drives, alongs, acrosses, points = self.drive, self.along, self.across, self.points
         above, above_mode = 0.0, STABLE
         resisting = base.tension * dx * 0.5 / factor * 2.0 * dx / 3.0
         pattern = [] if self.cohesive else None
         # the needs with the strengths and F bound once for the walk (``flexure``)
         slide_on_base = slider(joint, base, dx, factor)
-        if rock is not None:
-            slide_on_rock, bend, flexural = slider(joint, rock, dx, factor), bender(joint, dx, rock.tension, factor), \
-                points[FLEXURAL]
-            bend_toe = bender(None, dx, rock.tension, factor)
         need = 0.0
         for i in range(hi, lo - 1, -1):
             top = tops[i] if i < hi else 0.0
@@ -330,22 +342,64 @@ class _Blocks:
                 shear = 0.0
             along = alongs[i] + above
             across = acrosses[i] + shear
-            if bending[i]:  # spec 018, RF-8: a column bends or shears through the rock
-                if i > lo:
-                    contact = lowers[i]
-                    topple = bend(centres[i], above, height, shear, acrosses[i], flexural * contact, contact)
-                    slide = slide_on_rock(along, across, contact)
-                else:  # the toe: a support on its face, without shear
-                    topple = bend_toe(centres[i], above, height, shear, acrosses[i], flexural * heights[i], 0.0)
-                    slide = along - rock.shear(across, dx) / factor
+            if i > lo:
+                topple = toppling_need(drives[i], above, height, shear, dx, resisting, lowers[i])
+                slide = slide_on_base(along, across, lowers[i])
+            else:  # the toe: a support on its face, without shear
+                topple = toppling_need(drives[i], above, height, shear, dx, resisting, heights[i])
+                slide = along - base.shear(across, dx) / factor
+            if topple >= slide:
+                need, mode = topple, TOPPLING
+            else:
+                need, mode = slide, SLIDING
+            if need <= 0.0:
+                mode, passed = STABLE, 0.0
+            else:
+                passed = need
+            if rows is not None:
+                rows[i] = _Row(topple, slide, mode, passed, height, above, shear, along, across)
+            if pattern is not None and i > lo:
+                pattern.append(passed > 0.0)
+            above, above_mode = passed, mode
+        return need, (tuple(pattern) if pattern is not None else None)
+
+    def _flexure_walk(self, lo: int, hi: int, factor: float, rows: dict | None) -> tuple[float, None]:
+        """:meth:`walk` of the block flexure toppling (spec 018; R01-01, RF-1 to RF-4 and RF-6): the blocks of type 1
+        topple or slide, the columns of type 2 bend or shear through the rock. Without a pattern: its search steps F
+        (:meth:`_stepped_fs`)."""
+
+        joint, base, rock, dx = self.joint, self.base, self.rock, self.section.spacing
+        heights, tops, lowers, bending = self.section.heights, self.top, self.lower, self.bending
+        drives, centres, alongs, acrosses, points = self.drive, self.centre, self.along, self.across, self.points
+        # R01-01: the tension of the base of a block of type 1 in a triangle, σt·Δx/2 at 2Δx/3, not divided by F
+        resisting = base.tension * dx * dx / 3.0
+        slide_on_base = slider(joint, base, dx, factor)
+        bend = bender(joint, dx, rock.tension, factor, CALIBRATED, transmitted=True)
+        shear_rock = shearer(joint, rock, dx, factor)
+        above, above_mode, need = 0.0, STABLE, 0.0
+        for i in range(hi, lo - 1, -1):
+            y = heights[i]
+            if i < hi:
+                # the block above pushes at the ratio of its mode of its own height, within this one (R01-01, RF-2),
+                # and their joint takes its cohesion even without a push (R01-01, RF-4)
+                height = points[above_mode] * heights[i + 1]
+                height = height if height < y else y
+                shear = joint.shear(above, tops[i]) / factor
+            else:
+                height = shear = 0.0
+            along = alongs[i] + above
+            across = acrosses[i] + shear
+            contact = lowers[i] if i > lo else 0.0
+            lever = contact if contact > 0.0 else y  # the push from below, at the top of the contact
+            if bending[i]:  # a column bends or shears through the rock (RF-8; R01-01, RF-2, RF-3)
+                topple = bend(centres[i], above, height, shear, acrosses[i], lever, contact)
+                slide = shear_rock(along, across, contact)
                 failing, other = FLEXURAL, SHEARING
             else:
-                if i > lo:
-                    topple = toppling_need(drives[i], above, height, shear, dx, resisting, lowers[i])
-                    slide = slide_on_base(along, across, lowers[i])
-                else:  # the toe: a support on its face, without shear
-                    topple = toppling_need(drives[i], above, height, shear, dx, resisting, heights[i])
-                    slide = along - base.shear(across, dx) / factor
+                topple = toppling_need(drives[i], above, height, shear, dx, resisting, lever)
+                # without the shear of the joint below first: only a block that needs a force takes it
+                loose = along - base.shear(across, dx) / factor
+                slide = slide_on_base(along, across, contact) if loose > 0.0 and contact > 0.0 else loose
                 failing, other = TOPPLING, SLIDING
             if topple >= slide:
                 need, mode = topple, failing
@@ -357,10 +411,8 @@ class _Blocks:
                 passed = need
             if rows is not None:
                 rows[i] = _Row(topple, slide, mode, passed, height, above, shear, along, across)
-            if pattern is not None and i > lo:
-                pattern.append(passed > 0.0)
             above, above_mode = passed, mode
-        return need, (tuple(pattern) if pattern is not None else None)
+        return need, None
 
     def rows(self, lo: int, hi: int, factor: float) -> dict[int, _Row]:
         rows: dict[int, _Row] = {}
@@ -374,6 +426,8 @@ class _Blocks:
     def group_fs(self, lo: int, hi: int) -> float:
         """The first F at which the toe of the group fails; ``HIGHEST`` if none up to it (RF-14)."""
 
+        if self.rock is not None:
+            return self._stepped_fs(lo, hi)
         first = self.state(lo, hi, LOWEST)
         if first.fails:
             return LOWEST
@@ -384,6 +438,31 @@ class _Blocks:
             if found is not None:
                 return found
             previous, before = float(factor), now
+        return HIGHEST
+
+    def _stepped_fs(self, lo: int, hi: int) -> float:
+        """The factor of safety of the block flexure toppling (R01-01): F from 0.1 in steps of ``FLEXURE_STEP`` up to
+        the first at which the toe fails, and the change between it and the step before by halves. As the program of
+        reference, whose 22 verification cases this reproduces: when a block above changes between toppling and
+        sliding, the height at which it pushes jumps, and the toe may fail on an interval narrower than a step that
+        this does not see (its case 1a fails on 0.08 % of F at 1.963, and it gives 2.012); one wider is seen (case 4a
+        with Barton-Bandis, on 1.1 % at 1.595)."""
+
+        if self.walk(lo, hi, LOWEST)[0] > 0.0:
+            return LOWEST
+        steps = int(round((HIGHEST - LOWEST) / FLEXURE_STEP))
+        a = LOWEST
+        for k in range(1, steps + 1):
+            b = LOWEST + k * FLEXURE_STEP
+            if self.walk(lo, hi, b)[0] > 0.0:
+                while b - a > _RESOLUTION * b:
+                    m = 0.5 * (a + b)
+                    if self.walk(lo, hi, m)[0] > 0.0:
+                        b = m
+                    else:
+                        a = m
+                return b
+            a = b
         return HIGHEST
 
     def _first(self, lo, hi, a: float, at_a: _State, b: float, at_b: _State) -> float | None:
@@ -546,12 +625,15 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
         if i in rows:
             row = rows[i]
             lower = section.lower_contact(i)
-            below = joint.shear(row.passed, lower) / fs if row.passed > 0.0 and types[i] != TOE else 0.0
+            # the shear of the joint below; with the block flexure, also without a push (R01-01, RF-4)
+            pushed = row.passed > 0.0 or flexure
+            below = joint.shear(row.passed, lower) / fs if pushed and types[i] != TOE else 0.0
             if row.passed > 0.0 and types[i] != TOE and joint.above_70(row.passed, lower):
                 above.add("joint")
-            if column == FLEXURAL_COLUMN:  # the normal of a column leaves the shears of its joints out (decision 6)
-                normal = row.across - row.shear_above
-                shear = rock.shear(normal, dx) / fs if row.mode == SHEARING else row.along - row.passed
+            if column == FLEXURAL_COLUMN:  # across the base, with the shears of its two joints (R01-01, RF-2)
+                normal = row.across - below
+                shear = ((rock.cohesion * dx + max(normal, 0.0) * rock.friction) / fs if row.mode == SHEARING
+                         else row.along - row.passed)
                 forces = {"toppling_force": None, "sliding_force": None, "flexural_force": row.toppling,
                           "shearing_force": row.sliding}
             else:

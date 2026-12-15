@@ -143,3 +143,24 @@ deshace; se lee entero en los dos idiomas y temas; ningún nombre del programa d
 
 La propietaria vio la demostración el 2026-12-13 y decidió dejar la spec abierta en `spec/features/` hasta tener el
 artículo completo de Aydan et al. (1989): entonces se contrastan sus apéndices con la decisión 2 y se cierra.
+
+## Cambio R01-01 (2026-12-15)
+
+La revisión 01 cambió esta spec (ver «Cambio R01-01» en `spec.md`): el pie de tipo 1, el momento calibrado, el punto
+del empuje, la cohesión sin empuje, el corte y el deslizamiento primero sin la junta de abajo, la tracción de la base
+sin dividir por F y la búsqueda con paso de 0,01. Sus tareas y su validación están fuera del repositorio (R01-01, que
+nombra el programa de referencia). En el repositorio:
+
+- `tests/test_flexure_reference.py` (nuevo): los 22 casos de verificación (21 a 1e-7, el de presión en la cara al 3 %),
+  las tablas por bloque de 1a, 2b, 2e y 3a a 0,1 kN, la ventana de fallo estrecha y la ancha, el tutorial de vuelco con
+  flexión (0,912 y 0,845) y la media frente a los elementos finitos (< 4,5 %).
+- `tests/test_flexure_analysis.py`: los tipos desde el pie, un caso cerrado de dos bloques (el pie desliza bajo una
+  columna que aguanta, con la cohesión de su junta), las ecuaciones de R01-01 en cada bloque del estado límite, el
+  empuje a mín(λ·yₙ₊₁, yₙ), la regla 7 y las fuerzas externas. Salen las pruebas del voladizo y del corte de un pie de
+  tipo 2, que ya no lo es.
+- `tests/test_flexure_forces.py`: el momento calibrado, la normal transmitida y el corte por la roca, con su forma
+  cerrada igual a la raíz; las tablas de Amini siguen en verde con κ = ⅙.
+- `tests/test_flexure_settings.py`: el informe dice que el momento está calibrado y cómo actúa la cohesión.
+
+Con el cambio, los FS de la tabla de arriba pasan a ser los de la referencia en todos los casos (el 6, con presión en la
+cara, a un 1,1 %).

@@ -335,7 +335,8 @@ class ForceApplicationEditor(_Editor):
         note = QLabel(tr("Toppling: the ratio of the height of the joint with the block above at which a block that "
                          "slides, shears or bends pushes the one below, from 0.5 to 1. A toppling block pushes at the "
                          "top of the joint. The ratios of shearing and flexural blocks are those of the block flexure "
-                         "toppling."))
+                         "toppling, where the ratio is of the height of the block that pushes, up to the top of the "
+                         "one below."))
         note.setWordWrap(True)
         note.setStyleSheet(f"color: {theme_color('muted')};")
         layout.addWidget(note)

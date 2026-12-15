@@ -102,6 +102,9 @@ def project_settings(ctx: Context) -> str:
         rows.append((t(SETTINGS_LABELS["application_ratios"]),
                      " · ".join(ctx.number(v) for v in (application.sliding, application.shearing,
                                                          application.flexural))))
+        # R01-01, RF-3 and RF-4: the calibrated moment and the cohesion without a push
+        rows += [(t(SETTINGS_LABELS["flexure_moment"]), t(SETTINGS_LABELS["flexure_moment_value"])),
+                 (t(SETTINGS_LABELS["flexure_cohesion"]), t(SETTINGS_LABELS["flexure_cohesion_value"]))]
     if settings.probabilistic:
         rows += [(t(SETTINGS_LABELS["sampling"]), ctx.choice(settings.sampling)),
                  (t(SETTINGS_LABELS["samples"]), str(settings.samples)),

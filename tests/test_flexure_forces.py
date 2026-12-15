@@ -284,3 +284,68 @@ def test_with_mohr_coulomb_the_flexure_has_a_closed_form_equal_to_the_root():
         closed = flexural_need(*args, joint, 1.3)
         root = flexural_need(*args, Same(), 1.3)
         assert abs(closed - root) <= 1e-9 * max(1.0, abs(root)), drive
+
+
+# ------------------------------------------------------------ R01-01: the calibrated column
+
+
+def test_the_calibrated_section_resists_four_times_the_moment_of_beam_theory():
+    """R01-01, RF-3: M_r = ⅔·Δx²·(σt/F + N/Δx), four times beam theory."""
+
+    from ogr_suprablock.core.toppling.flexure import BEAM, CALIBRATED
+
+    assert CALIBRATED == 4.0 * BEAM
+    for width, tension, normal, factor in ((2.31, 5500.0, 300.0, 1.0), (10.0, 50.0, 13000.0, 2.0)):
+        expected = 2.0 / 3.0 * width * width * (tension / factor + normal / width)
+        assert abs(bending_capacity(width, tension, normal, factor, CALIBRATED) - expected) <= 1e-12 * expected
+
+
+def test_the_column_with_the_transmitted_normal_force_has_a_closed_form_equal_to_the_root():
+    """R01-01, RF-2: with N = N₀ + max(0, Qₙ − S_j(P)/F) the closed form of Mohr-Coulomb (the lesser root of the two lines
+    the maximum makes) is the root of P·L + S_j(P)/F·Δx/2 = drive + Pₙ·Mₙ − Qₙ·Δx/2 − ⅔Δx²(σt/F + N/Δx), the shear of
+    the joint below on its line also under tension (``Line``); and both satisfy that equation."""
+
+    from ogr_suprablock.core.toppling.analysis import mohr_coulomb
+    from ogr_suprablock.core.toppling.flexure import CALIBRATED
+
+    joint = mohr_coulomb(20.0, 30.0)
+    line = Line(20.0, 30.0)
+    width, tension, factor, lever, contact = 4.0, 50.0, 1.3, 9.0, 9.0
+    for drive, above, above_shear in ((-500.0, 0.0, 15.0), (800.0, 120.0, 60.0), (5000.0, 400.0, 400.0),
+                                      (20000.0, 900.0, 10.0)):
+        args = (drive, above, 7.0, above_shear, width, 300.0, tension, lever, contact)
+        closed = flexural_need(*args, joint, factor, CALIBRATED, True)
+        root = flexural_need(*args, line, factor, CALIBRATED, True)
+        assert abs(closed - root) <= 1e-9 * max(1.0, abs(root)), (drive, closed, root)
+        below = line.shear(root, contact) / factor
+        normal = 300.0 + max(0.0, above_shear - below)
+        left = root * lever + below * width / 2.0
+        right = drive + above * 7.0 - above_shear * width / 2.0 - bending_capacity(width, tension, normal, factor,
+                                                                                    CALIBRATED)
+        assert abs(left - right) <= 1e-9 * max(1.0, abs(right)), drive
+
+
+def test_the_shear_through_the_rock_takes_the_joint_below_only_if_the_column_needs_a_force_without_it():
+    """R01-01, RF-2: along − P − (c_r·Δx + max(0, across − S_j(P)/F)·tan φ_r)/F = 0, first with S_j = 0; the closed form
+    of Mohr-Coulomb is the root."""
+
+    from ogr_suprablock.core.toppling.analysis import mohr_coulomb
+    from ogr_suprablock.core.toppling.flexure import shearer
+
+    rock = mohr_coulomb(1000.0, 50.0)
+    width, factor, contact = 10.0, 1.6, 30.0
+    closed = shearer(mohr_coulomb(100.0, 38.0), rock, width, factor)
+    root = shearer(Line(100.0, 38.0), rock, width, factor)
+    tan = math.tan(math.radians(50.0))
+    for along, across in ((500.0, 9000.0), (9000.0, 6000.0), (20000.0, 3000.0), (30000.0, -200.0)):
+        alone = along - (1000.0 * width + max(0.0, across) * tan) / factor
+        got = closed(along, across, contact)
+        assert abs(got - root(along, across, contact)) <= 1e-9 * max(1.0, abs(got)), (along, got)
+        if alone <= 0.0:  # it needs no force without the joint below: that is its need
+            assert abs(got - alone) <= 1e-9 * abs(alone)
+        else:
+            normal = across - (100.0 * contact + got * math.tan(math.radians(38.0))) / factor
+            rest = along - got - (1000.0 * width + max(0.0, normal) * tan) / factor
+            assert abs(rest) <= 1e-9 * along, (along, rest)
+        # the toe has no joint below
+        assert abs(closed(along, across, 0.0) - alone) <= 1e-9 * max(1.0, abs(alone))
