@@ -67,8 +67,10 @@ class _AngleDelegate(QStyledItemDelegate):
         return box
 
     def setEditorData(self, editor, index) -> None:  # noqa: N802 (Qt API)
+        # B8, what is there is selected on entering: Qt selects it when it opens the editor (double click, F2, Tab).
+        # Not again later: a cell opened by a key already holds that key, and selecting it then made the next key
+        # take its place («70» became «0», R01-07)
         editor.setValue(float(index.data(Qt.ItemDataRole.UserRole)))
-        QTimer.singleShot(0, editor, editor.selectAll)  # B8: what is there is selected on entering
 
     def setModelData(self, editor, model, index) -> None:  # noqa: N802 (Qt API)
         value = float(editor.value())
