@@ -685,7 +685,8 @@ class JointPropertiesPage(QWidget):
 
     changed = Signal()
 
-    def __init__(self, joints: dict, units: str, parent=None, method: str = "dry", probabilistic: bool = False) -> None:
+    def __init__(self, joints: dict, units: str, parent=None, method: str = "dry", probabilistic: bool = False,
+                 max_angle: float | None = None) -> None:
         super().__init__(parent)
         from ogr_suprablock.gui.water_dialogs import JointWaterPage
 
@@ -698,7 +699,8 @@ class JointPropertiesPage(QWidget):
             if numbers or bases:
                 users[prop.key] = (numbers, tuple(held.family(k).name for k in bases))
         self.editor = _properties_editor_class()([_to_editor(p) for p in held.properties], units=units_of(units),
-                                                 probabilistic=probabilistic)  # spec 012, RF-2, RF-4
+                                                 probabilistic=probabilistic,  # spec 012, RF-2, RF-4
+                                                 max_angle=max_angle)  # R01-04: the curve with the limit computed with
         self.editor.users = users
         self.editor.set_used(users)
         # «Water Parameters» of each property (spec 007, RF-23): its page in the common editor
@@ -774,13 +776,15 @@ class JointPropertiesPage(QWidget):
         return self.editor.invalid_reason()
 
 
-def open_properties(window, got: dict, method: str = "dry", probabilistic: bool = False) -> EditorDialog:
+def open_properties(window, got: dict, method: str = "dry", probabilistic: bool = False,
+                    max_angle: float | None = None) -> EditorDialog:
     """The dialog of «Joints > Properties…» over the joints the API gave; ``method``, the groundwater method of the
     project (spec 007, RF-23: only the custom pressure uses the pressure of a property); with ``probabilistic``, the
-    distributions of the parameters and their correlation (spec 012)."""
+    distributions of the parameters and their correlation (spec 012); ``max_angle``, the largest angle of
+    Barton-Bandis the project computes with, or None (R01-04: the curve and the tangent draw what is computed)."""
 
-    return EditorDialog(JointPropertiesPage(got["joints"], got["units"], method=method, probabilistic=probabilistic),
-                        lambda: tr("Joint properties"), window)
+    return EditorDialog(JointPropertiesPage(got["joints"], got["units"], method=method, probabilistic=probabilistic,
+                                            max_angle=max_angle), lambda: tr("Joint properties"), window)
 
 
 # ------------------------------------------------------------ the import (RF-18, RF-18b)

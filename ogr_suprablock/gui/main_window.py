@@ -217,6 +217,7 @@ class MainWindow(QMainWindow):
 
     def refresh(self) -> None:
         document = self.document
+        self._refresh_properties_limit()
         self.setWindowTitle(tr("{name}[*] — OGR SupraBlock").format(name=self.project_name()))
         self.setWindowModified(document.modified)
         history = document.history
@@ -977,7 +978,15 @@ class MainWindow(QMainWindow):
         got = self.run("joints_get")
         if got is not None:
             method = self.document.project.section("water").groundwater.method  # spec 007, RF-23
-            self._open_joints(open_properties(self, got, method, self.probabilistic()), "joint_properties_set")
+            self._open_joints(open_properties(self, got, method, self.probabilistic(), self.barton_bandis_angle()),
+                              "joint_properties_set")
+
+    def barton_bandis_angle(self) -> float | None:
+        """The largest angle of Barton-Bandis the project computes with (R01-04): 70°, or None without the limit."""
+
+        from ogr_suprablock.core.wedge.analysis import max_angle
+
+        return max_angle(self.document.project.section("settings").barton_bandis_limit)
 
     def do_joint_import(self) -> None:
         from ogr_suprablock.gui.joint_dialogs import open_import
@@ -989,6 +998,19 @@ class MainWindow(QMainWindow):
         dialog = open_import(self, got, path) if got is not None else None
         if dialog is not None:
             self._open_joints(dialog, "joints_import")
+
+    def _refresh_properties_limit(self) -> None:
+        """R01-04: the editor of joint properties, if open, draws with the limit of now (an agent may change it)."""
+
+        from shiboken6 import isValid
+
+        dialog = getattr(self, "joint_dialog", None)
+        page = getattr(dialog, "editor", None) if dialog is not None and isValid(dialog) else None
+        editor = getattr(page, "editor", None)
+        if editor is not None and hasattr(editor, "set_max_angle"):
+            angle = self.barton_bandis_angle()
+            if editor.max_angle() != angle:
+                editor.set_max_angle(angle)
 
     def _open_joints(self, dialog, operation: str) -> None:
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)

@@ -428,3 +428,39 @@ def test_the_box_of_the_dialog_and_the_defaults_of_the_user():
             assert window.document.project.section("settings").barton_bandis_limit is False
         finally:
             dialog.deleteLater()
+
+
+def test_the_editor_of_properties_draws_with_the_limit_of_the_project():
+    """«Joints > Joint Properties…»: the curve and the tangent of the editor (OGR-CoreBlock, ``max_angle``) take the
+    limit the project computes with, when it opens and when the option changes with the dialog open (an agent); rule
+    7: at σn = 20 kPa the angle of the rough joint is 25° + 20·log₁₀(10³) = 85°, and the limit makes it 70°."""
+
+    from _gui import program
+
+    with program() as app:
+        window = app.new_project()
+        joints = window.run("joints_get")["joints"]
+        prop = joints["properties"][0]
+        prop["model"] = "barton_bandis"
+        prop["parameters"]["barton_bandis"] = [20.0, 2e4, 25.0]
+        window.run("joint_properties_set", properties=joints["properties"])
+        window.changed()
+        window.do_joint_properties()
+        dialog = window.joint_dialog
+        try:
+            editor = dialog.editor.editor
+            assert editor.max_angle() == 70.0
+            editor.probe(20.0)
+            limited = editor.readout.text()
+            window.run("settings_set", barton_bandis_limit=False)
+            window.changed()
+            assert editor.max_angle() is None
+            free = editor.readout.text()
+            assert "φᵢ" in limited and limited != free, (limited, free)  # rule 7: the option moves the tangent
+        finally:
+            dialog.reject()
+        window.do_joint_properties()  # opened again: without the limit
+        try:
+            assert window.joint_dialog.editor.editor.max_angle() is None
+        finally:
+            window.joint_dialog.reject()
