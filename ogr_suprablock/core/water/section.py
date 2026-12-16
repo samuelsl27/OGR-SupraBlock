@@ -5,14 +5,16 @@
 Written in the order of the dialog, in internal units::
 
     {"ponded": {"apply", "elevation", "unit_weight"},
-     "groundwater": {"method", "elevation", "unit_weight", "hu"},
+     "groundwater": {"method", "elevation", "unit_weight", "hu", "percent", "peak"},
      "tension_crack": {"apply", "pressure"},
      "phreatic_surface": [[x, z], …]}
 
 The fingerprint of the model leaves out what no result uses: the ponded water unticked, the elevation without
 «elevation», the surface without «water surface», the unit weight and Hu when dry or with custom pressure, the
-pressure of the crack without custom pressure, and the crack's box when dry. The section appeared in format
-version 7: a file of an earlier version takes the defaults, dry (``fileformat``).
+percent filled and the place of its peak without «percent filled» (review R01-30), the pressure of the crack without
+custom pressure, and the crack's box when dry. The section appeared in format version 7: a file of an earlier
+version takes the defaults, dry (``fileformat``); the percent and the peak appeared in version 18 (100 % and
+mid-height).
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ from ogr_suprablock.core.project.sections import (
     register,
 )
 from ogr_suprablock.core.water.model import (
+    CHOICES,
     CUSTOM_PRESSURE,
     DISTRIBUTED,
     DRY,
@@ -36,7 +39,7 @@ from ogr_suprablock.core.water.model import (
     FIELDS,
     GROUP_TYPES,
     GROUPS,
-    METHODS,
+    PERCENT_FILLED,
     WATER_SURFACE,
     Water,
     check_water,
@@ -80,7 +83,7 @@ class WaterSection:
                 if f.kind == "bool":
                     read[f.name] = expect_bool(given[f.name], where)
                 elif f.kind == "choice":
-                    read[f.name] = expect_choice(given[f.name], where, METHODS)
+                    read[f.name] = expect_choice(given[f.name], where, CHOICES[f.name])
                 else:
                     read[f.name] = expect_number(given[f.name], where)
             values[group] = GROUP_TYPES[group](**read)
@@ -112,6 +115,8 @@ class WaterSection:
             del groundwater["elevation"]
         if method in (DRY, CUSTOM_PRESSURE):
             del groundwater["unit_weight"], groundwater["hu"]
+        if method != PERCENT_FILLED:  # review R01-30
+            del groundwater["percent"], groundwater["peak"]
         if method != WATER_SURFACE:
             del data["phreatic_surface"]
         if method != CUSTOM_PRESSURE:

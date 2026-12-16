@@ -55,7 +55,7 @@ from ogr_suprablock.core.support.blocks import (
 )
 from ogr_suprablock.core.support.model import Support
 from ogr_suprablock.core.support.section import SUPPORT
-from ogr_suprablock.core.water.blocks import BlockWater, block_water
+from ogr_suprablock.core.water.blocks import WEDGE_LAW, BlockWater, block_water
 from ogr_suprablock.core.water.model import Water, water_problems
 from ogr_suprablock.core.water.section import WATER
 from ogr_suprablock.core.wedge.basal import basal_wedge
@@ -204,11 +204,12 @@ def shear_strengths(model, designed, normal_force, normal_stress, limit: float |
 
 
 def water_of(water: Water | None, slope: Slope, geometry, roles, result, keys_by_slot, joints: Joints,
-             standard: DesignStandard) -> tuple[BlockWater | None, np.ndarray]:
+             standard: DesignStandard, planes=None, law: str = WEDGE_LAW) -> tuple[BlockWater | None, np.ndarray]:
     """The water on a batch of blocks (spec 007, RF-6 to RF-14) and its design force, kN (N, 3): the sum of the
     water on the faces times the factor of the water pressure of the standard (OGR-CoreBlock 009, ``design_water``;
     decision 10). ``keys_by_slot`` (N, m): the key of the joint property of each half-space that is a joint ("" for
-    the others). None and 0 without water. Shared with the planar failure (spec 005)."""
+    the others). None and 0 without water. Shared with the planar failure (spec 005). ``planes`` (the normals and the
+    d of the half-spaces of the blocks) and ``law`` («wedge» or «planar»): for «percent filled» (review R01-30)."""
 
     n = len(keys_by_slot)
     if water is None or not water.has_water():
@@ -222,16 +223,17 @@ def water_of(water: Water | None, slope: Slope, geometry, roles, result, keys_by
             if prop is not None:
                 apply[row, slot] = prop.apply_water
                 pressure[row, slot] = prop.water_pressure
-    found = block_water(water, slope, geometry, roles, result, apply, pressure)
+    found = block_water(water, slope, geometry, roles, result, apply, pressure, planes, law)
     return found, np.asarray(design_water(found.total, standard).value, dtype=float)
 
 
-def water_summary(water: Water | None) -> dict:
+def water_summary(water: Water | None, crack: bool = True, toppling: bool = False) -> dict:
     """The water a failure was computed with (spec 007, RF-8, RF-25): as the file writes it, and what it says
-    (RF-13). Shared with the planar failure and the toppling."""
+    (RF-13; review R01-30, RF-3: ``crack``, whether the slope has a tension crack, and ``toppling``, whether this is the
+    toppling). Shared with the planar failure and the toppling."""
 
     water = water if water is not None else Water()
-    return {**WATER.write(water), "problems": [p.as_dict() for p in water_problems(water)]}
+    return {**WATER.write(water), "problems": [p.as_dict() for p in water_problems(water, crack, toppling)]}
 
 
 def loads_summary(loads: Loads | None) -> dict:
@@ -353,7 +355,7 @@ def _measure(group: list[_Candidate], slope: Slope, geometry, joints: Joints, nu
     keys_by_slot = [[_property_key(c, role, joints, numbers) if role in JOINT_ROLES else "" for role in roles]
                     for c in group]
     water, water_force_design = water_of(options.water, slope, geometry, roles, result, keys_by_slot, joints,
-                                         options.standard)
+                                         options.standard, (normals, ds), WEDGE_LAW)
     # the shotcrete on the slope face of every wedge (spec 009, RF-11): its weight joins that of the wedge
     kinds = [int(KINDS[r]) for r in roles]
     shotcreted = shotcrete_on_blocks(options.support, roles, kinds, result, options.standard)
@@ -587,7 +589,7 @@ def wedge_results(slope: Slope, joints: Joints, options: WedgeOptions = WedgeOpt
     summary = {"block_shape": options.block_shape, "design_fs": options.design_fs,
                "over_design": bool(options.standard.over_design), "wedges": [], "skipped": [], "critical": None,
                "min_fs": None, "reason": None, "problems": [p.as_dict() for p in geometry.problems],
-               "water": water_summary(options.water), "loads": loads_summary(options.loads),
+               "water": water_summary(options.water, slope.tension_crack.exists), "loads": loads_summary(options.loads),
                "support": support_summary(options.support), "optimization": None, "excluded": [],
                "mode_filter": filtering.summary(options.mode_filter), "scale": {"limits": dict(options.scale or {})},
                "barton_bandis_limit": bool(options.barton_bandis_limit)}  # R01-04, RF-2

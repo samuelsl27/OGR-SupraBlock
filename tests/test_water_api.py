@@ -41,7 +41,8 @@ def test_a_new_project_is_dry_with_the_water_of_its_unit_system():
         workspace = Workspace()
         got = call(workspace, "water_get", project_id=_new(workspace))
         assert got["units"] == "metric_kpa" and got["problems"] == []
-        assert got["water"]["groundwater"] == {"method": "dry", "elevation": 0.0, "unit_weight": 9.81, "hu": 1.0}
+        assert got["water"]["groundwater"] == {"method": "dry", "elevation": 0.0, "unit_weight": 9.81, "hu": 1.0,
+                                               "percent": 100.0, "peak": "mid_height"}  # R01-30 (format 18)
         imperial = _new(workspace, defaults={"units": "imperial_psf"})
         water = call(workspace, "water_get", project_id=imperial)["water"]
         expected = 62.4 * 4.4482216152605 / 0.3048 ** 3 / 1000.0  # lb/ft³ in kN/m³

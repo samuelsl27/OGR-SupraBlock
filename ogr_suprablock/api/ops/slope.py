@@ -17,7 +17,7 @@ from ogr_suprablock.api.ops.project import project_summary, recompute
 from ogr_suprablock.api.workspace import ApiError, Workspace
 from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.slope.section import SLOPE
-from ogr_suprablock.core.water.model import water_problems
+from ogr_suprablock.core.water.model import project_water_problems
 from ogr_suprablock.core.water.section import WATER
 
 #: the names of the steps the two dialogs make (texts of the interface, RF-18)
@@ -34,7 +34,7 @@ def slope_get(workspace: Workspace, project_id: str) -> dict:
     water = project.section("water")
     return {"units": project.units, "slope": SLOPE.write(slope), "geometry": slope_geometry(slope).as_dict(),
             # the water, which «Slope > Properties…» edits too (spec 007, RF-22)
-            "water": WATER.write(water), "water_problems": [p.as_dict() for p in water_problems(water)]}
+            "water": WATER.write(water), "water_problems": [p.as_dict() for p in project_water_problems(project)]}
 
 
 def merged_distributions(current: dict, given: Mapping[str, Any] | None) -> dict:

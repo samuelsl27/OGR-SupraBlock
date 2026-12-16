@@ -30,7 +30,7 @@ from ogr_suprablock.core.project.document import State
 from ogr_suprablock.core.slope.crack import crack_warnings
 from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.toppling.warnings import toppling_warnings
-from ogr_suprablock.core.water.model import water_problems
+from ogr_suprablock.core.water.model import project_water_problems
 from ogr_suprablock.gui import questions
 from ogr_suprablock.gui.actions import ACTIONS, TOOLBAR, gate, menus_in_use
 from ogr_suprablock.gui.history_dialog import HistoryDialog, step_names
@@ -277,8 +277,9 @@ class MainWindow(QMainWindow):
                 notes.append(text_of(say("compute.disabled", analysis=Term(ANALYSES[key].name))))
             elif s is State.FAILED:
                 notes.append(text_of(document.results[key].error))
-        # what the water says while it is computed: the phreatic surface missing (spec 007, RF-13)
-        notes += [text_of(said) for said in water_problems(document.project.section("water"))]
+        # what the water says while it is computed: the phreatic surface missing (spec 007, RF-13), «percent filled»
+        # without its crack or with the toppling (review R01-30, RF-3)
+        notes += [text_of(said) for said in project_water_problems(document.project)]
         # what the toppling warns: upslope toppling, point loads left out (spec 008, RF-14, RF-17), each warning once
         # with its joints or how many samples (review R01-36, RF-2: one per sample made the window too wide to be)
         toppling = document.results.get("toppling")

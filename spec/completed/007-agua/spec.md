@@ -4,7 +4,9 @@
 > adapta la spec… redacta el plan, las tareas y empieza con las tareas hasta completar la spec»), implementada y
 > validada el mismo día; la propietaria dio por buena la demostración (capturas) el 2026-12-11. Las decisiones
 > 1–3 son suyas; el resto son lecturas de la documentación y de los resultados de la referencia, con su evidencia,
-> al final.
+> al final. **Cambiada por R01-30 (2026-12-16)**: un quinto método, «Por llenado» (`percent_filled`), con el
+> porcentaje y la posición del máximo (a media altura, en el pie, en la base de la grieta), para la cuña y la plana
+> (formato 18); el vuelco queda en seco con él. Ver «Fuera de alcance» y la decisión 12.
 
 ## Dependencias
 
@@ -275,7 +277,9 @@ menú, Barra de estado, Texto. El color del agua y su leyenda son de la spec 010
 - Flujo, redes de filtración o presiones por elementos finitos (OGR FEM2D); mallas de presión 3D (las tiene el
   programa de túneles); drenes y su efecto.
 - Los modelos de llenado en porcentaje de los programas antiguos de rotura plana y de vuelco: se forman con la
-  superficie freática o con la presión por junta (decisión 12).
+  superficie freática o con la presión por junta (decisión 12). **Cambiado por R01-30 (2026-12-16)**: el llenado de
+  la cuña y de la plana es ya un método propio, que sigue a cada bloque y a cada muestra (en la plana, las leyes en
+  cota de Hoek y Bray 1981, cap. 7; en la cuña, su diagrama de pirámide, cap. 8); el del vuelco sigue fuera.
 
 ## Criterios de finalización
 

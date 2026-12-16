@@ -23,6 +23,7 @@ from ogr_suprablock.core.water.model import (
     DRY,
     ELEVATION,
     METHODS,
+    PERCENT_FILLED,
     WATER_SURFACE,
     CrackWater,
     Groundwater,
@@ -52,7 +53,7 @@ def test_the_defaults_are_dry_with_the_water_of_the_metric_systems():
     surface."""
 
     water = Water()
-    assert METHODS == (DRY, ELEVATION, WATER_SURFACE, CUSTOM_PRESSURE)
+    assert METHODS == (DRY, ELEVATION, WATER_SURFACE, CUSTOM_PRESSURE, PERCENT_FILLED)
     assert water.groundwater == Groundwater(DRY, 0.0, 9.81, 1.0)
     assert water.ponded == Ponded(False, 0.0, 9.81)
     assert water.tension_crack == CrackWater(True, 0.0)
@@ -131,7 +132,8 @@ def test_the_water_section_is_registered_after_the_joints_and_reads_back():
     assert list(SECTIONS)[list(SECTIONS).index("joints") + 1] == "water" and WATER.since == 7
     written = WATER.write(TUTORIAL_3)
     assert written == {"ponded": {"apply": True, "elevation": -10.0, "unit_weight": 9.81},
-                       "groundwater": {"method": "water_surface", "elevation": -5.0, "unit_weight": 9.81, "hu": 1.0},
+                       "groundwater": {"method": "water_surface", "elevation": -5.0, "unit_weight": 9.81, "hu": 1.0,
+                                       "percent": 100.0, "peak": "mid_height"},  # R01-30 (format 18)
                        "tension_crack": {"apply": True, "pressure": 0.0},
                        "phreatic_surface": [[-10.0, -5.0], [15.0, -5.0]],
                        "distributions": {}}  # spec 012 (format 12)
@@ -203,7 +205,7 @@ def test_the_files_of_earlier_versions_open_dry_with_the_water_applied_to_the_jo
 
     for version in range(1, 6):
         opened(version)
-    assert fileformat.CURRENT_VERSION == 17  # spec 015
+    assert fileformat.CURRENT_VERSION == 18  # spec 015
     with analyses():  # the sample of version 6 was written with no analysis registered
         opened(6)
         seven = fileformat.from_bytes((DATA / "format_v7.ogrsb").read_bytes(), UNIT_KEYS)

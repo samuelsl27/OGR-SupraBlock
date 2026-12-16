@@ -18,6 +18,14 @@ ES: dict[str, str] = {
     "Elevation": "Cota",
     "Water surface": "Superficie freática",
     "Custom pressure": "Presión por junta",
+    # «percent filled» (review R01-30, RF-7)
+    "Percent filled": "Por llenado",
+    "Percent filled (%)": "Porcentaje de llenado (%)",
+    "Peak pressure": "Presión máxima",
+    "At mid-height": "A media altura",
+    "At the toe": "En el pie",
+    "At the base of the tension crack": "En la base de la grieta de tracción",
+    "Only the method «Percent filled» uses it": "Solo lo usa el método «Por llenado»",
     "Groundwater elevation": "Cota del agua subterránea",
     "Water unit weight": "Peso específico del agua",
     "Hu": "Hu",
@@ -27,7 +35,8 @@ ES: dict[str, str] = {
     "Tick «Apply ponded water» to give its elevation and unit weight":
         "Marca «Aplicar agua encharcada» para dar su cota y su peso específico",
     "Only the method «Elevation» uses it": "Solo lo usa el método «Cota»",
-    "Only the methods «Elevation» and «Water surface» use it": "Solo lo usan los métodos «Cota» y «Superficie freática»",
+    "Only the methods «Elevation», «Water surface» and «Percent filled» use it":
+        "Solo lo usan los métodos «Cota», «Superficie freática» y «Por llenado»",
     "The slope has no tension crack: define it in «Slope > Geometry…»":
         "El talud no tiene grieta de tracción: defínela en «Talud > Geometría…»",
     "Choose a groundwater method to bring it to the crack":

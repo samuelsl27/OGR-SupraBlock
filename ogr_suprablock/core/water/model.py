@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""The water of the slope, its defaults and its ranges (spec 007, RF-1 to RF-3, RF-13, RF-17).
+"""The water of the slope, its defaults and its ranges (spec 007, RF-1 to RF-3, RF-13, RF-17; review R01-30).
 
 One model for the three failures: the ponded water in front of the slope and over its upper face, the method
 of the groundwater in the joints and in the tension crack («dry», «elevation», «water surface», «custom
-pressure») with its elevation, unit weight and Hu, the water of the crack, and the phreatic surface. The
+pressure», «percent filled») with its elevation, unit weight and Hu, the percent filled and the place of the
+peak pressure (R01-30), the water of the crack, and the phreatic surface. The
 elevations are measured from that of the origin of the slope (decision 4); the phreatic surface is a polyline
 of points (x, z) of the vertical section in the direction the slope faces: x the horizontal distance behind
 the origin, perpendicular to the crest, and z the elevation from the origin's (RF-17).
@@ -14,7 +15,8 @@ does not import the units; here they are those of the metric systems, 9.81 kN/m�
 OGR-CoreBlock 007). :data:`FIELDS` says, once, the range of every number: the file, the API and the dialog
 take it from here (RF-3), as ``core.slope.model.FIELDS``.
 
-Units: elevations and coordinates in m, unit weights in kN/m³, pressures in kPa, Hu without unit.
+Units: elevations and coordinates in m, unit weights in kN/m³, pressures in kPa, Hu without unit, the percent
+filled in % (0 to 100).
 """
 
 from __future__ import annotations
@@ -30,10 +32,21 @@ from ogr_suprablock.core.slope.model import NOT_NEGATIVE, POSITIVE, Field, Rule
 
 #: the methods of the groundwater (RF-1), in the order of the dialog
 DRY, ELEVATION, WATER_SURFACE, CUSTOM_PRESSURE = "dry", "elevation", "water_surface", "custom_pressure"
-METHODS: tuple[str, ...] = (DRY, ELEVATION, WATER_SURFACE, CUSTOM_PRESSURE)
+#: the joints filled to a percent of each block, with the peak pressure at a place (review R01-30)
+PERCENT_FILLED = "percent_filled"
+METHODS: tuple[str, ...] = (DRY, ELEVATION, WATER_SURFACE, CUSTOM_PRESSURE, PERCENT_FILLED)
+
+#: where the pressure of «percent filled» is largest (R01-30, RF-2), in the order of the dialog: at mid-height of the
+#: water (the default of the manuals), at the toe, at the base of the tension crack
+MID_HEIGHT, TOE, CRACK_BASE = "mid_height", "toe", "crack_base"
+PEAKS: tuple[str, ...] = (MID_HEIGHT, TOE, CRACK_BASE)
+#: the choices of each field that is a choice, by its name
+CHOICES: dict[str, tuple[str, ...]] = {"method": METHODS, "peak": PEAKS}
 
 #: Hu, from dry (0) to hydrostatic (1)
 HU = Rule(0.0, 1.0)
+#: the percent filled (R01-30), from dry (0) to full (100)
+PERCENT = Rule(0.0, 100.0)
 #: an elevation: any finite number
 ELEVATION_RULE = Rule()
 
@@ -51,12 +64,15 @@ class Ponded:
 @dataclass(frozen=True)
 class Groundwater:
     """The water of the joints (RF-9 to RF-11): its method, the elevation of «elevation» (m, from the
-    origin's), the unit weight (kN/m³) and Hu of «elevation» and «water surface»."""
+    origin's), the unit weight (kN/m³) and Hu of «elevation», «water surface» and «percent filled», and the
+    percent filled (%) and the place of the peak pressure of «percent filled» (review R01-30)."""
 
     method: str = DRY
     elevation: float = 0.0
     unit_weight: float = WATER_UNIT_WEIGHT
     hu: float = 1.0
+    percent: float = 100.0
+    peak: str = MID_HEIGHT
 
 
 @dataclass(frozen=True)
@@ -109,13 +125,14 @@ def _number(name: str, rule: Rule, quantity: str) -> Field:
 
 #: group → its fields, in the order of the file and of the dialog (the method is a choice: ``METHODS``)
 #: the data that take a distribution in a probabilistic analysis, as ``group.name`` (spec 012, RF-2)
-DISTRIBUTED: tuple[str, ...] = ("ponded.elevation", "groundwater.elevation", "groundwater.hu")
+DISTRIBUTED: tuple[str, ...] = ("ponded.elevation", "groundwater.elevation", "groundwater.hu", "groundwater.percent")
 
 FIELDS: dict[str, tuple[Field, ...]] = {
     "ponded": (Field("apply", "bool"), _number("elevation", ELEVATION_RULE, "coordinate"),
                _number("unit_weight", POSITIVE, "unit_weight")),
     "groundwater": (Field("method", "choice"), _number("elevation", ELEVATION_RULE, "coordinate"),
-                    _number("unit_weight", POSITIVE, "unit_weight"), _number("hu", HU, "")),
+                    _number("unit_weight", POSITIVE, "unit_weight"), _number("hu", HU, ""),
+                    _number("percent", PERCENT, ""), Field("peak", "choice")),
     "tension_crack": (Field("apply", "bool"), _number("pressure", NOT_NEGATIVE, "stress")),
 }
 
@@ -154,17 +171,34 @@ def check_water(water: Water, path: str = "model.water") -> None:
         for f in fields:
             where = f"{path}.{group}.{f.name}"
             if f.kind == "choice":
-                if values.method not in METHODS:
-                    raise FieldError("field.choice", where, found=values.method, allowed=", ".join(METHODS))
+                allowed = CHOICES[f.name]
+                if getattr(values, f.name) not in allowed:
+                    raise FieldError("field.choice", where, found=getattr(values, f.name), allowed=", ".join(allowed))
             elif f.kind == "number":
                 _finite(getattr(values, f.name), f.rule, where)
     check_surface(water.phreatic_surface, f"{path}.phreatic_surface")
 
 
-def water_problems(water: Water) -> tuple[Said, ...]:
+def water_problems(water: Water, crack: bool = True, toppling: bool = False) -> tuple[Said, ...]:
     """What the water says while it is computed (RF-13): the method «water surface» without a surface computes
-    the joints dry."""
+    the joints dry. With «percent filled» (review R01-30, RF-3): the peak at the base of the crack of a slope without
+    one (``crack`` False) computes the joints dry, and the toppling (``toppling`` True: it is computed) is dry."""
 
-    if water.groundwater.method == WATER_SURFACE and len(water.phreatic_surface) < 2:
+    groundwater = water.groundwater
+    if groundwater.method == WATER_SURFACE and len(water.phreatic_surface) < 2:
         return (say("water.no_surface"),)
-    return ()
+    out = []
+    if groundwater.method == PERCENT_FILLED:
+        if groundwater.peak == CRACK_BASE and not crack:
+            out.append(say("water.percent_no_crack"))
+        if toppling:
+            out.append(say("water.percent_toppling"))
+    return tuple(out)
+
+
+def project_water_problems(project) -> tuple[Said, ...]:
+    """What the water of ``project`` says (RF-13; review R01-30, RF-3), with its tension crack and whether it computes
+    the toppling: for the API, the dialog and the status bar."""
+
+    return water_problems(project.section("water"), crack=project.section("slope").tension_crack.exists,
+                          toppling="toppling" in project.section("settings").active())

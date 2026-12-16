@@ -266,6 +266,9 @@ def water(ctx: Context) -> str | None:
     if ground["method"] != "dry":
         if ground["method"] == "elevation":
             rows.append((t(WATER_LABELS["elevation"]), ctx.number(ground["elevation"], "coordinate")))
+        if ground["method"] == "percent_filled":  # review R01-30, RF-7
+            rows += [(t(WATER_LABELS["percent"]), ctx.number(ground["percent"])),
+                     (t(WATER_LABELS["peak"]), ctx.choice(ground["peak"]))]
         rows += [(t(WATER_LABELS["unit_weight"]), ctx.number(ground["unit_weight"], "unit_weight")),
                  (t(WATER_LABELS["hu"]), ctx.number(ground["hu"])),
                  (t(WATER_LABELS["tension_crack"]), ctx.yes(crack["apply"]))]

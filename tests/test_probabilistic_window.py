@@ -104,7 +104,8 @@ def test_the_buttons_of_the_distributions_only_in_probabilistic_and_their_value_
         window.do_slope_properties()
         editor = window.slope_dialog.editor
         assert set(editor.distributions) == {"material.unit_weight"}
-        assert set(editor.water.distributions) == {"ponded.elevation", "groundwater.elevation", "groundwater.hu"}
+        assert set(editor.water.distributions) == {"ponded.elevation", "groundwater.elevation", "groundwater.hu",
+                                                   "groundwater.percent"}  # R01-30, RF-6
         window.slope_dialog.reject()
         window.do_force_application()
         assert set(window.load_dialog.editor.distributions) == {"application.sliding"}

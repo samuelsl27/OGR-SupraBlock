@@ -20,7 +20,7 @@ from ogr_suprablock.api.ops.project import project_summary, recompute
 from ogr_suprablock.api.workspace import ApiError, Workspace
 from ogr_suprablock.core.messages import FieldError, say
 from ogr_suprablock.core.slope.geometry import slope_geometry
-from ogr_suprablock.core.water.model import water_problems
+from ogr_suprablock.core.water.model import project_water_problems
 from ogr_suprablock.core.water.pressure import pressure_at
 from ogr_suprablock.core.water.section import WATER
 
@@ -33,10 +33,12 @@ def water_get(workspace: Workspace, project_id: str) -> dict:
     """The water as the file writes it, the unit system of the project (for display only) and what the water says
     while it is computed (RF-13: the surface missing)."""
 
+    # review R01-30, RF-3: the problems say too «percent filled» without the crack it needs, or with the toppling (the
+    # docstring is the description of the tool, frozen by the contract of spec 017)
     project = workspace.get(project_id).project
     water = project.section("water")
     return {"units": project.units, "water": WATER.write(water),
-            "problems": [p.as_dict() for p in water_problems(water)]}
+            "problems": [p.as_dict() for p in project_water_problems(project)]}
 
 
 def phreatic_surface_set(workspace: Workspace, project_id: str, points: Sequence[Sequence[float]],
