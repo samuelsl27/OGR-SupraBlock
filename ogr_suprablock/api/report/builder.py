@@ -154,7 +154,7 @@ def build(workspace, project_id: str, translate: Translate | None = None, langua
             page = str(pages[key]) if pages and key in pages else ""
             rows.append(f'<tr><td><a href="#{html.anchor(key)}">{html.esc(name)}</a></td>'
                         f'<td align="right" width="12%">{html.esc(page)}</td></tr>')
-        parts.append('<table width="100%" cellspacing="0" cellpadding="2" class="toc">' + "".join(rows) + "</table>")
+        parts.append(f'<table width="{html.TABLE_WIDTH}" cellspacing="0" cellpadding="2" class="toc">' + "".join(rows) + "</table>")
         parts.append("".join(html.paragraph(c, "comment") for c in comments.get("toc", ())))
         first = False
     if options.shown("title"):

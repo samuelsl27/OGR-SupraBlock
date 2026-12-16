@@ -3,7 +3,10 @@
 > Estado: hecha (2026-12-13), con el OK de la propietaria a la demostración y a la revisión de los ficheros generados.
 > La propietaria pidió reevaluarla contra el código y la bibliografía, planificarla y hacer todas sus tareas en una
 > vez; contestó el 2026-12-12 las cuatro dudas que ninguna fuente resolvía (decisiones 1–4) y pidió arreglar lo que la
-> revisión de los ficheros dejó pendiente (decisiones 13–15).
+> revisión de los ficheros dejó pendiente (decisiones 13–15). **Cambiada por R01-10 (2026-12-16)**: en un análisis
+> probabilístico, «Project Settings» da las variables aleatorias con su distribución y las correlaciones; las tablas
+> que no caben se parten por columnas, sin cortar palabras ni juntar números; sin códigos internos; ningún título solo
+> al pie de una página; la ventana del informe dice que lo prepara (RF-19 a RF-23).
 
 ## Dependencias
 
@@ -156,6 +159,22 @@ Otras salidas:
   (decisión 9).
 - **RF-17** (ubicuo): EL SISTEMA tendrá las operaciones de la API para leer y cambiar el resumen y las opciones del
   informe, generar el HTML del informe y guardarlo, y exportar la geometría 3D.
+
+El informe probabilístico y las tablas (R01-10, 2026-12-16):
+
+- **RF-19** (estado): MIENTRAS el análisis sea probabilístico, EL SISTEMA dará en «Project Settings» / «Ajustes del
+  proyecto», bajo «Random Variables» / «Variables aleatorias», cada variable que se muestrea con su distribución, su
+  media (el valor del dato), su desviación (si el tipo la usa), sus mínimo y máximo relativos y los límites que dan;
+  cada orientación de Fisher con θ y K (K = (81°/θ)², Butler 1992); y, bajo «Correlations» / «Correlaciones», las
+  correlaciones que se aplican. SI una distribución no es válida, ENTONCES dirá por qué en su lugar.
+- **RF-20** (ubicuo): EL SISTEMA partirá por columnas una tabla que no quepa en el ancho de la página de las opciones,
+  repitiendo la primera columna y con «Part n of N» / «Parte n de N» antes de cada parte, en el PDF y en el HTML; no
+  partirá palabras y las celdas tendrán relleno para que los números de dos columnas no se toquen.
+- **RF-21** (ubicuo): EL SISTEMA no enseñará códigos internos en el informe.
+- **RF-22** (ubicuo): EL SISTEMA no dejará al pie de una página un título, el nombre de un grupo de datos ni el rótulo
+  de una parte de tabla sin, al menos, la cabecera y la primera fila de lo que encabeza.
+- **RF-23** (estado): MIENTRAS prepara el informe, EL SISTEMA lo dirá en la barra de estado de la ventana del informe,
+  que se enseña antes de prepararlo, con el puntero de espera.
 
 ## Requisitos no funcionales
 

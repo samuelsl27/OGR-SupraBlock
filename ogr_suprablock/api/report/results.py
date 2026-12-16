@@ -180,7 +180,7 @@ def block_data(ctx: Context, viewed: Mapping | None = None) -> str | None:
         if analysis == "toppling":
             table = toppling_blocks(ctx.workspace, ctx.project_id, block, ctx.t)
             body.append(html.heading(3, table["title"]))
-            body.append(html.grid([c["header"] for c in table["columns"]], [r["texts"] for r in table["rows"]],
+            body.append(ctx.grid([c["header"] for c in table["columns"]], [r["texts"] for r in table["rows"]],
                                   numbers=tuple(range(1, len(table["columns"])))))
     return "".join(body) or None
 
@@ -210,7 +210,7 @@ def block_table(ctx: Context) -> str | None:
         if table["message"]:
             body.append(html.paragraph(table["message"], "note"))
         numbers = tuple(i for i, c in enumerate(table["columns"]) if c["quantity"] not in ("text",))
-        body.append(html.grid([c["header"] for c in table["columns"]], [r["texts"] for r in rows], numbers))
+        body.append(ctx.grid([c["header"] for c in table["columns"]], [r["texts"] for r in rows], numbers))
     return "".join(body) or None
 
 

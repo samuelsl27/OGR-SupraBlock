@@ -10,12 +10,13 @@ the pages where a text is), the preview of the pages in the centre (``QPrintPrev
 (each change one step «Report options» of the project, RF-18), the figures (the tabs open, ticked to go in the report)
 and the comments. It is not modal: the model can be looked at while it is open. The report is made in the background
 with its progress and Cancel (RF-16); a file that cannot be written is said in its status bar and the preview stays
-(RF-15).
+(RF-15). The window is shown before the report is made, and says it is preparing it (review R01-10, RF-5): the
+pictures of the views and the pages are made on the thread of the window and take seconds.
 """
 
 from __future__ import annotations
 
-from PySide6.QtCore import QBuffer, QByteArray, QIODevice, Qt
+from PySide6.QtCore import QBuffer, QByteArray, QEventLoop, QIODevice, Qt
 from PySide6.QtGui import QAction, QImage
 from PySide6.QtPrintSupport import QPrinter, QPrintPreviewWidget
 from PySide6.QtWidgets import (
@@ -96,6 +97,7 @@ class ReportWindow(QMainWindow):
         self.found: dict | None = None
         self.pages: ReportPages | None = None
         self._filling = False
+        self._generating = False
         self._build_toolbar()
         self.printer = QPrinter(QPrinter.PrinterMode.ScreenResolution)
         self.preview = QPrintPreviewWidget(self.printer, self)
@@ -105,8 +107,14 @@ class ReportWindow(QMainWindow):
         self._build_navigation()
         self._build_options()
         self.statusBar().showMessage("")
+        # R01-10, RF-5: what says the report is being made; a permanent widget, which the status tips of the orders
+        # under the pointer do not cover
+        self.busy_label = QLabel(tr("Preparing the report…"))
+        self.busy_label.setObjectName("report_busy")
+        self.statusBar().addPermanentWidget(self.busy_label)
+        self.busy_label.hide()
         self.resize(1200, 800)
-        self.fill()
+        # the report is made by ``fill()`` once the window is shown (``do_report_generator``; R01-10, RF-5)
 
     # ------------------------------------------------------------ building
 
@@ -366,8 +374,26 @@ class ReportWindow(QMainWindow):
         return report_language(self.options().language)
 
     def generate(self) -> bool:
-        """Make the report again; False when it was cancelled (the preview before stays)."""
+        """Make the report again; False when it was cancelled (the preview before stays). While it is made the status
+        bar says so and the pointer waits (R01-10, RF-5)."""
 
+        if self._generating:  # a call from the events let through below: the one running does it
+            return False
+        self._generating = True
+        self.statusBar().clearMessage()
+        self.busy_label.show()
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            # the window is painted with the message before the pictures and the pages; no input of the user is
+            # taken meanwhile
+            QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
+            return self._generate()
+        finally:
+            QApplication.restoreOverrideCursor()
+            self.busy_label.hide()
+            self._generating = False
+
+    def _generate(self) -> bool:
         options = self.options()
         language = self.language()
         translate = report_translator(language)

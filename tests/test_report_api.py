@@ -218,7 +218,7 @@ def test_the_favourable_forces_are_named_in_the_results():
     prop["parameters"]["mohr_coulomb"][0] = 10.0
     call(workspace, "joint_properties_set", project_id=pid, properties=joints["properties"], compute=True)
     text = _text(_report(workspace, pid))
-    assert "Forces that can only raise the factor of safety (B11): cohesion" in text
+    assert "Forces that can only raise the factor of safety: cohesion" in text  # R01-10, RF-3: no internal code
     call(workspace, "shotcrete_set", project_id=pid, apply=True)
     assert "cohesion, shotcrete" in _text(_report(workspace, pid))
 
