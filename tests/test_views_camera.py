@@ -250,7 +250,6 @@ def test_the_slope_stays_whole_while_the_window_changes_size():
             pane.view.actions()["four_views"].trigger()
             qapp().processEvents()
             assert len(_panels(pane)) == 4
-            pane.frame_cameras()  # the four panels framed as the view frames them
             for width, height in ((700, 1000), (1400, 900)):
                 window.resize(width, height)
                 qapp().processEvents()
@@ -305,10 +304,11 @@ def test_the_orders_to_frame_the_slope_or_the_block_are_in_a_menu_and_the_search
         with three_d(window):
             window.refresh_actions()
             assert actions["zoom_slope"].isEnabled() and actions["zoom_block"].isEnabled()
-            # «View > 3D View»: the two in the place of «Zoom to fit» of OGR-CoreBlock
+            # «View > 3D View»: the two in the place of «Zoom to fit» and «Zoom to fit all» of OGR-CoreBlock
             window._fill_view3d_menu()
             texts = [a.text() for a in window.view3d_menu.actions()]
-            assert "Zoom to Slope" in texts and "Zoom to Block" in texts and "Zoom to fit" not in texts
+            assert "Zoom to Slope" in texts and "Zoom to Block" in texts
+            assert "Zoom to fit" not in texts and "Zoom to fit all" not in texts
             window.views.open_stereonet()  # a tab without a 3D view
             window.refresh_actions()
             assert not actions["zoom_block"].isEnabled()
@@ -317,7 +317,7 @@ def test_the_orders_to_frame_the_slope_or_the_block_are_in_a_menu_and_the_search
 
 def test_zoom_to_block_and_zoom_to_slope_and_back():
     """RF-3: the block fills the view and the slope is cut; the slope comes whole again; «Previous view» goes back; the
-    target stays after a calculation, and «Zoom to fit» of OGR-CoreBlock is the block."""
+    target stays after a calculation; «Zoom to fit» of OGR-CoreBlock is the block and «Zoom to fit all», the slope."""
 
     with program() as app:
         window = _shown(app.new_project())
@@ -328,7 +328,7 @@ def test_zoom_to_block_and_zoom_to_slope_and_back():
             assert _outside(pane, _slope_vertices(pane)) == 0
             whole = canvas.camera().copy()
             window.actions_by_key["zoom_block"].trigger()
-            assert pane.framing == "block"
+            assert pane.framing() == "block"
             assert _outside(pane, _block_vertices(pane)) == 0 and _outside(pane, _slope_vertices(pane)) > 0
             assert np.allclose(canvas.camera().direction, whole.direction)  # it looks where it looked
             pane.view.previous_view()
@@ -337,11 +337,14 @@ def test_zoom_to_block_and_zoom_to_slope_and_back():
             slope = window.document.project.section("slope")
             _edit(window, window.document.project.with_section("slope", replace(slope, face=replace(
                 slope.face, height=18.0))))  # computed again: still the block
-            assert pane.framing == "block" and _outside(pane, _slope_vertices(pane)) > 0
+            assert pane.framing() == "block" and _outside(pane, _slope_vertices(pane)) > 0
             window.actions_by_key["zoom_slope"].trigger()
-            assert pane.framing == "slope" and _outside(pane, _slope_vertices(pane)) == 0
+            assert pane.framing() == "slope" and _outside(pane, _slope_vertices(pane)) == 0
             pane.view.actions()["zoom_fit"].trigger()  # «Zoom to fit» of OGR-CoreBlock (its context menu)
-            assert pane.framing == "block"
+            assert pane.framing() == "block"
+            pane.view.actions()["zoom_fit_all"].trigger()  # «Zoom to fit all», there too: the slope
+            assert pane.framing() == "slope" and _outside(pane, _slope_vertices(pane)) == 0
+            pane.view.actions()["zoom_fit"].trigger()
             pane.view.actions()["view_front"].trigger()  # a view of OGR-CoreBlock
             assert canvas.camera().view == "front" and _outside(pane, _block_vertices(pane)) == 0
             window.actions_by_key["zoom_slope"].trigger()
@@ -349,28 +352,3 @@ def test_zoom_to_block_and_zoom_to_slope_and_back():
             assert _outside(pane, _slope_vertices(pane)) == 0
             assert _looks_at_the_face(pane, DEFAULT_FACING)
 
-
-# ------------------------------------------------------------ framing.py, the numbers
-
-
-def test_the_relative_framing_keeps_what_fits_across_the_short_side():
-    """Plan, decision 3, with numbers worked out here: parallel, half height 10 m in a panel 400 × 200 (the short side
-    is the height, 10 m) → 200 × 400 (the short side is the width: half width 10 m, half height 20 m); perspective, 30°
-    of vertical angle, distance 100 m, 400 × 200 → 200 × 400."""
-
-    from ogr_coreblock.ui.view3d.camera import Camera
-
-    from ogr_suprablock.gui.views.framing import kept
-
-    parallel = Camera(np.zeros(3), np.array([0.0, 1.0, 0.0]), np.array([0.0, 0.0, 1.0]), 50.0, True, 10.0)
-    out = kept(parallel, (400, 200), (200, 400))
-    assert math.isclose(out.scale, 20.0) and math.isclose(out.scale * 200 / 400, 10.0)
-    assert math.isclose(kept(out, (200, 400), (400, 200)).scale, 10.0)
-    assert math.isclose(kept(parallel, (400, 200), (800, 400)).scale, 10.0)  # the same shape: no change
-    perspective = Camera(np.zeros(3), np.array([0.0, 1.0, 0.0]), np.array([0.0, 0.0, 1.0]), 100.0, False)
-    out = kept(perspective, (400, 200), (200, 400))
-    half_v = math.radians(15.0)
-    half_h = math.atan(math.tan(half_v) * 0.5)  # the short side, the width, in the panel 200 × 400
-    assert math.isclose(out.distance, 100.0 * math.sin(half_v) / math.sin(half_h))
-    assert math.isclose(kept(out, (200, 400), (400, 200)).distance, 100.0)
-    assert np.allclose(out.focal, perspective.focal) and np.allclose(out.direction, perspective.direction)

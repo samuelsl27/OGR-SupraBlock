@@ -1079,11 +1079,13 @@ class MainWindow(QMainWindow):
             gate(empty, False, tr("The 3D view is being prepared, or the active tab has none"))
             return
         pane.view.fill_menu(menu)
-        # R01-09, RF-3: the two framings of the program in the place of «Zoom to fit» of OGR-CoreBlock (the block)
-        core = pane.view.actions()["zoom_fit"]
-        menu.insertAction(core, self.actions_by_key["zoom_slope"])
-        menu.insertAction(core, self.actions_by_key["zoom_block"])
-        menu.removeAction(core)
+        # R01-09, RF-3: the two framings of the program in the place of «Zoom to fit all» and «Zoom to fit» of
+        # OGR-CoreBlock, the same orders under the names of the program (they stay in the context menu of the view)
+        core = pane.view.actions()
+        menu.insertAction(core["zoom_fit"], self.actions_by_key["zoom_slope"])
+        menu.insertAction(core["zoom_fit"], self.actions_by_key["zoom_block"])
+        menu.removeAction(core["zoom_fit"])
+        menu.removeAction(core["zoom_fit_all"])
 
     def _active_pane(self):
         key = self.views.area.active_key()
