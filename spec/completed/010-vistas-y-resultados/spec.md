@@ -2,7 +2,9 @@
 
 > Estado: hecha (2026-12-11), con el OK de la propietaria a la demostración. La propietaria pidió reevaluarla contra el código y la bibliografía, planificarla y
 > hacer todas sus tareas en una vez; las dudas que ninguna fuente resolvía las contestó ella el mismo día
-> (decisiones 2, 3 y 4).
+> (decisiones 2, 3 y 4). **Cambiada por R01-09 (2026-12-16)**: cada vista 3D mira la cara del talud al abrir, al
+> crear y al cambiar su dirección (OGR-CoreBlock `v0.1.11`), encuadra el talud entero tras cada cálculo y al cambiar de
+> tamaño, y tiene «Zoom to Slope» / «Encuadrar el talud» y «Zoom to Block» / «Encuadrar el bloque» (RF-32 a RF-34).
 
 ## Dependencias
 
@@ -133,6 +135,12 @@ Proyecto y API:
 
 - **RF-30** (ubicuo): EL SISTEMA guardará en la versión 10 del formato del proyecto una sección `views` con las columnas elegidas de cada rotura, los filtros con nombre, el filtro aplicado y las opciones de visualización, fuera de la huella del modelo (cambiarlas no deja desfasado ningún resultado); SI se abre un fichero anterior, ENTONCES le dará los valores por defecto y dirá que lo convirtió. Cada cambio es un paso de deshacer con nombre («Table columns» / «Columnas de la tabla», «Result filters» / «Filtros de resultados», «Display options» / «Opciones de visualización»).
 - **RF-31** (ubicuo): EL SISTEMA dará en la API la tabla de una rotura (columnas con unidad, filas, crítica, filtro), su exportación, el detalle de un bloque, la geometría de un bloque para dibujarlo y las operaciones de columnas, filtros y opciones; la ventana usa la API y da el mismo resultado.
+
+La cámara (R01-09, 2026-12-16):
+
+- **RF-32** (evento): CUANDO se abra un proyecto, se cree o cambie la dirección del talud, EL SISTEMA pondrá la cámara de cada vista 3D por delante de la cara del talud; un giro del usuario se conserva mientras la dirección no cambie.
+- **RF-33** (evento): CUANDO se abra un proyecto, se cree, se recalcule o cambie el tamaño de una vista 3D, EL SISTEMA la encuadrará con el talud entero (el sólido del talud, el agua dibujada y los bloques), o con los bloques si el usuario pidió «Zoom to Block» / «Encuadrar el bloque» en esa vista; SI el usuario ha girado, desplazado o acercado la cámara, ENTONCES al cambiar el tamaño conservará su centro y lo que cabe en el lado corto de la vista.
+- **RF-34** (ubicuo): EL SISTEMA ofrecerá «Zoom to Slope» / «Encuadrar el talud» y «Zoom to Block» / «Encuadrar el bloque» para la vista activa en el menú «View» / «Vista» y en «View > 3D View» / «Vista > Vista 3D», donde sustituyen a «Zoom to fit» / «Encuadrar» de OGR-CoreBlock (que encuadra el bloque y sigue en el menú contextual de la vista).
 
 ## Requisitos no funcionales
 
