@@ -380,9 +380,12 @@ class BoltPatternsEditor(_ItemsEditor):
 
     group = "pattern"
 
-    def __init__(self, got: dict, units, parent=None, probabilistic: bool = False) -> None:
+    def __init__(self, got: dict, units, parent=None, probabilistic: bool = False,
+                 optimization: dict | None = None) -> None:
         support = got["support"]
         self.probabilistic = probabilistic
+        #: what the optimization of the current results says (review R01-05, RF-5), None without them
+        self.optimization = optimization
         super().__init__(support["patterns"], support["bolt_properties"], units, parent)
 
     def _extra_fields(self) -> None:
@@ -406,6 +409,9 @@ class BoltPatternsEditor(_ItemsEditor):
             box = self._box(name)
             self.boxes[name], self.labels[name] = box, label
             self.form.addRow(label + ":", box)
+        # review R01-05, RF-5: the spacing the last calculation applied, which the boxes above do not say
+        self.applied_note = note_label()
+        self.form.addRow(self.applied_note)
         self.optimize.toggled.connect(self._edited)
         self.layout_combo.currentIndexChanged.connect(self._edited)
 
@@ -443,6 +449,8 @@ class BoltPatternsEditor(_ItemsEditor):
         found = tr("The optimization finds the spacing")
         _enable(self.boxes["horizontal_spacing"], not on, found)
         _enable(self.boxes["vertical_spacing"], not on, found)
+        self.applied_note.setText(applied_text(getattr(self, "optimization", None)))
+        self.applied_note.setVisible(on)
 
     def invalid_reason(self) -> str:
         if sum(1 for item in self.items if item.get("optimize")) and len(self.items) > 1:
@@ -485,6 +493,25 @@ class SpotBoltsEditor(_ItemsEditor):
 
     def values(self) -> dict:
         return {"bolts": [dict(item) for item in self.items]}
+
+
+def applied_text(optimization: dict | None) -> str:
+    """What the dialog of the patterns says of the spacing the last calculation applied, and of what the optimization
+    said (review R01-05, RF-5)."""
+
+    if not optimization:
+        return tr("Spacing applied in the last calculation: not computed yet")
+    lines = []
+    if optimization.get("horizontal_spacing") is not None:
+        lines.append(tr("Spacing applied in the last calculation: {horizontal} × {vertical} m").format(
+            horizontal=f"{optimization['horizontal_spacing']:.4g}",
+            vertical=f"{optimization['vertical_spacing']:.4g}"))
+    reason = optimization.get("reason")
+    if reason:
+        from ogr_suprablock.core.messages import said_of
+
+        lines.append(said_of(reason).render(tr))
+    return "\n".join(lines) or tr("Spacing applied in the last calculation: not computed yet")
 
 
 def spacing_text(optimization: dict) -> str:

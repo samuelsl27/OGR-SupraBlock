@@ -149,7 +149,10 @@ MESSAGES: dict[str, str] = {
     "support.shotcrete_toppling": "Shotcrete is not applied to the toppling",
     "support.optimize_many": "Only one bolt pattern can be optimized",
     "support.not_found": "No spacing of the bolt pattern reaches the design factor of safety {design}: the least, "
-                         "{horizontal} × {vertical} m, is applied, with a factor of safety of {fs}",
+                         "{horizontal} × {vertical} m, is applied, with a factor of safety of {fs}{block}",
+    # review R01-05, RF-4: the block that prevents it
+    "support.blocking_block": "; it is prevented by block {block} of the analysis {analysis}, of {volume} m³",
+    "support.blocking_joint": "; it is prevented by the toppling of joint {joint}",
     "support.without_bolts": "The design factor of safety {design} is reached without bolts: the largest spacing "
                              "searched, {horizontal} × {vertical} m, is applied",
     # the views and the results (spec 010, RF-8, RF-13, RF-15, RF-30)

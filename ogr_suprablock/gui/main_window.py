@@ -24,7 +24,7 @@ from ogr_ui.i18n import tr
 from ogr_ui.numbers import format_number
 from ogr_ui.widgets.status_bar import ElidingStatusBar
 from ogr_suprablock.api.ops import call
-from ogr_suprablock.core.messages import ProjectError, Said, Term, say
+from ogr_suprablock.core.messages import ProjectError, Said, Term, said_of, say
 from ogr_suprablock.core.project.compute import ANALYSES
 from ogr_suprablock.core.project.document import State
 from ogr_suprablock.core.slope.crack import crack_warnings
@@ -293,7 +293,7 @@ class MainWindow(QMainWindow):
         optimization = self._optimization(states)
         if optimization is not None and optimization.get("reason"):
             reason = optimization["reason"]
-            notes.append(text_of(Said(reason["code"], reason.get("fields", {}))))
+            notes.append(text_of(said_of(reason)))  # review R01-05, RF-4: with the block, a message in it
         self.notes_label.set_notes(notes)
         # review R01-36, RF-3: every warning in a list, from the menu as from a click on them
         gate(self.actions_by_key["calculation_warnings"], bool(notes), tr("The calculation has given no warning"))
@@ -417,7 +417,7 @@ class MainWindow(QMainWindow):
 
         slot.setText(spacing_text(optimization))
         reason = optimization.get("reason")
-        slot.setToolTip(text_of(Said(reason["code"], reason.get("fields", {}))) if reason else
+        slot.setToolTip(text_of(said_of(reason)) if reason else
                         tr("The largest spacing with which every block reaches the design factor of safety"))
         slot.setVisible(True)
 
@@ -924,7 +924,10 @@ class MainWindow(QMainWindow):
     def do_bolt_patterns(self) -> None:
         from ogr_suprablock.gui.support_dialogs import BoltPatternsEditor
 
-        self._open_support(lambda got, units: BoltPatternsEditor(got, units, probabilistic=self.probabilistic()),
+        # review R01-05, RF-5: the spacing the last calculation applied, with what the optimization said
+        optimization = self._optimization(self.document.states())
+        self._open_support(lambda got, units: BoltPatternsEditor(got, units, probabilistic=self.probabilistic(),
+                                                                 optimization=optimization),
                            lambda: tr("Bolt Patterns"), "bolt_patterns_set")
 
     def do_spot_bolts(self) -> None:

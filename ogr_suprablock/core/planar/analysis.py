@@ -55,10 +55,17 @@ from ogr_suprablock.core.planar.geometry import (
 )
 from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.slope.model import Slope
-from ogr_suprablock.core.support.blocks import bolts_on_blocks, shotcrete_on_blocks, support_data
+from ogr_suprablock.core.support.blocks import (
+    bolts_on_blocks,
+    held_by_bolts,
+    held_equilibrium,
+    shotcrete_on_blocks,
+    support_data,
+)
 from ogr_suprablock.core.support.model import Support
 from ogr_suprablock.core.water.model import Water
 from ogr_suprablock.core.wedge.analysis import (
+    HELD,
     MODES,
     loads_data,
     loads_favoured,
@@ -66,6 +73,7 @@ from ogr_suprablock.core.wedge.analysis import (
     max_angle,
     kept_bolts,
     movement_without_bolts,
+    moving,
     ponded_favours,
     property_arrays,
     required_pressure,
@@ -153,6 +161,7 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
     passive = loads.passive + shotcreted.force
     # the bolts, for the movement without them (spec 009, RF-8, decision 8)
     bolted = None
+    others = active  # the active forces without the active bolts (review R01-05)
     if options.support is not None and options.support.has_bolts():
         movement = movement_without_bolts(unit[:, [joint]], design_w, active)
         bolted = bolts_on_blocks(options.support, geometry, np.array(slope.origin, dtype=float), roles, kinds,
@@ -165,6 +174,11 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
         designed.params.reshape(-1, 1, PARAMETER_SLOTS), designed.waviness.reshape(-1, 1), design_w, active,
         passive, max_angle=limit,
         strength_factor=designed.strength_factor.reshape(-1, 1))
+    held = np.zeros(len(group), dtype=bool)
+    if bolted is not None:  # review R01-05, RF-1: the active bolts do not push the block, they hold it
+        held = held_by_bolts(design_w, np.broadcast_to(others, (len(group), 3)), bolted.active, moving(equilibrium),
+                             equilibrium.direction, np.isfinite(movement).all(axis=1))
+        equilibrium = held_equilibrium(equilibrium, held)
 
     strengths, above = shear_strengths(model, designed, equilibrium.normal_force, equilibrium.normal_stress, limit)
     origin = np.array(slope.origin, dtype=float)
@@ -176,6 +190,8 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
         face_area = float(area[face])
         fs = float(equilibrium.fs[i])
         mode = MODES.get(FailureMode(int(equilibrium.mode[i])), "none")
+        if held[i]:  # review R01-05, RF-1: stable as a stable block, but by its support
+            mode = HELD
         driving = float(equilibrium.driving_force[i])
         resisting = float(equilibrium.resisting_force[i])
         normal = float(equilibrium.normal_force[i, 0])
@@ -188,8 +204,12 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
             favoured.append("ponded_water")  # spec 007, RF-26
         favoured += loads_favoured(loads, i, float(equilibrium.trend[i]), float(equilibrium.plunge[i]))  # spec 008
         favoured += support_favoured(bolted, shotcreted, i, float(equilibrium.trend[i]), float(equilibrium.plunge[i]))
+        if held[i] and "active_bolts" not in favoured:
+            favoured.append("active_bolts")
         out.append({
             "joint": number, "fs": fs, "mode": mode,
+            # review R01-05, RF-1: its active bolts would push it where no other force does: they hold it
+            "held_by_support": bool(held[i]),
             "volume": float(result.volume[i]), "weight": float(weight[i]),
             "unit_weight": slope.material.unit_weight, "height": float(shape.height),
             "slope_height": slope.face.height, "slope_length": float(shape.length),

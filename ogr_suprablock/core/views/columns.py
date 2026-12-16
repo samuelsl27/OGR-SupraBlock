@@ -63,6 +63,26 @@ class Column:
         return self.quantity not in ("text",)
 
 
+class HeldInfinity(float):
+    """The infinite factor of safety of a block held by its active bolts (review R01-05, RF-1): ∞ in every comparison,
+    sort and filter, as a stable block, but written «∞ (stable by support)»."""
+
+    def __new__(cls):
+        return super().__new__(cls, math.inf)
+
+
+#: the value of the factor of safety of every held block
+HELD = HeldInfinity()
+#: how a cell writes it (a key of ``tr()``), where a stable block is «∞ (stable)»
+HELD_TEXT = "∞ (stable by support)"
+
+
+def _fs(row, _context):
+    """The factor of safety of a row; that of a block held by its bolts, :data:`HELD` (review R01-05, RF-1)."""
+
+    return HELD if row.get("held_by_support") else row.get("fs")
+
+
 def _get(*path: str) -> Callable[[Mapping, Mapping], Any]:
     def read(row, _context):
         value: Any = row
@@ -126,7 +146,7 @@ def _wedge_columns() -> tuple[Column, ...]:
     c = Column
     columns = [
         c("id", "ID", "id", _get("id"), True),
-        c("fs", "Factor of Safety", "safety_factor", _get("fs"), True),
+        c("fs", "Factor of Safety", "safety_factor", _fs, True),
         c("volume", "Wedge Volume", "volume", _get("volume"), True),
         c("weight", "Wedge Weight", "weight", _get("weight"), True),
         c("height", "Wedge Height", "length", _get("height")),
@@ -189,7 +209,7 @@ def _planar_columns() -> tuple[Column, ...]:
     c = Column
     return (
         c("id", "ID", "id", _get("id"), True),
-        c("fs", "Factor of Safety", "safety_factor", _get("fs"), True),
+        c("fs", "Factor of Safety", "safety_factor", _fs, True),
         c("volume", "Block Volume", "volume", _get("volume"), True),
         c("weight", "Block Weight", "weight", _get("weight")),
         c("height", "Block Height", "length", _get("height"), True),
@@ -323,7 +343,7 @@ def probabilistic_columns(data: Mapping | None, translate: Callable[[str], str] 
 
 #: every text a cell may hold (the keys of :class:`Text`), for the test of texts (rule 2)
 TEXTS = ("Joint {number}", "Basal joint {number}", "Yes", "No", *_TYPES.values(), *_MODES.values(),
-         *SCALING_NAMES.values(), *_KINDS.values())
+         *SCALING_NAMES.values(), *_KINDS.values(), HELD_TEXT)
 
 
 def column(analysis: str, key: str) -> Column | None:

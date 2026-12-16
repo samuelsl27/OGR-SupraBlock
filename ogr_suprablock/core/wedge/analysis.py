@@ -48,6 +48,8 @@ from ogr_suprablock.core.support.blocks import (
     Bolted,
     Shotcreted,
     bolts_on_blocks,
+    held_by_bolts,
+    held_equilibrium,
     shotcrete_on_blocks,
     support_data,
 )
@@ -76,6 +78,18 @@ JOINT_ROLES = (JOINT_1, JOINT_2, BASAL)
 #: the mode of a wedge, by its failure mode of OGR-CoreBlock 006
 MODES = {FailureMode.STABLE: "stable", FailureMode.FALLS: "falls", FailureMode.LIFTS: "lifts",
          FailureMode.SLIDING_ONE: "sliding_one", FailureMode.SLIDING_TWO: "sliding_two"}
+#: the mode of a block held by its active bolts (review R01-05, RF-1): stable, but by its support. Shared with the
+#: planar failure
+HELD = "held"
+
+
+def moving(equilibrium) -> np.ndarray:
+    """Whether each block of ``equilibrium`` (OGR-CoreBlock 006) moves: a valid one that is not stable."""
+
+    mode = np.asarray(equilibrium.mode)
+    return (mode != int(FailureMode.STABLE)) & (mode != int(FailureMode.NONE))
+
+
 #: the parameters of a joint that only add to the strength, whatever the normal stress (B11)
 FAVOURABLE = ("cohesion", "tensile_strength")
 #: a face with less area than this, relative to the largest face, is no face of the wedge
@@ -375,6 +389,7 @@ def _measure(group: list[_Candidate], slope: Slope, geometry, joints: Joints, nu
         k = len(faces)
         weight = unit_weight * result.volume[rows]
         passive = loads.passive[rows] + shotcreted.force[rows]
+        others = active  # the active forces without the active bolts (review R01-05)
         if bolted is not None:
             active = active + bolted.active[rows]
             passive = passive + bolted.passive[rows]
@@ -384,12 +399,17 @@ def _measure(group: list[_Candidate], slope: Slope, geometry, joints: Joints, nu
             designed.params.reshape(-1, k, PARAMETER_SLOTS), designed.waviness.reshape(-1, k), design_w, active,
             passive, max_angle=limit,
             strength_factor=designed.strength_factor.reshape(-1, k))
+        held = np.zeros(len(rows), dtype=bool)
+        if bolted is not None:  # review R01-05, RF-1: the active bolts do not push the wedge, they hold it
+            held = held_by_bolts(design_w, others, bolted.active[rows], moving(equilibrium), equilibrium.direction,
+                                 np.isfinite(movement[rows]).all(axis=1))
+            equilibrium = held_equilibrium(equilibrium, held)
         strengths, above = shear_strengths(model, designed, equilibrium.normal_force, equilibrium.normal_stress, limit)
         strengths, above = strengths.reshape(-1, k), above.reshape(-1, k)
         for i, n in enumerate(rows):
             out[n] = _wedge_data(group[n], roles, result, n, equilibrium, strengths[i], i, faces, weight[i],
                                  favourable[i * k:(i + 1) * k], angles, line, origin, back, slope, options,
-                                 numbers, water, water_force_design[n], loads, bolted, shotcreted)
+                                 numbers, water, water_force_design[n], loads, bolted, shotcreted, bool(held[i]))
             # R01-04, RF-2: the joints whose angle of Barton-Bandis passes 70°
             out[n]["angle_above_70"] = [roles[faces[j]] for j in range(k) if above[i, j]]
     return out
@@ -404,13 +424,15 @@ def _property_key(candidate: _Candidate, role: str, joints: Joints, numbers: dic
 
 def _wedge_data(candidate, roles, result, n, equilibrium, strengths, i, faces, weight, favourable, angles, line, origin, back,
                 slope, options, numbers, water: BlockWater | None, water_total, loads: BlockLoads,
-                bolted: Bolted | None = None, shotcreted: Shotcreted | None = None) -> dict:
+                bolted: Bolted | None = None, shotcreted: Shotcreted | None = None, held: bool = False) -> dict:
     shape = candidate.shape
     area = result.face_area[n]
     face_area = float(area[roles.index(FACE)])
     fs = float(equilibrium.fs[i])
     mode = MODES.get(FailureMode(int(equilibrium.mode[i])), "none")
     stable = mode == "stable"
+    if held:  # review R01-05, RF-1: stable as a stable wedge, but by its support
+        mode = HELD
     driving = float(equilibrium.driving_force[i])
     resisting = float(equilibrium.resisting_force[i])
     pressure = required_pressure(options.design_fs, fs, driving, resisting, face_area, stable)
@@ -452,9 +474,13 @@ def _wedge_data(candidate, roles, result, n, equilibrium, strengths, i, faces, w
         favoured.append("ponded_water")  # spec 007, RF-26
     favoured += loads_favoured(loads, n, float(equilibrium.trend[i]), float(equilibrium.plunge[i]))  # spec 008
     favoured += support_favoured(bolted, shotcreted, n, float(equilibrium.trend[i]), float(equilibrium.plunge[i]))
+    if held and "active_bolts" not in favoured:
+        favoured.append("active_bolts")
     return {
         "joints": list(candidate.joints), "basal": candidate.basal, "code": shape.code,
         "fs": fs, "mode": mode, "sliding_on": on,
+        # review R01-05, RF-1: its active bolts would push it where no other force does: they hold it
+        "held_by_support": held,
         "volume": float(result.volume[n]), "weight": float(weight), "height": float(shape.height),
         "areas": areas, "faces": faces_data,
         "driving_force": driving, "resisting_force": resisting, "required_pressure": pressure,
