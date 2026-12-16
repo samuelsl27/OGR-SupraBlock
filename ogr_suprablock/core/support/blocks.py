@@ -219,6 +219,69 @@ def bolts_on_blocks(support: Support | None, geometry: SlopeGeometry, origin, ro
     return Bolted(active, passive, bolts)
 
 
+#: A₀ · ŝ within this of zero, relative to |A₀|, does not push the block: it is held (review R01-05)
+_HELD = 1e-9
+_DOWN = np.array([0.0, 0.0, -1.0])
+
+
+def held_by_bolts(weight, others, bolts, moves, direction, moved_without) -> np.ndarray:
+    """Whether the active bolts hold each of N blocks (review R01-05, RF-1, RF-2).
+
+    Active support «decreases the driving force» (the help of the program of reference, «Active and Passive Bolt
+    Models»; the tensioned anchor of Hoek and Bray 1981 and Wyllie and Mah 2004, whose component along the sliding
+    subtracts from the driving force): a tensioned bolt acts before the block moves and cannot set it moving, since
+    towards its anchor it slackens. So a block with active bolts is held by them when, with them, it moves in a
+    direction ŝ that no other active force pushes, A₀ · ŝ ≤ 0 with A₀ = W · (0, 0, −1) + ``others``, or when with them
+    it does not move and without them it did. A load in A₀ that pushes the block upslope is still computed (RF-2).
+
+    ``weight`` (N,) the design weight, kN; ``others`` (N, 3) the active forces without the active bolts (water, loads,
+    seismic), kN; ``bolts`` (N, 3) the active force of the bolts, kN; ``moves`` (N,) whether the block moves with all
+    of them and ``direction`` (N, 3) its direction of movement (NaN when it does not); ``moved_without`` (N,) whether it
+    moved without the active bolts (OGR-CoreBlock 006, ``sliding_direction`` and ``block_equilibrium``)."""
+
+    base = np.asarray(weight, dtype=float).reshape(-1)[:, None] * _DOWN + np.asarray(others, dtype=float)
+    bolts = np.asarray(bolts, dtype=float)
+    moves = np.asarray(moves, dtype=bool)
+    acting = np.linalg.norm(bolts, axis=1) > 0.0
+    s = np.where(moves[:, None], np.nan_to_num(np.asarray(direction, dtype=float)), 0.0)
+    push = np.einsum("nk,nk->n", base, s)
+    reversed_ = moves & (push <= _HELD * np.linalg.norm(base, axis=1))
+    stopped = ~moves & np.asarray(moved_without, dtype=bool)
+    return acting & (reversed_ | stopped)
+
+
+def held_equilibrium(equilibrium, held: np.ndarray):
+    """``equilibrium`` (OGR-CoreBlock 006, ``EquilibriumResult``) with the ``held`` blocks as the core gives a stable
+    one: every factor of safety infinite, no movement, no faces in contact, every force 0 (review R01-05, RF-1)."""
+
+    held = np.asarray(held, dtype=bool)
+    if not held.any():
+        return equilibrium
+    from ogr_coreblock.mechanics import FailureMode, FsDefinition
+
+    fields = equilibrium._asdict()
+    out = {}
+    for key, value in fields.items():
+        if not isinstance(value, np.ndarray) or key in ("valid", "code", "force", "pressure_code"):
+            out[key] = value
+            continue
+        value = value.copy()
+        if key in ("fs", "fs_unsupported", "fs_supported", "fs_falling"):
+            value[held] = np.inf
+        elif key == "mode":
+            value[held] = int(FailureMode.STABLE)
+        elif key == "governing":
+            value[held] = int(FsDefinition.NONE)
+        elif key == "faces":
+            value[held] = -1
+        elif key in ("direction", "trend", "plunge"):
+            value[held] = np.nan
+        else:  # the forces and stresses of the faces, the driving and resisting forces, the required pressure
+            value[held] = 0.0
+        out[key] = value
+    return type(equilibrium)(**out)
+
+
 def support_data(bolted: Bolted | None, shotcreted: Shotcreted | None, n: int) -> dict:
     """The support of block ``n`` of a batch as its result gives it (RF-19)."""
 

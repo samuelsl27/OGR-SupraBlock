@@ -81,6 +81,11 @@ ES: dict[str, str] = {
     "Spot bolt {number}": "Bulón suelto {number}",
     # the status bar (RF-16, RF-17)
     "Bolt pattern spacing: {horizontal} × {vertical} m": "Espaciado de la malla: {horizontal} × {vertical} m",
+    # review R01-05, RF-5
+    "Spacing applied in the last calculation: {horizontal} × {vertical} m":
+        "Espaciado aplicado en el último cálculo: {horizontal} × {vertical} m",
+    "Spacing applied in the last calculation: not computed yet":
+        "Espaciado aplicado en el último cálculo: todavía sin calcular",
     "The largest spacing with which every block reaches the design factor of safety":
         "El mayor espaciado con el que todos los bloques alcanzan el FS de diseño",
     # the box of the force couple (RF-14)

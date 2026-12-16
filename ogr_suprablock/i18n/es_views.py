@@ -124,6 +124,7 @@ ES: dict[str, str] = {
     "Quick filter": "Filtro rápido",
     # the table through the API (RF-10, RF-14, RF-30)
     "∞ (stable)": "∞ (estable)",
+    "∞ (stable by support)": "∞ (estable por sostenimiento)",  # review R01-05, RF-1
     "(filtered)": "(filtrados)",
     "Wedge Results": "Resultados de la cuña",
     "Planar Results": "Resultados de la plana",

@@ -133,6 +133,10 @@ EXAMPLES: tuple[tuple[str, dict], ...] = (
     ("bolt_patterns_set", {"patterns": [{"property": "b1", "length": 12.0}]}),
     ("spot_bolts_set", {"bolts": [{"property": "b1", "length": 8.0}]}),
     ("shotcrete_set", {"apply": True, "thickness": 0.1}),
+    # review R01-05: the pattern of 0.5 m holds the wedge (its bolts would push it upslope): with 3 m the charts below
+    # have factors of safety to show (a later step: the example of the tool stays the first one)
+    ("bolt_patterns_set", {"patterns": [{"property": "b1", "length": 12.0, "horizontal_spacing": 3.0,
+                                         "vertical_spacing": 3.0}]}),
     # spec 012: the probabilistic analysis
     ("settings_set", {"probabilistic": True, "samples": 30, "sampling": "monte_carlo", "seed": 7}),
     ("random_variables", {}),

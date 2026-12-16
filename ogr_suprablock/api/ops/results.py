@@ -32,7 +32,9 @@ from ogr_suprablock.core.views.columns import (
     COLUMNS,
     ROUNDING,
     WHOLE,
+    HELD_TEXT,
     Column,
+    HeldInfinity,
     Text,
     column,
     context,
@@ -159,6 +161,8 @@ def cell(col: Column, found: Any, units: str, decimals: Decimals, translate: Tra
         return text, text
     if col.quantity == "id":
         return int(found), str(int(found))
+    if isinstance(found, HeldInfinity):  # review R01-05, RF-1: stable, but by its support
+        return math.inf, translate(HELD_TEXT)
     number = float(found)
     if abs(number) < ROUNDING:  # spec 016, decision 14: what is left of a sum that is zero
         number = 0.0
@@ -214,10 +218,14 @@ def _column_cells(col: Column, found: list, units: str, decimals: Decimals, tran
     texts = list(np.asarray(write(converted, decimals.of(q), "")).reshape(-1)) if len(found) else []
     values, out = [], []
     stable = translate("∞ (stable)")
+    held = translate(HELD_TEXT)  # review R01-05, RF-1
     for v, number, text in zip(found, converted, texts):
         if v is None:
             values.append(None)
             out.append("—")
+        elif isinstance(v, HeldInfinity):
+            values.append(math.inf)
+            out.append(held)
         elif math.isinf(float(v)) and float(v) > 0:
             values.append(math.inf)
             out.append(stable)

@@ -15,6 +15,9 @@ Whether a block passes is asked to ``mode_allowed`` of OGR-CoreBlock 006 (stable
 face, on two per pair); upslope is the only part the core has not, so it is added here. A block that does not pass is
 excluded, not invalid data: its calculation is kept (OGR-CoreBlock 006, RF-19) and the result lists it apart with the
 option that excludes it, the first in the order of the dialog.
+
+A block held by its active bolts (mode ``held``, review R01-05) does not move on any joint: no option excludes it, not
+even «infinitely stable», which is the block no force can move.
 """
 
 from __future__ import annotations

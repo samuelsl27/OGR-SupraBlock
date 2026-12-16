@@ -166,9 +166,12 @@ ES: dict[str, str] = {
     "Shotcrete is not applied to the toppling": "La gunita no se aplica al vuelco",
     "Only one bolt pattern can be optimized": "Solo se puede optimizar una malla",
     "No spacing of the bolt pattern reaches the design factor of safety {design}: the least, {horizontal} × {vertical} "
-    "m, is applied, with a factor of safety of {fs}":
+    "m, is applied, with a factor of safety of {fs}{block}":
         "Ningún espaciado de la malla alcanza el FS de diseño {design}: se aplica el menor, {horizontal} × {vertical} m, "
-        "con un FS de {fs}",
+        "con un FS de {fs}{block}",
+    "; it is prevented by block {block} of the analysis {analysis}, of {volume} m³":
+        "; lo impide el bloque {block} del análisis {analysis}, de {volume} m³",
+    "; it is prevented by the toppling of joint {joint}": "; lo impide el vuelco de la junta {joint}",
     "The design factor of safety {design} is reached without bolts: the largest spacing searched, {horizontal} × "
     "{vertical} m, is applied":
         "El FS de diseño {design} se alcanza sin bulones: se aplica el mayor espaciado buscado, {horizontal} × "
