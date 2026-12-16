@@ -24,6 +24,29 @@ def _filters() -> str:
     return tr("OGR SupraBlock projects (*.ogrsb)")
 
 
+def owner_of(widget):
+    """The project window a dialog belongs to, whose folders a file dialog starts in (review R01-15, RF-2): the
+    dialogs of the joints, the filters, the phreatic surface and the report window have none of their own, and
+    their file dialogs went to Documents. ``widget`` itself when it belongs to none."""
+
+    from ogr_suprablock.gui.main_window import MainWindow
+
+    found = widget
+    while found is not None and not isinstance(found, MainWindow):
+        found = found.parentWidget()
+    return found if found is not None else widget
+
+
+def _open_name(window, title: str, filters: str):
+    owner = owner_of(window)
+    return file_folders.get_open_file_name(owner, title, filters, parent=None if owner is window else window)
+
+
+def _save_name(window, title: str, filters: str, name: str = ""):
+    owner = owner_of(window)
+    return file_folders.get_save_file_name(owner, title, filters, name, parent=None if owner is window else window)
+
+
 def ask_unsaved(parent: QWidget, name: str) -> str:
     """RF-15: SAVE, DISCARD or CANCEL for a project with unsaved changes."""
 
@@ -64,14 +87,14 @@ def tell_error(parent: QWidget, title: str, text: str) -> None:
 def open_path(window) -> str:
     """The file chosen to open, or ''."""
 
-    path, _ = file_folders.get_open_file_name(window, tr("Open Project"), _filters())
+    path, _ = _open_name(window, tr("Open Project"), _filters())
     return path
 
 
 def save_path(window, name: str) -> str:
     """The file chosen to save in, or ''; with the extension when the user left it out."""
 
-    path, _ = file_folders.get_save_file_name(window, tr("Save Project As"), _filters(), name)
+    path, _ = _save_name(window, tr("Save Project As"), _filters(), name)
     if path and not path.lower().endswith(".ogrsb"):
         path += ".ogrsb"
     return path
@@ -81,7 +104,7 @@ def joint_file(window) -> str:
     """The file of joints chosen to import (spec 003, RF-18), or ''. The filters name no extension of
     the reference programs (rule 9; spec 001, decision 37): OGR-CoreBlock reads a file by its content."""
 
-    path, _ = file_folders.get_open_file_name(window, tr("Import Joints"),
+    path, _ = _open_name(window, tr("Import Joints"),
                                               tr("CSV tables (*.csv)") + ";;" + tr("All files (*)"))
     return path
 
@@ -89,7 +112,7 @@ def joint_file(window) -> str:
 def points_file(window) -> str:
     """The text or CSV file of the points of the phreatic surface to import (spec 007, RF-19), or ''."""
 
-    path, _ = file_folders.get_open_file_name(window, tr("Import Phreatic Surface"),
+    path, _ = _open_name(window, tr("Import Phreatic Surface"),
                                               tr("Text and CSV files (*.txt *.csv)") + ";;" + tr("All files (*)"))
     return path
 
@@ -104,7 +127,7 @@ def table_file(window, name: str) -> str:
     """Where to export a table (spec 010, RF-16, RF-25), or ''; CSV or Excel by the filter chosen or the extension."""
 
     csv_filter, excel_filter = tr("CSV tables (*.csv)"), tr("Excel workbooks (*.xlsx)")
-    path, chosen = file_folders.get_save_file_name(window, tr("Export Table"), csv_filter + ";;" + excel_filter, name)
+    path, chosen = _save_name(window, tr("Export Table"), csv_filter + ";;" + excel_filter, name)
     if path and not path.lower().endswith((".csv", ".xlsx")):
         path += ".xlsx" if chosen == excel_filter else ".csv"
     return path
@@ -115,11 +138,11 @@ def filter_file(window, save: bool, name: str = "") -> str:
 
     filters = tr("Filters of results (*.ogrsbfilter)")
     if save:
-        path, _ = file_folders.get_save_file_name(window, tr("Export Filter"), filters, name)
+        path, _ = _save_name(window, tr("Export Filter"), filters, name)
         if path and not path.lower().endswith(".ogrsbfilter"):
             path += ".ogrsbfilter"
         return path
-    path, _ = file_folders.get_open_file_name(window, tr("Import Filter"), filters + ";;" + tr("All files (*)"))
+    path, _ = _open_name(window, tr("Import Filter"), filters + ";;" + tr("All files (*)"))
     return path
 
 
@@ -151,7 +174,7 @@ def report_file(window, kind: str, name: str = "") -> str:
     """Where to write the report (spec 016, RF-9): «pdf» or «html»; '' when cancelled."""
 
     filters = {"pdf": tr("PDF documents (*.pdf)"), "html": tr("HTML pages (*.html)")}
-    path, _ = file_folders.get_save_file_name(window, tr("Export Report"), filters[kind], name)
+    path, _ = _save_name(window, tr("Export Report"), filters[kind], name)
     if path and not path.lower().endswith(f".{kind}"):
         path += f".{kind}"
     return path
@@ -165,7 +188,7 @@ def geometry_file(window, name: str = "") -> tuple[str, str, bool]:
     from PySide6.QtWidgets import QInputDialog
 
     dxf, obj = tr("DXF drawings (*.dxf)"), tr("OBJ models (*.obj)")
-    path, chosen = file_folders.get_save_file_name(window, tr("Export 3D Geometry"), dxf + ";;" + obj, name)
+    path, chosen = _save_name(window, tr("Export 3D Geometry"), dxf + ";;" + obj, name)
     if not path:
         return "", "", False
     if not path.lower().endswith((".dxf", ".obj")):
@@ -209,6 +232,7 @@ def project_paths(window, parent=None) -> list[str]:
 
     from PySide6.QtWidgets import QFileDialog
 
+    window = owner_of(window)  # R01-15, RF-2
     paths, _ = QFileDialog.getOpenFileNames(parent or window, tr("Add Projects"), file_folders.start_folder(window),
                                             _filters())
     if paths:
@@ -221,6 +245,7 @@ def folder_path(window, title: str, parent=None) -> str:
 
     from PySide6.QtWidgets import QFileDialog
 
+    window = owner_of(window)  # R01-15, RF-2
     path = QFileDialog.getExistingDirectory(parent or window, title, file_folders.start_folder(window))
     if path:
         window._last_folder = path

@@ -16,7 +16,7 @@ pictures of the views and the pages are made on the thread of the window and tak
 
 from __future__ import annotations
 
-from PySide6.QtCore import QBuffer, QByteArray, QEventLoop, QIODevice, Qt
+from PySide6.QtCore import QBuffer, QByteArray, QEventLoop, QIODevice, QSize, Qt
 from PySide6.QtGui import QAction, QImage
 from PySide6.QtPrintSupport import QPrinter, QPrintPreviewWidget
 from PySide6.QtWidgets import (
@@ -47,6 +47,7 @@ from ogr_suprablock.core.report.model import MOST_TABLE_ROWS, SECTIONS
 from ogr_suprablock.gui import questions
 from ogr_suprablock.gui.report.pages import ReportPages, page_layout
 from ogr_suprablock.gui.report.translate import report_language, report_translator
+from ogr_suprablock.gui.window_places import REPORT_KEY
 
 #: the names of the choices of the options (texts of the interface)
 STYLE_NAMES = {"sans": "Sans serif", "serif": "Serif"}
@@ -113,8 +114,14 @@ class ReportWindow(QMainWindow):
         self.busy_label.setObjectName("report_busy")
         self.statusBar().addPermanentWidget(self.busy_label)
         self.busy_label.hide()
-        self.resize(1200, 800)
+        # R01-15, RF-1: the size and the state it was closed with last
+        main.app.restore_window(self, REPORT_KEY, QSize(1200, 800))
         # the report is made by ``fill()`` once the window is shown (``do_report_generator``; R01-10, RF-5)
+
+    def hideEvent(self, event) -> None:  # noqa: N802 (Qt API)
+        if not event.spontaneous():  # closed, not minimized with its project window (R01-15, RF-1)
+            self.main.app.keep_window(self, REPORT_KEY)
+        super().hideEvent(event)
 
     # ------------------------------------------------------------ building
 

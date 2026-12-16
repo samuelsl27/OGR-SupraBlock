@@ -20,7 +20,7 @@ import io
 import re
 from dataclasses import replace
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtGui import QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -100,6 +100,10 @@ def text_of(said: Said) -> str:
 
 # ------------------------------------------------------------ the water of the slope (RF-13, RF-22)
 
+#: the width at which the note of the water reserves its height before it is laid out (R01-15, RF-4): narrower than
+#: the field of the smallest dialog (480 px less its margins and the column of the labels, in either language)
+NOTE_FIRST_WIDTH = 200
+
 
 class WaterEditor(QWidget):
     """«Water Parameters» of the slope. ``water`` is what ``slope_get`` gives (written, internal units), ``units`` the
@@ -160,6 +164,10 @@ class WaterEditor(QWidget):
         self.surface_note = QLabel()
         self.surface_note.setObjectName("surface_note")
         self.surface_note.setWordWrap(True)
+        # review R01-15, RF-4: the note keeps the height of the tallest thing it can say, so that a change of method
+        # does not make the dialog grow and move its buttons; measured at the width it has
+        self.surface_note.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        self.surface_note.installEventFilter(self)
         form.addRow("", self.surface_note)
 
         layout.addSpacing(6)
@@ -174,6 +182,10 @@ class WaterEditor(QWidget):
         self._number(form, "tension_crack", "pressure", tr("Tension crack pressure"), self.water.tension_crack.pressure)
         layout.addStretch(1)
         self._update()
+        # R01-15, RF-4: before the page has a width (it is laid out when its tab is first chosen, after the dialog
+        # has taken its size), the note reserves its tallest text at a width narrower than it will have: the dialog
+        # opens with room for it, and the exact height, smaller, never makes it grow
+        self._reserve_note(NOTE_FIRST_WIDTH)
 
     def _number(self, form: QFormLayout, group: str, name: str, label: str, value: float) -> None:
         box = _box(group, name, self.units, value)
@@ -225,26 +237,58 @@ class WaterEditor(QWidget):
             _enable(self.crack_apply, method != DRY, tr("Choose a groundwater method to bring it to the crack"))
             _enable(self.boxes["tension_crack.pressure"], method == CUSTOM_PRESSURE and self.crack_apply.isChecked(),
                     tr("Only the method «Custom pressure» uses it, with «Apply groundwater» ticked"))
-        count = len(self.water.phreatic_surface)
+        text, role = self._note(method)
+        # R01-15, RF-4: the note is never hidden (a hidden row of the form gives its height back): it goes empty
+        self.surface_note.setText(text)
+        self.surface_note.setStyleSheet(f"color: {theme_color(role)};" if role else "")
+
+    def _note_texts(self) -> dict[str, tuple[str, str]]:
+        """Everything the note under the method can say: text and colour role (RF-13; review R01-30, RF-3)."""
+
+        return {"percent_no_crack": (text_of(say("water.percent_no_crack")), "error"),
+                "percent": (text_of(say("water.percent_toppling")), "muted"),
+                "missing": (tr("Missing phreatic surface: the joints are computed dry. Add it with «Slope > Add "
+                               "Phreatic Surface…»."), "error"),
+                "surface": (tr("Phreatic surface of {count} points: edit it with «Slope > Edit Phreatic "
+                               "Surface…»").format(count=len(self.water.phreatic_surface)), "muted"),
+                "none": ("", "")}
+
+    def _note(self, method: str) -> tuple[str, str]:
+        texts = self._note_texts()
         if method == PERCENT_FILLED:  # review R01-30, RF-3: what it leaves dry
             missing = self.peak.currentData() == CRACK_BASE and not self.crack
-            said = say("water.percent_no_crack" if missing else "water.percent_toppling")
-            self.surface_note.setText(text_of(said))
-            self.surface_note.setStyleSheet(f"color: {theme_color('error' if missing else 'muted')};")
-            self.surface_note.setVisible(True)
-        elif method != WATER_SURFACE:
-            self.surface_note.setText("")
-            self.surface_note.setVisible(False)
-        elif count < 2:
-            self.surface_note.setText(tr("Missing phreatic surface: the joints are computed dry. Add it with «Slope > "
-                                         "Add Phreatic Surface…»."))
-            self.surface_note.setStyleSheet(f"color: {theme_color('error')};")
-            self.surface_note.setVisible(True)
-        else:
-            self.surface_note.setText(tr("Phreatic surface of {count} points: edit it with «Slope > Edit Phreatic "
-                                         "Surface…»").format(count=count))
-            self.surface_note.setStyleSheet(f"color: {theme_color('muted')};")
-            self.surface_note.setVisible(True)
+            return texts["percent_no_crack" if missing else "percent"]
+        if method != WATER_SURFACE:
+            return texts["none"]
+        return texts["missing" if len(self.water.phreatic_surface) < 2 else "surface"]
+
+    def _reserve_note(self, width: int | None = None) -> None:
+        """R01-15, RF-4: the least height of the note, that of its tallest text at ``width`` (by default the width it
+        has, once it is laid out)."""
+
+        note = self.surface_note
+        if width is None:
+            if not note.testAttribute(Qt.WidgetAttribute.WA_Resized) or not self.isVisible():
+                return
+            width = note.width()
+        if width <= 0:
+            return
+        note.ensurePolished()
+        # measured with the note itself (its font, its style sheet), its text put back after
+        shown = note.text()
+        tallest = 0
+        for text, _role in self._note_texts().values():
+            note.setText(text or " ")
+            tallest = max(tallest, note.heightForWidth(width))
+        note.setText(shown)
+        if tallest != note.minimumHeight():
+            note.setMinimumHeight(tallest)
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802 (Qt API)
+        if watched is self.surface_note and event.type() in (QEvent.Type.Resize, QEvent.Type.FontChange,
+                                                             QEvent.Type.StyleChange):
+            self._reserve_note()
+        return super().eventFilter(watched, event)
 
     def values(self) -> dict:
         """The water as ``slope_properties_set`` takes it (internal units; the surface has its own operations)."""

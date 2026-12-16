@@ -13,7 +13,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import QLabel, QMainWindow, QMenu, QMessageBox, QToolButton
 from shiboken6 import isValid
@@ -32,7 +32,7 @@ from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.toppling.warnings import toppling_warnings
 from ogr_suprablock.core.water.model import project_water_problems
 from ogr_suprablock.gui import questions
-from ogr_suprablock.gui.actions import ACTIONS, TOOLBAR, gate, menus_in_use
+from ogr_suprablock.gui.actions import ACTIONS, ICONS, TOOLBAR, gate, menus_in_use
 from ogr_suprablock.gui.history_dialog import HistoryDialog, step_names
 from ogr_suprablock.gui.joint_panel import JointPanel
 from ogr_suprablock.gui.project_settings import ProjectSettingsDialog
@@ -51,6 +51,20 @@ def text_of(said: Said) -> str:
     return said.render(tr)
 
 
+class ProjectFile:
+    """What ``ogr_ui.file_folders`` reads of a window's project: its file (review R01-15, RF-2).
+
+    The project of a window is ``window.document`` (the API keeps it); without ``window.project.file_path`` the file
+    dialogs never started in the folder of the project, and went to Documents."""
+
+    def __init__(self, window: "MainWindow") -> None:
+        self._window = window
+
+    @property
+    def file_path(self):
+        return self._window.document.path
+
+
 class MainWindow(QMainWindow):
     def __init__(self, app, project_id: str) -> None:
         super().__init__()
@@ -61,6 +75,8 @@ class MainWindow(QMainWindow):
         self.actions_by_key: dict[str, QAction] = {}
         self.menus: dict[str, QMenu] = {}
         self.history_dialog: HistoryDialog | None = None
+        #: the folder used last in this window, this session (``ogr_ui.file_folders``; R01-15, RF-2)
+        self._own_folder: str | None = None
         self._build_actions()
         self._build_menus()
         self._build_toolbar()
@@ -79,6 +95,30 @@ class MainWindow(QMainWindow):
     @property
     def document(self):
         return self.app.workspace.get(self.project_id)
+
+    # -------------------------------------------------------- where the file dialogs start (R01-15, RF-2)
+
+    @property
+    def project(self) -> ProjectFile:
+        """For ``ogr_ui.file_folders``: the file of the project, whose folder is the second place a dialog starts."""
+
+        return ProjectFile(self)
+
+    @property
+    def _last_folder(self) -> str | None:
+        """For ``ogr_ui.file_folders``, which reads it first: the folder used last in this window; without one, and
+        without a file of the project (whose folder comes next), the folder used last in the program, in this
+        session or an earlier one."""
+
+        if self._own_folder:
+            return self._own_folder
+        return self.app.last_folder() if self.document.path is None else None
+
+    @_last_folder.setter
+    def _last_folder(self, folder) -> None:
+        # ``file_folders.remember_folder`` and the folder dialogs of ``gui.questions`` set it
+        self._own_folder = str(folder) if folder else None
+        self.app.set_last_folder(self._own_folder)
 
     def busy(self) -> bool:
         """A calculation of this window is running, or one of its dialogs is open: rebuilding it
@@ -155,6 +195,7 @@ class MainWindow(QMainWindow):
         self.toolbar.setMovable(False)
         for key in TOOLBAR:
             self.toolbar.addAction(self.actions_by_key[key])
+        self.set_toolbar_icons()
         # the history of the model as the drop down of Undo (RF-18)
         self.undo_menu = QMenu(self)
         self.undo_menu.aboutToShow.connect(self._fill_undo_menu)
@@ -163,6 +204,15 @@ class MainWindow(QMainWindow):
             button.setMenu(self.undo_menu)
             button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         self.actions_by_key["show_toolbar"].setChecked(True)
+
+    def set_toolbar_icons(self) -> None:
+        """R01-15, RF-5: the suite's icon of each order of the tool bar, built in the theme now active (an icon keeps
+        the colours it was built with: the controller calls this again when the theme changes)."""
+
+        from ogr_ui.resources.icons import icon
+
+        for key, name in ICONS.items():
+            self.actions_by_key[key].setIcon(icon(name))
 
     def _build_status_bar(self) -> None:
         bar = ElidingStatusBar(self)
@@ -1848,6 +1898,12 @@ class MainWindow(QMainWindow):
         box.open()
 
     # -------------------------------------------------------- closing (RF-15)
+
+    def changeEvent(self, event) -> None:  # noqa: N802 (Qt API)
+        # R01-15, RF-1 and RF-3: the controller keeps the order in which its windows are used
+        if event.type() == QEvent.Type.ActivationChange and self.isActiveWindow():
+            self.app.window_used(self)
+        super().changeEvent(event)
 
     def closeEvent(self, event) -> None:  # noqa: N802 (Qt API)
         if self.closing_quietly or self.app.may_close(self):
