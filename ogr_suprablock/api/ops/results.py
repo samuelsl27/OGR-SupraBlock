@@ -528,6 +528,9 @@ def block_view(workspace: Workspace, project_id: str, analysis: str, block_id: i
     """RF-31: the geometry of a block (the critical one by default) to draw it: its polyhedron (or the toppling blocks)
     in global axes and its 2D section in the frame of spec 007, internal units."""
 
+    # review R01-16, RF-2: the section gives too its bolts and the level of the water given by an elevation (the text
+    # above is the description of the tool, fixed by the contract of spec 017)
+
     from ogr_suprablock.core.views import geometry, section2d
 
     document = workspace.get(project_id)
@@ -562,4 +565,8 @@ def block_view(workspace: Workspace, project_id: str, analysis: str, block_id: i
                                        for d in section.dimensions],
                         "forces": [{"kind": f.kind, "point": list(f.point), "vector": list(f.vector)}
                                    for f in section.forces],
-                        "thrust_line": list(section.thrust_line)}}
+                        "thrust_line": list(section.thrust_line),
+                        # review R01-16, RF-2: the bolts that act on the block and the level of the water by elevation
+                        "bolts": [{"head": list(b.head), "end": list(b.end), "failure": b.failure}
+                                  for b in section.bolts],
+                        "water_level": [[list(a), list(b)] for a, b in section.water_level]}}
