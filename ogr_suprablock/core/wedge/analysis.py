@@ -364,7 +364,7 @@ def _measure(group: list[_Candidate], slope: Slope, geometry, joints: Joints, nu
     block_weight = unit_weight * result.volume + shotcreted.weight
     # the loads on every wedge of the group (spec 008, RF-5, RF-10, RF-12): active and passive forces
     loads = loads_on_blocks(options.loads, geometry.facing_vector, roles, result.face_area,
-                            design_weight(block_weight, options.standard).value, options.standard)
+                            design_weight(block_weight, options.standard).value, options.standard, geometry)
     # the joints each wedge rests on: those that are faces of it (a basal plane may not be)
     present = [tuple(s for s in joint_slots if result.face_area[n, s] > _NO_FACE * result.face_area[n].max())
                for n in range(len(group))]

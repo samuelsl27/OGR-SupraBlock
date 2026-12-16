@@ -5,7 +5,9 @@
 > panel (inglés y español, tema claro y oscuro) y aprobó las recomendaciones del informe el mismo día. Aprobada y reevaluada el
 > 2026-12-08 contra el código de las specs 001 y 002, la `v0.1.1` de OGR-CoreBlock y la bibliografía. La
 > propietaria pidió ese día reevaluarla, redactar el plan y las tareas e implementarla hasta completarla;
-> las respuestas de la clarificación están en «Decisiones de la reevaluación».
+> las respuestas de la clarificación están en «Decisiones de la reevaluación». **Cambiada por R01-25 (2026-12-16)**: el proyecto nuevo trae
+> dos propiedades de junta, «Joint property 1» y «2», como el programa de referencia; la familia y la base del vuelco
+> usan la primera, así que nada cambia hasta elegir la segunda. Los ficheros convertidos siguen con una.
 
 ## Dependencias
 

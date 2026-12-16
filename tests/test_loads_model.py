@@ -130,7 +130,8 @@ def test_the_loads_section_is_registered_after_the_water_and_reads_back():
     assert keys.index("loads") == keys.index("water") + 1 and LOADS.since == 8
     written = LOADS.write(SOME)
     assert written["pressure"]["slope_face"] == {"apply": True, "trend": 225.0, "plunge": 15.0, "pressure": 30.0,
-                                                 "model": "active", "action": "variable", "effect": "neutral"}
+                                                 "model": "active", "action": "variable", "effect": "neutral",
+                                                 "orientation": "trend_plunge"}  # R01-25 (format 20)
     assert written["seismic"]["vector"] == [1.0, 0.0, 0.0] and written["application"] == {"sliding": 0.9, "shearing": 0.75,
                                                                                          "flexural": 0.9}  # spec 018
     assert written["point_loads"][0]["face"] == "upper_face"

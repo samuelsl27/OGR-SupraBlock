@@ -57,8 +57,8 @@ P = [L·R − S_j(R)·Δx − ½W(y sin α + Δx cos α) − T·2Δx/3 + Mₑ] /
 Goodman and Bray (1976) mirrored about the joints.
 
 Units: lengths in m, areas in m² (of the section), volumes in m³, forces in kN per metre of slope, the totals
-of weight in kN, stresses in kPa, angles in degrees, the unit weight in kN/m³; with an automatic slope length,
-volumes and weights are per metre (as the planar failure, spec 005, decision 3).
+of weight in kN, stresses in kPa, angles in degrees, the unit weight in kN/m³; the totals take the slope length,
+25 m with an automatic one (review R01-25, RF-2; before it, per metre).
 """
 
 from __future__ import annotations
@@ -78,7 +78,7 @@ from ogr_suprablock.core.loads.model import Loads
 from ogr_suprablock.core.loads.toppling import toppling_loads, toppling_moment
 from ogr_suprablock.core.messages import Said, say
 from ogr_suprablock.core.slope.geometry import slope_geometry
-from ogr_suprablock.core.slope.model import Slope
+from ogr_suprablock.core.slope.model import Slope, analysis_length
 from ogr_suprablock.core.support.model import Support
 from ogr_suprablock.core.support.toppling import toppling_bolts
 from ogr_suprablock.core.toppling.flexure import CALIBRATED, bender, shearer, slider, toppling_need
@@ -560,13 +560,13 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
                   for i in range(len(areas))]
     # the loads of each block (spec 008, RF-6, RF-10, RF-13), with the partial factors of the standard
     loads = toppling_loads(options.loads, section, design, geometry.back_vector, geometry.facing_vector,
-                           1.0 if slope.face.use_default_length else slope.face.length, options.standard)
+                           analysis_length(slope.face), options.standard, geometry)  # R01-25: 25 m if automatic
     if any(loads.forces):
         forces = [list(forces[i] if forces else []) + [(f.fx, f.fz, f.x, f.z) for f in loads.forces[i]]
                   for i in range(len(areas))]
     # the bolts of each block (spec 009, RF-13, RF-14), per metre of slope
     bolts = toppling_bolts(options.support, section, geometry, slope.origin,
-                           None if slope.face.use_default_length else slope.face.length, options.bolt_force_couple,
+                           analysis_length(slope.face), options.bolt_force_couple,
                            options.standard)
     if any(bolts.forces):
         forces = [list(forces[i] if forces else []) + [(f.fx, f.fz, f.x, f.z) for f in bolts.forces[i]]
@@ -605,7 +605,7 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
         if limited != "upper" and min(topple, slide) <= fs * (1.0 + 1e-9):
             modes[i] = TOPPLING if topple <= slide else SLIDING
 
-    length = 1.0 if slope.face.use_default_length else slope.face.length
+    length = analysis_length(slope.face)
     out_blocks, thrust_line = [], []
     above = set()  # R01-04, RF-2: «joint» and «base» when their angle of Barton-Bandis passes 70° at the limit state
     sin, cos = blocks.sin, blocks.cos
@@ -712,7 +712,8 @@ def toppling_results(slope: Slope, joints: Joints, options: TopplingOptions = To
     """Every toppling joint of ``slope`` and ``joints`` (values in range) with ``options`` (RF-3 to RF-22)."""
 
     geometry = slope_geometry(slope)
-    summary = {"generation": options.generation, "model": options.model, "per_metre": bool(slope.face.use_default_length),
+    summary = {"generation": options.generation, "model": options.model,
+               "slope_length": analysis_length(slope.face),  # review R01-25, RF-2: the length used, 25 m if automatic
                "over_design": bool(options.standard.over_design), "orientations": [], "skipped": [],
                "critical": None, "min_fs": None, "limited": None, "reason": None,
                "problems": [p.as_dict() for p in geometry.problems],

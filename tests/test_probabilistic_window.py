@@ -113,7 +113,8 @@ def test_the_buttons_of_the_distributions_only_in_probabilistic_and_their_value_
         window.do_point_loads()
         loads = window.load_dialog.editor
         loads.add_rows(1)
-        loads.table.cellWidget(0, 9)._applied(DistributionValue(Kind.UNIFORM, 0.0, 0.0, 5.0, 5.0))
+        # the button after the note, which the orientation of review R01-25 moved one column
+        loads.table.cellWidget(0, 10)._applied(DistributionValue(Kind.UNIFORM, 0.0, 0.0, 5.0, 5.0))
         window.load_dialog.apply()
         assert window.document.project.section("loads").point_loads[0].distribution.kind == "uniform"
 

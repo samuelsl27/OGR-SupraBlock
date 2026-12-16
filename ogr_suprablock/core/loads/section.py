@@ -4,16 +4,18 @@
 
 Written in the order of the dialogs, in internal units::
 
-    {"pressure": {"slope_face": {"apply", "trend", "plunge", "pressure", "model", "action", "effect"},
+    {"pressure": {"slope_face": {"apply", "orientation", "trend", "plunge", "pressure", "model", "action", "effect"},
                   "upper_face": {…}},
      "seismic": {"direction", "horizontal", "vertical", "coefficient", "trend", "plunge", "vector": [e, n, up]},
      "point_loads": [{"trend", "plunge", "magnitude", "face", "height_below_crest", "distance_from_crest",
-                      "action", "effect"}, …],
+                      "action", "effect", "orientation"}, …],
      "application": {"sliding", "shearing", "flexural"}}
 
 The fingerprint of the model leaves out what no result uses: a pressure unticked, and the data of the ways of the
-seismic load that are not chosen. The section appeared in format version 8: a file of an earlier version takes the
-defaults, without loads (``fileformat``).
+seismic load that are not chosen, and the trend and plunge of a load normal to its face; the orientation «trend and
+plunge» is left out too, so that a load of a file before format 20 (review R01-25, which adds the orientation) keeps
+its fingerprint. The section appeared in format version 8: a file of an earlier version takes the defaults, without
+loads (``fileformat``).
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from ogr_suprablock.core.loads.model import (
     CHOICES,
     DISTRIBUTED,
     FIELDS,
+    NORMAL,
     SLOPE,
     TREND_PLUNGE,
     Application,
@@ -95,6 +98,16 @@ def _write_group(value, group: str) -> dict:
     return out
 
 
+def _orientation_print(item: dict) -> None:
+    """Review R01-25, RF-1: in the fingerprint, a load normal to its face without its trend and plunge (they move
+    nothing), and one by trend and plunge without its orientation (as before format 20)."""
+
+    if item.get("orientation") == NORMAL:
+        del item["trend"], item["plunge"]
+    else:
+        item.pop("orientation", None)
+
+
 class LoadsSection:
     key = "loads"
     since = 8
@@ -147,9 +160,12 @@ class LoadsSection:
         data["application"] = {"sliding": data["application"]["sliding"]}
         for item in data["point_loads"]:
             del item["distribution"]
+            _orientation_print(item)
         for face in _FACES:
             if not data["pressure"][face]["apply"]:
                 data["pressure"][face] = {"apply": False}
+            else:
+                _orientation_print(data["pressure"][face])
         seismic = data["seismic"]
         if value.seismic.direction == SLOPE:
             keep = ("direction", "horizontal", "vertical")

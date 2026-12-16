@@ -5,7 +5,9 @@
 > resolvía (decisión 12, la anchura de derrame de la rotura plana). **Cambiada por R01-11 (2026-12-16)**: con la
 > longitud del talud dada y la longitud de junta por persistencia, la junta 1 de la rotura plana se mide por la mayor
 > dimensión de su plano; el espaciado pequeño reduce la sección en la razón entre la persistencia y esa dimensión sin
-> cambiar el largo, y el diálogo y el informe dicen qué se mide (RF-22 y RF-23; decisiones 6 y 8).
+> cambiar el largo, y el diálogo y el informe dicen qué se mide (RF-22 y RF-23; decisiones 6 y 8). **Cambiada por
+> R01-25 (2026-12-16)**: la longitud automática es de 25 m y no por metro, así que con ella la junta 1 también se mide
+> por la mayor dimensión de su plano; con la longitud de traza, en la sección.
 
 ## Dependencias
 

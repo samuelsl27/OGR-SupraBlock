@@ -144,6 +144,7 @@ def test_the_result_of_the_api_is_that_of_the_core():
     call(workspace, "slope_properties_set", project_id=pid, water={k: v for k, v in written.items()
                                                                      if k != "phreatic_surface"}, compute=False)
     call(workspace, "phreatic_surface_set", project_id=pid, points=written["phreatic_surface"], compute=True)
-    expected = compute_results(_tutorial_3_project())
+    # the loads of the project, whose pressures a new project gives normal to the face (R01-25)
+    expected = compute_results(_tutorial_3_project().with_section("loads", document.project.section("loads")))
     for key in ("wedge", "planar", "toppling"):
         assert document.results[key].data == expected[key].data

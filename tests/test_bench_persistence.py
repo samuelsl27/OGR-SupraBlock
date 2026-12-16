@@ -104,7 +104,8 @@ def test_without_a_limit_the_wedge_is_that_of_spec_004():
 
 # ------------------------------------------------------------ T3: the planar block (RF-2, RF-4, RF-5)
 
-#: a plane of 45° striking as the crest under a face of 60°, 15 m, per metre: its plane is 15/sin 45° long in section
+#: a plane of 45° striking as the crest under a face of 60°, 15 m, automatic length (25 m since review R01-25): its
+#: plane is 15/sin 45° long in section
 PLANAR_SLOPE = Slope(face=SlopeFace(60.0, 180.0, 15.0, False, True, 25.0),
                      upper_face=UpperFace(0.0, 180.0, False, 7.5))
 PLANAR_JOINTS = toppling_cases.toppling_joints(((45.0, 180.0),), 2.0, toppling_cases.prop("p1", 0.0, 35.0))
@@ -127,19 +128,19 @@ def test_the_planar_joint_is_measured_in_section():
 
 
 def test_small_spacing_moves_the_plane_until_it_fits():
+    # in section: by the trace length (since review R01-25 the automatic length is 25 m and the persistence of the plane
+    # is its largest dimension, R01-11; the trace length keeps the length of the plane in section)
     [block] = _planar()["blocks"]
-    [reduced] = _planar(JointLimit(SMALL, "persistence", 0.5, (10.0, None)))["blocks"]
+    [reduced] = _planar(JointLimit(SMALL, TRACE_LENGTH, 0.5, (10.0, None)))["blocks"]
     ratio = 10.0 / _section(block)
     _close(_section(reduced), 10.0)
     _close(reduced["volume"], block["volume"] * ratio ** 2)
     _close(reduced["height"], 15.0 * ratio)
     _close(reduced["fs"], block["fs"])
     assert reduced["scaled_by"] == "persistence"
-    # joint 2 does not count in the planar failure (decision 6); trace length is the same length in section
-    [same] = _planar(JointLimit(SMALL, "persistence", 0.5, (None, 1.0)))["blocks"]
+    # joint 2 does not count in the planar failure (decision 6)
+    [same] = _planar(JointLimit(SMALL, TRACE_LENGTH, 0.5, (None, 1.0)))["blocks"]
     _close(same["volume"], block["volume"])
-    [traced] = _planar(JointLimit(SMALL, TRACE_LENGTH, 0.5, (10.0, None)))["blocks"]
-    _close(traced["volume"], reduced["volume"])
 
 
 def test_large_spacing_places_the_planar_block():
@@ -151,10 +152,10 @@ def test_large_spacing_places_the_planar_block():
     narrow = replace(PLANAR_SLOPE, upper_face=replace(PLANAR_SLOPE.upper_face, bench_width=3.0))
     data = _planar(JointLimit(LARGE, "persistence", 0.5, (None, None)), narrow)
     assert not data["blocks"] and data["skipped"][0]["reason"]["code"] == "bench.planar_exceeds"
-    length = 0.5 * _section(block)
-    data = _planar(JointLimit(LARGE, "persistence", 0.5, (0.99 * length, None)))
+    length = 0.5 * _section(block)  # in section: by the trace length (R01-25, as above)
+    data = _planar(JointLimit(LARGE, TRACE_LENGTH, 0.5, (0.99 * length, None)))
     assert not data["blocks"] and data["skipped"][0]["reason"]["code"] == "bench.planar_short"
-    assert len(_planar(JointLimit(LARGE, "persistence", 0.5, (1.01 * length, None)))["blocks"]) == 1
+    assert len(_planar(JointLimit(LARGE, TRACE_LENGTH, 0.5, (1.01 * length, None)))["blocks"]) == 1
 
 
 def test_the_area_of_a_polygon():

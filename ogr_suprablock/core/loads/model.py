@@ -10,7 +10,11 @@ weight, through the centre of gravity) in one of three ways of giving its direct
 of the point of application of the force of a sliding block in the toppling (spec 006, RF-12).
 
 The direction of a force is its trend and plunge (degrees, the plunge positive downwards); in vector form, east,
-north and up, as the geometry of OGR-CoreBlock 002. With «slope direction» the horizontal coefficient acts
+north and up, as the geometry of OGR-CoreBlock 002. A pressure or a point load may instead be «normal to the face» it
+acts on, towards the rock, as a bolt (review R01-25, RF-1): the orientation of a new one in the program (a new project,
+a new row of the dialog, a point load of the API without direction); the classes and the defaults of the section keep
+«trend and plunge», the one every file written before format 20 and every load built in code with a trend and a plunge
+mean, so that the conversion of an old file gives what it gave. With «slope direction» the horizontal coefficient acts
 horizontally towards where the slope faces, out of the rock, and the vertical one downwards; a negative coefficient
 acts the other way (decision 3 of the spec: the convention of the help of the reference program for toppling).
 
@@ -42,6 +46,10 @@ PERMANENT, VARIABLE = "permanent", "variable"
 ACTIONS: tuple[str, ...] = (PERMANENT, VARIABLE)
 UNFAVOURABLE, FAVOURABLE, NEUTRAL = "unfavourable", "favourable", "neutral"
 EFFECTS: tuple[str, ...] = (UNFAVOURABLE, FAVOURABLE, NEUTRAL)
+#: how the direction of a pressure or a point load is given (review R01-25, RF-1): normal to its face, towards the rock,
+#: or by its trend and plunge
+NORMAL = "normal"
+ORIENTATIONS: tuple[str, ...] = (NORMAL, TREND_PLUNGE)
 #: the faces a load is applied to (RF-4, RF-11)
 SLOPE_FACE, UPPER_FACE = "slope_face", "upper_face"
 FACES: tuple[str, ...] = (SLOPE_FACE, UPPER_FACE)
@@ -72,7 +80,8 @@ def direction(trend: float, plunge: float) -> np.ndarray:
 @dataclass(frozen=True)
 class FacePressure:
     """A pressure on a face (RF-4): whether it is applied, the trend and plunge of its force (degrees), its value
-    (kPa), its model (``"active"`` or ``"passive"``) and its class (RF-15)."""
+    (kPa), its model (``"active"`` or ``"passive"``), its class (RF-15) and the orientation of its force (review
+    R01-25, RF-1: ``"normal"`` to the face, then the trend and plunge are not used)."""
 
     apply: bool = False
     trend: float = 0.0
@@ -81,6 +90,7 @@ class FacePressure:
     model: str = ACTIVE
     action: str = VARIABLE
     effect: str = NEUTRAL
+    orientation: str = TREND_PLUNGE
 
     def unit(self) -> np.ndarray:
         return direction(self.trend, self.plunge)
@@ -121,7 +131,9 @@ class Seismic:
 class PointLoad:
     """A point load (RF-11): the trend and plunge of its force (degrees), its magnitude (kN), the face it is applied
     to, its height below the crest on the slope face and its horizontal distance from the crest on the upper face
-    (m, the toppling only: RF-12, RF-13), its class (RF-15) and the distribution of its magnitude (spec 012, RF-2)."""
+    (m, the toppling only: RF-12, RF-13), its class (RF-15), the distribution of its magnitude (spec 012, RF-2) and
+    the orientation of its force (review R01-25, RF-1: ``"normal"`` to its face, then the trend and plunge are not
+    used)."""
 
     trend: float = 0.0
     plunge: float = 0.0
@@ -132,6 +144,7 @@ class PointLoad:
     action: str = VARIABLE
     effect: str = NEUTRAL
     distribution: Distribution | None = None
+    orientation: str = TREND_PLUNGE
 
     def unit(self) -> np.ndarray:
         return direction(self.trend, self.plunge)
@@ -182,20 +195,22 @@ def _number(name: str, rule: Rule, quantity: str) -> Field:
 _CLASS = (Field("action", "choice"), Field("effect", "choice"))
 #: group → its fields, in the order of the file and of the dialogs; a choice takes its values from ``CHOICES``
 FIELDS: dict[str, tuple[Field, ...]] = {
-    "pressure": (Field("apply", "bool"), _number("trend", AZIMUTH, "angle"), _number("plunge", PLUNGE, "angle"),
-                 _number("pressure", NOT_NEGATIVE, "stress"), Field("model", "choice")) + _CLASS,
+    "pressure": (Field("apply", "bool"), Field("orientation", "choice"), _number("trend", AZIMUTH, "angle"),
+                 _number("plunge", PLUNGE, "angle"), _number("pressure", NOT_NEGATIVE, "stress"),
+                 Field("model", "choice")) + _CLASS,
     "seismic": (Field("direction", "choice"), _number("horizontal", ANY, ""), _number("vertical", ANY, ""),
                 _number("coefficient", ANY, ""), _number("trend", AZIMUTH, "angle"),
                 _number("plunge", PLUNGE, "angle"), Field("vector", "vector")),
     "point_load": (_number("trend", AZIMUTH, "angle"), _number("plunge", PLUNGE, "angle"),
                    _number("magnitude", NOT_NEGATIVE, "force"), Field("face", "choice"),
                    _number("height_below_crest", NOT_NEGATIVE, "length"),
-                   _number("distance_from_crest", NOT_NEGATIVE, "length")) + _CLASS,
+                   _number("distance_from_crest", NOT_NEGATIVE, "length")) + _CLASS
+    + (Field("orientation", "choice"),),  # review R01-25: last, as the column of the dialog
     "application": (_number("sliding", RATIO, ""), _number("shearing", RATIO, ""), _number("flexural", RATIO, "")),
 }
 #: the values of each choice
 CHOICES: dict[str, tuple[str, ...]] = {"model": MODELS, "action": ACTIONS, "effect": EFFECTS, "direction": DIRECTIONS,
-                                       "face": FACES}
+                                       "face": FACES, "orientation": ORIENTATIONS}
 
 
 def field_of(group: str, name: str) -> Field:

@@ -308,9 +308,21 @@ class _ItemsEditor(QWidget):
         self.face.setCurrentIndex(max(self.face.findData(item["face"]), 0))
         for name, box in self.boxes.items():
             box.set_internal(float(item[name]))
+        if item["orientation"] == NORMAL:
+            self._show_normal(item["face"])
         self._load_extra(item)
         self._loading = False
         self._update()
+
+    def _show_normal(self, face: str) -> None:
+        """Review R01-25, RF-4: the trend and plunge the normal of ``face`` gives, in the boxes that are off."""
+
+        used = getattr(self, "normals", {}).get(face)
+        if used is not None:
+            loading, self._loading = self._loading, True
+            self.trend.set_internal(used[0])
+            self.plunge.set_internal(used[1])
+            self._loading = loading
 
     def _load_extra(self, item: dict) -> None:
         pass
@@ -327,8 +339,11 @@ class _ItemsEditor(QWidget):
             item["property"] = self.property.currentData()
             item["orientation"] = self.orientation.currentData()
             item["face"] = self.face.currentData()
+            normal = item["orientation"] == NORMAL
+            if normal:  # review R01-25, RF-4: it shows the normal's and keeps its own trend and plunge
+                self._show_normal(item["face"])
             for name, box in self.boxes.items():
-                if not box.invalid_reason():
+                if not box.invalid_reason() and not (normal and name in ("trend", "plunge")):
                     item[name] = box.internal_value()
             self._store_extra(item)
             prop = next((p for p in self.properties if p["key"] == item["property"]), None)
@@ -342,10 +357,10 @@ class _ItemsEditor(QWidget):
         _enable(self.detail, has, tr("Add one first with «Add»"))
         _enable(self.delete_button, has, tr("There is nothing to delete"))
         if has:
-            _enable(self.trend, self.orientation.currentData() != NORMAL,
-                    tr("Normal to the face: the bolts go into the rock perpendicular to it"))
-            _enable(self.plunge, self.orientation.currentData() != NORMAL,
-                    tr("Normal to the face: the bolts go into the rock perpendicular to it"))
+            reason = tr("Normal to the face: the bolts go into the rock perpendicular to it; these are the trend and "
+                        "plunge they take")
+            _enable(self.trend, self.orientation.currentData() != NORMAL, reason)
+            _enable(self.plunge, self.orientation.currentData() != NORMAL, reason)
             self._gate_extra()
         self.changed.emit()
 
@@ -383,6 +398,7 @@ class BoltPatternsEditor(_ItemsEditor):
     def __init__(self, got: dict, units, parent=None, probabilistic: bool = False,
                  optimization: dict | None = None) -> None:
         support = got["support"]
+        self.normals = got.get("normal_directions") or {}  # review R01-25, RF-4
         self.probabilistic = probabilistic
         #: what the optimization of the current results says (review R01-05, RF-5), None without them
         self.optimization = optimization
@@ -469,6 +485,7 @@ class SpotBoltsEditor(_ItemsEditor):
 
     def __init__(self, got: dict, units, parent=None) -> None:
         support = got["support"]
+        self.normals = got.get("normal_directions") or {}  # review R01-25, RF-4
         super().__init__(support["spot_bolts"], support["bolt_properties"], units, parent)
 
     def _extra_fields(self) -> None:

@@ -13,7 +13,7 @@ from typing import Any, Mapping, Sequence
 
 from ogr_suprablock.api.ops.project import project_summary, recompute
 from ogr_suprablock.api.workspace import Workspace
-from ogr_suprablock.core.loads.model import Loads, PointLoad
+from ogr_suprablock.core.loads.model import NORMAL, TREND_PLUNGE, Loads, PointLoad
 from ogr_suprablock.core.loads.section import LOADS
 
 #: the names of the steps (texts of the interface, RF-21)
@@ -24,13 +24,26 @@ APPLICATION_STEP = "Point of force application"
 
 
 def loads_get(workspace: Workspace, project_id: str) -> dict:
-    """The loads as the file writes them, the unit system of the project (for display only) and the design standard,
-    whose name says whether the class of a load is used (RF-15)."""
+    """The loads as the file writes them, the unit system of the project (for display only), the design standard,
+    whose name says whether the class of a load is used (RF-15), and the trend and plunge of the normal of each face
+    towards the rock (review R01-25, RF-4: what a load «normal to the face» uses; None if the slope is not one)."""
+
+    from ogr_suprablock.core.slope.geometry import normal_directions
 
     project = workspace.get(project_id).project
     standard = project.section("settings").design_standard
     return {"units": project.units, "loads": LOADS.write(project.section("loads")), "standard": standard.name,
-            "design": standard.name != "none"}
+            "design": standard.name != "none", "normal_directions": normal_directions(project.section("slope"))}
+
+
+def _oriented(part: Mapping[str, Any]) -> dict:
+    """Review R01-25, RF-1: a load given with a trend or a plunge and without an orientation is by trend and plunge
+    (giving the direction is asking for it)."""
+
+    part = dict(part)
+    if "orientation" not in part and ("trend" in part or "plunge" in part):
+        part["orientation"] = TREND_PLUNGE
+    return part
 
 
 def _change(workspace: Workspace, project_id: str, step: str, changes: Mapping[str, Any],
@@ -46,9 +59,12 @@ def _change(workspace: Workspace, project_id: str, step: str, changes: Mapping[s
 def pressure_loads_set(workspace: Workspace, project_id: str, slope_face: Mapping[str, Any] | None = None,
                        upper_face: Mapping[str, Any] | None = None, compute: bool | None = None) -> dict:
     """«Loading > Pressure…» (RF-4, RF-5, RF-15): the pressure on the slope face and on the upper face, each in part
-    (``apply``, ``trend``, ``plunge``, ``pressure``, ``model``, ``action``, ``effect``), as one step «Pressure loads»."""
+    (``apply``, ``orientation``, ``trend``, ``plunge``, ``pressure``, ``model``, ``action``, ``effect``), as one step
+    «Pressure loads». ``orientation`` is ``normal`` (to the face, towards the rock; review R01-25) or ``trend_plunge``;
+    a part with a trend or a plunge and no orientation is by trend and plunge."""
 
-    given = {face: part for face, part in (("slope_face", slope_face), ("upper_face", upper_face)) if part is not None}
+    given = {face: _oriented(part) if isinstance(part, Mapping) else part
+             for face, part in (("slope_face", slope_face), ("upper_face", upper_face)) if part is not None}
     return _change(workspace, project_id, PRESSURE_STEP, {"pressure": given}, compute)
 
 
@@ -70,11 +86,13 @@ def point_loads_set(workspace: Workspace, project_id: str, loads: Sequence[Mappi
                     compute: bool | None = None) -> dict:
     """«Loading > Point Loads…» (RF-11 to RF-15): the whole table, each row with ``trend``, ``plunge``, ``magnitude``
     (kN), ``face`` (``slope_face`` or ``upper_face``), ``height_below_crest`` and ``distance_from_crest`` (m),
-    ``action`` and ``effect``, and the ``distribution`` of its magnitude as the file writes it (spec 012, RF-2); a field
-    left out takes its default. One step «Point loads»."""
+    ``action`` and ``effect``, the ``distribution`` of its magnitude as the file writes it (spec 012, RF-2) and the
+    ``orientation`` of its force, ``normal`` to its face (towards the rock) or ``trend_plunge`` (review R01-25); a field
+    left out takes its default: a row without orientation is normal, unless it gives a trend or a plunge. One step
+    «Point loads»."""
 
-    default = LOADS.write(Loads(point_loads=(PointLoad(),)))["point_loads"][0]
-    rows = [{**default, **row} if isinstance(row, Mapping) else row for row in loads]
+    default = LOADS.write(Loads(point_loads=(PointLoad(orientation=NORMAL),)))["point_loads"][0]
+    rows = [{**default, **_oriented(row)} if isinstance(row, Mapping) else row for row in loads]
     return _change(workspace, project_id, POINT_LOADS_STEP, {"point_loads": rows}, compute)
 
 

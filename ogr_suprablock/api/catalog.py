@@ -228,10 +228,11 @@ PARAMETERS: dict[str, str] = {
     "face": "The slope face (dip, dip_direction, height, overhanging, use_default_length, length), as slope_get "
             "writes it; the fields given change.",
     "upper_face": "slope_geometry_set: the upper face (dip, dip_direction, use_default_bench_width, bench_width); "
-                  "pressure_loads_set: the pressure on the upper face (apply, trend, plunge, pressure kPa, model, "
-                  "action, effect).",
-    "slope_face": "The pressure on the slope face (apply, trend, plunge, pressure kPa, model, action, effect); the "
-                  "fields given change.",
+                  "pressure_loads_set: the pressure on the upper face (apply, orientation normal or trend_plunge, "
+                  "trend, plunge, pressure kPa, model, action, effect).",
+    "slope_face": "The pressure on the slope face (apply, orientation normal or trend_plunge, trend, plunge, pressure "
+                  "kPa, model, action, effect); the fields given change; a trend or plunge without orientation is "
+                  "trend_plunge.",
     "origin": "The origin of the slope [x, y, z], metres.",
     "base": "The overall base (inclination in degrees).",
     "tension_crack": "The tension crack (exists, dip, dip_direction, distance m, use_minimum_area, minimum_area m2).",
@@ -249,8 +250,8 @@ PARAMETERS: dict[str, str] = {
     "discard": "Close even with unsaved changes (they are lost).",
     "overwrite": "Overwrite a file changed on disk since it was read or written.",
     "index": "The step of the history: 0 is the project as opened or created, n the state after the n-th step.",
-    "loads": "The whole list of point loads, each {magnitude kN, trend, plunge, …}; the fields left out keep their "
-             "default.",
+    "loads": "The whole list of point loads, each {magnitude kN, orientation normal or trend_plunge, trend, plunge, "
+             "…}; the fields left out keep their default: normal to the face, unless a trend or plunge is given.",
     "patterns": "The whole list of bolt patterns (property, length m, orientation, trend, plunge, face, spacings, "
                 "offsets, optimize…).",
     "bolts": "The whole list of spot bolts (property, length m, orientation, trend, plunge, face, horizontal, "

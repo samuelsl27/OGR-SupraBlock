@@ -1,7 +1,9 @@
 # Spec 009 — Sostenimiento del talud
 
 > Estado: hecha (2026-12-11), con el OK de la propietaria a la demostración. La propietaria pidió reevaluarla,
-> planificarla y hacer todas sus tareas en una vez.
+> planificarla y hacer todas sus tareas en una vez. **Cambiada por R01-25 (2026-12-16)**: con «normal a la cara», el diálogo enseña en gris
+> la dirección e inmersión que toma el bulón (RF-5, RF-9), y «Sostenimiento > Colocar bulón suelto» pone uno donde se
+> hace clic en la cara del talud o en la superior de una vista 3D (RF-9).
 
 ## Dependencias
 

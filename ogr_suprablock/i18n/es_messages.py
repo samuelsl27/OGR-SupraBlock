@@ -13,6 +13,10 @@ ES: dict[str, str] = {
     "There is no conversion from format version {found}": "No hay conversión desde la versión {found} del formato",
     "Converted from format {old} to {new}; it will be saved in {new}":
         "Convertido del formato {old} al {new}; se guardará en el {new}",
+    "The slope length is automatic: the planar failure and the toppling are now computed with 25 m of slope, no "
+    "longer per metre; the results saved are computed again":
+        "La longitud del talud es automática: la plana y el vuelco se calculan ahora con 25 m de talud, ya no por "
+        "metro; los resultados guardados se calculan de nuevo",
     "{name} cannot be opened: {reason}": "{name} no se puede abrir: {reason}",
     "{name} cannot be saved: {reason}": "{name} no se puede guardar: {reason}",
     "{name} has changed on disk since it was opened or saved":
@@ -137,6 +141,15 @@ ES: dict[str, str] = {
     "overall base inclination of the slope ({given}°)":
         "Junta {joint}: el vuelco con flexión toma una base recta perpendicular a la junta ({base}°), no la inclinación "
         "general de la base del talud ({given}°)",
+    # review R01-25, RF-3
+    "The design standard «{standard}» cancels the pressure on the slope face: its partial factor is 0":
+        "La norma de diseño «{standard}» anula la presión sobre la cara del talud: su coeficiente parcial es 0",
+    "The design standard «{standard}» cancels the pressure on the upper face: its partial factor is 0":
+        "La norma de diseño «{standard}» anula la presión sobre la cara superior: su coeficiente parcial es 0",
+    "The design standard «{standard}» cancels the point load {number}: its partial factor is 0":
+        "La norma de diseño «{standard}» anula la carga puntual {number}: su coeficiente parcial es 0",
+    "The design standard «{standard}» cancels the seismic load: its partial factor is 0":
+        "La norma de diseño «{standard}» anula la carga sísmica: su coeficiente parcial es 0",
     "Joint {joint}: the point loads {rows} fall on no toppling block and are left out of its toppling":
         "Junta {joint}: las cargas puntuales {rows} no caen sobre ningún bloque de vuelco y no entran en su vuelco",
     # review R01-36, RF-2: the same warnings once for several joints or samples

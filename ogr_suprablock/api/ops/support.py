@@ -27,8 +27,12 @@ SHOTCRETE_STEP = "Shotcrete"
 
 
 def support_get(workspace: Workspace, project_id: str) -> dict:
-    """The support as the file writes it, the unit system of the project (for display only), the design standard and
-    who uses each bolt property (the patterns and the spot bolts, numbers from 1)."""
+    """The support as the file writes it, the unit system of the project (for display only), the design standard,
+    who uses each bolt property (the patterns and the spot bolts, numbers from 1) and the trend and plunge of the normal
+    of each face towards the rock (review R01-25, RF-4: what a bolt «normal to the face» uses; None if the slope is not
+    one)."""
+
+    from ogr_suprablock.core.slope.geometry import normal_directions
 
     project = workspace.get(project_id).project
     support = project.section("support")
@@ -37,7 +41,8 @@ def support_get(workspace: Workspace, project_id: str) -> dict:
              for p in support.bolt_properties}
     return {"units": project.units, "support": SUPPORT.write(support), "standard": standard.name,
             "design": standard.name != "none", "users": users,
-            "bolt_force_couple": bool(project.section("settings").bolt_force_couple)}
+            "bolt_force_couple": bool(project.section("settings").bolt_force_couple),
+            "normal_directions": normal_directions(project.section("slope"))}
 
 
 def _change(workspace: Workspace, project_id: str, step: str, changes: Mapping[str, Any],

@@ -6,7 +6,9 @@
 > OGR-CoreBlock y la bibliografía. La propietaria pidió ese día reevaluarla, redactar el plan y las tareas
 > e implementarla hasta completarla. Contestó dos veces la pregunta del vuelco con flexión: primero pidió
 > seguir investigando y, a la vista de lo averiguado, decidió llevarlo a una spec aparte (decisión 1). El
-> resto de la clarificación está en «Decisiones de la reevaluación».
+> resto de la clarificación está en «Decisiones de la reevaluación». **Cambiada por R01-25 (2026-12-16)**: con la longitud automática
+> el talud tiene 25 m (RF-16): las cargas y los bulones se reparten en esa longitud y los volúmenes y pesos totales son
+> los de 25 m; las fuerzas por bloque siguen por metro.
 
 ## Dependencias
 
@@ -111,7 +113,7 @@ Equilibrio y FS:
 
 Resultados:
 
-- **RF-16** (ubicuo): EL SISTEMA dará de cada orientación de vuelco: identificador, junta, FS, si quedó en un límite, generación, espaciado, buzamiento de la junta, ángulos en sección de la base de los bloques, de la cara y de la cara superior, inclinación de la base general, escalón, altura del talud, peso específico, longitud (la dada; 1 con la longitud automática, y si es por metro), número de bloques, el del pie y el de la cresta, si la berma lo limitó, volúmenes de los bloques que deslizan, que vuelcan, estables y que fallan, volumen total, peso total y peso de lo que falla.
+- **RF-16** (ubicuo): EL SISTEMA dará de cada orientación de vuelco: identificador, junta, FS, si quedó en un límite, generación, espaciado, buzamiento de la junta, ángulos en sección de la base de los bloques, de la cara y de la cara superior, inclinación de la base general, escalón, altura del talud, peso específico, longitud (la dada; 25 m con la longitud automática, R01-25), número de bloques, el del pie y el de la cresta, si la berma lo limitó, volúmenes de los bloques que deslizan, que vuelcan, estables y que fallan, volumen total, peso total y peso de lo que falla.
 - **RF-17** (ubicuo): EL SISTEMA dará de cada bloque, contado desde el pie: tipo, altura, área de su sección, peso por metro, modo en el estado límite, fuerzas normales necesarias por vuelco y por deslizamiento, fuerza normal transmitida al bloque de abajo, altura y posición relativa del punto de aplicación de la fuerza del bloque de arriba, corte en la junta de abajo, fuerzas normal y de corte en la base, si la base trabaja a tracción, y sus cuatro esquinas en la sección (decisión 7).
 - **RF-18** (ubicuo): EL SISTEMA dará la línea de empuje (los puntos de aplicación de las fuerzas entre bloques en la sección) para dibujarla en la sección 2D (spec 010).
 - **RF-19** (ubicuo): EL SISTEMA marcará como crítica la orientación de menor FS (a igualdad, la de la junta de número menor) y dará su FS como el FS mínimo del vuelco.
@@ -173,7 +175,7 @@ las vistas no son de esta spec (decisión 7): la página y la barra de estado no
 - Cara superior que buza hacia el macizo (negativa en sección): válida mientras buce menos que la junta.
 - Talud en voladizo: válido mientras la cara no pase de la normal a la junta (RF-5).
 - Junta con cohesión: el FS es el primer F en que falla el pie, aunque al seguir subiendo F vuelva a sostenerse un momento (decisión 5).
-- Longitud automática: volúmenes y pesos por metro (como la plana, spec 005, decisión 3).
+- Longitud automática: 25 m de talud (R01-25; antes, volúmenes y pesos por metro, como la plana).
 - Talud que no es talud (spec 002, RF-17): ninguna junta forma bloques, con ese motivo.
 - Fichero del formato 5 o anterior: abre convertido (RF-2).
 

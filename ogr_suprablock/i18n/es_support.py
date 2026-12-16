@@ -18,6 +18,21 @@ ES: dict[str, str] = {
         "Bulones sueltos en un punto de la cara del talud o de la superior",
     "Shotcrete on the slope face: thickness, shear strength and unit weight":
         "Gunita en la cara del talud: espesor, resistencia a corte y peso específico",
+    # review R01-25, RF-8: a spot bolt with a click
+    "Place Spot Bolt": "Colocar bulón suelto",
+    "Click on the slope face or the upper face of a 3D view to put a spot bolt there, normal to the face; Esc cancels":
+        "Haz clic en la cara del talud o en la superior de una vista 3D para poner allí un bulón suelto, normal a la "
+        "cara; Esc cancela",
+    "There is no bolt property: define one in «Support > Bolt Properties…»":
+        "No hay ninguna propiedad de bulón: define una en «Sostenimiento > Propiedades de bulón…»",
+    "Click on the slope face or the upper face of a 3D view to place a spot bolt; Esc cancels":
+        "Haz clic en la cara del talud o en la superior de una vista 3D para colocar un bulón suelto; Esc cancela",
+    "That is not the slope face nor the upper face: click on one of them; Esc cancels":
+        "Ahí no está la cara del talud ni la superior: haz clic en una de ellas; Esc cancela",
+    "slope face": "cara del talud",
+    "upper face": "cara superior",
+    "Spot bolt {number} placed on the {face}: {along} along the crest, {down} from the crest":
+        "Bulón suelto {number} colocado en la {face}: {along} a lo largo de la cresta, {down} desde la cresta",
     # the steps of the history (RF-22)
     "Bolt properties": "Propiedades de bulón",
     "Bolt patterns": "Mallas de bulones",
@@ -54,8 +69,9 @@ ES: dict[str, str] = {
     "Rectangle": "Rectángulo",
     "Add one first with «Add»": "Añade uno antes con «Añadir»",
     "There is nothing to delete": "No hay nada que borrar",
-    "Normal to the face: the bolts go into the rock perpendicular to it":
-        "Normal a la cara: los bulones entran en la roca perpendiculares a ella",
+    "Normal to the face: the bolts go into the rock perpendicular to it; these are the trend and plunge they take":
+        "Normal a la cara: los bulones entran en la roca perpendiculares a ella; estas son la dirección y la inmersión "
+        "que toman",
     "Bolt pattern configuration": "Configuración de la malla",
     "Horizontal spacing": "Espaciado horizontal",
     "Vertical spacing": "Espaciado vertical",

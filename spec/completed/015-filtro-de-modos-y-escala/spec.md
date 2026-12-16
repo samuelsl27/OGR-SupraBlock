@@ -4,7 +4,9 @@
 > código y la bibliografía, planificarla y hacer todas sus tareas en una vez; contestó ese día la única duda que ninguna
 > fuente resolvía (decisión 3, cómo se escala el bloque plano). **Cambiada por R01-12 (2026-12-16)**: junto al filtro,
 > un volumen y un peso mínimos; los bloques menores quedan fuera de los resultados y cuentan como válidos que no fallan
-> (RF-18 a RF-21; formato 19).
+> (RF-18 a RF-21; formato 19). **Cambiada por R01-25 (2026-12-16)**: la longitud automática ya no es por metro
+> sino de 25 m, así que el bloque plano se escala entero también con ella (la decisión 3 por metro solo vale con una
+> longitud dada de 1 m).
 
 ## Dependencias
 

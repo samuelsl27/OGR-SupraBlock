@@ -63,6 +63,11 @@ def test_the_pressure_dialog_greys_what_is_not_used_and_applies_one_step():
         assert not editor.choices["slope_face.effect"].isEnabled()
         assert "design standard" in editor.choices["slope_face.effect"].toolTip()
         assert editor.findChild(type(dialog.reason_label), "toppling_note").text().startswith("The direction")
+        # review R01-25, RF-1: a new pressure is normal to its face; by trend and plunge, they are asked
+        assert editor.choices["slope_face.orientation"].currentData() == "normal"
+        assert not editor.boxes["slope_face.trend"].isEnabled()
+        orientation = editor.choices["slope_face.orientation"]
+        orientation.setCurrentIndex(orientation.findData("trend_plunge"))
         _type(editor.boxes["slope_face.trend"], "225")
         _type(editor.boxes["slope_face.plunge"], "15")
         _type(editor.boxes["slope_face.pressure"], "30")
@@ -95,6 +100,8 @@ def test_a_bad_value_greys_ok_with_its_reason():
         window.do_pressure_loads()
         dialog = window.load_dialog
         dialog.editor.apply[SLOPE_FACE].setChecked(True)
+        orientation = dialog.editor.choices["slope_face.orientation"]  # review R01-25: a new one is normal
+        orientation.setCurrentIndex(orientation.findData("trend_plunge"))
         _type(dialog.editor.boxes["slope_face.plunge"], "100")
         assert not dialog.buttons.button(QDialogButtonBox.Ok).isEnabled()
         assert dialog.editor.invalid_reason().startswith("Plunge")
@@ -103,7 +110,11 @@ def test_a_bad_value_greys_ok_with_its_reason():
 
 def test_the_seismic_dialog_turns_on_the_data_of_its_way():
     """RF-7 to RF-9, B6: «slope direction» uses the two coefficients, «trend / plunge» the coefficient and the angles,
-    «vector» the coefficient and the vector; OK makes one step «Seismic load»."""
+    «vector» the coefficient and the vector; OK makes one step «Seismic load». Review R01-25, RF-6: only those are
+    shown, and the dialog keeps its size."""
+
+    def shown(editor, dialog):
+        return {k for k, b in editor.boxes.items() if b.isVisibleTo(dialog) and b.isEnabled()}
 
     with program() as app:
         window = app.new_project()
@@ -111,16 +122,17 @@ def test_the_seismic_dialog_turns_on_the_data_of_its_way():
         dialog = window.load_dialog
         editor = dialog.editor
         assert [editor.direction.itemData(i) for i in range(editor.direction.count())] == list(DIRECTIONS)
-        on = {k for k, b in editor.boxes.items() if b.isEnabled()}
-        assert on == {"horizontal", "vertical"}
+        size = dialog.size()
+        assert shown(editor, dialog) == {"horizontal", "vertical"}
         editor.direction.setCurrentIndex(editor.direction.findData(TREND_PLUNGE))
         qapp().processEvents()
-        assert {k for k, b in editor.boxes.items() if b.isEnabled()} == {"coefficient", "trend", "plunge"}
-        assert editor.boxes["horizontal"].toolTip().startswith("Only the direction")
+        assert shown(editor, dialog) == {"coefficient", "trend", "plunge"}
+        assert not editor.boxes["horizontal"].isVisibleTo(dialog) and dialog.size() == size
+        _type(editor.boxes["coefficient"], "0.2")
         editor.direction.setCurrentIndex(editor.direction.findData(VECTOR))
         qapp().processEvents()
-        assert {k for k, b in editor.boxes.items() if b.isEnabled()} == {"coefficient", "vector_x", "vector_y",
-                                                                         "vector_z"}
+        assert shown(editor, dialog) == {"vector_coefficient", "vector_x", "vector_y", "vector_z"}
+        assert editor.boxes["vector_coefficient"].internal_value() == 0.2 and dialog.size() == size
         editor.direction.setCurrentIndex(editor.direction.findData("slope"))
         _type(editor.boxes["horizontal"], "0.1")
         _type(editor.boxes["vertical"], "-0.05")
@@ -206,7 +218,9 @@ def test_the_cell_the_face_does_not_use_is_off_and_a_point_below_the_toe_is_said
         assert height.flags() & height.flags().ItemIsEditable and not (distance.flags() & distance.flags().ItemIsEditable)
         editor.table.item(0, 4).setText("50")  # the default slope is 15 m high
         qapp().processEvents()
-        assert editor.table.item(0, 8).text().startswith("Below the toe")
+        assert editor.table.item(0, 9).text().startswith("Below the toe")  # the orientation before it (R01-25)
+        orientation = editor.table.cellWidget(0, 8)  # a new row is normal to its face: by trend and plunge, written
+        orientation.setCurrentIndex(orientation.findData("trend_plunge"))
         editor.table.item(0, 0).setText("east")
         qapp().processEvents()
         assert not dialog.buttons.button(QDialogButtonBox.Ok).isEnabled()

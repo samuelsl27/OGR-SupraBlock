@@ -218,7 +218,8 @@ def test_the_properties_open_with_the_one_of_the_project_and_a_change_is_one_ste
         window = app.new_project()
         dialog = _properties(window)
         page = dialog.editor
-        assert page.editor.list.count() == 1 and page.editor.name.text() == "Joint property 1"
+        # review R01-25, RF-7: a new project brings two properties, the first one chosen
+        assert page.editor.list.count() == 2 and page.editor.name.text() == "Joint property 1"
         assert "tan φ" in page.editor.formula.text()  # the formula beside the model (RF-9)
         friction = page.editor.parameter_boxes(StrengthModel.MOHR_COULOMB)[1]
         friction.lineEdit().selectAll()
@@ -235,8 +236,8 @@ def test_a_property_in_use_says_who_uses_it_and_is_replaced_and_deleted_in_one_s
         window = app.new_project()
         dialog = _properties(window)
         page = dialog.editor
-        assert not page.replace_action.isEnabled()  # no other property yet
-        page.editor.add()
+        # review R01-25, RF-7: the second property of a new project is there already, unused
+        assert page.replace_action.isEnabled()
         page.editor.list.setCurrentRow(0)
         delete = page.editor.actions()["delete"]
         assert not delete.isEnabled()
@@ -245,7 +246,7 @@ def test_a_property_in_use_says_who_uses_it_and_is_replaced_and_deleted_in_one_s
         assert page.replace_action.isEnabled()
         page.replace_with(page.editor.items()[1].key)
         assert [item.name for item in page.editor.items()] == ["Joint property 2"]
-        assert page.values()["replacements"] == {"p1": "new-1"}
+        assert page.values()["replacements"] == {"p1": "p2"}
         dialog.accept()
         qapp().processEvents()
         joints = window.document.project.section("joints")

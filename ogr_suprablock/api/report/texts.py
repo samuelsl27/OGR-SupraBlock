@@ -93,11 +93,7 @@ CHOICES: dict[str, str] = {
 }
 
 #: the names of the predefined design standards and of the partial factors and their groups (OGR-CoreBlock 009)
-STANDARD_NAMES: dict[str, str] = {
-    "none": "No standard", "eurocode_7_da1_c1": "Eurocode 7, Design Approach 1, Combination 1",
-    "eurocode_7_da1_c2": "Eurocode 7, Design Approach 1, Combination 2",
-    "eurocode_7_da2": "Eurocode 7, Design Approach 2", "eurocode_7_da3": "Eurocode 7, Design Approach 3",
-}
+from ogr_suprablock.core.project.sections import STANDARD_NAMES  # noqa: E402 (review R01-25: one table, in the core)
 GROUP_NAMES: dict[str, str] = {
     "permanent_actions": "Permanent actions", "variable_actions": "Variable actions",
     "material_parameters": "Material parameters", "resistance": "Resistance", "anchorage": "Anchorage",
@@ -122,6 +118,7 @@ SLOPE_GROUPS: dict[str, str] = {
 SLOPE_LABELS: dict[str, str] = {
     "dip": "Dip", "dip_direction": "Dip direction", "height": "Height", "overhanging": "Overhanging",
     "length": "Slope length", "length_auto": "Automatic", "bench_width": "Bench width",
+    "length_automatic": "Automatic: 25 m in the planar failure and the toppling; the wedges are not limited",
     "inclination": "Overall base inclination", "exists": "Tension crack in the model",
     "distance": "Distance from the crest", "minimum_area": "Minimum area of the wedges",
     "unit_weight": "Unit weight",
@@ -156,6 +153,7 @@ WATER_LABELS: dict[str, str] = {
 #: the loads (spec 008)
 LOAD_LABELS: dict[str, str] = {
     "slope_face": "Pressure on the slope face", "upper_face": "Pressure on the upper face", "trend": "Trend",
+    "orientation": "Orientation",  # review R01-25, RF-1
     "plunge": "Plunge", "pressure": "Pressure", "model": "Model", "action": "Action", "effect": "Effect",
     "seismic": "Seismic load", "direction": "Direction", "horizontal": "Horizontal coefficient",
     "vertical": "Vertical coefficient", "coefficient": "Seismic coefficient", "vector": "Vector",

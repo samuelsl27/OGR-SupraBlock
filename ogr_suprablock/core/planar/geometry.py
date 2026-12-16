@@ -6,9 +6,10 @@ como proyección de los datos»).
 
 **The maximum block** (RF-3; decision 1 of the spec): the prism between the slope face, the upper face,
 the joint and two lateral release surfaces without strength, vertical and perpendicular to the crest, the
-slope length L apart and centred on the origin (1 m with an automatic length: the block is per metre,
-decision 3). The joint goes through the toe — H below the crest, on the face, perpendicular to the crest —
-at the end of the length where it is lowest, so that the lowest vertex of the block is H below the crest:
+slope length L apart and centred on the origin (25 m with an automatic length, the program of reference's:
+review R01-25, RF-2; before it, 1 m, per metre). The joint goes through the toe — H below the crest, on the face,
+perpendicular to the crest — at the end of the length where it is lowest, so that the lowest vertex of the block is H
+below the crest:
 the classic section of Hoek and Bray (1981, ch. 7) along the length when the joint strikes as the crest,
 and the block of the tutorial of the program of reference when its trace on the face is inclined.
 
@@ -37,11 +38,11 @@ outcrop of the joint on the upper face or beyond the bench width, or in the air)
 says so (RF-1, RF-2); through the slope face (RF-4), or with the slope face behind it (RF-3), there is no block.
 
 **The persistence** (spec 013, RF-4, RF-5; its decisions 6 and 8, changed by review R01-11): only joint 1, the
-sliding plane, counts. With the slope length given and the joint length by persistence, the length of the joint is the
-largest dimension of its plane, across the width too; per metre, or by the trace length, the length of the plane in
-section (the area of its face over the length). Small spacing moves the joint towards the crest (as the bench width
-does): in section until that length is the one given; by the largest dimension, by the ratio of the persistence to the
-largest dimension of the block before it, which reduces the section by that ratio and keeps the length along the crest
+sliding plane, counts. With the joint length by persistence, the length of the joint is the largest dimension of its
+plane, across the width too (the length of the slope given or automatic: review R01-25); by the trace length, the
+length of the plane in section (the area of its face over the length). Small spacing moves the joint towards the crest
+(as the bench width does): in section until that length is the one given; by the largest dimension, by the ratio of
+the persistence to the largest dimension of the block before it, which reduces the section by that ratio and keeps the length along the crest
 (the rule of the program of reference, R01-11). Large spacing builds the block from the point of the face at the
 sampled position of the height (the backbreak of the maximum block times the position: the section reduced about the
 crest), and the block is not formed when it passes the bench width or its joint is longer than the one given.
@@ -68,7 +69,7 @@ from ogr_suprablock.core.bench.persistence import (LARGE, SMALL, JointLimit, fac
 from ogr_suprablock.core.messages import Said, say
 from ogr_suprablock.core.slope.crack import CUTS_FACE, NO_FRONT, OUTSIDE, crack_verdict
 from ogr_suprablock.core.slope.geometry import SlopeGeometry, slope_geometry
-from ogr_suprablock.core.slope.model import Slope
+from ogr_suprablock.core.slope.model import Slope, analysis_length
 
 #: the roles of the half-spaces of a planar block, in their order
 JOINT, FACE, UPPER, SIDE_1, SIDE_2, CRACK = "joint", "face", "upper_face", "side_1", "side_2", "tension_crack"
@@ -92,7 +93,7 @@ class PlanarShape:
     """A planar block before its measures: the half-spaces nᵢ · x ≤ dᵢ (outward normals) with their
     ``roles``; its ``height`` (m, the vertical distance from its lowest vertex to the crest) and that of the
     maximum block; the ``scale`` (height / maximum height) and the limit that gave it (``"bench_width"`` or
-    ``""``); whether the crack cuts it; the ``length`` along the crest (m) and whether it is ``per_metre``;
+    ``""``); whether the crack cuts it; the ``length`` along the crest (m);
     the angles in section of the joint (its apparent dip) and of the crack (0° to 180° from the horizontal
     towards the face; 0 without crack)."""
 
@@ -105,7 +106,6 @@ class PlanarShape:
     scaled_by: str
     crack: bool
     length: float
-    per_metre: bool
     plane_angle: float
     crack_angle: float = 0.0
     #: the factor the limits of the user gave (spec 015, RF-10) and the key of the parameter that governs it ("" when
@@ -209,8 +209,7 @@ def planar_blocks(slope: Slope, geometry: SlopeGeometry, joints: Sequence[tuple[
     back = np.asarray(geometry.back_vector, dtype=float)
     origin = np.asarray(slope.origin, dtype=float)
     height = slope.face.height
-    per_metre = slope.face.use_default_length
-    length = 1.0 if per_metre else slope.face.length
+    length = analysis_length(slope.face)  # review R01-25, RF-2: 25 m with an automatic length
     tolerance = _ON * max(height, 1.0)
 
     # the toe at each end of the length: H below the crest, on the face, perpendicular to the crest
@@ -285,7 +284,7 @@ def planar_blocks(slope: Slope, geometry: SlopeGeometry, joints: Sequence[tuple[
             out[rows[k]] = say("planar.no_block", joint=numbers[rows[k]])
             del built[k]
     if limit is not None and limit.joints[0] is not None:
-        _persistence(built, rows, numbers, out, normals, origin, back, length, per_metre, limit, tolerance)
+        _persistence(built, rows, numbers, out, normals, origin, back, length, limit, tolerance)
 
     # the crack (RF-4)
     cuts = {}
@@ -305,7 +304,7 @@ def planar_blocks(slope: Slope, geometry: SlopeGeometry, joints: Sequence[tuple[
             roles, crack = ROLES + (CRACK,), True
         block_height = _height(points, origin, crest)
         out[index] = PlanarShape(normals_k, term, roles, block_height, maximum, block_height / maximum, scaled_by,
-                                 crack, length, per_metre, float(psi[index]), crack_angle, crack_outside=outside)
+                                 crack, length, float(psi[index]), crack_angle, crack_outside=outside)
     if scale:
         shaped = [i for i, shape in enumerate(out) if isinstance(shape, PlanarShape)]
         for i, shape in zip(shaped, scaled_planar([out[i] for i in shaped], scale, slope.material.unit_weight, origin,
@@ -318,8 +317,8 @@ def scaled_planar(shapes: list[PlanarShape], limits: Mapping[str, float], unit_w
                   crest: np.ndarray) -> list[PlanarShape]:
     """The planar blocks scaled to the ``limits`` of the user (spec 015, RF-10 to RF-12; decision 3, the owner's):
     about the point of the crest at the origin, with the joint and the crack moving and, with a given length, the two
-    lateral planes too (the whole block: its length shrinks with it); per metre the lateral planes stay and only the
-    section is scaled. A batch of OGR-CoreBlock 013 per kind of block. The ``scale`` of the shape stays that of the
+    lateral planes too (the whole block: its length shrinks with it; with an automatic length too, 25 m long since
+    review R01-25). A batch of OGR-CoreBlock 013 per kind of block. The ``scale`` of the shape stays that of the
     bench width (spec 015, decision 10)."""
 
     from ogr_suprablock.core.scale.geometry import scale_batch, vertices
@@ -330,8 +329,7 @@ def scaled_planar(shapes: list[PlanarShape], limits: Mapping[str, float], unit_w
         groups.setdefault(shape.roles, []).append(index)
     for roles, indices in groups.items():
         layout = shapes[indices[0]].layout
-        whole = not shapes[indices[0]].per_metre
-        moves = np.array([role not in (FACE, UPPER) and (whole or role not in (SIDE_1, SIDE_2)) for role in roles])
+        moves = np.array([role not in (FACE, UPPER) for role in roles])
         normals = np.array([shapes[i].normals for i in indices])
         ds = np.array([shapes[i].ds for i in indices])
         centres = np.tile(np.asarray(origin, dtype=float), (len(indices), 1))
@@ -343,7 +341,7 @@ def scaled_planar(shapes: list[PlanarShape], limits: Mapping[str, float], unit_w
                 continue
             s = float(factors[k])
             out[i] = replace(shape, ds=scaled[k], height=_height(moved[k], origin, crest), scaling=s, scaling_by=keys[k],
-                             length=shape.length * s if whole else shape.length)
+                             length=shape.length * s)
     return out
 
 
@@ -355,12 +353,13 @@ def section_length(term, points, normals, length: float, tolerance: float) -> fl
     return polygon_area(on, normals[0]) / length
 
 
-def by_largest_dimension(per_metre: bool, limit: JointLimit) -> bool:
+def by_largest_dimension(limit: JointLimit) -> bool:
     """Whether the persistence of a planar block is the largest dimension of its plane (review R01-11, RF-1): with the
-    slope length given and the joint length by persistence. Per metre the block has no width, and the trace length has
-    no other evidence: both keep the length of the plane in section (spec 013, decision 6)."""
+    joint length by persistence. The trace length has no other evidence: it keeps the length of the plane in section
+    (spec 013, decision 6). Since review R01-25 an automatic slope length is 25 m long, no longer a block per metre
+    without width."""
 
-    return not per_metre and limit.by_persistence()
+    return limit.by_persistence()
 
 
 def joint_length(term, points, normals, length: float, largest: bool, tolerance: float) -> float:
@@ -373,8 +372,7 @@ def joint_length(term, points, normals, length: float, largest: bool, tolerance:
     return section_length(term, points, normals, length, tolerance)
 
 
-def _persistence(built, rows, numbers, out, normals, origin, back, length, per_metre, limit: JointLimit,
-                 tolerance) -> None:
+def _persistence(built, rows, numbers, out, normals, origin, back, length, limit: JointLimit, tolerance) -> None:
     """The persistence of joint 1 on the blocks of ``built`` (spec 013, RF-4, RF-5; review R01-11, RF-1). Small
     spacing moves the joint parallel towards the crest (as the bench width moves it): in section, until its length is
     the one given (exact with the apparent dip; an oblique joint with the true dip is moved again until it fits); by
@@ -385,7 +383,7 @@ def _persistence(built, rows, numbers, out, normals, origin, back, length, per_m
     given."""
 
     given = float(limit.joints[0])
-    largest = by_largest_dimension(per_metre, limit)
+    largest = by_largest_dimension(limit)
     # by its largest dimension the length does not scale with the move (the length along the crest stays): one pass
     for _ in range(1 if largest else 4):
         targets = {}

@@ -270,4 +270,4 @@ def test_the_result_of_the_api_is_that_of_the_core():
     project = workspace.get(pid).project
     data = call(workspace, "project_summary", project_id=pid)["results"]["wedge"]["data"]
     assert data == wedge_results(project.section("slope"), project.section("joints"),
-                                 options_of(project.section("settings")))
+                                 replace(options_of(project.section("settings")), loads=project.section("loads")))  # R01-25

@@ -48,6 +48,6 @@ def test_190_wedges_and_20_planar_blocks_scaled_and_filtered_take_less_than_400_
 
     spent = _best_of_three(both)
     assert spent < 0.4, f"{spent * 1000:.0f} ms"
-    metre = replace(slope, face=replace(slope.face, use_default_length=True))
+    metre = replace(slope, face=replace(slope.face, use_default_length=False, length=1.0))
     spent = _best_of_three(lambda: planar_results(metre, joints, planar))
     assert spent < 0.4, f"per metre: {spent * 1000:.0f} ms"

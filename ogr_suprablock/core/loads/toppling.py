@@ -15,8 +15,8 @@ toppling all forces are external forces of the block, whatever the model of a pr
   program of reference for toppling): each block takes p times the part of its width Δx that lies under the loaded
   face, at the middle of that part; the crest block splits its width in two halves, the front one for the slope face
   and the rear one for the upper face (decision 5 of the spec).
-- **A point load** of F kN is F / L kN per metre (L the length of the slope; 1 m with an automatic length), on the
-  stepped outline of the blocks (R01-02; ``TopplingSection.outline``): on the slope face, at the level H − h above the
+- **A point load** of F kN is F / L kN per metre (L the length of the slope; 25 m with an automatic length, R01-25),
+  on the stepped outline of the blocks (R01-02; ``TopplingSection.outline``): on the slope face, at the level H − h above the
   toe (h its height below the crest), the point of the outline a horizontal line meets first, on the top of a block or
   on the exposed part of its joint; on the upper face, straight below the point d behind the crest (horizontally), the
   point of the outline a vertical line meets first. That is where the program of reference applies them: its batch
@@ -38,7 +38,7 @@ from typing import NamedTuple
 import numpy as np
 from ogr_coreblock.design import DesignStandard
 
-from ogr_suprablock.core.loads.blocks import load_factor, seismic_acceleration
+from ogr_suprablock.core.loads.blocks import load_direction, load_factor, seismic_acceleration
 from ogr_suprablock.core.loads.model import SLOPE_FACE, UPPER_FACE, Loads, PointLoad
 
 #: under this (relative to the spacing) a length is none
@@ -91,10 +91,10 @@ def point_position(section, load: PointLoad) -> tuple[int, float, float] | None:
 
 
 def toppling_loads(loads: Loads | None, section, weights, back, facing, length: float,
-                   standard: DesignStandard) -> TopplingLoads:
+                   standard: DesignStandard, geometry=None) -> TopplingLoads:
     """The forces of ``loads`` on the blocks of ``section`` (spec 006's ``TopplingSection``), with their design
     ``weights`` (kN/m), the horizontal unit vectors ``back`` (into the slope) and ``facing`` (out of it) of the slope
-    (spec 002), the ``length`` of the slope (m; 1 per metre) and the design ``standard``."""
+    (spec 002), the ``length`` of the slope (m; 25 with an automatic one, review R01-25) and the design ``standard``."""
 
     count = len(section.heights)
     forces: list[list[LoadForce]] = [[] for _ in range(count)]
@@ -104,7 +104,7 @@ def toppling_loads(loads: Loads | None, section, weights, back, facing, length: 
     # the pressures on the tops (RF-6)
     for face, pressure in loads.pressures():
         value = pressure.pressure * load_factor(pressure.action, pressure.effect, standard)
-        fx, fz = _in_section(pressure.unit(), back)
+        fx, fz = _in_section(load_direction(pressure, face, geometry), back)  # R01-25: or normal
         for i in range(count):
             cut = (i + 0.5) * dx if i == section.crest_block else section.crest_u
             lo, hi = ((i * dx, min((i + 1) * dx, cut)) if face == SLOPE_FACE else (max(i * dx, cut), (i + 1) * dx))
@@ -120,7 +120,7 @@ def toppling_loads(loads: Loads | None, section, weights, back, facing, length: 
             continue
         block, x, z = found
         value = load.magnitude * load_factor(load.action, load.effect, standard) / length
-        fx, fz = _in_section(load.unit(), back)
+        fx, fz = _in_section(load_direction(load, load.face, geometry), back)
         forces[block].append(LoadForce("point_load", value * fx, value * fz, x, z))
     # the seismic load at the centre of gravity (RF-10)
     acceleration = seismic_acceleration(loads, facing, standard)

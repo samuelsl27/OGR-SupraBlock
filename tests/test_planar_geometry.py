@@ -61,7 +61,7 @@ def test_the_maximum_block_is_the_section_of_hoek_and_bray_along_the_length():
     _close(float(result.volume[0]), _section(15.0, 65.0, 30.0) * 25.0)
     _close(shape.height, 15.0)
     _close(shape.maximum_height, 15.0)
-    assert shape.scaled_by == "" and not shape.crack and not shape.per_metre and shape.length == 25.0
+    assert shape.scaled_by == "" and not shape.crack and shape.length == 25.0
     _close(float(points[:, 2].min()), -15.0)
     _close(shape.plane_angle, 30.0)
 
@@ -102,16 +102,19 @@ def test_a_joint_that_forms_no_planar_block_says_why():
         "planar.no_upper_face"
 
 
-def test_with_an_automatic_length_the_block_is_per_metre():
-    """Decision 3 of the spec: 1 m along the crest, whether the joint is parallel to it or not."""
+def test_with_an_automatic_length_the_block_is_25_m_long():
+    """Review R01-25, RF-2 (it changes decision 3 of the spec, which was 1 m): 25 m along the crest, the length the
+    program of reference takes, whatever the length written, whether the joint is parallel to the crest or not."""
 
-    slope = replace(NO_BENCH, face=replace(NO_BENCH.face, use_default_length=True))
+    slope = replace(NO_BENCH, face=replace(NO_BENCH.face, use_default_length=True, length=3.0))
     shape = _shape(slope, 30.0, 185.0)
     result, _ = _measures(shape)
-    _close(float(result.volume[0]), _section(15.0, 65.0, 30.0))
-    assert shape.per_metre and shape.length == 1.0
+    _close(float(result.volume[0]), _section(15.0, 65.0, 30.0) * 25.0)
+    assert shape.length == 25.0
     inclined = _shape(replace(TUTORIAL_1, face=replace(TUTORIAL_1.face, use_default_length=True)), 45.0, 52.0)
-    assert inclined.per_metre and _measures(inclined)[0].volume[0] > 0.0
+    given = _shape(replace(TUTORIAL_1, face=replace(TUTORIAL_1.face, use_default_length=False, length=25.0)), 45.0,
+                   52.0)
+    _close(float(_measures(inclined)[0].volume[0]), float(_measures(given)[0].volume[0]))
 
 
 def test_an_overhanging_face_forms_its_planar_block():
@@ -190,7 +193,8 @@ def _with_crack(slope, dip, direction, distance, minimum=None):
     return replace(slope, tension_crack=crack)
 
 
-SAU_MAU_PING = Slope(face=SlopeFace(50.0, 180.0, 60.0, False, True, 25.0), upper_face=UpperFace(0.0, 180.0, True, 7.5))
+#: per metre: 1 m of slope given (the automatic length is 25 m since review R01-25)
+SAU_MAU_PING = Slope(face=SlopeFace(50.0, 180.0, 60.0, False, False, 1.0), upper_face=UpperFace(0.0, 180.0, True, 7.5))
 
 
 def test_the_crack_is_at_its_horizontal_distance_from_the_crest():

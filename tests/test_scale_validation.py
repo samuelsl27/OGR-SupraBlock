@@ -112,7 +112,8 @@ def test_the_current_values_of_the_default_project_are_those_of_the_reference():
 
 def test_the_whole_planar_block_and_its_section():
     """NFR (e), decision 3: with the given length, a limit P of the persistence of the plane gives s = P / 27.67,
-    V = 555.5 s³ and the length 25 s (1e-9); per metre the length stays 1 m and V ∝ s² (1e-6, by scan)."""
+    V = 555.5 s³ and the length 25 s (1e-9). Review R01-25, RF-2: an automatic length is that block 25 m long, no
+    longer one per metre whose section alone was scaled: the same scaling."""
 
     block = _one(planar_results(SLOPE, JOINTS), "blocks")
     for limit in (25.0, 20.0, 10.0):
@@ -120,8 +121,10 @@ def test_the_whole_planar_block_and_its_section():
         s = limit / block["plane_length"]
         assert abs(scaled["scaling"] - s) < 1e-9 and abs(scaled["slope_length"] - 25.0 * s) < 1e-9
         assert abs(scaled["volume"] - block["volume"] * s ** 3) < 1e-9 * block["volume"]
-    metre = replace(SLOPE, face=replace(SLOPE.face, use_default_length=True))
-    block = _one(planar_results(metre, JOINTS), "blocks")
-    for s in (0.9, 0.5):
-        scaled = _one(planar_results(metre, JOINTS, PlanarOptions(scale={"volume": block["volume"] * s * s})), "blocks")
-        assert abs(scaled["scaling"] - s) < 1e-6 and scaled["slope_length"] == 1.0
+    automatic = replace(SLOPE, face=replace(SLOPE.face, use_default_length=True, length=7.0))
+    for limit in (25.0, 10.0):
+        options = PlanarOptions(scale={"persistence.joint": limit})
+        given = _one(planar_results(SLOPE, JOINTS, options), "blocks")
+        scaled = _one(planar_results(automatic, JOINTS, options), "blocks")
+        assert abs(scaled["scaling"] - given["scaling"]) < 1e-9 and abs(scaled["volume"] - given["volume"]) < 1e-9 * \
+            given["volume"] and abs(scaled["slope_length"] - given["slope_length"]) < 1e-9

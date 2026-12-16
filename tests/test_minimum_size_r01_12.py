@@ -124,15 +124,18 @@ def test_the_minimum_volume_leaves_out_the_smaller_blocks():
 
 
 def test_the_minimum_weight_and_the_block_per_metre():
-    """RF-1: the weight (kN) as the volume; per metre (automatic length), the volume and the weight per metre (spec
-    015, decision 2): 1.18 m³ leaves out the sliver per metre (1.170 m³/m) and not the one 25 m long (1.191 m³)."""
+    """RF-1: the weight (kN) as the volume; per metre (a slope length of 1 m given since review R01-25, RF-2), the
+    volume and the weight per metre (spec 015, decision 2): 1.18 m³ leaves out the sliver per metre (1.170 m³/m) and
+    not the one 25 m long (1.191 m³), which an automatic length gives too."""
 
     data = _planar(minimum={"weight": 50.0})
     assert [b["joint"] for b in data["excluded"]] == [2] and data["minimum_size"] == {"volume": None, "weight": 50.0}
     assert [b["joint"] for b in _planar(minimum={"weight": 20.0})["blocks"]] == [1, 2]
     assert [b["joint"] for b in _planar(minimum={"volume": 1.18})["blocks"]] == [1, 2]
-    per_metre = replace(SLOPE, face=replace(SLOPE.face, use_default_length=True))
+    per_metre = replace(SLOPE, face=replace(SLOPE.face, use_default_length=False, length=1.0))
     assert [b["joint"] for b in _planar(minimum={"volume": 1.18}, slope=per_metre)["blocks"]] == [1]
+    automatic = replace(SLOPE, face=replace(SLOPE.face, use_default_length=True, length=1.0))
+    assert [b["joint"] for b in _planar(minimum={"volume": 1.18}, slope=automatic)["blocks"]] == [1, 2]
     # the two: a block smaller than either is left out
     assert [b["joint"] for b in _planar(minimum={"volume": 0.5, "weight": 50.0})["blocks"]] == [1]
 
@@ -263,7 +266,7 @@ def test_there_is_no_minimum_by_default_and_a_file_of_version_18_opens_without_o
     assert project.section("mode_filter").minimum == MinimumSize() and MinimumSize().active() == {}
     assert extra_options(project, "wedge")["minimum"] is None
     assert extra_options(_with_minimum(project, weight=2.0), "planar")["minimum"] == {"weight": 2.0}
-    assert fileformat.CURRENT_VERSION == 19
+    assert fileformat.CURRENT_VERSION == 20
     with analyses():
         old = fileformat.from_bytes((ROOT / "tests" / "data" / "format_v18.ogrsb").read_bytes(), UNIT_KEYS)
         assert old.converted_from == 18 and old.project.section("mode_filter").minimum == MinimumSize()

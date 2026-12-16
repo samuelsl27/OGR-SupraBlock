@@ -96,7 +96,7 @@ def test_the_toppling_of_tutorial_1_is_that_of_its_batch_results():
     assert toppling["slope_height"] == 20.0 and toppling["unit_weight"] == 26.0
     assert toppling["angles"]["overall_base"] == 42.0 and toppling["slope_length"] == 50.0
     assert toppling["blocks"][0]["mode"] == "sliding" and toppling["blocks"][0]["type"] == "toe"
-    assert data["critical"] == 1 and data["min_fs"] == toppling["fs"] and not data["per_metre"]
+    assert data["critical"] == 1 and data["min_fs"] == toppling["fs"] and data["slope_length"] == 50.0
     assert [(s["joint"], s["reason"]["code"]) for s in data["skipped"]] == [
         (1, "combination.outside_limits"), (3, "combination.outside_limits"), (4, "combination.outside_limits")]
 
@@ -157,14 +157,14 @@ def test_a_block_that_stands_alone_has_the_factor_of_a_single_block():
     """Example 2 of Goodman and Bray: the first block is lower than the step and stands alone; it does not
     topple (y/Δx < cot α) and slides at tan φ / tan α (Hoek and Bray 1981)."""
 
-    slope = Slope(face=SlopeFace(60.0, 180.0, 105.6, False, True, 25.0), upper_face=UpperFace(0.0, 180.0, True, 7.5),
+    slope = Slope(face=SlopeFace(60.0, 180.0, 105.6, False, False, 1.0), upper_face=UpperFace(0.0, 180.0, True, 7.5),
                   base=Base(45.0), material=Material(25.0))
     data = toppling_results(slope, toppling_joints(((70.0, 0.0),), 10.0, prop("p1", 0.0, 21.455)),
                             TopplingOptions(generation=GOODMAN_BRAY))
     alone = data["orientations"][0]["blocks"][0]
     assert alone["type"] == "individual" and data["orientations"][0]["toe_block"] == 2
     _close(alone["fs"], _tan(21.455) / _tan(20.0), 1e-12)
-    assert data["per_metre"]
+    assert data["slope_length"] == 1.0  # per metre: 1 m given since review R01-25
 
 
 def test_the_tension_of_the_base_raises_the_factor_of_safety():

@@ -87,7 +87,7 @@ def _planar_persistence(project) -> str:
     from ogr_suprablock.core.planar.geometry import by_largest_dimension
 
     limit = limit_of(project)
-    if not by_largest_dimension(project.section("slope").face.use_default_length, limit):
+    if not by_largest_dimension(limit):
         return "planar_persistence_section"
     return "planar_persistence_small" if limit.spacing == SMALL else "planar_persistence_large"
 
@@ -307,7 +307,9 @@ def slope(ctx: Context) -> str:
     row("dip_direction", ctx.number(face["dip_direction"], "angle"))
     row("height", ctx.number(face["height"], "length"))
     row("overhanging", ctx.yes(face["overhanging"]))
-    row("length", t(SLOPE_LABELS["length_auto"]) if face["use_default_length"] else ctx.number(face["length"], "length"))
+    # review R01-25, RF-2: the automatic length says the 25 m it gives the planar failure and the toppling
+    row("length", t(SLOPE_LABELS["length_automatic"]) if face["use_default_length"]
+        else ctx.number(face["length"], "length"))
     group("upper_face")
     row("dip", ctx.number(upper["dip"], "angle"))
     row("dip_direction", ctx.number(upper["dip_direction"], "angle"))
@@ -449,12 +451,25 @@ def loads(ctx: Context) -> str | None:
     if not pressures and not seismic_on and not points:
         return None
     standard = ctx.project.section("settings").design_standard.name != "none"
+    from ogr_suprablock.core.slope.geometry import normal_directions
+
+    normals = normal_directions(ctx.project.section("slope")) or {}
+
+    def used(item: dict, face: str) -> tuple[str, str]:
+        """Review R01-25, RF-1, RF-4: the trend and plunge a load uses, those of the normal of its face if so."""
+
+        trend, plunge = normals.get(face, (None, None)) if item.get("orientation") == "normal" else \
+            (item["trend"], item["plunge"])
+        return (ctx.number(trend, "angle") if trend is not None else "—",
+                ctx.number(plunge, "angle") if plunge is not None else "—")
+
     body = []
     for key, found in pressures:
         body.append(html.heading(2, t(LOAD_LABELS[key])))
+        trend, plunge = used(found, key)
         rows = [(t(LOAD_LABELS["pressure"]), ctx.number(found["pressure"], "stress")),
-                (t(LOAD_LABELS["trend"]), ctx.number(found["trend"], "angle")),
-                (t(LOAD_LABELS["plunge"]), ctx.number(found["plunge"], "angle")),
+                (t(LOAD_LABELS["orientation"]), ctx.choice(found.get("orientation", "trend_plunge"))),
+                (t(LOAD_LABELS["trend"]), trend), (t(LOAD_LABELS["plunge"]), plunge),
                 (t(LOAD_LABELS["model"]), ctx.choice(found["model"]))]
         if standard:
             rows += [(t(LOAD_LABELS["action"]), ctx.choice(found["action"])),
@@ -475,13 +490,14 @@ def loads(ctx: Context) -> str | None:
         body.append(html.pairs(rows))
     if points:
         body.append(html.heading(2, t(LOAD_LABELS["point_loads"])))
-        header = ["#", t(LOAD_LABELS["magnitude"]), t(LOAD_LABELS["trend"]), t(LOAD_LABELS["plunge"]),
-                  t(LOAD_LABELS["face"]), t(LOAD_LABELS["height_below_crest"]), t(LOAD_LABELS["distance_from_crest"])]
-        body.append(ctx.grid(header, [[str(i), ctx.number(p["magnitude"], "force"), ctx.number(p["trend"], "angle"),
-                                        ctx.number(p["plunge"], "angle"), ctx.choice(p["face"]),
-                                        ctx.number(p["height_below_crest"], "length"),
+        header = ["#", t(LOAD_LABELS["magnitude"]), t(LOAD_LABELS["orientation"]), t(LOAD_LABELS["trend"]),
+                  t(LOAD_LABELS["plunge"]), t(LOAD_LABELS["face"]), t(LOAD_LABELS["height_below_crest"]),
+                  t(LOAD_LABELS["distance_from_crest"])]
+        body.append(ctx.grid(header, [[str(i), ctx.number(p["magnitude"], "force"),
+                                        ctx.choice(p.get("orientation", "trend_plunge")), *used(p, p["face"]),
+                                        ctx.choice(p["face"]), ctx.number(p["height_below_crest"], "length"),
                                         ctx.number(p["distance_from_crest"], "length")]
-                                       for i, p in enumerate(points, start=1)], numbers=(0, 1, 2, 3, 5, 6)))
+                                       for i, p in enumerate(points, start=1)], numbers=(0, 1, 3, 4, 6, 7)))
     if ctx.project.section("settings").analyses.get("toppling") and points:
         body.append(html.pairs([(t(LOAD_LABELS["application"]), ctx.number(data["application"]["sliding"]))]))
     return "".join(body)

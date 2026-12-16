@@ -162,6 +162,9 @@ ACTIONS: tuple[ActionSpec, ...] = (
                "Patterns of bolts on the slope face or the upper face, and the optimization of their spacing",
                separator_before=True),
     ActionSpec("spot_bolts", "Spot Bolts…", "support", "", "Single bolts at a point of the slope face or the upper face"),
+    # review R01-25, RF-8: a spot bolt where the slope is clicked in a 3D view
+    ActionSpec("place_spot_bolt", "Place Spot Bolt", "support", "", "Click on the slope face or the upper face of a 3D "
+               "view to put a spot bolt there, normal to the face; Esc cancels", checkable=True),
     ActionSpec("shotcrete", "Shotcrete…", "support", "", "Shotcrete on the slope face: thickness, shear strength and "
                "unit weight", separator_before=True),
     # spec 010: the results (RF-10, RF-12, RF-13, RF-16, RF-19, RF-21, RF-25)

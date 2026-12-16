@@ -4,7 +4,12 @@
 > Reevaluada a petición de la propietaria («evalúa el código existente y adapta la spec en
 > función del estado actual del código, así como de la bibliografía… redacta el plan, las tareas y empieza con las
 > tareas hasta completar la spec»). Las decisiones 1 y 2 son suyas; el resto son lecturas de la documentación y de
-> los resultados de la referencia, con su evidencia, al final.
+> los resultados de la referencia, con su evidencia, al final. **Cambiada por R01-25 (2026-12-16)**: la presión de cada cara y cada carga
+> puntual pueden ser «normales a la cara» (hacia la roca, como los bulones), que es como nacen en un proyecto nuevo y en
+> una fila nueva, y el diálogo enseña en gris la dirección que toman (RF-4, RF-11; formato 20: lo guardado antes abre con
+> su dirección e inmersión); el diálogo del sismo enseña solo los campos de la forma elegida, sin cambiar de tamaño
+> (RF-7); y la carga que la norma de diseño anula (coeficiente parcial 0) se avisa junto a los resultados y en su
+> diálogo (RF-15).
 
 ## Dependencias
 

@@ -151,6 +151,26 @@ def unregister(key: str) -> None:
 
 # ------------------------------------------------------------ settings (RF-23, RF-24, RF-27; specs 004 to 006)
 
+#: the English names of the predefined design standards of OGR-CoreBlock 009 (texts of the interface, by their keys):
+#: the report says them (spec 016) and so does a message about a standard (review R01-25, RF-3)
+STANDARD_NAMES: dict[str, str] = {
+    "none": "No standard", "eurocode_7_da1_c1": "Eurocode 7, Design Approach 1, Combination 1",
+    "eurocode_7_da1_c2": "Eurocode 7, Design Approach 1, Combination 2",
+    "eurocode_7_da2": "Eurocode 7, Design Approach 2", "eurocode_7_da3": "Eurocode 7, Design Approach 3",
+}
+
+
+def standard_name(standard):
+    """The name a message gives ``standard``: a :class:`Term` (translated) for a predefined one, its own name for
+    one of the user."""
+
+    from ogr_suprablock.core.messages import Term
+
+    if standard.predefined and standard.name in STANDARD_NAMES:
+        return Term(STANDARD_NAMES[standard.name])
+    return standard.name
+
+
 #: the shapes of the block of the wedge analysis (spec 004, RF-1)
 BLOCK_SHAPES = ("wedge", "basal_joint")
 #: the sampling methods of a probabilistic analysis (spec 012, RF-1; OGR-CoreBlock 010, ``SamplingMethod``)
