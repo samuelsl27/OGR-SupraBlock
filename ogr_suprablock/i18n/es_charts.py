@@ -66,6 +66,7 @@ ES: dict[str, str] = {
         "El mínimo del eje {axis} debe ser menor que su máximo",
     "Not with values ≤ 0 on this axis": "No con valores ≤ 0 en este eje",
     "Not with more than {count} data: they could not be read": "No con más de {count} datos: no se podrían leer",
+    "Not with more than {count} values: they would hide the curve": "No con más de {count} valores: taparían la curva",
     "Only in the charts of lines": "Solo en las gráficas de líneas",
     "Not in a histogram: it has no markers": "No en un histograma: no tiene marcadores",
     # the figure (RF-4, RF-8 to RF-16)
@@ -92,6 +93,13 @@ ES: dict[str, str] = {
     "Input distribution": "Distribución de entrada",
     "Regression line": "Recta de regresión",
     "Cap the factor of safety at": "Limitar el factor de seguridad a",
+    "Group in intervals:": "Agrupar en intervalos:",
+    "Only when grouped in intervals": "Solo al agrupar en intervalos",
+    "Full range of the factor of safety": "Rango completo del factor de seguridad",
+    "Without it, the factor of safety is shown at first up to the outer fence of its values (Q3 + 3·IQR), never below "
+    "twice the design factor":
+        "Sin marcarla, el factor de seguridad se enseña de entrada hasta la valla exterior de sus valores (Q3 + 3·RIC), "
+        "nunca por debajo del doble del factor de diseño",
     "Highlight data": "Resaltar datos",
     "Add Rule": "Añadir regla",
     "Delete Rule": "Borrar regla",
@@ -114,6 +122,8 @@ ES: dict[str, str] = {
     "Cumulative Distribution of {variable} ({analysis})": "Distribución acumulada de {variable} ({analysis})",
     "Bench Face Angle vs. {chart} ({analysis})": "Ángulo de cara de banco frente a {chart} ({analysis})",
     "Backbreak Cell vs. {chart} ({analysis})": "Celda de retroexcavación frente a {chart} ({analysis})",
+    "{chart} vs. Bench Face Angle ({analysis})": "{chart} frente al ángulo de cara de banco ({analysis})",
+    "{chart} vs. Backbreak Cell ({analysis})": "{chart} frente a la celda de retroexcavación ({analysis})",
     "Minimum Bench Width at the Design Threshold of {threshold} % ({analysis})":
         "Anchura mínima de berma con el umbral de diseño del {threshold} % ({analysis})",
     "Frequency": "Frecuencia",
@@ -140,6 +150,10 @@ ES: dict[str, str] = {
     "Factor of safety capped at {cap}: {count} values take the cap":
         "Factor de seguridad limitado a {cap}: {count} valores toman el tope",
     "Blocks without a value excluded: {count}": "Bloques sin valor excluidos: {count}",
+    "Factors of safety above {upper} out of view: {count} of {total} («Full range of the factor of safety» in «Change "
+    "Chart Data…» shows them)":
+        "Factores de seguridad por encima de {upper} fuera de la vista: {count} de {total} («Rango completo del factor "
+        "de seguridad» en «Cambiar los datos de la gráfica…» los enseña)",
     " and ": " y ",
     "Regression: α = {alpha}, β = {beta}, r = {r}": "Regresión: α = {alpha}, β = {beta}, r = {r}",
     "Regression: not defined (all the abscissae are equal)": "Regresión: no definida (todas las abscisas son iguales)",

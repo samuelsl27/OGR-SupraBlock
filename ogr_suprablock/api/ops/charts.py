@@ -7,7 +7,8 @@ gráfica entera»).
   sampled can have its input distribution drawn (RF-8, RF-10);
 - :func:`chart_histogram`, :func:`chart_scatter`, :func:`chart_cumulative`: the bars, points or steps of the rows that
   pass the filter applied (RF-5), the highlight (RF-4), the fitted and the input distributions, the regression, the
-  statistics at the foot and the notes (RF-6, RF-7, RF-9 to RF-14);
+  statistics at the foot and the notes (RF-6, RF-7, RF-9 to RF-14); the scatter and the cumulative plots of the factor
+  of safety give the range they show at first and how many values are beyond it (review R01-13, RF-2);
 - :func:`chart_bench`: the curves of the bench design (RF-15, RF-16), the cells of the tables of spec 013;
 - :func:`chart_table`, :func:`chart_export`: any chart, the sensitivity one too, as a table to copy or to write to CSV
   or Excel (RF-3).
@@ -33,7 +34,8 @@ from ogr_suprablock.api.ops.results import NAMES, current_data, decimals_of
 from ogr_suprablock.api.ops.sensitivity import unit_symbol
 from ogr_suprablock.api.workspace import ApiError, Workspace
 from ogr_suprablock.core.charts.rules import SYMBOLS, matches, read_rule
-from ogr_suprablock.core.charts.statistics import CANDIDATES, chosen_fit, curve, regression
+from ogr_suprablock.core.charts.statistics import (CANDIDATES, chosen_fit, curve, empirical_cumulative, fs_view,
+                                                   regression)
 from ogr_suprablock.core.charts.variables import FS, SAMPLED, Variable, chart_variables as variables_of
 from ogr_suprablock.core.charts.variables import values as values_of
 from ogr_suprablock.core.charts.variables import variable as variable_of
@@ -70,8 +72,11 @@ TEXTS = {
     "histogram": "Histogram of {variable} ({analysis})",
     "scatter": "{y} vs. {x} ({analysis})",
     "cumulative": "Cumulative Distribution of {variable} ({analysis})",
-    "bench_angle": "Bench Face Angle vs. {chart} ({analysis})",
-    "bench_cell": "Backbreak Cell vs. {chart} ({analysis})",
+    # review R01-13, RF-3: the vertical axis first; the texts of before are the titles with the axes exchanged
+    "bench_angle": "{chart} vs. Bench Face Angle ({analysis})",
+    "bench_cell": "{chart} vs. Backbreak Cell ({analysis})",
+    "bench_angle_swapped": "Bench Face Angle vs. {chart} ({analysis})",
+    "bench_cell_swapped": "Backbreak Cell vs. {chart} ({analysis})",
     "minimum_width": "Minimum Bench Width at the Design Threshold of {threshold} % ({analysis})",
     "frequency": "Frequency",
     "relative": "Relative Frequency",
@@ -87,6 +92,8 @@ TEXTS = {
     "filtered": "Filter «{name}» applied: {shown} of {total} blocks",
     "infinite": "Stable blocks (FS ∞) not drawn: {count} ({fraction} of the blocks)",
     "capped": "Factor of safety capped at {cap}: {count} values take the cap",
+    "out_of_view": "Factors of safety above {upper} out of view: {count} of {total} («Full range of the factor of "
+                   "safety» in «Change Chart Data…» shows them)",
     "missing": "Blocks without a value excluded: {count}",
     "and": " and ",
     "regression": "Regression: α = {alpha}, β = {beta}, r = {r}",
@@ -307,6 +314,26 @@ def _no_values(var: Variable, source: _Source) -> ApiError:
     return ApiError(say("charts.no_values", variable=var.render(source.translate)))
 
 
+def _view(source: _Source, var: Variable, values: np.ndarray, full_range: bool) -> tuple[dict | None, list[str]]:
+    """Review R01-13, RF-2 and RF-4: the range of the factor of safety ``values`` (those drawn: finite, capped if asked)
+    shown at first, in the unit of the project, and the note of how many are beyond it; nothing for another variable,
+    with ``full_range`` or with everything in view."""
+
+    if var.key != FS or full_range:
+        return None, []
+    found = np.asarray(values, dtype=float)
+    found = found[np.isfinite(found)]
+    upper = fs_view(found, float(source.data.get("design_fs", 1.0) or 1.0))
+    if upper is None:
+        return None, []
+    outside = int((found > upper).sum())
+    view = {"lower": float(source.shown(float(np.min(found)), var)), "upper": float(source.shown(upper, var)),
+            "outside": outside, "total": int(found.size)}
+    note = source.translate(TEXTS["out_of_view"]).format(upper=source.number(view["upper"]), count=outside,
+                                                         total=int(found.size))
+    return view, [note]
+
+
 def _input_variable(source: _Source, var: Variable):
     """The random variable of a datum sampled with a distribution (RF-10), or None."""
 
@@ -442,10 +469,13 @@ def chart_histogram(workspace: Workspace, project_id: str, analysis: str, variab
 
 def chart_scatter(workspace: Workspace, project_id: str, analysis: str, x: str, y: str = FS,
                   regression_line: bool = False, highlight: Sequence[Mapping] | None = None,
-                  cap: float | None = None, translate: Translate | None = None) -> dict:
+                  cap: float | None = None, full_range: bool = False, translate: Translate | None = None) -> dict:
     """The scatter plot of ``y`` against ``x`` of the rows of ``analysis`` that pass the filter: the points finite in
     both, those highlighted by the rules (RF-4), and the least-squares line with α, β and r in the units of the project
-    (RF-11). Rows without one of the values or stable without limit are left out and said (RF-6, RF-7)."""
+    (RF-11). Rows without one of the values or stable without limit are left out and said (RF-6, RF-7). An axis of the
+    factor of safety shows at first up to the outer fence of Tukey of its points, never below twice the design factor
+    (``x_view``, ``y_view``), and a note says how many points are beyond it, unless ``full_range`` (review R01-13, RF-2,
+    RF-4). The title says the vertical axis first; ``title_swapped``, the other one (RF-3)."""
 
     translate = translate or _same
     source = _Source(workspace, project_id, analysis, translate)
@@ -471,11 +501,17 @@ def chart_scatter(workspace: Workspace, project_id: str, analysis: str, x: str, 
                                                                 beta=source.number(found.beta),
                                                                 r=source.number(found.r)))
     notes = _notes(source, [vx, vy], cap_x if cap_x is not None else cap_y, [before_x, before_y])
+    x_view, x_note = _view(source, var_x, vx[keep], full_range)
+    y_view, y_note = _view(source, var_y, vy[keep], full_range)
+    notes += x_note + (y_note if y_note != x_note else [])
     request = {"analysis": analysis, "x": var_x.key, "y": var_y.key, "regression_line": bool(regression_line),
-               "highlight": rules, "cap": _cap(cap)}
+               "highlight": rules, "cap": _cap(cap), "full_range": bool(full_range)}
     return {"kind": "scatter", "analysis": analysis, "units": source.units, "request": request,
             "title": translate(TEXTS["scatter"]).format(x=var_x.render(translate), y=var_y.render(translate),
                                                         analysis=source.name()),
+            "title_swapped": translate(TEXTS["scatter"]).format(x=var_y.render(translate), y=var_x.render(translate),
+                                                                analysis=source.name()),
+            "x_view": x_view, "y_view": y_view,
             "x_label": source.label(var_x), "y_label": source.label(var_y), "x_unit": source.unit(var_x),
             "y_unit": source.unit(var_y), "x_places": source.decimals.of(_quantity(var_x.quantity)),
             "y_places": source.decimals.of(_quantity(var_y.quantity)), "places": source.places,
@@ -489,36 +525,50 @@ def chart_scatter(workspace: Workspace, project_id: str, analysis: str, x: str, 
 
 
 def chart_cumulative(workspace: Workspace, project_id: str, analysis: str, variable: str = FS,
-                     bins: int = DEFAULT_BINS, cap: float | None = None, translate: Translate | None = None) -> dict:
-    """RF-12: the cumulative relative frequency of ``variable`` of a probabilistic result at the upper edge of each of
-    ``bins`` intervals (0 at the first edge, OGR-CoreBlock 010), with the statistics at the foot (RF-9)."""
+                     bins: int | None = None, cap: float | None = None, full_range: bool = False,
+                     translate: Translate | None = None) -> dict:
+    """RF-12 and review R01-13: the cumulative probability of ``variable`` of a probabilistic result. Without ``bins``,
+    at each of its values, in steps (``steps``: the empirical distribution function, RF-1); with ``bins``, at the upper
+    edge of each of so many intervals between the least and the greatest value (0 at the first edge). The proportion is
+    over the rows with a value: those stable without limit count and are not drawn (RF-6), so that the curve just below
+    the design factor of safety is the probability of sliding. The statistics at the foot (RF-9); for the factor of
+    safety, the range shown at first (``x_view``: up to the outer fence of Tukey, never below twice the design factor)
+    and a note of how many are beyond it, unless ``full_range`` (RF-2, RF-4)."""
 
     translate = translate or _same
     source = _Source(workspace, project_id, analysis, translate)
     if not source.probabilistic:
         raise ApiError(say("charts.only_probabilistic", analysis=Term(NAMES[analysis])))
-    bins = _bins(bins)
+    bins = None if bins is None else _bins(bins)
     var, cap, values, before = _plotted(source, variable, cap)
     finite = np.isfinite(values)
     if not finite.any():
         raise _no_values(var, source)
-    # OGR-CoreBlock 010 (v0.1.5): a range NumPy cannot cut, as values equal but in the last digits, opens half a
-    # unit on each side.
-    from ogr_coreblock.statistics import histogram
+    if bins is None:  # review R01-13, RF-1: every value
+        xs, cumulative = empirical_cumulative(values)
+        edges = np.asarray(xs, dtype=float)
+    else:
+        # OGR-CoreBlock 010 (v0.1.5): a range NumPy cannot cut, as values equal but in the last digits, opens half a
+        # unit on each side.
+        from ogr_coreblock.statistics import histogram
 
-    found = histogram(values[finite], bins=bins)
-    edges = np.asarray(found.edges[0], dtype=float)
-    cumulative = [0.0] + [float(v) for v in found.cumulative[0]]
+        found = histogram(values[finite], bins=bins)
+        edges = np.asarray(found.edges[0], dtype=float)
+        # over the rows with a value, as the steps (review R01-13, plan, decision 2)
+        total = float((~np.isnan(values)).sum())
+        cumulative = [0.0] + [float(v) / total for v in np.cumsum(np.asarray(found.counts[0], dtype=float))]
     footer = [_sample_line(source, values, var)] + _probability_lines(source, var, cap)
-    request = {"analysis": analysis, "variable": var.key, "bins": bins, "cap": cap}
+    view, view_note = _view(source, var, values, full_range)
+    request = {"analysis": analysis, "variable": var.key, "bins": bins, "cap": cap, "full_range": bool(full_range)}
     return {"kind": "cumulative", "analysis": analysis, "units": source.units, "request": request,
+            "steps": bins is None, "x_view": view,
             "title": translate(TEXTS["cumulative"]).format(variable=var.render(translate), analysis=source.name()),
             "x_label": source.label(var), "y_label": translate(TEXTS["cumulative_axis"]), "x_unit": source.unit(var),
             "x_places": source.decimals.of(_quantity(var.quantity)), "places": source.places,
             "edges": source.shown(edges, var).tolist(), "cumulative": cumulative,
             "design_fs": float(source.data.get("design_fs", 1.0) or 1.0) if var.key == FS else None,
             "values": source.shown(values[finite], var).tolist(), "footer": footer,
-            "notes": _notes(source, [values], cap, [before])}
+            "notes": _notes(source, [values], cap, [before]) + view_note}
 
 
 # ------------------------------------------------------------ the bench design (RF-15, RF-16)
@@ -531,6 +581,8 @@ def chart_bench(workspace: Workspace, project_id: str, analysis: str, chart: str
     applicable») leaves a gap; a cell with fewer valid blocks than reliable in the second analysis is hollow; the
     minimum bench width has the bench width of each angle and the threshold in its title. The filter of the results
     does not apply (spec 010, RF-14)."""
+
+    # review R01-13, RF-3: the title says the chart against the angle or the cell; ``title_swapped``, the other way
 
     from ogr_suprablock.api.ops.bench import bench_table
 
@@ -556,9 +608,12 @@ def chart_bench(workspace: Workspace, project_id: str, analysis: str, chart: str
         x_label = table["header"][0]
         if chart == "minimum_width":
             guide = {"label": translate(TEXTS["bench_width"]), "x": xs, "y": [float(row[1]) for row in table["values"]]}
-            title = translate(TEXTS["minimum_width"]).format(threshold=f"{table['threshold']:g}", analysis=name)
+            title = swapped = translate(TEXTS["minimum_width"]).format(threshold=f"{table['threshold']:g}",
+                                                                       analysis=name)
         else:
             title = translate(TEXTS["bench_angle"]).format(chart=translate(BENCH_NAMES[chart]), analysis=name)
+            swapped = translate(TEXTS["bench_angle_swapped"]).format(chart=translate(BENCH_NAMES[chart]),
+                                                                     analysis=name)
     else:
         column = _CELL_COLUMN[chart]
         hollow_note = False
@@ -578,13 +633,15 @@ def chart_bench(workspace: Workspace, project_id: str, analysis: str, chart: str
         if hollow_note:
             notes.append(translate(TEXTS["unreliable"]).format(count=cells["reliable"]))
         title = translate(TEXTS["bench_cell"]).format(chart=translate(BENCH_NAMES[chart]), analysis=name)
+        swapped = translate(TEXTS["bench_cell_swapped"]).format(chart=translate(BENCH_NAMES[chart]), analysis=name)
     gaps = sum(v is None for c in curves for v in c["y"])
     if gaps:
         notes.append(translate(TEXTS["not_applicable"]).format(count=gaps))
     if table.get("second_note") and chart in ("sliding", "failure"):
         notes.append(table["second_note"])
     return {"kind": "bench", "analysis": analysis, "units": table["units"],
-            "request": {"analysis": analysis, "chart": chart}, "title": title, "x_label": x_label,
+            "request": {"analysis": analysis, "chart": chart}, "title": title, "title_swapped": swapped,
+            "x_label": x_label,
             "y_label": y_label, "places": places, "curves": curves, "guide": guide,
             "threshold": table["threshold"], "footer": [], "notes": notes}
 

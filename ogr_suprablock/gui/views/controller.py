@@ -722,7 +722,7 @@ class ViewsController(QObject):
         """What the chart of ``result`` draws, in the units of the project and the language of the window (RF-8 to
         RF-11): the values converted, the names written again, out of date if the model has changed."""
 
-        from ogr_suprablock.api.ops.sensitivity import TEXTS, block_title, shown, unit_symbol
+        from ogr_suprablock.api.ops.sensitivity import block_title, shown, titles, unit_symbol
         from ogr_suprablock.core.messages import Term
         from ogr_suprablock.core.project.fingerprint import model_fingerprint
         from ogr_suprablock.gui.sensitivity.chart import ChartData, Curve
@@ -744,12 +744,11 @@ class ViewsController(QObject):
                                 convert(found["from"]), convert(found["to"])))
         analysis = result["analysis"]
         name = analysis_name(analysis)
-        title = tr(TEXTS["one"]).format(variable=curves[0].label, analysis=name) if len(curves) == 1 else \
-            tr(TEXTS["many"]).format(analysis=name)
+        title, swapped = titles(curves[0].label if len(curves) == 1 else None, name, tr)
         subtitle = block_title(analysis, {"id": result["block_id"], **result["block"]}, tr)
         return ChartData(title, subtitle, curves, float(result["design_fs"]),
                          int(self.views().display["decimals"]["chart"]),
-                         result["model_fingerprint"] != model_fingerprint(project))
+                         result["model_fingerprint"] != model_fingerprint(project), swapped)
 
     def _show_chart(self, analysis: str) -> None:
         tab = self.charts.get(analysis)

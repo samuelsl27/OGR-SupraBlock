@@ -9,7 +9,9 @@ highlighted over them in another colour and with a hatch (B4) and the curves of 
 the points of a scatter plot, those highlighted with another colour and marker, and the regression line; the steps of a
 cumulative plot; the curves of the bench design with the hollow markers of the unreliable cells and the bench width.
 The design factor of safety is a dashed line (B5). The statistics and the notes are written under the axes, so that the
-picture copied carries them. The colours of the background, the ink and the grid are those of the theme each time it
+picture copied carries them. Review R01-13: the cumulative plot of every value is drawn in steps; the axis of the
+factor of safety goes at first to the range the API chose (``x_view``, ``y_view``), unless a limit is written; the title
+that names both axes is ``title_swapped`` when they are exchanged. The colours of the background, the ink and the grid are those of the theme each time it
 draws, and the numbers have a decimal point. Over a bar or a point, its data (status bar and tooltip).
 """
 
@@ -134,6 +136,9 @@ class ChartFigure(QWidget):
             found.markers = tr("Only in the charts of lines")
         if self.kind == "histogram":
             found.marker_size = tr("Not in a histogram: it has no markers")
+        if self.kind == "cumulative" and self.data_count() > MOST_LABELS:  # review R01-13: a step at each value
+            reason = tr("Not with more than {count} values: they would hide the curve").format(count=MOST_LABELS)
+            found.markers = found.marker_size = reason
         return found
 
     # ---- drawing
@@ -163,12 +168,13 @@ class ChartFigure(QWidget):
                 x_label, y_label = y_label, x_label
             ax.set_xlabel(x_label, color=ink, fontsize=_FONT + 1)
             ax.set_ylabel(y_label, color=ink, fontsize=_FONT + 1)
-            title = chart["title"]
+            title = chart.get("title_swapped") or chart["title"] if self.options.swap else chart["title"]
             if chart.get("rules"):
                 title += "\n" + tr("Highlighted: {rules}").format(rules=chart["rules"])
             if self.stale:
                 title += "\n" + self.stale
             ax.set_title(title, color=ink, fontsize=_FONT + 2)
+            self._view(ax, allowed)
             apply_options(ax, self.options, allowed)
             if self.options.legend and ax.get_legend_handles_labels()[0]:
                 legend = ax.legend(fontsize=_FONT, facecolor=background, edgecolor=grid, framealpha=0.9, loc="best")
@@ -192,6 +198,25 @@ class ChartFigure(QWidget):
                 pass
         self.canvas.draw()
         self.draws += 1
+
+    def _view(self, ax, allowed: Allowed) -> None:
+        """Review R01-13, RF-2: the range of the factor of safety the API chose as the automatic limits of its axis, with
+        a margin of 5 % (a factor of 1.05 on a logarithmic axis); a limit written in the options wins (apply_options)."""
+
+        for key, axis in (("x_view", "x"), ("y_view", "y")):
+            view = (self.chart or {}).get(key)
+            if not view:
+                continue
+            drawn = ("y" if axis == "x" else "x") if self.options.swap else axis
+            low, high = float(view["lower"]), float(view["upper"])
+            logarithmic = (self.options.x_log and not allowed.x_log) if drawn == "x" else \
+                (self.options.y_log and not allowed.y_log)
+            if logarithmic and low > 0.0:
+                limits = (low / 1.05, high * 1.05)
+            else:
+                margin = 0.05 * (high - low)
+                limits = (low - margin, high + margin)
+            (ax.set_xlim if drawn == "x" else ax.set_ylim)(*limits)
 
     def _plot(self, ax, xs, ys, **style):
         """``ax.plot`` with the axes exchanged when asked."""
@@ -264,7 +289,10 @@ class ChartFigure(QWidget):
 
     def _cumulative(self, ax, ink: str) -> None:
         chart, o = self.chart, self.options
-        style = {"marker": MARKERS[0], "markersize": float(o.marker_size)} if o.markers else {}
+        style = {"marker": MARKERS[0], "markersize": float(o.marker_size)} if o.markers and not self.allowed().markers \
+            else {}
+        if chart.get("steps"):  # review R01-13, RF-1: the proportion holds from a value to the next one (along the
+            style["drawstyle"] = "steps-pre" if o.swap else "steps-post"  # vertical axis when they are exchanged)
         self._plot(ax, chart["edges"], chart["cumulative"], color=o.colour(0), linewidth=1.4, label=chart["y_label"],
                    **style)
         self._design(ax, chart.get("design_fs"))

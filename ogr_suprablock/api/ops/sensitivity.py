@@ -42,6 +42,9 @@ NAMES = {"wedge": "Wedge", "planar": "Planar", "toppling": "Toppling"}
 TEXTS = {
     "one": "Factor of Safety vs. {variable} ({analysis})",
     "many": "Factor of Safety vs. Percent of Range ({analysis})",
+    # review R01-13, RF-3: the titles with the axes exchanged
+    "one_swapped": "{variable} vs. Factor of Safety ({analysis})",
+    "many_swapped": "Percent of Range vs. Factor of Safety ({analysis})",
     "wedge": "Block {id}: joints {first} and {second}",
     "basal": "Block {id}: joints {first} and {second}, basal joint B{basal}",
     "planar": "Block {id}: joint {joint}",
@@ -140,6 +143,17 @@ def _rows(given: Sequence[Mapping]) -> list[Row]:
     return out
 
 
+def titles(variable: str | None, analysis: str, translate: Translate) -> tuple[str, str]:
+    """The title of a sweep of one ``variable`` (its name) or of several (None) of the failure named ``analysis``, and
+    the same with the axes exchanged (review R01-13, RF-3: the vertical axis first)."""
+
+    if variable is not None:
+        return (translate(TEXTS["one"]).format(variable=variable, analysis=analysis),
+                translate(TEXTS["one_swapped"]).format(variable=variable, analysis=analysis))
+    return (translate(TEXTS["many"]).format(analysis=analysis),
+            translate(TEXTS["many_swapped"]).format(analysis=analysis))
+
+
 def sensitivity_run(workspace: Workspace, project_id: str, analysis: str, variables: Sequence[Mapping],
                     intervals: int = DEFAULT_INTERVALS, block_id: int | None = None, save: bool = True,
                     cancelled: Callable[[], bool] | None = None, progress: Callable[[int, int], None] | None = None,
@@ -165,9 +179,9 @@ def sensitivity_run(workspace: Workspace, project_id: str, analysis: str, variab
     for curve in data["curves"]:
         curve["unit"] = unit_symbol(units, curve["quantity"], curve["power"])
     name = translate(NAMES[analysis])
-    title = translate(TEXTS["one"]).format(variable=data["curves"][0]["label"], analysis=name) \
-        if len(data["curves"]) == 1 else translate(TEXTS["many"]).format(analysis=name)
-    data.update(block_id=row["id"], title=title, subtitle=block_title(analysis, row, translate), units=units)
+    title, swapped = titles(data["curves"][0]["label"] if len(data["curves"]) == 1 else None, name, translate)
+    data.update(block_id=row["id"], title=title, title_swapped=swapped, subtitle=block_title(analysis, row, translate),
+                units=units)
     if save:
         sensitivity = project.section("sensitivity").with_run(analysis, Run(int(intervals), tuple(rows)))
         document.edit(STEP, project.with_section("sensitivity", sensitivity))
