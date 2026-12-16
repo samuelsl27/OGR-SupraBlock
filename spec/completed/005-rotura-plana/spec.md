@@ -5,7 +5,9 @@
 > de la barra de estado (inglés y español, tema claro y oscuro) el mismo día. Aprobada y reevaluada (2026-12-08) contra el código de
 > las specs 001–004, la `v0.1.2` de OGR-CoreBlock y la bibliografía. La propietaria pidió ese día reevaluarla, redactar el plan y las
 > tareas e implementarla hasta completarla; contestó la pregunta de la longitud automática (decisión 3)
-> y el resto de la clarificación está en «Decisiones de la reevaluación».
+> y el resto de la clarificación está en «Decisiones de la reevaluación». **Cambiada por R01-12 (2026-12-16)**: con
+> el buzamiento real, una junta que buza igual o más que la cara no forma bloque plano (RF-19; Hoek y Bray 1981, cap. 7,
+> ψp < ψf): antes, si buzaba menos en la sección, daba una lámina sin volumen.
 
 ## Dependencias
 
@@ -117,6 +119,14 @@ Ajuste que trae esta spec (llega de la spec 001, decisión 15 de su reevaluació
 
 - **RF-17** (ubicuo): EL SISTEMA tendrá en «Ajustes del proyecto > Análisis» la «Orientation definition» / «Definición de orientación» de la rotura plana, «Use true dip» / «Buzamiento real» (por defecto) o «Use apparent dip» / «Buzamiento aparente», deshabilitada, diciendo por qué, MIENTRAS el análisis plano no esté marcado; la API la lee y la cambia (`orientation_definition`) en un paso «Project settings».
 - **RF-18** (ubicuo): EL SISTEMA guardará el ajuste de RF-17 y el análisis plano en la versión 5 del formato del proyecto; SI se abre un fichero de una versión anterior, ENTONCES EL SISTEMA le dará el buzamiento real y el análisis plano activo, y dirá que lo convirtió.
+
+La junta tan empinada como la cara (R01-12, 2026-12-16):
+
+- **RF-19** (no deseado): SI, con el buzamiento real, una junta buza igual o más que la cara del talud (aunque en la
+  sección buce menos, por tener otra dirección), ENTONCES EL SISTEMA no formará con ella un bloque plano y guardará el
+  motivo («buza X°, no menos que la cara, Y°: no aflora»). La condición de afloramiento de la rotura plana es ψp < ψf
+  (Hoek y Bray 1981, cap. 7). Validado con el tutorial 2 del programa de referencia (sus 35 planas y su FS mínimo,
+  0,420727); con el buzamiento aparente la junta ya es su plano en la sección y vale RF-2.
 
 ## Requisitos no funcionales
 

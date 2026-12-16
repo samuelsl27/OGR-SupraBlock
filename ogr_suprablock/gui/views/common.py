@@ -72,10 +72,27 @@ def probability_text(value: float, percent: bool = False) -> str:
     return f"{format_number(100.0 * value, 1)} %" if percent else format_number(value, 3)
 
 
-def excluded_by_filter(data) -> bool:
-    """Whether a result has no block because the failure mode filter excludes every one (spec 015, RF-5)."""
+#: why a result has no block when every one is left out (spec 015, RF-5; review R01-12, RF-2)
+ALL_EXCLUDED = ("filter.all_excluded", "size.all_excluded", "filter_size.all_excluded")
 
-    return bool(data) and (data.get("reason") or {}).get("code") == "filter.all_excluded"
+
+def excluded_by_filter(data) -> bool:
+    """Whether a result has no block because the failure mode filter, the minimum size or both leave every one out
+    (spec 015, RF-5; review R01-12, RF-2)."""
+
+    return bool(data) and (data.get("reason") or {}).get("code") in ALL_EXCLUDED
+
+
+def all_excluded_title(analysis: str, data) -> str:
+    """«Planar: the mode filter excludes every block», or what left every block out instead (review R01-12)."""
+
+    name = analysis_name(analysis)
+    code = (data.get("reason") or {}).get("code")
+    if code == "size.all_excluded":
+        return tr("{analysis}: every block is smaller than the minimum size").format(analysis=name)
+    if code == "filter_size.all_excluded":
+        return tr("{analysis}: the mode filter and the minimum size exclude every block").format(analysis=name)
+    return tr("{analysis}: the mode filter excludes every block").format(analysis=name)
 
 
 def _fs_text(fs: float, limited, decimals: int) -> str:
@@ -123,8 +140,8 @@ def fs_title(analysis: str, data, over_design: bool = False, decimals: int = 3, 
                 title=title, probability=probability_text(formed, percent))
         return title
     fs = data.get("min_fs")
-    if fs is None and excluded_by_filter(data):  # spec 015, RF-5: not «no block is formed»
-        return tr("{analysis}: the mode filter excludes every block").format(analysis=name)
+    if fs is None and excluded_by_filter(data):  # spec 015, RF-5: not «no block is formed» (R01-12: or the size)
+        return all_excluded_title(analysis, data)
     if fs is None:
         return tr("{analysis}: no block is formed").format(analysis=name)
     drawn = None if row is None else row.get("fs")

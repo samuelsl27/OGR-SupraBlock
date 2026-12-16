@@ -150,14 +150,14 @@ def test_the_fingerprint_has_only_the_limits_ticked():
 
 def test_the_options_of_an_analysis_come_from_the_project():
     """Plan, «Las opciones vienen del proyecto»: the filter only when it excludes something; the limits ticked of that
-    failure."""
+    failure; the minimum size of the blocks only when one is ticked (review R01-12)."""
 
     project = default_project("metric_kpa")
-    assert extra_options(project, "wedge") == {"mode_filter": None, "scale": None}
+    assert extra_options(project, "wedge") == {"mode_filter": None, "minimum": None, "scale": None}
     flt = ModeFilter(applied=True, both=False)
     project = _scaled(project.with_section("mode_filter", flt), volume=5.0)
-    assert extra_options(project, "wedge") == {"mode_filter": flt, "scale": {"volume": 5.0}}
-    assert extra_options(project, "planar") == {"mode_filter": flt, "scale": None}
+    assert extra_options(project, "wedge") == {"mode_filter": flt, "minimum": None, "scale": {"volume": 5.0}}
+    assert extra_options(project, "planar") == {"mode_filter": flt, "minimum": None, "scale": None}
 
 
 # ------------------------------------------------------------ the persistence and the scaling (RF-14)
@@ -183,14 +183,14 @@ def test_the_scaling_and_the_persistence_keep_each_other_off():
 
 
 def test_the_files_of_earlier_versions_open_without_filter_nor_scaling():
-    assert fileformat.CURRENT_VERSION == 18
+    assert fileformat.CURRENT_VERSION == 19
     with analyses():  # the samples were written with no analysis registered
         for version in range(1, 14):
             loaded = fileformat.from_bytes((DATA / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
             assert loaded.converted_from == version, version
             assert loaded.project.section("mode_filter") == ModeFilter(), version
             assert loaded.project.section("scale") == Scale(), version
-        current = (DATA / "format_v18.ogrsb").read_bytes()
+        current = (DATA / "format_v19.ogrsb").read_bytes()
         assert fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
         thirteen = fileformat.from_bytes((DATA / "format_v13.ogrsb").read_bytes(), UNIT_KEYS)
         assert fileformat.to_bytes(thirteen.project, thirteen.results, "0.0.0", "0.0.0") == current

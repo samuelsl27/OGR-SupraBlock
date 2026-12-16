@@ -37,7 +37,7 @@ from ogr_suprablock.gui.history_dialog import HistoryDialog, step_names
 from ogr_suprablock.gui.joint_panel import JointPanel
 from ogr_suprablock.gui.project_settings import ProjectSettingsDialog
 from ogr_suprablock.gui.status_labels import NotesLabel, StatusLabel
-from ogr_suprablock.gui.views.common import analysis_icon, analysis_name, excluded_by_filter
+from ogr_suprablock.gui.views.common import all_excluded_title, analysis_icon, analysis_name, excluded_by_filter
 from ogr_suprablock.gui.views.controller import ViewsController
 
 
@@ -188,7 +188,8 @@ class MainWindow(QMainWindow):
             icon.setPixmap(analysis_icon(key))
             icon.setVisible(False)
             self.status_slot(key).setVisible(False)
-        for key in ("support", "viewing", "filter", "mode_filter", "hover"):  # mode_filter: spec 015, RF-3
+        # mode_filter: spec 015, RF-3; minimum_size: review R01-12, RF-2
+        for key in ("support", "viewing", "filter", "mode_filter", "minimum_size", "hover"):
             self.status_slot(key).setVisible(False)
 
     def _build_joint_panel(self) -> None:
@@ -306,6 +307,7 @@ class MainWindow(QMainWindow):
         self._show_toppling(states)
         self._show_spacing(optimization)
         self._show_mode_filter()  # spec 015, RF-3
+        self._show_minimum_size(states)  # review R01-12, RF-2
 
     def _show_wedge(self, states) -> None:
         """The minimum FS of the wedges in the status bar, with its criterion (spec 004, RF-5, RF-11, RF-13,
@@ -319,7 +321,7 @@ class MainWindow(QMainWindow):
         tip = ""
         if data.get("min_fs") is None:
             text = tr("Wedge: no wedge is formed") if not excluded_by_filter(data) else \
-                tr("{analysis}: the mode filter excludes every block").format(analysis=analysis_name("wedge"))
+                all_excluded_title("wedge", data)
             tip = self._reason_of(data)
         elif math.isinf(data["min_fs"]):
             text = tr("Wedge: stable without limit")
@@ -340,7 +342,7 @@ class MainWindow(QMainWindow):
         tip = ""
         if data.get("min_fs") is None:
             text = tr("Planar: no planar block is formed") if not excluded_by_filter(data) else \
-                tr("{analysis}: the mode filter excludes every block").format(analysis=analysis_name("planar"))
+                all_excluded_title("planar", data)
             tip = self._reason_of(data)
         elif math.isinf(data["min_fs"]):
             text = tr("Planar: stable without limit")
@@ -1333,7 +1335,11 @@ class MainWindow(QMainWindow):
         found = self.run("mode_filter_get")
         if found is None:
             return None
-        dialog = EditorDialog(ModeFilterEditor(found), lambda: tr("Failure Mode Filter"), self)
+        from ogr_suprablock.gui.slope_dialogs import units_of
+
+        # review R01-12: the minimum size is shown in the units of the project
+        dialog = EditorDialog(ModeFilterEditor(found, units_of(found["units"])), lambda: tr("Failure Mode Filter"),
+                              self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(self.apply_mode_filter)
         self.mode_filter_dialog = dialog
@@ -1421,6 +1427,32 @@ class MainWindow(QMainWindow):
         names = ", ".join(tr(OPTION_NAMES[key]).lower() for key in found)
         slot.setText(tr("Mode filter: excludes {modes}").format(modes=names))
         slot.setToolTip(tr("The blocks of these modes count as invalid: «Analysis > Failure Mode Filter…»"))
+        slot.setVisible(True)
+
+    def _show_minimum_size(self, states) -> None:
+        """Review R01-12, RF-2: «Minimum size: N blocks left out» in the status bar while a minimum is ticked, N of the
+        current results of the wedge and the planar failure (every sample of a probabilistic one); each failure in
+        its tip."""
+
+        slot = self.status_slot("minimum_size")
+        if not self.document.project.section("mode_filter").minimum.active():
+            slot.setVisible(False)
+            return
+        counts = {}
+        for key in ("wedge", "planar"):
+            result = self.document.results.get(key)
+            if key in states and states[key] is State.CURRENT and result is not None and result.data is not None:
+                left = result.data.get("excluded") or ()
+                counts[key] = sum(1 for r in left if r.get("excluded_by") == "minimum_size")
+        if not counts:
+            slot.setVisible(False)
+            return
+        total = sum(counts.values())
+        slot.setText(tr("Minimum size: 1 block left out") if total == 1 else
+                     tr("Minimum size: {count} blocks left out").format(count=total))
+        parts = "; ".join(f"{analysis_name(key)}: {count}" for key, count in counts.items())
+        slot.setToolTip(tr("{parts}. They count as valid blocks that do not fail: «Analysis > Failure Mode Filter…»")
+                        .format(parts=parts))
         slot.setVisible(True)
 
     def do_table_columns(self) -> None:

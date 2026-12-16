@@ -59,7 +59,9 @@ def _series(design) -> list[tuple[float, bool]]:
 
 
 def _rows_and_generated(project, analysis: str, samples, cancelled, progress, count) -> tuple[list, int]:
-    """The valid blocks of every sample of ``samples`` on ``project`` and the blocks they tried."""
+    """The valid blocks of every sample of ``samples`` on ``project`` and the blocks they tried. The blocks under the
+    minimum size are valid blocks that never fail (review R01-12, RF-1): they come among the rows, with their
+    ``excluded_by``, whose factor is ∞ for the counts (``probabilistic.summary.factor``)."""
 
     from ogr_suprablock.core.probabilistic.pool import evaluate
     from ogr_suprablock.core.probabilistic.variables import sample_project
@@ -71,8 +73,9 @@ def _rows_and_generated(project, analysis: str, samples, cancelled, progress, co
     attempts = tried(mean, analysis)  # with the blocks the mode filter excludes (spec 015, RF-2)
     found = evaluate(project, analysis, samples.names, samples.values, cancelled, progress, count)
     rows, generated = [], 0
-    for sample_rows, _excluded, combinations, _ in found:
+    for sample_rows, excluded, combinations, _ in found:
         rows.extend(sample_rows)
+        rows.extend(r for r in excluded if r.get("excluded_by") == "minimum_size")
         generated += attempts if combinations is None else combinations
     return rows, generated
 

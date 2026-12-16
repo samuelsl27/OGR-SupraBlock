@@ -2,7 +2,9 @@
 
 > Estado: hecha (2026-12-12), con el OK de la propietaria a la demostración. La propietaria pidió reevaluarla contra el
 > código y la bibliografía, planificarla y hacer todas sus tareas en una vez; contestó ese día la única duda que ninguna
-> fuente resolvía (decisión 3, cómo se escala el bloque plano).
+> fuente resolvía (decisión 3, cómo se escala el bloque plano). **Cambiada por R01-12 (2026-12-16)**: junto al filtro,
+> un volumen y un peso mínimos; los bloques menores quedan fuera de los resultados y cuentan como válidos que no fallan
+> (RF-18 a RF-21; formato 19).
 
 ## Dependencias
 
@@ -136,6 +138,27 @@ Datos y API:
   versión anterior abre sin filtro y sin escalado.
 - **RF-17** (ubicuo): EL SISTEMA tendrá las operaciones de la API para leer y cambiar el filtro y los límites, cada
   cambio un paso del historial que se deshace.
+
+El tamaño mínimo de los bloques (R01-12, 2026-12-16):
+
+- **RF-18** (opcional): DONDE el usuario marque en el diálogo del filtro un volumen mínimo, un peso mínimo o los dos
+  (grupo «Tamaño mínimo del bloque», activo con el filtro aplicado o sin él), EL SISTEMA dejará fuera de los
+  resultados de cuña y plana los bloques menores que alguno de ellos (el volumen y el peso que da su fila: por metro en
+  la plana por metro), antes de mirar su modo: de la tabla, las vistas, el bloque crítico y el FS mínimo, las
+  estadísticas y las gráficas, la sensibilidad, el sostenimiento optimizado y el diseño de banco, en determinista y en
+  cada muestra (con su peso específico).
+- **RF-19** (ubicuo): EL SISTEMA contará los bloques que deja fuera por tamaño como **válidos que no fallan** (en el
+  probabilístico y en las celdas del banco), no como inválidos (los del filtro de modos): la ayuda del programa de
+  referencia los descarta del análisis, y su tutorial de diseño de banco de cuñas publica 7607 válidas de 10 000 con
+  1 kN, las que da SupraBlock contándolos así (contándolos como inválidos bajarían a unas 7495).
+- **RF-20** (ubicuo): EL SISTEMA dirá cuántos deja fuera: la barra de estado («Tamaño mínimo: N bloques fuera», con el
+  reparto por rotura), la tabla con los excluidos («Menor que el tamaño mínimo»), el resumen probabilístico y el
+  informe (la fila «Tamaño mínimo del bloque» en los ajustes y la cuenta en los resultados); sin bloques, «Todos los
+  bloques son menores que el tamaño mínimo» o «El filtro de modos y el tamaño mínimo excluyen todos los bloques». El
+  vuelco no tiene tamaño mínimo y el diálogo lo dice.
+- **RF-21** (ubicuo): EL SISTEMA no tendrá mínimo por defecto; lo guardará en `mode_filter.minimum` (formato 19:
+  volumen 0,1 m³ y peso 1 kN, sin marcar) y un fichero anterior abre sin él; un valor sin marcar no entra en la huella;
+  `mode_filter_get` y `mode_filter_set` lo leen y lo cambian (lo dado se mezcla con lo que hay).
 
 ## Requisitos no funcionales
 

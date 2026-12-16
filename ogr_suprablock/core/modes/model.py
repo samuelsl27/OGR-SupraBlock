@@ -7,6 +7,10 @@ them by default): sliding on joints 1 and 2, on joint 1 only, on joint 2 only, o
 the basal joint, on joint 2 and the basal joint (the six of the file of the program of reference); infinitely stable
 blocks, blocks that slide upslope and blocks that lose contact with the joints (fall or lift off every face). The
 toppling has no filter (decision 4).
+
+**The minimum size** (review R01-12, RF-1 to RF-3): a minimum volume (m³) and a minimum weight (kN), each ticked or not
+with its value, independent of «applied»: the wedges and planar blocks smaller than one ticked are left out of the
+results and count as valid blocks that do not fail. None by default; the values not ticked change nothing.
 """
 
 from __future__ import annotations
@@ -27,6 +31,38 @@ OPTION_NAMES = {"both": "Sliding on joints 1 and 2", "joint_1": "Sliding on join
                 "upslope": "Sliding upslope", "lose_contact": "Losing contact with the joints"}
 
 
+#: the measures of the minimum size, in the order of the dialog (internal units: m³, kN)
+SIZE_MEASURES = ("volume", "weight")
+#: why a block is left out for its size (the ``excluded_by`` of its row; review R01-12)
+SIZE = "minimum_size"
+#: the reason of each block left out, as the table says it (keys of ``tr()``): the options and the size
+EXCLUDED_NAMES = {**OPTION_NAMES, SIZE: "Smaller than the minimum size"}
+
+
+@dataclass(frozen=True)
+class SizeLimit:
+    """A minimum of the size: ``active`` (ticked) and its ``value`` (internal unit, > 0)."""
+
+    active: bool = False
+    value: float = 1.0
+
+
+@dataclass(frozen=True)
+class MinimumSize:
+    """The minimum volume (m³) and weight (kN) of a block (review R01-12): none ticked by default."""
+
+    volume: SizeLimit = SizeLimit(False, 0.1)
+    weight: SizeLimit = SizeLimit(False, 1.0)
+
+    def of(self, measure: str) -> SizeLimit:
+        return getattr(self, measure)
+
+    def active(self) -> dict[str, float]:
+        """The minimums ticked, measure → value (empty: no minimum)."""
+
+        return {m: float(self.of(m).value) for m in SIZE_MEASURES if self.of(m).active}
+
+
 @dataclass(frozen=True)
 class ModeFilter:
     """The ``mode_filter`` section: ``applied`` and one flag per option of :data:`OPTIONS` (True: admitted)."""
@@ -41,6 +77,8 @@ class ModeFilter:
     stable: bool = True
     upslope: bool = True
     lose_contact: bool = True
+    #: the minimum size (review R01-12): it acts whether the filter is applied or not
+    minimum: MinimumSize = MinimumSize()
 
     def admits(self, option: str) -> bool:
         return bool(getattr(self, option))

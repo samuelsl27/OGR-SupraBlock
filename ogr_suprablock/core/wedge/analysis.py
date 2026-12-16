@@ -123,6 +123,8 @@ class WedgeOptions:
     persistence: JointLimit | None = None
     #: the failure mode filter (spec 015, RF-2): None when it excludes nothing
     mode_filter: ModeFilter | None = None
+    #: the minimum size of the blocks (review R01-12, RF-1), measure («volume», «weight») → value: None without one
+    minimum: Mapping[str, float] | None = None
     #: the limits the wedges are scaled to (spec 015, RF-10), key of the parameter → value: None without them
     scale: Mapping[str, float] | None = None
     #: the angle of Barton-Bandis limited to 70° (R01-04, RF-1); without it, as OGR-CoreBlock 005 leaves it (RF-4)
@@ -591,7 +593,7 @@ def wedge_results(slope: Slope, joints: Joints, options: WedgeOptions = WedgeOpt
                "min_fs": None, "reason": None, "problems": [p.as_dict() for p in geometry.problems],
                "water": water_summary(options.water, slope.tension_crack.exists), "loads": loads_summary(options.loads),
                "support": support_summary(options.support), "optimization": None, "excluded": [],
-               "mode_filter": filtering.summary(options.mode_filter), "scale": {"limits": dict(options.scale or {})},
+               "mode_filter": filtering.summary(options.mode_filter), "minimum_size": filtering.minimum_summary(options.minimum), "scale": {"limits": dict(options.scale or {})},
                "barton_bandis_limit": bool(options.barton_bandis_limit)}  # R01-04, RF-2
     if geometry.problems:
         summary["reason"] = geometry.problems[0].as_dict()
@@ -613,7 +615,8 @@ def wedge_results(slope: Slope, joints: Joints, options: WedgeOptions = WedgeOpt
     wedges = [wedges[i] for i in order]
     for number, wedge in enumerate(wedges, start=1):
         wedge["id"] = number  # numbered before the filter: the number of a wedge does not change with it (decision 9)
-    wedges, excluded = filtering.split("wedge", wedges, options.mode_filter)  # spec 015, RF-2
+    wedges, excluded = filtering.split("wedge", wedges, options.mode_filter,
+                                         options.minimum)  # spec 015, RF-2; R01-12, RF-1
     summary["wedges"], summary["excluded"] = wedges, excluded
     summary["skipped"] = sorted(skipped, key=lambda s: (s["joints"], s["basal"] or 0))
     if wedges:
@@ -623,7 +626,7 @@ def wedge_results(slope: Slope, joints: Joints, options: WedgeOptions = WedgeOpt
         kept_bolts(wedges, critical["id"])
         kept_bolts(excluded, None)
     elif excluded:  # spec 015, RF-5: not «no block is formed»
-        summary["reason"] = say("filter.all_excluded").as_dict()
+        summary["reason"] = filtering.all_excluded(excluded).as_dict()  # R01-12, RF-2
         kept_bolts(excluded, None)
     elif summary["skipped"]:
         codes = Counter(s["reason"]["code"] for s in summary["skipped"])

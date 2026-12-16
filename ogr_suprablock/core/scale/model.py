@@ -123,11 +123,13 @@ def scale_blocked(project) -> Said | None:
 
 def extra_options(project, analysis: str) -> dict:
     """The options of the wedge or the planar analysis that come from these sections (plan, «Las opciones vienen del
-    proyecto»): the mode filter and the limits of that failure (None when they do nothing)."""
+    proyecto»): the mode filter, the minimum size of the blocks (review R01-12) and the limits of that failure (None when
+    they do nothing)."""
 
     from ogr_suprablock.core.modes.model import effective
 
     found = project.sections.get("mode_filter")
     scale = project.sections.get("scale")
     limits = scale.of(analysis).active() if scale is not None else {}
-    return {"mode_filter": found if effective(found) else None, "scale": limits or None}
+    minimum = found.minimum.active() if found is not None else {}
+    return {"mode_filter": found if effective(found) else None, "minimum": minimum or None, "scale": limits or None}

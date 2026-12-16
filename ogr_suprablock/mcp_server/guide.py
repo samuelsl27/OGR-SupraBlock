@@ -77,8 +77,10 @@ quantity, units|project_id, to='units'|'internal')` converts when you need it.
   `force_application_set`), support (`bolt_properties_set`, `bolt_patterns_set` with its optimization,
   `spot_bolts_set`, `shotcrete_set`).
 * Analyses: `settings_set` (failures, design factor of safety and standard, wedge shape, planar orientation
-  definition, toppling block generation and model, probabilistic analysis and its samples), `mode_filter_set`,
-  `scale_set`, `bench_set` (persistence and bench design), `sensitivity_run`.
+  definition, toppling block generation and model, probabilistic analysis and its samples), `mode_filter_set`
+  (with `minimum`: a minimum volume in m3 and weight in kN, `{"weight": {"active": true, "value": 1}}`; the wedges and
+  planar blocks under it are left out and count as valid blocks that do not fail), `scale_set`, `bench_set`
+  (persistence and bench design), `sensitivity_run`.
 
 ## Results
 * `results_table(analysis)`: the rows (one per block) with their columns and units, the critical block and the least

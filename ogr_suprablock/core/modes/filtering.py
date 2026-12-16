@@ -18,6 +18,11 @@ option that excludes it, the first in the order of the dialog.
 
 A block held by its active bolts (mode ``held``, review R01-05) does not move on any joint: no option excludes it, not
 even «infinitely stable», which is the block no force can move.
+
+**The minimum size** (review R01-12, RF-1): before the modes, a block whose volume or weight (as its row gives them:
+per metre for a planar block per metre) is under a minimum ticked is left out with ``excluded_by = "minimum_size"``,
+whether the filter is applied or not. Unlike a block the filter excludes (invalid), it counts as a valid block that
+does not fail (``probabilistic.summary``, ``bench.design``).
 """
 
 from __future__ import annotations
@@ -27,7 +32,8 @@ from typing import Mapping, Sequence
 import numpy as np
 from ogr_coreblock.mechanics import FailureMode, mode_allowed
 
-from ogr_suprablock.core.modes.model import OPTIONS, ModeFilter, effective, excludes
+from ogr_suprablock.core.messages import say
+from ogr_suprablock.core.modes.model import OPTIONS, SIZE, ModeFilter, effective, excludes
 
 #: the mode of a row (specs 004, 005) → that of OGR-CoreBlock 006
 _CODES = {"stable": FailureMode.STABLE, "falls": FailureMode.FALLS, "lifts": FailureMode.LIFTS,
@@ -99,16 +105,39 @@ def admitted(analysis: str, rows: Sequence[Mapping], found: ModeFilter) -> np.nd
     return passing
 
 
-def split(analysis: str, rows: Sequence[Mapping], found: ModeFilter | None) -> tuple[list[dict], list[dict]]:
+def smaller(row: Mapping, minimum: Mapping[str, float] | None) -> bool:
+    """Whether a block is under one of the minimums ticked (review R01-12): ``minimum`` measure → value."""
+
+    for measure, value in (minimum or {}).items():
+        found = row.get(measure)
+        if found is not None and float(found) < float(value):
+            return True
+    return False
+
+
+def split(analysis: str, rows: Sequence[Mapping], found: ModeFilter | None,
+          minimum: Mapping[str, float] | None = None) -> tuple[list[dict], list[dict]]:
     """The rows the filter admits and those it excludes (RF-2, RF-4), each excluded one with ``excluded_by``: the
-    first option of the dialog that excludes it. Without a filter that excludes something, every row passes."""
+    blocks under the minimum size first (``"minimum_size"``, review R01-12), then the first option of the dialog that
+    excludes it. Without a minimum nor a filter that excludes something, every row passes."""
 
     rows = [dict(row) for row in rows]
-    if not effective(found) or analysis not in ("wedge", "planar"):
+    if analysis not in ("wedge", "planar"):
         return rows, []
+    out: list[dict] = []
+    if minimum:
+        kept = []
+        for row in rows:
+            if smaller(row, minimum):
+                out.append({**row, "excluded_by": SIZE})
+            else:
+                kept.append(row)
+        rows = kept
+    if not effective(found):
+        return rows, out
     passing = admitted(analysis, rows, found)
     cleared = set(excludes(found))
-    kept, out = [], []
+    kept = []
     for row, ok in zip(rows, passing):
         if ok:
             kept.append(row)
@@ -116,6 +145,25 @@ def split(analysis: str, rows: Sequence[Mapping], found: ModeFilter | None) -> t
         reason = next((c for c in categories(analysis, row) if c in cleared), None)
         out.append({**row, "excluded_by": reason})
     return kept, out
+
+
+def all_excluded(excluded: Sequence[Mapping]):
+    """Why a failure has no block when every one it formed is left out (spec 015, RF-5; review R01-12, RF-2): the
+    minimum size, the mode filter, or both."""
+
+    sizes = {row.get("excluded_by") == SIZE for row in excluded}
+    if sizes == {True}:
+        return say("size.all_excluded")
+    if sizes == {False}:
+        return say("filter.all_excluded")
+    return say("filter_size.all_excluded")
+
+
+def minimum_summary(minimum: Mapping[str, float] | None) -> dict:
+    """The minimums a result was computed with (review R01-12, RF-2): each measure, None when not ticked."""
+
+    minimum = minimum or {}
+    return {"volume": minimum.get("volume"), "weight": minimum.get("weight")}
 
 
 def summary(found: ModeFilter | None) -> dict:

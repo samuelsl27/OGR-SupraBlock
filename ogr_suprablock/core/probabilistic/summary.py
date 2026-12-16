@@ -15,6 +15,9 @@ and the deviation over the design factor: β = (μ − FS_d)/σ and β_LN = ln((
 is OGR-CoreBlock 010's (``fs_statistics``, ``value_statistics``): nothing is counted here but which factor each block
 has.
 
+A block left out for being under the minimum size (review R01-12, RF-1) is a **valid block that does not fail**: it
+counts among the valid and the stable ones (``discarded`` says how many), not in the statistics of the factor.
+
 With a cap (RF-14, only when asked), the factors above it and the infinite ones take the cap, as the reference program
 does with 100, and enter the statistics.
 
@@ -39,6 +42,8 @@ def factor(row: Mapping) -> float:
     toppling stops at its upper limit (RF-13)."""
 
     fs = row.get("fs")
+    if row.get("excluded_by") == "minimum_size":  # review R01-12: valid, never failing (the bench counts it so)
+        return math.inf
     if fs is None or row.get("limited") == "upper":
         return math.inf
     return float(fs)
@@ -75,6 +80,14 @@ def summary(data: Mapping, analysis: str, cap: float | None = None) -> dict:
            "finite": int(found.finite_count[0]), "infinite_fraction": _number(found.infinite_fraction[0]),
            "probability_of_failure": _number(found.probability_of_failure[0]),
            "probability_of_sliding": _number(found.probability_of_sliding[0]), "cap": None}
+    # review R01-12, RF-1: the blocks under the minimum size are valid blocks that do not fail
+    discarded = sum(1 for row in data.get("excluded") or () if row.get("excluded_by") == "minimum_size")
+    out["discarded"] = discarded
+    if discarded:
+        out["valid"] += discarded
+        out["invalid"] -= discarded
+        out["stable"] += discarded
+        out["probability_of_sliding"] = out["failed"] / out["valid"]
     mean, std = float(found.mean[0]), float(found.std[0])
     minimum, maximum = float(found.minimum[0]), float(found.maximum[0])
     if cap is not None:
