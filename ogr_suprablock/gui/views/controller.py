@@ -251,6 +251,8 @@ class ViewsController(QObject):
                 self._attach_pane(pane)
         for analysis in list(self.tabs):
             if analysis not in active:
+                if self.tabs[analysis].section.drawing is not None:
+                    self.tabs[analysis].section.stop_drawing(quiet=True)  # review R01-18, RF-2
                 self.area.remove(analysis)
                 self.tabs.pop(analysis)
         for analysis in active:
@@ -258,7 +260,7 @@ class ViewsController(QObject):
                 tab = AnalysisTab(analysis)
                 self._connect_pane(tab.pane)
                 tab.section.status.connect(self._section_status)
-                tab.section.surface_drawn.connect(lambda points: self.window.apply_surface({"points": points}))
+                tab.section.surface_drawn.connect(self.window.surface_drawn)
                 tab.section.table_requested.connect(self.window.open_surface_table)
                 tab.section.drawing_finished.connect(self.window.refresh_actions)
                 tab.show_section(self.state.sections.get(analysis, True))
@@ -547,7 +549,7 @@ class ViewsController(QObject):
         else:
             slot.setVisible(False)
         hover = window.status_slot("hover")
-        hover.setVisible(bool(self._hover) and self.views().display["data_tips"] != "none")
+        hover.setVisible(self._hover_shown())
 
     # ------------------------------------------------------------ the user
 
@@ -866,7 +868,13 @@ class ViewsController(QObject):
         self._hover = text
         slot = self.window.status_slot("hover")
         slot.setText(text)
-        slot.setVisible(bool(text) and self.views().display["data_tips"] != "none")
+        slot.setVisible(self._hover_shown())
+
+    def _hover_shown(self) -> bool:
+        """What is under the pointer is shown unless the data tips are off; while the phreatic surface is drawn, always:
+        it says how to finish (review R01-18, RF-2)."""
+
+        return bool(self._hover) and (self.views().display["data_tips"] != "none" or self.drawing())
 
     # ------------------------------------------------------------ table
 

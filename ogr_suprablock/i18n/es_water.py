@@ -48,6 +48,8 @@ ES: dict[str, str] = {
         "freática…».",
     "Phreatic surface of {count} points: edit it with «Slope > Edit Phreatic Surface…»":
         "Superficie freática de {count} puntos: edítala con «Talud > Editar superficie freática…»",
+    "Phreatic surface of {count} points: only the method «Water surface» uses it":
+        "Superficie freática de {count} puntos: solo la usa el método «Superficie freática»",
     # «Joints > Properties…» (RF-23)
     "Joint water pressure": "Presión de agua en la junta",
     "The groundwater method of the project is chosen in «Slope > Properties…».":
@@ -83,6 +85,11 @@ ES: dict[str, str] = {
     "There is no phreatic surface: add it with «Add Phreatic Surface…»":
         "No hay superficie freática: añádela con «Añadir superficie freática…»",
     "Phreatic Surface": "Superficie freática",
+    # the method that uses the surface, offered (review R01-18, RF-1)
+    "The groundwater method is «{method}»: the phreatic surface is not used in the calculation. Only the method «Water surface» uses it.":
+        "El método del agua subterránea es «{method}»: la superficie freática no se usa en el cálculo. Solo la usa el método «Superficie freática».",
+    "Use «Water surface»": "Usar «Superficie freática»",
+    "Keep «{method}»": "Dejar «{method}»",
     # the steps of the history (RF-19, RF-20)
     "Phreatic surface": "Superficie freática",
     "Delete phreatic surface": "Borrar superficie freática",

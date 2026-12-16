@@ -885,7 +885,8 @@ class MainWindow(QMainWindow):
 
     def _default_surface(self) -> list:
         """Spec 007, RF-18: two points at the elevation of the groundwater, from the toe of the slope to one height of
-        the slope behind the crest."""
+        the slope behind the crest. The toe, which the program computes, with the decimals of the coordinates (review
+        R01-18, RF-3: it proposed -7.279404685); the elevation and the height, which the user gave, as they are."""
 
         project = self.document.project
         slope = project.section("slope")
@@ -893,7 +894,25 @@ class MainWindow(QMainWindow):
         height = slope.face.height
         toe = -height / math.tan(math.radians(geometry.face_angle)) if geometry.face_angle is not None else -height
         elevation = project.section("water").groundwater.elevation
-        return [(toe, elevation), (height, elevation)]
+        return [(self.proposed(toe), elevation), (height, elevation)]
+
+    def proposed(self, value: float) -> float:
+        """A coordinate the program proposes (a point it computes or a click), in m, rounded to the decimals of the
+        coordinates of the project in its length unit (review R01-18, RF-3); what the user types is not rounded."""
+
+        from ogr_coreblock.units import Quantity
+
+        from ogr_suprablock.gui.slope_dialogs import units_of
+
+        project = self.document.project
+        units = units_of(project.units)
+        places = int(project.section("views").display["decimals"]["coordinate"])
+        return units.internal(round(units.shown(float(value), Quantity.COORDINATE), places), Quantity.COORDINATE)
+
+    def surface_drawn(self, points) -> None:
+        """Spec 010, RF-26: the points clicked on the 2D section, as proposed (review R01-18, RF-3), put in one step."""
+
+        self.apply_surface({"points": [[self.proposed(x), self.proposed(z)] for x, z in points]})
 
     def do_phreatic_edit(self) -> None:
         self._open_surface(list(self.document.project.section("water").phreatic_surface))
@@ -909,12 +928,67 @@ class MainWindow(QMainWindow):
         editor = PhreaticSurfaceEditor(points, units_of(self.document.project.units))
         dialog = EditorDialog(editor, lambda: tr("Phreatic Surface"), self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        dialog.applied.connect(lambda values: self.apply_surface(values))
+        # review R01-18, RF-1: the method that uses the surface is offered once, when the table closes (OK, or Apply
+        # and then Cancel): while it is open the question could not be answered
+        put = {"surface": False}
+
+        def applied(values) -> None:
+            put["surface"] = self.apply_surface(values, offer=False) or put["surface"]
+
+        dialog.applied.connect(applied)
+        dialog.finished.connect(lambda _result: put["surface"] and self.offer_surface_method())
         self.water_dialog = dialog
         dialog.open()
 
-    def apply_surface(self, values: dict) -> None:
-        if self.run("phreatic_surface_set", compute=False, **values) is not None:
+    def apply_surface(self, values: dict, offer: bool = True) -> bool:
+        """The phreatic surface in one step through the API; whether it was put. With ``offer``, the method that uses
+        it is offered if the one chosen does not (review R01-18, RF-1)."""
+
+        if self.run("phreatic_surface_set", compute=False, **values) is None:
+            return False
+        self.changed()
+        if offer:
+            self.offer_surface_method()
+        return True
+
+    def offer_surface_method(self) -> None:
+        """Review R01-18, RF-1: a phreatic surface put while the method of the groundwater does not use it (it was
+        drawn with «Elevation» and the factor of safety did not change, without a word). A question that blocks
+        nothing (B9; no modal dialog in tested code) offers «Water surface» as its own step of the history, which Undo
+        takes back leaving the surface; or keeping the method, which may be chosen on purpose. One at a time."""
+
+        from ogr_suprablock.core.water.model import WATER_SURFACE
+        from ogr_suprablock.gui.water_dialogs import METHOD_NAMES
+
+        water = self.document.project.section("water")
+        method = water.groundwater.method
+        if method == WATER_SURFACE or len(water.phreatic_surface) < 2:
+            return
+        box = getattr(self, "surface_question", None)
+        if box is not None and isValid(box) and box.isVisible():
+            return
+        name = tr(METHOD_NAMES[method])
+        box = QMessageBox(QMessageBox.Icon.Question, tr("Phreatic Surface"),
+                          tr("The groundwater method is «{method}»: the phreatic surface is not used in the "
+                             "calculation. Only the method «Water surface» uses it.").format(method=name),
+                          QMessageBox.StandardButton.NoButton, self)
+        use = box.addButton(tr("Use «Water surface»"), QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(tr("Keep «{method}»").format(method=name), QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(use)
+        box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        box.setWindowModality(Qt.WindowModality.NonModal)
+        box.buttonClicked.connect(lambda button: button is use and self._use_surface_method())
+        self.surface_question = box
+        box.show()
+
+    def _use_surface_method(self) -> None:
+        from ogr_suprablock.core.water.model import WATER_SURFACE
+
+        water = self.document.project.section("water")
+        if water.groundwater.method == WATER_SURFACE or len(water.phreatic_surface) < 2:
+            return  # changed meanwhile: nothing left to offer
+        if self.run("slope_properties_set", water={"groundwater": {"method": WATER_SURFACE}},
+                    compute=False) is not None:
             self.changed()
 
     def do_phreatic_delete(self) -> None:
@@ -1960,7 +2034,7 @@ class MainWindow(QMainWindow):
         RF-18 of spec 007 when there are fewer than two."""
 
         if len(points) >= 2:
-            self._open_surface([tuple(p) for p in points])
+            self._open_surface([(self.proposed(x), self.proposed(z)) for x, z in points])  # review R01-18, RF-3
         else:
             self._open_surface(self._default_surface())
         self.refresh_actions()

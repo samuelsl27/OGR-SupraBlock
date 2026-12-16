@@ -227,6 +227,9 @@ MESSAGES: dict[str, str] = {
     "water.surface_order": "{path}: the x of each point of the phreatic surface must be greater than that of the "
                            "point before ({previous}), not {found}",
     "water.no_surface": "Missing phreatic surface: the joints are computed dry",
+    # a phreatic surface the method does not use (review R01-18, RF-4)
+    "water.surface_unused": "The phreatic surface is not used: only the groundwater method «Water surface» "
+                            "uses it",
     # «percent filled» (review R01-30, RF-3)
     "water.percent_no_crack": "The peak pressure at the base of the tension crack needs a tension crack: the joints "
                               "are computed dry",

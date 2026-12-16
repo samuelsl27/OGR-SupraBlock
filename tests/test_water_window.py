@@ -78,7 +78,8 @@ def test_add_opens_two_points_at_the_elevation_of_the_groundwater_and_ok_puts_th
         dialog = window.water_dialog
         toe = -15.0 / math.tan(math.radians(65.0))
         points = dialog.editor.points()
-        assert len(points) == 2 and math.isclose(points[0][0], toe, abs_tol=1e-6) and points[1] == (15.0, -4.0)
+        # review R01-18, RF-3: the toe the program computes, with the decimals of the coordinates (2)
+        assert len(points) == 2 and points[0][0] == round(toe, 2) and points[1] == (15.0, -4.0)
         assert points[0][1] == -4.0 and _ok(dialog).isEnabled()
         dialog.accept()
         qapp().processEvents()
