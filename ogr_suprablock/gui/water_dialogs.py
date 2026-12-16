@@ -251,6 +251,9 @@ class WaterEditor(QWidget):
                                "Phreatic Surface…»."), "error"),
                 "surface": (tr("Phreatic surface of {count} points: edit it with «Slope > Edit Phreatic "
                                "Surface…»").format(count=len(self.water.phreatic_surface)), "muted"),
+                # review R01-18, RF-4: a surface this method leaves out of the calculation
+                "unused": (tr("Phreatic surface of {count} points: only the method «Water surface» uses "
+                              "it").format(count=len(self.water.phreatic_surface)), "muted"),
                 "none": ("", "")}
 
     def _note(self, method: str) -> tuple[str, str]:
@@ -259,7 +262,7 @@ class WaterEditor(QWidget):
             missing = self.peak.currentData() == CRACK_BASE and not self.crack
             return texts["percent_no_crack" if missing else "percent"]
         if method != WATER_SURFACE:
-            return texts["none"]
+            return texts["unused" if len(self.water.phreatic_surface) >= 2 else "none"]
         return texts["missing" if len(self.water.phreatic_surface) < 2 else "surface"]
 
     def _reserve_note(self, width: int | None = None) -> None:

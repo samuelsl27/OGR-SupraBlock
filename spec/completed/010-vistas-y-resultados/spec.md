@@ -6,7 +6,8 @@
 > crear y al cambiar su dirección (OGR-CoreBlock `v0.1.11`), encuadra el talud entero tras cada cálculo y al cambiar de
 > tamaño, y tiene «Zoom to Slope» / «Encuadrar el talud» y «Zoom to Block» / «Encuadrar el bloque» (RF-32 a RF-34).
 > Desde OGR-CoreBlock `v0.1.12` (2026-12-16) encuadra la vista del núcleo (`frame="all"` y sus dos órdenes,
-> «Encuadrar todo» y «Encuadrar»); el programa ya no encuadra por su cuenta.
+> «Encuadrar todo» y «Encuadrar»); el programa ya no encuadra por su cuenta. **Cambiada por R01-18 (2026-12-16)**:
+> el dibujo de la superficie freática deja de pedir puntos en la barra al acabar y los redondea (RF-26).
 
 ## Dependencias
 
@@ -128,7 +129,7 @@ Barra de estado, datos al pasar y opciones:
 Recibido de las specs 006–009:
 
 - **RF-25** (evento): CUANDO el usuario elija «Toppling Block Details…» / «Detalle de los bloques de vuelco…», EL SISTEMA mostrará, para la junta de vuelco vista, una fila por bloque desde el pie con lo que la 006 da de cada uno (tipo, altura, área, peso, FS, modo, fuerzas de vuelco y de deslizamiento, fuerza transmitida, altura y posición relativa del punto de aplicación, corte en la junta, normal y corte en la base, tracción en la base), con unidades y exportable a CSV y Excel; gris con su motivo sin vuelco.
-- **RF-26** (evento): CUANDO el usuario elija «Add Phreatic Surface» / «Añadir superficie freática» con la sección 2D a la vista, EL SISTEMA tomará cada clic sobre la sección como un punto (x, distancia horizontal detrás del origen, y z, cota desde la del origen, como la 007), con la línea provisional, terminará con Intro, doble clic o el menú contextual y cancelará con Escape; la tecla «t» abre la tabla de coordenadas de la 007. Desde «Todos los análisis», la orden abre la pestaña del análisis activo con su sección (B6).
+- **RF-26** (evento): CUANDO el usuario elija «Add Phreatic Surface» / «Añadir superficie freática» con la sección 2D a la vista, EL SISTEMA tomará cada clic sobre la sección como un punto (x, distancia horizontal detrás del origen, y z, cota desde la del origen, como la 007), con la línea provisional, terminará con Intro, doble clic o el menú contextual y cancelará con Escape; la tecla «t» abre la tabla de coordenadas de la 007. Desde «Todos los análisis», la orden abre la pestaña del análisis activo con su sección (B6). **Cambiado por R01-18 (2026-12-16)**: mientras se dibuja, la barra de estado da las coordenadas y qué hacer (también con los «data tips» apagados); al acabar el dibujo, sea como sea (también al quitar la pestaña), deja de pedir los puntos; los puntos del ratón se redondean a los decimales de las coordenadas del proyecto.
 - **RF-27** (ubicuo): EL SISTEMA dibujará la superficie freática en la sección 2D (con su prolongación horizontal más allá del primer y último punto en trazo discontinuo y el relleno de agua si está marcado) y en 3D extruida a lo largo de la cresta, translúcida.
 - **RF-28** (opcional): DONDE esté marcada «Show Water Contours» / «Mostrar contornos de agua», EL SISTEMA coloreará cada cara del bloque visto con la presión del agua (la freática sobre las juntas y la grieta, la encharcada sobre las caras libres; la API de la 007) y mostrará su escala «Water pressure (kPa)» / «Presión de agua (kPa)» en la unidad del proyecto; gris con «The model is dry» / «El modelo está en seco» sin agua.
 - **RF-29** (evento): CUANDO el usuario elija «Contour Options…» / «Opciones de contornos…», EL SISTEMA abrirá la pieza de contornos de OGR-GUI con rango automático o dado, número o tamaño de intervalos (8 por defecto) y tabla de colores, con vista previa; se guardan con las opciones de visualización.

@@ -366,18 +366,25 @@ class SectionView(QWidget):
         if self.section is None or not self.section.rock:
             return
         x, z = self.to_model(event.position())
-        self.status.emit(tr("x = {x}, z = {z}").format(x=self.write(x, "coordinate"), z=self.write(z, "coordinate")))
+        text = tr("x = {x}, z = {z}").format(x=self.write(x, "coordinate"), z=self.write(z, "coordinate"))
         if self.drawing is not None:
+            # review R01-18, RF-2: while it draws, what to do stays beside the coordinates
+            text = f"{text} · {self.drawing_prompt()}"
             self._cursor = event.position()
             self.update()
+        self.status.emit(text)
+
+    @staticmethod
+    def drawing_prompt() -> str:
+        return tr("Click the points of the phreatic surface from left to right; Enter finishes, Escape cancels, T "
+                  "opens the table")
 
     def start_drawing(self) -> None:
         self.drawing = []
         self._cursor = None
         self.setCursor(Qt.CursorShape.CrossCursor)
         self.setFocus()
-        self.status.emit(tr("Click the points of the phreatic surface from left to right; Enter finishes, Escape "
-                            "cancels, T opens the table"))
+        self.status.emit(self.drawing_prompt())
         self.update()
 
     def add_point(self, x: float, z: float) -> bool:
@@ -402,11 +409,17 @@ class SectionView(QWidget):
         else:
             self.status.emit(tr("A phreatic surface needs two points or more"))
 
-    def stop_drawing(self) -> None:
+    def stop_drawing(self, quiet: bool = False) -> None:
+        """The drawing ends, however it ends: the status bar stops asking for points (review R01-18, RF-2: the text
+        stayed in its place until the pointer moved over a section, for the rest of the session). ``quiet``: without
+        ``drawing_finished``, for a view taken away while it draws."""
+
         self.drawing = None
         self._cursor = None
         self.unsetCursor()
-        self.drawing_finished.emit()
+        self.status.emit("")
+        if not quiet:
+            self.drawing_finished.emit()
         self.update()
 
     def mousePressEvent(self, event) -> None:  # noqa: N802 (Qt API)

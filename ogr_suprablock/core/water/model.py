@@ -182,12 +182,15 @@ def check_water(water: Water, path: str = "model.water") -> None:
 def water_problems(water: Water, crack: bool = True, toppling: bool = False) -> tuple[Said, ...]:
     """What the water says while it is computed (RF-13): the method «water surface» without a surface computes
     the joints dry. With «percent filled» (review R01-30, RF-3): the peak at the base of the crack of a slope without
-    one (``crack`` False) computes the joints dry, and the toppling (``toppling`` True: it is computed) is dry."""
+    one (``crack`` False) computes the joints dry, and the toppling (``toppling`` True: it is computed) is dry. A
+    phreatic surface another method leaves out of the calculation (review R01-18, RF-4)."""
 
     groundwater = water.groundwater
     if groundwater.method == WATER_SURFACE and len(water.phreatic_surface) < 2:
         return (say("water.no_surface"),)
     out = []
+    if groundwater.method != WATER_SURFACE and len(water.phreatic_surface) >= 2:
+        out.append(say("water.surface_unused"))
     if groundwater.method == PERCENT_FILLED:
         if groundwater.peak == CRACK_BASE and not crack:
             out.append(say("water.percent_no_crack"))

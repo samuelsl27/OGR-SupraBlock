@@ -6,7 +6,10 @@
 > 1–3 son suyas; el resto son lecturas de la documentación y de los resultados de la referencia, con su evidencia,
 > al final. **Cambiada por R01-30 (2026-12-16)**: un quinto método, «Por llenado» (`percent_filled`), con el
 > porcentaje y la posición del máximo (a media altura, en el pie, en la base de la grieta), para la cuña y la plana
-> (formato 18); el vuelco queda en seco con él. Ver «Fuera de alcance» y la decisión 12.
+> (formato 18); el vuelco queda en seco con él. Ver «Fuera de alcance» y la decisión 12. **Cambiada por R01-18
+> (2026-12-16)**: una superficie que el método no usa se dice (`water.surface_unused`, en la barra, la página del agua
+> y la API) y, al ponerla, se ofrece el método «Superficie freática» en una pregunta que no bloquea; el pie del talud
+> que propone la tabla (RF-18) va con los decimales de las coordenadas del proyecto.
 
 ## Dependencias
 
@@ -173,7 +176,8 @@ La superficie freática:
   de la cresta), y z la cota desde la del origen; la guarda aunque el método sea otro.
 - **RF-18** (evento): CUANDO el usuario elija «Add Phreatic Surface…» / «Añadir superficie freática…», EL
   SISTEMA abrirá la tabla de coordenadas con dos puntos a la cota del agua subterránea, del pie del talud a una
-  altura del talud por detrás de la cresta, para editarlos.
+  altura del talud por detrás de la cresta, para editarlos. **Cambiado por R01-18 (2026-12-16)**: el pie, que
+  calcula el programa, con los decimales de las coordenadas del proyecto; la cota y la altura, como están.
 - **RF-19** (evento): CUANDO el usuario elija «Edit Phreatic Surface…» / «Editar superficie freática…», EL
   SISTEMA abrirá una tabla de coordenadas (x, z) editable, en la unidad del proyecto, con filas que se añaden
   y se borran, pegar desde el portapapeles e importar desde un fichero de texto o CSV, que valida en línea
