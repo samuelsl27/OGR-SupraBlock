@@ -605,6 +605,7 @@ class MainWindow(QMainWindow):
         window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.report_window = window
         window.show()
+        window.fill()  # once it is seen: it says that it prepares the report (R01-10, RF-5)
         return window
 
     def print_footer(self) -> str:

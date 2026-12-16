@@ -64,6 +64,16 @@ class Context:
         q = unit_systems.quantity(quantity)
         return unit_systems.write(number, q, self.units, self.decimals.of(q))
 
+    def grid(self, header, rows, numbers=()) -> str:
+        """A table of the report (``html.grid``), split by its columns when it is wider than the page of the options
+        (R01-10, RF-2), with the note of each part in the language of the report."""
+
+        from ogr_suprablock.api.report import html
+        from ogr_suprablock.api.report.texts import FRAME
+
+        width = html.content_width_pt(self.project.section("report").page_size)
+        return html.grid(header, rows, numbers, width=width, part=self.t(FRAME["table_part"]))
+
     def choice(self, key: str) -> str:
         return self.t(CHOICES.get(key, key))
 

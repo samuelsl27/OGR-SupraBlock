@@ -27,14 +27,14 @@ from PySide6.QtGui import (
     QTextCursor,
     QTextDocument,
     QTextFormat,
+    QTextOption,
 )
 
-from ogr_suprablock.api.report.html import FONTS
+from ogr_suprablock.api.report.html import FONTS, MARGIN_MM
 from ogr_suprablock.api.report.texts import FRAME
 from ogr_suprablock.core.messages import Said, say
 
 REFERENCE_DPI = 300
-MARGIN_MM = 15.0
 #: the height of the band of the header and of the footer
 BAND_MM = 10.0
 PAGE_SIZES = {"a4": QPageSize.PageSizeId.A4, "letter": QPageSize.PageSizeId.Letter}
@@ -73,6 +73,11 @@ class ReportPages:
         self.document = QTextDocument()
         self.document.documentLayout().setPaintDevice(self._reference)
         self.document.setDocumentMargin(0.0)
+        # R01-10, RF-2: lines break only between words (Qt breaks anywhere by default: «Topplin g»); a table too wide
+        # for the page comes split by its columns from the API
+        option = self.document.defaultTextOption()
+        option.setWrapMode(QTextOption.WrapMode.WordWrap)
+        self.document.setDefaultTextOption(option)
         self.document.setHtml(found["html"])
         self.document.setPageSize(QSizeF(self.width, self.body))
         self._keep_together()
@@ -96,9 +101,22 @@ class ReportPages:
                                else QTextFormat.PageBreakFlag.PageBreak_Auto)
         QTextCursor(block).setBlockFormat(fmt)
 
+    @staticmethod
+    def _first_content(block):
+        """The block that must share the page of the heading before ``block``: ``block`` itself or, when it opens a
+        table, the first cell of its first row of data (after the rows of its header, which repeat on each page):
+        a heading with only the header of its table is as alone (R01-10, RF-4)."""
+
+        table = QTextCursor(block).currentTable()
+        if table is None:
+            return block
+        row = min(table.format().headerRowCount(), table.rows() - 1)
+        return table.cellAt(row, 0).firstCursorPosition().block()
+
     def _keep_together(self) -> None:
-        """A picture that would cross the foot of a page, and a heading left alone at the foot of one, start the next
-        page (``QTextDocument`` splits neither by itself: a slice of the picture was painted at the foot)."""
+        """A picture that would cross the foot of a page, and a heading left alone at the foot of one (with nothing of
+        its content, or only the header of its table: R01-10, RF-4), start the next page (``QTextDocument`` splits
+        neither by itself: a slice of the picture was painted at the foot)."""
 
         layout = self.document.documentLayout()
         for _ in range(200):  # each break moves what follows: look again from the start
@@ -115,7 +133,7 @@ class ReportPages:
                     elif block.blockFormat().headingLevel() > 0:
                         following = block.next()
                         if following.isValid():
-                            after = layout.blockBoundingRect(following)
+                            after = layout.blockBoundingRect(self._first_content(following))
                             if int((after.top() + min(after.height(), self.body / 20.0)) // self.body) > first:
                                 moved = True
                                 if following.blockFormat().pageBreakPolicy() & \

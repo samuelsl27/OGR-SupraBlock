@@ -114,14 +114,14 @@ ES.update({
     "The calculation failed: {message}": "El cálculo falló: {message}",
     "Not computed: the analysis is off in the project settings":
         "No calculado: el análisis está desactivado en los ajustes del proyecto",
-    "Forces that can only raise the factor of safety (B11): {items}":
-        "Fuerzas que solo pueden subir el factor de seguridad (B11): {items}",
-    "No force that can only raise the factor of safety acts on it (B11)":
-        "No actúa ninguna fuerza que solo pueda subir el factor de seguridad (B11)",
+    "Forces that can only raise the factor of safety: {items}":
+        "Fuerzas que solo pueden subir el factor de seguridad: {items}",
+    "No force that can only raise the factor of safety acts on it":
+        "No actúa ninguna fuerza que solo pueda subir el factor de seguridad",
     "{count} blocks are stable whatever the forces (FS ∞): they are counted as stable and kept out of the statistics "
-    "of the factor of safety (B11)":
+    "of the factor of safety":
         "{count} bloques son estables sean cuales sean las fuerzas (FS ∞): cuentan como estables y quedan fuera de las "
-        "estadísticas del factor de seguridad (B11)",
+        "estadísticas del factor de seguridad",
     "{analysis} Analysis Current Block Data - Block {block}": "Datos del bloque visto del análisis de {lower} - "
     "bloque {block}",
     "{analysis}: table of blocks": "{analysis}: tabla de bloques",
@@ -206,4 +206,21 @@ ES.update({
     "{pages} pages": "{pages} páginas", "{title} — page {page}": "{title} — página {page}",
     "Report written to {path}": "Informe escrito en {path}", "A4": "A4",
     "Barton-Bandis angle limited to 70°": "Ángulo de Barton-Bandis limitado a 70°",  # R01-04
+})
+ES.update({
+    # R01-10, RF-1: the random variables in «Project Settings»
+    "Random Variables": "Variables aleatorias", "Random variable": "Variable aleatoria",
+    # also OGR-CoreBlock's (its editor), which the report without a window does not load
+    "Standard deviation": "Desviación estándar",
+    "Relative minimum": "Mínimo relativo", "Relative maximum": "Máximo relativo", "Correlations": "Correlaciones",
+    "First variable": "Primera variable", "Second variable": "Segunda variable",
+    "Correlation coefficient": "Coeficiente de correlación",
+    "No datum has a distribution that varies: every sample is the model with its means":
+        "Ningún dato tiene una distribución que varíe: todas las muestras son el modelo con sus medias",
+    "Joint {number} · dip and dip direction": "Junta {number} · buzamiento y dirección de buzamiento",
+    "Basal joint B{row} · dip and dip direction": "Junta basal B{row} · buzamiento y dirección de buzamiento",
+    # R01-10, RF-2: the parts of a table split by its columns
+    "Part {part} of {parts}": "Parte {part} de {parts}",
+    # R01-10, RF-5: the report window while it makes the report
+    "Preparing the report…": "Preparando el informe…",
 })

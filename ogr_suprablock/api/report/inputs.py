@@ -18,6 +18,7 @@ from ogr_suprablock.api.report import html
 from ogr_suprablock.api.report.context import Context
 from ogr_suprablock.api.report.texts import (
     BOLT_PARAMETER_NAMES,
+    DISTRIBUTION_NAMES,
     FACTOR_NAMES,
     GROUP_NAMES,
     JOINT_LABELS,
@@ -29,6 +30,7 @@ from ogr_suprablock.api.report.texts import (
     SLOPE_LABELS,
     STANDARD_NAMES,
     SUPPORT_LABELS,
+    VARIABLE_TEXTS,
     WATER_LABELS,
 )
 from ogr_suprablock.core.project.sections import SECTIONS
@@ -126,10 +128,135 @@ def project_settings(ctx: Context) -> str:
     standard = settings.design_standard
     if standard.name != "none" or not standard.predefined:
         body += html.heading(3, t(SETTINGS_LABELS["factors"]))
-        body += html.grid([t(SETTINGS_LABELS[k]) for k in ("group", "factor", "symbol", "value")],
+        body += ctx.grid([t(SETTINGS_LABELS[k]) for k in ("group", "factor", "symbol", "value")],
                           [[t(GROUP_NAMES.get(info.group, info.group)), t(FACTOR_NAMES.get(info.key, info.key)),
                             info.symbol, ctx.number(value, "dimensionless")]
                            for info, value in zip(FACTORS, standard.factors)], numbers=(3,))
+    if settings.probabilistic:  # R01-10, RF-1
+        body += random_variables(ctx)
+    return body
+
+
+# ------------------------------------------------------------ the random variables (R01-10, RF-1)
+
+
+def _compound_unit(key: str) -> str:
+    """The unit of a parameter of a strength model whose unit is compound (the a of the power curve, kPa^(1−b))."""
+
+    parameter = key.split(".")[-1]
+    return next((p.unit for info in MODELS.values() for p in info.parameters if p.key == parameter and "^" in p.unit),
+                "")
+
+
+def _writer(ctx: Context, key: str, quantity: str, power: float):
+    """How a value of the variable ``key`` and how a distance between two of its values are written: with the unit
+    of its quantity; a distance of a coordinate (an elevation) as a length; the a of the power curve in its compound
+    unit, unconverted, as «Joint Properties» writes it."""
+
+    if power != 1.0:
+        unit = _compound_unit(key)
+        same = lambda value: f"{ctx.number(value)} {unit}".strip()  # noqa: E731
+        return same, same
+    found = quantity or "dimensionless"
+    distance = "length" if found == "coordinate" else found
+    return (lambda value: ctx.number(value, found)), (lambda value: ctx.number(value, distance))
+
+
+def _distribution_row(ctx: Context, name: str, distribution, mean: float, key: str, quantity: str,
+                      power: float = 1.0) -> list[str]:
+    """A row of the table: the name, the kind, the mean (the value of the datum), the standard deviation (only the
+    kinds that take one: OGR-CoreBlock 010, ``DISTRIBUTIONS[kind].uses_std``), the relative minimum and maximum as the
+    editor of the distribution takes them (OGR-CoreBlock 016) and the limits they give, mean − minimum and mean +
+    maximum (OGR-CoreBlock 010, RF-1)."""
+
+    from ogr_coreblock.statistics import DISTRIBUTIONS
+
+    from ogr_suprablock.core.probabilistic.distribution import kinds
+
+    value, distance = _writer(ctx, key, quantity, power)
+    uses_std = DISTRIBUTIONS[kinds()[distribution.kind]].uses_std
+    low, high = float(distribution.relative_minimum), float(distribution.relative_maximum)
+    return [name, ctx.t(DISTRIBUTION_NAMES.get(distribution.kind, distribution.kind)), value(mean),
+            distance(distribution.std) if uses_std else "—", distance(low), distance(high), value(mean - low),
+            value(mean + high)]
+
+
+def _fisher_row(ctx: Context, variable, family, orientation) -> list[str]:
+    """The row of an orientation drawn from a Fisher distribution (Fisher 1953): what the user gave, θ or K, and the
+    other from it, K = (81°/θ)² and θ = 81°/√K (Butler 1992, OGR-CoreBlock 010's ``fisher_k``); the mean, the dip
+    and the dip direction of the joint."""
+
+    import math
+
+    from ogr_coreblock.statistics import fisher_k
+
+    from ogr_suprablock.core.joints.model import FISHER_K
+
+    fields = variable.columns[0].name.fields
+    name = ctx.t(VARIABLE_TEXTS["fisher_basal"]).format(row=fields["row"]) if "row" in fields \
+        else ctx.t(VARIABLE_TEXTS["fisher_joint"]).format(number=fields["number"])
+    given = float(orientation.fisher)
+    if family.fisher_option == FISHER_K:
+        k, theta = given, 81.0 / math.sqrt(given)
+        text = f"K = {ctx.number(k)} (θ = {ctx.number(theta, 'angle')})"
+    else:
+        theta, k = given, float(fisher_k(given).value[0])
+        text = f"θ = {ctx.number(theta, 'angle')} (K = {ctx.number(k)})"
+    mean = f"{ctx.number(orientation.dip, 'angle')} / {ctx.number(orientation.dip_direction, 'angle')}"
+    return [name, f"Fisher, {text}", mean, "—", "—", "—", "—", "—"]  # a proper name, the same in every language
+
+
+def _orientation_rows(ctx: Context, variable) -> list[list[str]]:
+    from ogr_suprablock.core.joints.model import BASAL_KEY, FISHER
+
+    _head, set_key, row = variable.key.split(".")
+    joints = ctx.project.section("joints")
+    family = joints.basal_set() if set_key == BASAL_KEY else next(f for f in joints.families if f.key == set_key)
+    orientation = family.orientations[int(row)]
+    if family.statistics == FISHER:
+        return [_fisher_row(ctx, variable, family, orientation)]
+    out = []
+    for column, distribution, mean in ((variable.columns[0], orientation.dip_stats, orientation.dip),
+                                       (variable.columns[1], orientation.dip_direction_stats,
+                                        orientation.dip_direction)):
+        if distribution is not None and distribution.varies():  # the other one is its mean
+            out.append(_distribution_row(ctx, column.name.render(ctx.t), distribution, mean, column.key, "angle"))
+    return out
+
+
+def random_variables(ctx: Context) -> str:
+    """R01-10, RF-1: the random variables the probabilistic analysis samples (spec 012, ``random_variables``: those of
+    the data used, in the order of the work flow) with what mounts each again, and the correlations it applies; the
+    reason when a distribution is not one."""
+
+    from ogr_suprablock.core.messages import ProjectError
+    from ogr_suprablock.core.probabilistic.variables import random_variables as sampled
+
+    t = ctx.t
+    body = html.heading(3, t(VARIABLE_TEXTS["title"]))
+    try:
+        variables, correlations = sampled(ctx.project)
+    except ProjectError as error:
+        return body + html.paragraph(error.said.render(t), "warning")
+    if not variables:
+        return body + html.paragraph(t(VARIABLE_TEXTS["none"]), "note")
+    rows = []
+    for variable in variables:
+        if variable.key.startswith("orientation."):
+            rows += _orientation_rows(ctx, variable)
+        else:
+            column = variable.columns[0]
+            rows.append(_distribution_row(ctx, column.name.render(t), variable.distribution, variable.mean,
+                                          variable.key, column.quantity, column.power))
+    header = [t(VARIABLE_TEXTS[k]) for k in ("variable", "distribution", "mean", "std", "relative_minimum",
+                                             "relative_maximum", "minimum", "maximum")]
+    body += ctx.grid(header, rows, numbers=(2, 3, 4, 5, 6, 7))
+    if correlations:
+        names = {c.key: c.name.render(t) for v in variables for c in v.columns}
+        body += html.heading(3, t(VARIABLE_TEXTS["correlations"]))
+        body += ctx.grid([t(VARIABLE_TEXTS[k]) for k in ("first", "second", "coefficient")],
+                         [[names[c.first], names[c.second], ctx.number(c.coefficient)] for c in correlations],
+                         numbers=(2,))
     return body
 
 
@@ -204,7 +331,7 @@ def joint_orientations(ctx: Context) -> str:
             number += 1  # numbered in the order of the sets, counting the excluded ones (spec 003, RF-7)
             rows.append([str(number), ctx.number(orientation["dip"], "angle"),
                          ctx.number(orientation["dip_direction"], "angle"), names.get(orientation["property"], "")])
-        body.append(html.grid(header, rows, numbers=(0, 1, 2)))
+        body.append(ctx.grid(header, rows, numbers=(0, 1, 2)))
         toppling = family["toppling"]
         body.append(html.pairs([
             (t(JOINT_LABELS["planar_settings"]), ""),
@@ -216,7 +343,7 @@ def joint_orientations(ctx: Context) -> str:
     basal = joints["basal"]["orientations"]
     if ctx.project.section("settings").block_shape == "basal_joint" and basal:
         body.append(html.heading(2, t(JOINT_LABELS["basal_set"])))
-        body.append(html.grid(header, [[t(JOINT_LABELS["basal_joint"]).format(row=i), ctx.number(o["dip"], "angle"),
+        body.append(ctx.grid(header, [[t(JOINT_LABELS["basal_joint"]).format(row=i), ctx.number(o["dip"], "angle"),
                                         ctx.number(o["dip_direction"], "angle"), names.get(o["property"], "")]
                                        for i, o in enumerate(basal, start=1)], numbers=(1, 2)))
     return "".join(body)
@@ -277,7 +404,7 @@ def water(ctx: Context) -> str | None:
     body = html.pairs(rows, shaded)
     if ground["method"] == "water_surface" and data["phreatic_surface"]:
         body += html.heading(3, t(WATER_LABELS["phreatic_surface"]))
-        body += html.grid([t(WATER_LABELS["point"]), "x", "z"],
+        body += ctx.grid([t(WATER_LABELS["point"]), "x", "z"],
                           [[str(i), ctx.number(p[0], "coordinate"), ctx.number(p[1], "coordinate")]
                            for i, p in enumerate(data["phreatic_surface"], start=1)], numbers=(0, 1, 2))
     return body
@@ -325,7 +452,7 @@ def loads(ctx: Context) -> str | None:
         body.append(html.heading(2, t(LOAD_LABELS["point_loads"])))
         header = ["#", t(LOAD_LABELS["magnitude"]), t(LOAD_LABELS["trend"]), t(LOAD_LABELS["plunge"]),
                   t(LOAD_LABELS["face"]), t(LOAD_LABELS["height_below_crest"]), t(LOAD_LABELS["distance_from_crest"])]
-        body.append(html.grid(header, [[str(i), ctx.number(p["magnitude"], "force"), ctx.number(p["trend"], "angle"),
+        body.append(ctx.grid(header, [[str(i), ctx.number(p["magnitude"], "force"), ctx.number(p["trend"], "angle"),
                                         ctx.number(p["plunge"], "angle"), ctx.choice(p["face"]),
                                         ctx.number(p["height_below_crest"], "length"),
                                         ctx.number(p["distance_from_crest"], "length")]

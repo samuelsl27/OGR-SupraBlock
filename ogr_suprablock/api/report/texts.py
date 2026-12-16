@@ -30,6 +30,8 @@ FRAME: dict[str, str] = {
     "comment": "Comment",
     "figure": "Figure {number}. {caption}",
     "no_data": "There are no data to report.",
+    # R01-10, RF-2: before each part of a table split by its columns
+    "table_part": "Part {part} of {parts}",
 }
 
 #: the rows of the project summary (RF-1)
@@ -182,10 +184,10 @@ RESULT_TEXTS: dict[str, str] = {
     "not_current": "The results do not belong to the model: compute first",
     "failed": "The calculation failed: {message}",
     "disabled": "Not computed: the analysis is off in the project settings",
-    "favourable": "Forces that can only raise the factor of safety (B11): {items}",
-    "favourable_none": "No force that can only raise the factor of safety acts on it (B11)",
+    "favourable": "Forces that can only raise the factor of safety: {items}",
+    "favourable_none": "No force that can only raise the factor of safety acts on it",
     "infinite": "{count} blocks are stable whatever the forces (FS ∞): they are counted as stable and kept out of "
-                "the statistics of the factor of safety (B11)",
+                "the statistics of the factor of safety",
     "block_data": "{analysis} Analysis Current Block Data - Block {block}",
     "table_of": "{analysis}: table of blocks",
     "table_rows": "The {shown} blocks of least factor of safety of {total}; the whole table is exported to CSV or Excel",
@@ -196,6 +198,22 @@ RESULT_TEXTS: dict[str, str] = {
     "generated": "Blocks generated", "valid": "Valid blocks", "failed_blocks": "Failed blocks",
     "mean_fs": "Mean FS (finite factors)", "std_fs": "Standard deviation of FS (finite factors)",
     "reliability": "Reliability index (normal)",
+}
+
+#: the random variables of a probabilistic analysis (R01-10, RF-1), in «Project Settings»
+VARIABLE_TEXTS: dict[str, str] = {
+    "title": "Random Variables", "variable": "Random variable", "distribution": "Distribution", "mean": "Mean",
+    "std": "Standard deviation", "relative_minimum": "Relative minimum", "relative_maximum": "Relative maximum",
+    "minimum": "Minimum", "maximum": "Maximum", "correlations": "Correlations", "first": "First variable",
+    "second": "Second variable", "coefficient": "Correlation coefficient",
+    "none": "No datum has a distribution that varies: every sample is the model with its means",
+    "fisher_joint": "Joint {number} · dip and dip direction",
+    "fisher_basal": "Basal joint B{row} · dip and dip direction",
+}
+#: the kinds of distribution (OGR-CoreBlock 010; their Spanish is OGR-CoreBlock's, of its editor of distributions)
+DISTRIBUTION_NAMES: dict[str, str] = {
+    "normal": "Normal", "uniform": "Uniform", "triangular": "Triangular", "beta": "Beta",
+    "exponential": "Exponential", "lognormal": "Lognormal", "gamma": "Gamma",
 }
 
 #: the scaling parameters and the modes of the filter as the report names them (spec 015)
@@ -212,6 +230,7 @@ def all_texts() -> set[str]:
     found: set[str] = set()
     for table in (SECTION_TITLES, FRAME, SUMMARY_LABELS, SETTINGS_LABELS, CHOICES, STANDARD_NAMES, GROUP_NAMES,
                   FACTOR_NAMES, SLOPE_GROUPS, SLOPE_LABELS, JOINT_LABELS, PARAMETER_NAMES, WATER_LABELS, LOAD_LABELS,
-                  SUPPORT_LABELS, BOLT_PARAMETER_NAMES, RESULT_TEXTS, SCALE_NAMES):
+                  SUPPORT_LABELS, BOLT_PARAMETER_NAMES, RESULT_TEXTS, SCALE_NAMES, VARIABLE_TEXTS,
+                  DISTRIBUTION_NAMES):
         found |= set(table.values())
     return found
