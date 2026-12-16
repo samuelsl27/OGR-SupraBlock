@@ -20,7 +20,6 @@ from PySide6.QtWidgets import (
     QDialog,
     QFormLayout,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QPushButton,
     QTableWidget,
@@ -31,6 +30,7 @@ from PySide6.QtWidgets import (
 from ogr_ui.i18n import tr
 from ogr_suprablock.api.ops import call
 from ogr_suprablock.core.messages import ProjectError
+from ogr_suprablock.gui.columns import fit_columns
 from ogr_suprablock.gui.views.common import analysis_name
 
 FAILURES = ("wedge", "planar", "toppling")
@@ -39,7 +39,7 @@ FAILURES = ("wedge", "planar", "toppling")
 def _table(name: str) -> QTableWidget:
     table = QTableWidget(0, 0)
     table.setObjectName(name)
-    table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+    fit_columns(table)  # R01-14: every column whole, the long headers on two lines
     table.verticalHeader().setVisible(False)
     table.setWordWrap(True)
     return table

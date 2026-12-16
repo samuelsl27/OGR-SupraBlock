@@ -22,7 +22,6 @@ from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QPushButton,
     QTableWidget,
@@ -39,6 +38,7 @@ from ogr_ui.themes import theme_color
 from ogr_suprablock.core.joints.model import MODEL_KEYS, WAVINESS_KEY
 from ogr_suprablock.core.joints.section import JOINTS
 from ogr_suprablock.core.probabilistic.distribution import KINDS, Distribution, of, problem, write_distribution
+from ogr_suprablock.gui.columns import fit_columns
 
 #: the columns of the table
 PROPERTY, PARAMETER, KIND, MEAN, STD, MINIMUM, MAXIMUM = range(7)
@@ -68,8 +68,7 @@ class JointStatisticsEditor(QWidget):
         self.table = QTableWidget(0, 7)
         self.table.setObjectName("joint_statistics_table")
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
-        self.table.horizontalHeader().setStretchLastSection(True)
+        fit_columns(self.table)  # R01-14: every column whole, the long headers on two lines
         self.table.setHorizontalHeaderLabels([tr("Joint property"), tr("Parameter"), tr("Distribution"), tr("Mean"),
                                               tr("Std. Dev."), tr("Rel. min"), tr("Rel. max")])
         self._filling = True

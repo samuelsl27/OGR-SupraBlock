@@ -21,7 +21,6 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFormLayout,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QPushButton,
     QSpinBox,
@@ -35,6 +34,7 @@ from ogr_coreblock.units import Quantity
 from ogr_ui.i18n import tr
 
 from ogr_suprablock.core.sensitivity.rows import DEFAULT_INTERVALS, FEWEST_INTERVALS, MOST_INTERVALS
+from ogr_suprablock.gui.columns import fit_columns
 from ogr_suprablock.gui.views.common import analysis_name
 
 #: the columns of the table
@@ -78,10 +78,9 @@ class SensitivityEditor(QWidget):
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.table.verticalHeader().setVisible(False)
-        header = self.table.horizontalHeader()
-        header.setSectionResizeMode(VARIABLE, QHeaderView.ResizeMode.Stretch)
-        for column in (FROM, TO, CURRENT):
-            header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
+        # R01-14: the numbers and the variable whole, also when they change; the variable takes the room left, and the
+        # dialog opens as wide as its table
+        fit_columns(self.table, elastic=(VARIABLE,), adjust=True)
         self.add_button = QPushButton()
         self.delete_button = QPushButton()
         self.add_button.clicked.connect(lambda: self.add_row())

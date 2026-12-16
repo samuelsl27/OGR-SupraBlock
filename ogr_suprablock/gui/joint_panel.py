@@ -20,7 +20,6 @@ from PySide6.QtGui import QBrush, QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QDockWidget,
-    QHeaderView,
     QStyledItemDelegate,
     QTableWidget,
     QTableWidgetItem,
@@ -29,6 +28,8 @@ from PySide6.QtWidgets import (
 from ogr_ui.i18n import tr
 from ogr_ui.themes import theme_color
 from ogr_ui.widgets.number_box import NumberBox
+
+from ogr_suprablock.gui.columns import fit_columns
 
 #: the columns of the table: the number, the set, and the two angles that can be edited
 COLUMNS = ("number", "set", "dip", "dip_direction")
@@ -99,9 +100,8 @@ class JointPanel(QDockWidget):
                                    | QAbstractItemView.EditTrigger.EditKeyPressed
                                    | QAbstractItemView.EditTrigger.AnyKeyPressed)
         self.table.setItemDelegate(_AngleDelegate(self))
-        header = self.table.horizontalHeader()
-        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
-        header.setStretchLastSection(True)
+        # R01-14: every column whole; the panel opens as wide as its table
+        fit_columns(self.table, adjust=True)
         self.table.setMinimumWidth(260)
         self.setWidget(self.table)
         self.refresh()

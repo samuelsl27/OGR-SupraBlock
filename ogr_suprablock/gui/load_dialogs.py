@@ -29,7 +29,6 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFormLayout,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QPushButton,
     QSpinBox,
@@ -60,6 +59,7 @@ from ogr_suprablock.core.loads.model import (
 )
 from ogr_suprablock.core.loads.section import LOADS
 from ogr_suprablock.core.messages import ProjectError
+from ogr_suprablock.gui.columns import fit_columns
 from ogr_suprablock.gui.water_dialogs import _enable, _heading, text_of
 
 QUANTITIES = {"angle": Quantity.ANGLE, "stress": Quantity.STRESS, "force": Quantity.FORCE, "length": Quantity.LENGTH,
@@ -395,8 +395,7 @@ class PointLoadsEditor(QWidget):
         layout.addWidget(note)
         self.table = QTableWidget(0, len(COLUMNS) + (1 if probabilistic else 0))
         self.table.setObjectName("point_loads_table")
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
-        self.table.horizontalHeader().setStretchLastSection(True)
+        fit_columns(self.table)  # R01-14: every column whole, the long headers on two lines
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.itemChanged.connect(self._edited)
         layout.addWidget(self.table, 1)

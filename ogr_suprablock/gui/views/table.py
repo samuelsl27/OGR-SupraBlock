@@ -20,7 +20,6 @@ from PySide6.QtWidgets import (
     QDialogButtonBox,
     QGridLayout,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QLineEdit,
     QMenu,
@@ -36,6 +35,7 @@ from ogr_ui.numbers import read_number
 from ogr_ui.themes import theme_color
 
 from ogr_suprablock.core.views.columns import sort_key
+from ogr_suprablock.gui.columns import fit_columns, open_at_table_size
 
 CRITICAL = "▼"
 
@@ -146,6 +146,18 @@ class ResultsModel(QAbstractTableModel):
 
     def is_excluded(self, row: int) -> bool:
         return 0 <= row < len(self.rows) and bool(self.rows[row].get("excluded"))
+
+    def widest_rows(self) -> list[int]:
+        """The rows the columns are measured on besides a sample (R01-14): the longest text of each column and the
+        critical row (in bold and with its mark)."""
+
+        found = {self.row_of(self.critical)} if self.critical is not None else set()
+        if self.rows:
+            # by column, with the lengths taken in C: a table of 60 000 rows in a few hundredths of a second
+            for texts in zip(*(row["texts"] for row in self.rows)):
+                lengths = list(map(len, texts))
+                found.add(lengths.index(max(lengths)))
+        return sorted(r for r in found if r >= 0)
 
 
 class SelectingEdit(QLineEdit):
@@ -265,14 +277,13 @@ class ResultsTable(QWidget):
         self.model = ResultsModel(self)
         self.view = QTableView()
         self.view.setModel(self.model)
+        fit_columns(self.view)  # R01-14: every column whole, the long headers on two lines
         self.view.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.view.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.view.setSortingEnabled(True)
         self.view.sortByColumn(0, Qt.SortOrder.AscendingOrder)
         self.view.setAlternatingRowColors(True)
         self.view.verticalHeader().hide()
-        self.view.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
-        self.view.horizontalHeader().setStretchLastSection(True)
         self.view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.view.customContextMenuRequested.connect(
             lambda pos: self.context_requested.emit(self.view.viewport().mapToGlobal(pos)))
@@ -336,8 +347,6 @@ class ResultsTable(QWidget):
         self.message.setVisible(bool(text))
         self._select(viewed)
         self._quiet = False
-        if table is not None and len(table["rows"]) <= 200:
-            self.view.resizeColumnsToContents()
 
     def _select(self, block_id) -> None:
         row = self.model.row_of(block_id)
@@ -371,10 +380,12 @@ class TopplingDetails(QDialog):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setObjectName("toppling_details")
-        self.resize(900, 360)
         self.model = ResultsModel(self)
         self.view = QTableView()
         self.view.setModel(self.model)
+        # R01-14: its columns whole and its long headers on two lines; it opens as wide as its table (RF-4)
+        fit_columns(self.view, adjust=True)
+        self._sized = False
         self.view.verticalHeader().hide()
         self.view.setSortingEnabled(True)
         self.view.setAlternatingRowColors(True)
@@ -388,13 +399,18 @@ class TopplingDetails(QDialog):
         layout.addWidget(self.view, 1)
         layout.addWidget(buttons)
 
+    def showEvent(self, event) -> None:  # noqa: N802 (Qt API)
+        if not self._sized:  # R01-14, RF-4: at the size of its table the first time, within the screen
+            self._sized = True
+            open_at_table_size(self)
+        super().showEvent(event)
+
     def set_table(self, table: dict | None, message: str = "") -> None:
         self.setWindowTitle(tr("Toppling Block Details"))
         self.model.set_table(table)
         if table is not None:
             self.title.setText(tr("Toppling joint {id} (joint {joint}): one row per block from the toe").format(
                 id=table["orientation"], joint=table["joint"]))
-            self.view.resizeColumnsToContents()
         else:
             self.title.setText(message)
         self.export.setEnabled(table is not None)

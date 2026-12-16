@@ -31,6 +31,7 @@ from ogr_ui.i18n import tr
 from ogr_ui.numbers import format_number
 from ogr_suprablock.api.ops import call
 from ogr_suprablock.core.messages import ProjectError
+from ogr_suprablock.gui.columns import fit_columns, open_at_table_size
 from ogr_suprablock.gui.views.common import analysis_name, probability_text
 
 
@@ -48,7 +49,9 @@ class SummaryWindow(QDialog):
         self.setWindowTitle(tr("Probabilistic Summary"))
         self.table = QTableWidget(0, 0)
         self.table.setObjectName("probabilistic_summary")
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        # R01-14: the columns share the room, and the window opens as wide as its table (RF-4)
+        fit_columns(self.table, adjust=True)
+        self._sized = False
         self.table.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         self.cap_box = QCheckBox(tr("Statistics with the factor of safety capped at"))
         self.cap = QDoubleSpinBox()
@@ -78,7 +81,12 @@ class SummaryWindow(QDialog):
         layout.addLayout(cap_row)
         layout.addWidget(self.note)
         layout.addLayout(buttons)
-        self.resize(860, 600)  # the three failures read whole beside the names of the rows
+
+    def showEvent(self, event) -> None:  # noqa: N802 (Qt API)
+        if not self._sized:  # R01-14, RF-4: at the size of its table the first time, within the screen
+            self._sized = True
+            open_at_table_size(self)
+        super().showEvent(event)
 
     def summaries(self) -> dict:
         """What the API gives, with the cap when it is ticked; empty without a probabilistic result."""
