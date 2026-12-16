@@ -21,7 +21,6 @@ from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QPushButton,
     QTableWidget,
@@ -34,6 +33,7 @@ from ogr_coreblock.ui.editors.fields import ValueBox
 from ogr_coreblock.units import Quantity
 from ogr_ui.i18n import tr
 from ogr_ui.themes import theme_color
+from ogr_suprablock.gui.columns import fit_columns
 from ogr_suprablock.gui.water_dialogs import _enable
 
 #: the quantity of each kind of parameter
@@ -68,9 +68,7 @@ class ScaleEditor(QWidget):
         self.table.setObjectName("scale_table")
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         self.table.verticalHeader().setVisible(False)
-        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for column in (1, 2):
-            self.table.horizontalHeader().setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
+        fit_columns(self.table, elastic=(0,))  # R01-14: every column whole; the name takes the room left
         self.blocked = QLabel()
         self.blocked.setObjectName("scale_blocked")
         self.blocked.setWordWrap(True)

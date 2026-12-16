@@ -15,7 +15,6 @@ from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QComboBox,
-    QHeaderView,
     QLabel,
     QLineEdit,
     QTableWidget,
@@ -27,6 +26,7 @@ from PySide6.QtWidgets import (
 from ogr_ui.i18n import tr
 from ogr_ui.themes import theme_color
 
+from ogr_suprablock.gui.columns import fit_columns
 from ogr_suprablock.gui.views.common import BOLT_COLOURS, MODE_COLOURS, bolt_mode_name, mode_letter, mode_name
 
 def favourable_text(keys) -> str:
@@ -50,7 +50,7 @@ class DetailsPanel(QWidget):
         self.search.textChanged.connect(self._filter)
         self.table = QTableWidget(0, 3)
         self.table.verticalHeader().hide()
-        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        fit_columns(self.table, elastic=(0,))  # R01-14: the name takes the room left, the unit only its own
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.favourable = QLabel()
         self.favourable.setWordWrap(True)

@@ -28,7 +28,6 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFormLayout,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QPushButton,
     QTableWidget,
@@ -42,6 +41,7 @@ from ogr_coreblock.units import Quantity
 from ogr_ui.i18n import tr
 from ogr_ui.themes import theme_color
 from ogr_suprablock.core.messages import ProjectError, Said, say
+from ogr_suprablock.gui.columns import fit_columns
 from ogr_suprablock.core.water.model import (
     CRACK_BASE,
     CUSTOM_PRESSURE,
@@ -393,7 +393,7 @@ class PhreaticSurfaceEditor(QWidget):
         layout.addWidget(note)
         self.table = QTableWidget(0, 2)
         self.table.setObjectName("surface_table")
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        fit_columns(self.table)  # R01-14: both columns whole, sharing the room left
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.itemChanged.connect(self._edited)
         layout.addWidget(self.table, 1)

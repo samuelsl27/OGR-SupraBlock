@@ -28,7 +28,6 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QPushButton,
     QSpinBox,
@@ -42,6 +41,7 @@ from ogr_coreblock.units import Quantity
 from ogr_ui.i18n import tr
 
 from ogr_suprablock.api.ops.charts import BENCH_CHARTS, BENCH_NAMES, FIT_NAMES
+from ogr_suprablock.gui.columns import fit_columns, list_width
 from ogr_suprablock.gui.views.common import analysis_name
 
 #: the defaults (OGR-CoreBlock 010, RF-18; spec 012, RF-14)
@@ -144,10 +144,11 @@ class ChartEditor(QWidget):
             self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
             self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
             self.table.verticalHeader().setVisible(False)
-            header = self.table.horizontalHeader()
-            header.setSectionResizeMode(VARIABLE, QHeaderView.ResizeMode.Stretch)
-            for column in (OPERATOR, VALUE, UPPER):
-                header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
+            # R01-14: the values and the lists whole, also when they change; the datum takes the room left, and the
+            # dialog opens as wide as its table
+            fit_columns(self.table, elastic=(VARIABLE,), adjust=True,
+                        floors={VARIABLE: lambda: list_width(_label(v) for v in self._variables()),
+                                OPERATOR: lambda: list_width(tr(shown) for _code, shown in OPERATORS)})
             buttons = QHBoxLayout()
             buttons.addWidget(self.add_button)
             buttons.addWidget(self.delete_button)
