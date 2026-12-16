@@ -128,12 +128,15 @@ class BenchEditor(QWidget):
             button.changed.connect(self._changed)
             self.distributions[key] = button
             form.addRow(tick, row)
+        # review R01-11, RF-2: what the persistence measures in the planar failure, and how small spacing reduces it
         form.addRow(_note(tr("A joint not ticked is infinite. Large spacing: one trace of each joint on the face, "
                              "the point where they meet anywhere between the toe and the crest; a block longer than "
                              "the joint is not formed. Small spacing: the block is reduced until it fits. Joint 1 and "
-                             "joint 2 are those of each pair; in the planar failure only joint 1, the sliding plane, "
-                             "counts, measured in section; the toppling takes no persistence. Only in a probabilistic "
-                             "analysis.")))
+                             "joint 2 are those of each pair. In the planar failure only joint 1, the sliding plane, "
+                             "counts: with the slope length given, by the largest dimension of the plane, and small "
+                             "spacing reduces its section by the ratio of the persistence to it, its length along the "
+                             "crest staying; per metre or by trace length, by its length in section. The toppling "
+                             "takes no persistence. Only in a probabilistic analysis.")))
         return page
 
     def _design(self, data: dict) -> QWidget:

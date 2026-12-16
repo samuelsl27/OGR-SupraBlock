@@ -72,6 +72,19 @@ def scale_text(ctx: Context, limits: dict) -> str:
     return ", ".join(parts)
 
 
+def _planar_persistence(project) -> str:
+    """The key of what the persistence measures in the planar failure of ``project`` (review R01-11, RF-2), as the
+    geometry applies it (:func:`~ogr_suprablock.core.planar.geometry.by_largest_dimension`)."""
+
+    from ogr_suprablock.core.bench.persistence import SMALL, limit_of
+    from ogr_suprablock.core.planar.geometry import by_largest_dimension
+
+    limit = limit_of(project)
+    if not by_largest_dimension(project.section("slope").face.use_default_length, limit):
+        return "planar_persistence_section"
+    return "planar_persistence_small" if limit.spacing == SMALL else "planar_persistence_large"
+
+
 def project_settings(ctx: Context) -> str:
     from ogr_suprablock.core.bench.model import design_on, persistence_on
     from ogr_suprablock.core.modes.model import excludes
@@ -112,8 +125,11 @@ def project_settings(ctx: Context) -> str:
                  (t(SETTINGS_LABELS["samples"]), str(settings.samples)),
                  (t(SETTINGS_LABELS["seed"]), str(settings.seed) if settings.constant_seed
                   else t(SETTINGS_LABELS["seed_clock"]))]
-    rows += [(t(SETTINGS_LABELS["persistence"]), ctx.choice("applied" if persistence_on(project) else "not_applied")),
-             (t(SETTINGS_LABELS["bench_design"]), ctx.choice("applied" if design_on(project) else "not_applied"))]
+    persistence = persistence_on(project)
+    rows.append((t(SETTINGS_LABELS["persistence"]), ctx.choice("applied" if persistence else "not_applied")))
+    if persistence and settings.analyses.get("planar"):
+        rows.append((t(SETTINGS_LABELS["planar_persistence"]), t(SETTINGS_LABELS[_planar_persistence(project)])))
+    rows.append((t(SETTINGS_LABELS["bench_design"]), ctx.choice("applied" if design_on(project) else "not_applied")))
     found = excludes(project.section("mode_filter"))
     rows.append((t(SETTINGS_LABELS["mode_filter"]), mode_filter_text(ctx, found) if found
                  else ctx.choice("not_applied")))

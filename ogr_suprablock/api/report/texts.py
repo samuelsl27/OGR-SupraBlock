@@ -58,6 +58,13 @@ SETTINGS_LABELS: dict[str, str] = {
                               "block toppling the blocks turn apart and a joint resists only where it is pushed)",
     "analysis_type": "Analysis type", "sampling": "Sampling method", "samples": "Number of samples",
     "seed": "Seed", "seed_clock": "From the clock at each calculation", "persistence": "Persistence analysis",
+    # review R01-11, RF-2: what the persistence measures in the planar failure
+    "planar_persistence": "Persistence in the planar failure",
+    "planar_persistence_small": "The largest dimension of the sliding plane: small spacing reduces the section of the "
+                                "block by the ratio of the persistence to it; its length along the crest stays",
+    "planar_persistence_large": "The largest dimension of the sliding plane: a block whose plane is longer than the "
+                                "persistence is not formed",
+    "planar_persistence_section": "The length of the sliding plane in section",
     "bench_design": "Bench design", "mode_filter": "Failure mode filter", "scaling": "Scaling of the blocks",
     "result_filter": "Result filter applied", "none": "None", "deterministic": "Deterministic",
     "probabilistic": "Probabilistic",
