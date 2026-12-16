@@ -5,7 +5,6 @@ with the fonts of Windows."""
 
 from __future__ import annotations
 
-from _columns import cuts, real_fonts
 from _gui import delete_windows, qapp
 from PySide6.QtCore import QAbstractTableModel, QEvent, QModelIndex, QPoint, Qt
 from PySide6.QtGui import QHelpEvent
@@ -13,10 +12,12 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QComboBox, QDoubleSpinBox, QLabel, QTableView, QTableWidget, QTableWidgetItem, QToolTip
 
 from ogr_ui import themes
+from ogr_ui.columns import fitter_of
+from ogr_ui.testing.columns import cuts, interface_fonts
 
 
 def _table(header, rows, width=400, height=200, elastic=None, fitted=True, adjust=False):
-    from ogr_suprablock.gui.columns import fit_columns
+    from ogr_ui.columns import fit_columns
 
     table = QTableWidget(len(rows), len(header))
     table.setHorizontalHeaderLabels(header)
@@ -40,7 +41,7 @@ def _settle():
 
 
 def test_the_detector_finds_what_a_table_cuts_and_nothing_in_a_roomy_one():
-    with real_fonts():
+    with interface_fonts():
         try:
             table = _table(["Dip direction (°)", "Value", "Unit", "Rule"], [["1234567.891", "", "kPa", ""]],
                            width=900, fitted=False)
@@ -68,7 +69,7 @@ def test_the_detector_finds_what_a_table_cuts_and_nothing_in_a_roomy_one():
 
 
 def test_a_wide_row_out_of_sight_counts():
-    with real_fonts():
+    with interface_fonts():
         try:
             rows = [[str(i), "1.0"] for i in range(100)]
             rows[90][1] = "Latin Hypercube and something longer"
@@ -109,14 +110,14 @@ class _Big(QAbstractTableModel):
 
 
 def test_a_large_table_is_measured_on_a_sample_and_on_the_rows_the_model_names():
-    from ogr_suprablock.gui.columns import SAMPLE, fit_columns
+    from ogr_ui.columns import SAMPLE, fit_columns
 
-    with real_fonts():
+    with interface_fonts():
         try:
             view = QTableView()
             view.setModel(_Big())
             fitter = fit_columns(view)
-            assert len(fitter._rows(view.model())) < SAMPLE + 10
+            assert len(fitter.rows(view.model())) < SAMPLE + 10
             view.resize(500, 200)
             view.show()
             _settle()
@@ -126,17 +127,17 @@ def test_a_large_table_is_measured_on_a_sample_and_on_the_rows_the_model_names()
 
 
 def test_the_room_left_is_shared_among_the_elastic_columns():
-    with real_fonts():
+    with interface_fonts():
         try:
             table = _table(["Name", "Value", "Unit"], [["Factor of safety", "1.23", "—"]], width=700)
             header = table.horizontalHeader()
-            needs = table.findChild(object, "column_fitter").needs
+            needs = fitter_of(table).needs
             extra = [header.sectionSize(c) - needs[c] for c in range(3)]
             assert sum(needs) + sum(extra) == table.viewport().width()  # nothing empty at the right
             assert min(extra) > 100 and max(extra) - min(extra) <= 1  # shared alike
             only_name = _table(["Name", "Value", "Unit"], [["Factor of safety", "1.23", "—"]], width=700,
                                elastic=(0,))
-            fitter = only_name.findChild(object, "column_fitter")
+            fitter = fitter_of(only_name)
             header = only_name.horizontalHeader()
             assert [header.sectionSize(c) for c in (1, 2)] == fitter.needs[1:]
             assert sum(header.sectionSize(c) for c in range(3)) == only_name.viewport().width()
@@ -146,7 +147,7 @@ def test_the_room_left_is_shared_among_the_elastic_columns():
 
 
 def test_without_room_the_table_scrolls_and_cuts_nothing():
-    with real_fonts():
+    with interface_fonts():
         try:
             header = ["Force to Prevent Toppling (kN/m)", "Force to Prevent Sliding (kN/m)", "Normal Force (kN/m)"]
             table = _table(header, [["-422.44", "0.00", "455.30"]], width=150)
@@ -157,13 +158,13 @@ def test_without_room_the_table_scrolls_and_cuts_nothing():
 
 
 def test_a_width_set_by_hand_is_kept_until_the_columns_change():
-    with real_fonts():
+    with interface_fonts():
         try:
             table = _table(["Name", "Value"], [["Factor of safety", "1.23"]], width=500)
             header = table.horizontalHeader()
             header.resizeSection(0, header.sectionSize(0) + 40)  # Qt's, not the user's: undone
             _settle()
-            assert header.sectionSize(0) == table.findChild(object, "column_fitter").widths()[0]
+            assert header.sectionSize(0) == fitter_of(table).widths()[0]
             edge = QPoint(header.sectionViewportPosition(1) + header.sectionSize(1) - 1, header.height() // 2)
             QTest.mousePress(header.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, edge)
             QTest.mouseMove(header.viewport(), edge + QPoint(60, 0))
@@ -172,17 +173,17 @@ def test_a_width_set_by_hand_is_kept_until_the_columns_change():
             dragged = header.sectionSize(1)
             table.resize(520, 200)
             _settle()
-            assert header.sectionSize(1) == dragged and 1 in table.findChild(object, "column_fitter").user
+            assert header.sectionSize(1) == dragged and 1 in fitter_of(table).user
             table.setHorizontalHeaderLabels(["Nombre", "Valor"])
             _settle()
-            assert 1 not in table.findChild(object, "column_fitter").user
+            assert 1 not in fitter_of(table).user
             assert cuts(table) == []
         finally:
             delete_windows()
 
 
 def test_a_box_that_changes_its_text_fits_its_column_again():
-    with real_fonts():
+    with interface_fonts():
         try:
             table = _table(["Data", "Value", "Current"], [["", "", ""]], width=200)
             combo, box, label = QComboBox(), QDoubleSpinBox(), QLabel("0")
@@ -203,9 +204,7 @@ def test_a_box_that_changes_its_text_fits_its_column_again():
 
 
 def test_the_table_asks_for_the_width_of_its_content():
-    from ogr_suprablock.gui.columns import fitter_of
-
-    with real_fonts():
+    with interface_fonts():
         try:
             table = _table(["Name", "Force to Prevent Toppling (kN/m)"], [["Toe", "-422.44"]], width=100, adjust=True)
             assert table.sizeHint().width() >= fitter_of(table).content_width()
@@ -217,7 +216,7 @@ def test_the_table_asks_for_the_width_of_its_content():
 
 
 def test_a_header_wider_than_its_content_goes_on_two_lines():
-    with real_fonts():
+    with interface_fonts():
         try:
             table = _table(["Mode", "Force to Prevent Toppling (kN/m)"], [["Sliding", "0.00"]], width=200)
             header = table.horizontalHeader()
@@ -233,7 +232,7 @@ def test_a_header_wider_than_its_content_goes_on_two_lines():
 
 
 def test_a_header_narrowed_by_hand_says_itself_whole():
-    with real_fonts():
+    with interface_fonts():
         try:
             table = _table(["Name", "Dip direction (°)"], [["Joint 1", "180.00"]], width=300)
             header = table.horizontalHeader()
@@ -249,7 +248,7 @@ def test_a_header_narrowed_by_hand_says_itself_whole():
 
 
 def test_the_header_measures_the_same_in_both_themes():
-    with real_fonts():
+    with interface_fonts():
         try:
             for theme in ("dark", "light"):
                 themes.apply_theme(qapp(), theme)

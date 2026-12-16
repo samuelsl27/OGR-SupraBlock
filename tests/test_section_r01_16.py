@@ -14,7 +14,6 @@ from __future__ import annotations
 import math
 from dataclasses import replace
 
-from _columns import real_fonts
 from _gui import qapp
 from PySide6.QtCore import QLineF, QPointF, QRectF
 from PySide6.QtGui import QPainterPath, QPolygonF
@@ -27,6 +26,7 @@ from ogr_suprablock.core.project.model import default_project
 from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.slope.model import SlopeFace, UpperFace
 from ogr_suprablock.core.support.model import Support
+from ogr_ui.testing.columns import interface_fonts
 from ogr_suprablock.core.views.section2d import block_section, level_in_rock, slope_section, toppling_section
 from ogr_suprablock.core.water.model import DRY, ELEVATION, Groundwater, Water
 
@@ -179,7 +179,7 @@ def test_in_a_view_with_no_room_a_label_still_goes_somewhere_inside_it():
 
 def test_the_labels_of_the_three_sections_leave_the_blocks_the_heads_and_each_other():
     project = _project()
-    with real_fonts():
+    with interface_fonts():
         for analysis, section in _sections(project).items():
             view = _view(section, project)
             assert len(view.labels) >= 4 and (view.arrows or analysis == "toppling"), analysis
@@ -194,7 +194,7 @@ def test_the_labels_leave_the_blocks_in_spanish_and_with_every_force_and_bolt():
     before = current_language()
     try:
         set_language("es")
-        with real_fonts():
+        with interface_fonts():
             for analysis, section in _sections(project).items():
                 view = _view(section, project)
                 assert _misplaced(view, section) == {"overlap": 0, "on_block": 0, "outside": 0, "head_covered": 0,

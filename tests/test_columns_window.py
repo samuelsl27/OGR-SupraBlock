@@ -11,7 +11,6 @@ import re
 from contextlib import contextmanager
 from pathlib import Path
 
-from _columns import cuts, real_fonts
 from _gui import answers, program, qapp
 from _probabilistic import tutorial_5
 from PySide6.QtCore import Qt
@@ -20,6 +19,7 @@ from PySide6.QtWidgets import QAbstractSpinBox
 
 from ogr_ui import themes
 from ogr_ui.i18n import set_language
+from ogr_ui.testing.columns import cuts, interface_fonts
 
 from test_wedge_analysis import TUTORIAL_1, TUTORIAL_1_JOINTS
 
@@ -31,7 +31,7 @@ COMBINATIONS = (("en", "light"), ("es", "dark"), ("es", "light"), ("en", "dark")
 def _looking(language: str, theme: str):
     """The program with the fonts of Windows, in ``language`` and ``theme``; both put back after (rule 5)."""
 
-    with real_fonts(), program() as app:
+    with interface_fonts(), program() as app:
         set_language(language)
         themes.apply_theme(qapp(), theme)
         try:
@@ -174,7 +174,7 @@ def test_the_windows_of_a_table_open_as_wide_as_it_within_the_screen():
         dialog = window.views.toppling_dialog
         QTest.qWait(20)
         screen = dialog.screen().availableGeometry()
-        from ogr_suprablock.gui.columns import fitter_of
+        from ogr_ui.columns import fitter_of
 
         content = fitter_of(dialog.view).content_width()
         assert dialog.width() <= screen.width()
@@ -194,7 +194,7 @@ def test_the_summary_leaves_no_half_of_its_window_empty():
         header = summary.table.horizontalHeader()
         used = sum(header.sectionSize(c) for c in range(header.count()))
         # the room is shared: as wide as the view, or as the content if the screen is narrower (off screen, 800 px)
-        from ogr_suprablock.gui.columns import fitter_of
+        from ogr_ui.columns import fitter_of
 
         room = summary.table.viewport().width()
         assert used == max(room, fitter_of(summary.table).content_width()), (used, room, summary.width())
@@ -213,9 +213,9 @@ def test_a_number_edited_in_the_joint_panel_reads_whole():
             QTest.qWait(20)
             box = next(w for w in table.viewport().findChildren(QAbstractSpinBox) if w.isVisible())
             line = box.lineEdit()
-            from _columns import _line_room
+            from ogr_ui.testing.columns import line_room
 
-            assert _line_room(line) >= line.fontMetrics().horizontalAdvance(line.text()) + 1, (line.text(), line.width())
+            assert line_room(line) >= line.fontMetrics().horizontalAdvance(line.text()) + 1, (line.text(), line.width())
             QTest.keyClick(box, Qt.Key.Key_Escape)  # nothing changed
             QTest.qWait(20)
 

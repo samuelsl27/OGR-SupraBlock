@@ -27,11 +27,11 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from ogr_ui.columns import fit_columns, open_at_table_size
 from ogr_ui.i18n import tr
 from ogr_ui.numbers import format_number
 from ogr_suprablock.api.ops import call
 from ogr_suprablock.core.messages import ProjectError
-from ogr_suprablock.gui.columns import fit_columns, open_at_table_size
 from ogr_suprablock.gui.views.common import analysis_name, probability_text
 
 

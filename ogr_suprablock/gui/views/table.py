@@ -30,12 +30,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ogr_ui.columns import fit_columns, open_at_table_size
 from ogr_ui.i18n import tr
 from ogr_ui.numbers import read_number
 from ogr_ui.themes import theme_color
 
 from ogr_suprablock.core.views.columns import sort_key
-from ogr_suprablock.gui.columns import fit_columns, open_at_table_size
 
 CRITICAL = "▼"
 

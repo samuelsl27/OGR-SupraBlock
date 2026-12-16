@@ -31,10 +31,10 @@ from PySide6.QtWidgets import (
 
 from ogr_coreblock.ui.editors.fields import ValueBox
 from ogr_coreblock.units import Quantity
+from ogr_ui.columns import fit_columns
 from ogr_ui.i18n import tr
 
 from ogr_suprablock.core.sensitivity.rows import DEFAULT_INTERVALS, FEWEST_INTERVALS, MOST_INTERVALS
-from ogr_suprablock.gui.columns import fit_columns
 from ogr_suprablock.gui.views.common import analysis_name
 
 #: the columns of the table

@@ -43,7 +43,6 @@ from ogr_ui.dialog_size import open_at_content_size
 from ogr_ui.i18n import tr
 from ogr_suprablock.api import units as unit_systems
 from ogr_suprablock.core.messages import say
-from ogr_suprablock.gui.columns import fit_list
 from ogr_suprablock.core.project.compute import ANALYSES
 
 
@@ -460,9 +459,6 @@ class DesignStandardPage(QWidget):
         # what fits, and the whole name in its drop-down (B8; spec 001, 1366 × 768)
         self.editor.base_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.editor.base_combo.setMinimumContentsLength(16)
-        # R01-14, RF-5: the list of standards as wide as its longest name, each name whole in its tooltip (local:
-        # asked of OGR-CoreBlock, Promps/2026_12_16_suprablock_pide_coreblock_orientaciones_y_normas.md)
-        fit_list(self.editor.list)
         self.editor.changed.connect(self.changed)
         self.layout_.addWidget(self.editor)
 
