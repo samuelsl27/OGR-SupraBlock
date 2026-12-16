@@ -13,6 +13,15 @@ elige entre las D del núcleo», «Regresión por mínimos cuadrados»).
 - :func:`curve`: a density of OGR-CoreBlock 010 (``distribution_density``) in the scale of the bars of a histogram:
   pdf × scale, the scale being the number of values times the width of an interval (or the width alone for the
   relative frequency), so that the area under the curve is that of the bars.
+- :func:`empirical_cumulative`: the empirical distribution function of the values (review R01-13, RF-1): at each
+  distinct value, the proportion of the values with one that do not pass it, F(x) = #{v ≤ x}/n (the empirical
+  distribution function on which the statistic D of Kolmogorov-Smirnov of the fit is measured; Massey 1951). The
+  infinite values (blocks stable without limit) count in n and are not drawn, so that just below the design factor of
+  safety the curve is the probability of sliding of spec 012 (failed / valid).
+- :func:`fs_view`: the upper end of the range of the factor of safety a chart shows at first (review R01-13, RF-2): the
+  outer fence of Tukey, Q3 + 3·IQR (Tukey, *Exploratory Data Analysis*, 1977: the values beyond it are «far
+  out»), never below twice the design factor of safety, so that no block that fails nor any near the design factor is
+  out of view; only when some value is beyond it.
 
 Units: the values, the parameters and the abscissae in the internal unit of the variable; α in that of y, β in that of
 y over that of x; r, D and the curves of counts without unit.
@@ -130,3 +139,43 @@ def curve(kind: str, params: Sequence[float], lower: float, upper: float, scale:
     pdf = np.asarray(found.pdf, dtype=float).reshape(-1)
     keep = np.isfinite(pdf)
     return [float(v) for v in x[keep]], [float(v) * float(scale) for v in pdf[keep]]
+
+
+def empirical_cumulative(values: np.ndarray) -> tuple[list[float], list[float]]:
+    """The steps of the empirical distribution function of ``values`` (review R01-13, RF-1): the abscissae, the least
+    value and then each distinct finite one in order, and the ordinates, 0 at the first and then #{v ≤ x}/n at each,
+    n being the values that are not NaN (the infinite ones count and are not drawn). Empty without finite values."""
+
+    found = np.asarray(values, dtype=float).reshape(-1)
+    found = found[~np.isnan(found)]
+    finite = np.sort(found[np.isfinite(found)])
+    if finite.size == 0:
+        return [], []
+    distinct = np.unique(finite)
+    # the count of values not above each distinct one: the index after its last occurrence in the sorted values
+    last = np.searchsorted(finite, distinct, side="right")
+    total = float(found.size)
+    return ([float(distinct[0])] + [float(v) for v in distinct],
+            [0.0] + [float(c) / total for c in last])
+
+
+#: the least number of finite values for which a range is chosen (with fewer, the quartiles say nothing)
+VIEW_LEAST = 4
+#: the multiple of the interquartile range of the outer fence (Tukey 1977)
+FENCE = 3.0
+#: the multiple of the design factor of safety the view always shows
+DESIGN_SPAN = 2.0
+
+
+def fs_view(values: np.ndarray, design_fs: float) -> float | None:
+    """The upper end of the view of the factors of safety ``values`` (review R01-13, RF-2): max(Q3 + 3·IQR,
+    2·``design_fs``) of the finite values, the quartiles by linear interpolation; None when there are fewer than
+    :data:`VIEW_LEAST` finite values or none is above it (everything in view)."""
+
+    found = np.asarray(values, dtype=float).reshape(-1)
+    finite = found[np.isfinite(found)]
+    if finite.size < VIEW_LEAST:
+        return None
+    q1, q3 = (float(q) for q in np.percentile(finite, [25.0, 75.0]))
+    upper = max(q3 + FENCE * (q3 - q1), DESIGN_SPAN * float(design_fs))
+    return upper if float(np.max(finite)) > upper else None

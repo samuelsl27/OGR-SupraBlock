@@ -9,7 +9,9 @@ their key in ``itemData``); the number of intervals; the relative frequency, the
 input distribution of a histogram; the regression line of a scatter plot; the cap of the factor of safety; the chart of
 the bench; and the rules of the highlight (variable, comparison, value and upper value of a range in the unit of the
 user, with the number boxes of OGR-CoreBlock 016: they select on entering and say in line why a value is not valid).
-What cannot apply is grey with its reason (B6); OK is grey with its reason while something is not valid.
+What cannot apply is grey with its reason (B6); OK is grey with its reason while something is not valid. Review R01-13:
+the cumulative plot is of every value unless «Group in intervals» is ticked, and the scatter and the cumulative plots
+show every factor of safety with «Full range of the factor of safety».
 
 ``choices`` is what ``chart_variables`` gives for each failure; ``values()`` gives the request of the operation of
 the API (internal units).
@@ -100,6 +102,8 @@ class ChartEditor(QWidget):
         self.bins.setRange(1, 500)
         self.bins.setValue(DEFAULT_BINS)
         self.relative, self.fit, self.input, self.regression = QCheckBox(), QCheckBox(), QCheckBox(), QCheckBox()
+        self.group = QCheckBox()  # review R01-13, RF-1: the intervals of the cumulative plot, an option
+        self.full_range = QCheckBox()  # review R01-13, RF-4
         self.cap_box = QCheckBox()
         self.cap = QDoubleSpinBox()
         self.cap.setRange(1.0, 1e6)
@@ -110,7 +114,10 @@ class ChartEditor(QWidget):
         self.chart_label, self.bins_label = QLabel(), QLabel()
         if kind in ("histogram", "cumulative"):
             form.addRow(self.variable_label, self.variable)
+        if kind == "histogram":
             form.addRow(self.bins_label, self.bins)
+        if kind == "cumulative":
+            form.addRow(self.group, self.bins)
         if kind == "scatter":
             form.addRow(self.x_label, self.x)
             form.addRow(self.y_label, self.y)
@@ -136,6 +143,8 @@ class ChartEditor(QWidget):
             layout.addWidget(self.regression)
         if kind != "bench":
             layout.addLayout(cap_row)
+        if kind in ("scatter", "cumulative"):
+            layout.addWidget(self.full_range)
         self.highlight = QCheckBox()
         self.table = QTableWidget(0, 4)
         self.add_button, self.delete_button = QPushButton(), QPushButton()
@@ -164,7 +173,8 @@ class ChartEditor(QWidget):
         self.failure.currentIndexChanged.connect(self._switch)
         for box in (self.variable, self.x, self.y, self.chart):
             box.currentIndexChanged.connect(self._gate)
-        for box in (self.relative, self.fit, self.input, self.regression, self.cap_box, *self.candidates.values()):
+        for box in (self.relative, self.fit, self.input, self.regression, self.cap_box, self.group, self.full_range,
+                    *self.candidates.values()):
             box.toggled.connect(self._gate)
         self.bins.valueChanged.connect(lambda _v: self.changed.emit())
         self.cap.valueChanged.connect(lambda _v: self.changed.emit())
@@ -207,7 +217,9 @@ class ChartEditor(QWidget):
         chosen = given.get("chart") if given.get("chart") in allowed else BENCH_CHARTS[0]
         self.chart.setCurrentIndex(self.chart.findData(chosen))
         self.chart.blockSignals(False)
-        self.bins.setValue(int(given.get("bins", DEFAULT_BINS)))
+        self.bins.setValue(int(given.get("bins") or DEFAULT_BINS))
+        self.group.setChecked(given.get("bins") is not None)
+        self.full_range.setChecked(bool(given.get("full_range", False)))
         self.relative.setChecked(bool(given.get("relative", False)))
         self.fit.setChecked(bool(given.get("fit", False)))
         chosen_candidates = set(given.get("candidates") or FIT_NAMES)
@@ -307,12 +319,16 @@ class ChartEditor(QWidget):
         return tr("Only for a datum sampled with a distribution (not an orientation of Fisher)")
 
     def _gate(self, *_args) -> None:
-        for box, reason in ((self.cap_box, self.cap_reason()), (self.input, self.input_reason())):
+        for box, reason in ((self.cap_box, self.cap_reason()), (self.input, self.input_reason()),
+                            (self.full_range, self.cap_reason())):
             box.setEnabled(not reason)
             box.setToolTip(reason)
             if reason:
                 box.setChecked(False)
         self.cap.setEnabled(self.cap_box.isEnabled() and self.cap_box.isChecked())
+        if self.kind == "cumulative":
+            self.bins.setEnabled(self.group.isChecked())
+            self.bins.setToolTip("" if self.group.isChecked() else tr("Only when grouped in intervals"))
         for box in self.candidates.values():
             box.setEnabled(self.fit.isChecked())
         on = self.highlight.isChecked()
@@ -330,15 +346,19 @@ class ChartEditor(QWidget):
         out: dict = {"analysis": self.analysis}
         cap = float(self.cap.value()) if self.cap_box.isEnabled() and self.cap_box.isChecked() else None
         rules = self.rules() if self.highlight.isChecked() else []
-        if self.kind in ("histogram", "cumulative"):
+        full_range = self.full_range.isEnabled() and self.full_range.isChecked()
+        if self.kind == "histogram":
             out.update(variable=self.variable.currentData(), bins=int(self.bins.value()), cap=cap)
+        if self.kind == "cumulative":
+            out.update(variable=self.variable.currentData(),
+                       bins=int(self.bins.value()) if self.group.isChecked() else None, cap=cap, full_range=full_range)
         if self.kind == "histogram":
             out.update(relative=self.relative.isChecked(), fit=self.fit.isChecked(),
                        candidates=[k for k, b in self.candidates.items() if b.isChecked()],
                        input_distribution=self.input.isEnabled() and self.input.isChecked(), highlight=rules)
         if self.kind == "scatter":
             out.update(x=self.x.currentData(), y=self.y.currentData(), regression_line=self.regression.isChecked(),
-                       highlight=rules, cap=cap)
+                       highlight=rules, cap=cap, full_range=full_range)
         if self.kind == "bench":
             out.update(chart=self.chart.currentData())
         return out
@@ -375,6 +395,10 @@ class ChartEditor(QWidget):
         self.input.setText(tr("Input distribution"))
         self.regression.setText(tr("Regression line"))
         self.cap_box.setText(tr("Cap the factor of safety at"))
+        self.group.setText(tr("Group in intervals:"))
+        self.full_range.setText(tr("Full range of the factor of safety"))
+        self.full_range.setStatusTip(tr("Without it, the factor of safety is shown at first up to the outer fence of its "
+                                        "values (Q3 + 3·IQR), never below twice the design factor"))
         self.highlight.setText(tr("Highlight data"))
         self.add_button.setText(tr("Add Rule"))
         self.delete_button.setText(tr("Delete Rule"))

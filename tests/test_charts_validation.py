@@ -90,3 +90,59 @@ def test_without_the_cap_the_statistics_are_those_of_the_finite_factors():
     assert "Stable blocks (FS ∞) not drawn: 2 (0.2500 of the blocks)" in found["notes"]
     probabilities = next(line for line in found["footer"] if line.startswith("Probability of failure"))
     assert "Probability of failure = 0.2000" in probabilities and "probability of sliding = 0.2500" in probabilities
+
+
+# ------------------------------------------------------------ review R01-13: the cumulative of tutorial 5
+
+
+TUTORIAL_5 = "Tutorial 5 - Sensitivity&Probabilistic Analysis (final)"
+
+
+def _quartile(ordered: list[float], fraction: float) -> float:
+    """The quantile ``fraction`` of ``ordered`` by linear interpolation between the order statistics at (n − 1)·p
+    (Hyndman and Fan 1996, definition 7), written by hand."""
+
+    position = (len(ordered) - 1) * fraction
+    low = int(math.floor(position))
+    high = min(low + 1, len(ordered) - 1)
+    return ordered[low] + (position - low) * (ordered[high] - ordered[low])
+
+
+def _just_below(chart: dict, x: float) -> float:
+    return max(c for e, c in zip(chart["edges"], chart["cumulative"]) if e < x)
+
+
+def test_the_cumulative_of_the_planar_blocks_of_tutorial_5_passes_by_its_probability_of_sliding():
+    """Review R01-13, RF-1: tutorial 5 by batch, its 500 factors of the planar block, against its capture 055 (four
+    decimals): «Probability of sliding=0.9420». The curve of every value, just below FS = 1, is that probability; all
+    of them are below twice the design factor: no view (RF-2)."""
+
+    factors = _factors(batch(TUTORIAL_5)["planar"])
+    assert len(factors) == 500
+    workspace, pid = _workspace_with(factors, 500)
+    found = call(workspace, "chart_cumulative", project_id=pid, analysis="wedge")
+    assert found["steps"] is True and abs(_just_below(found, 1.0) - 0.9420) < 5e-5
+    assert found["x_view"] is None and not any("out of view" in note for note in found["notes"])
+
+
+def test_the_cumulative_of_the_wedges_of_tutorial_5_is_read_at_the_design_factor():
+    """Review R01-13, RF-1, RF-2: tutorial 5 by batch, its 1629 factors of the wedge (capped at 100 by the reference),
+    1033 of them below 1. The curve of every value passes by 1033/1629 just below FS = 1 (with 30 intervals from 0.62
+    to 100 its first point after 0 is already at 3.9); the view goes up to the outer fence of Tukey of those factors,
+    the quartiles by hand, and the note says how many are beyond it."""
+
+    factors = _factors(batch(TUTORIAL_5)["wedge"])
+    assert len(factors) == 1629 and sum(f < 1.0 for f in factors) == 1033
+    workspace, pid = _workspace_with(factors, 1629)
+    found = call(workspace, "chart_cumulative", project_id=pid, analysis="wedge")
+    assert abs(_just_below(found, 1.0) - 1033 / 1629) < 1e-12
+    ordered = sorted(factors)
+    q1, q3 = _quartile(ordered, 0.25), _quartile(ordered, 0.75)
+    fence = q3 + 3.0 * (q3 - q1)
+    outside = sum(f > fence for f in factors)
+    assert 2.0 < fence < 3.0 and outside == 20
+    view = found["x_view"]
+    assert abs(view["upper"] - fence) < 1e-12 and view["outside"] == outside and view["total"] == 1629
+    assert f"Factors of safety above {fence:.4f} out of view: 20 of 1629" in " ".join(found["notes"])
+    grouped = call(workspace, "chart_cumulative", project_id=pid, analysis="wedge", bins=30)
+    assert grouped["edges"][1] > 3.0  # the intervals of before: FS = 1 is inside the first one

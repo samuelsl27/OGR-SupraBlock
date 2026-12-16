@@ -268,6 +268,9 @@ PARAMETERS: dict[str, str] = {
     "variable": "The variable plotted (chart_variables lists them; «fs» the factor of safety).",
     "bins": "The number of intervals of the chart.",
     "cap": "The largest factor of safety the statistics take (a larger one counts as this).",
+    "full_range": "Show every factor of safety: without it, the axis of the factor of safety goes at first up to the "
+                  "outer fence of Tukey (Q3 + 3·IQR), never below twice the design factor, and a note says how many are "
+                  "beyond it.",
     "sample": "The number of the sample, from 1.",
     "persistence": "The persistence analysis (active, length, spacing, joint_1, joint_2, position), as bench_get "
                    "writes it; the fields given change.",

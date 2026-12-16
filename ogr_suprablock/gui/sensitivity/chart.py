@@ -67,6 +67,8 @@ class ChartData:
     design_fs: float
     decimals: int = 4
     stale: bool = False
+    #: the title with the axes exchanged (review R01-13, RF-3); empty: the title
+    title_swapped: str = ""
 
     @property
     def percent(self) -> bool:
@@ -234,7 +236,8 @@ class SensitivityChart(QWidget):
                 x_label, y_label = y_label, x_label
             ax.set_xlabel(x_label, color=ink, fontsize=_FONT + 1)
             ax.set_ylabel(y_label, color=ink, fontsize=_FONT + 1)
-            title = data.title + ("\n" + data.subtitle if data.subtitle else "")
+            title = (data.title_swapped if swap and data.title_swapped else data.title) + \
+                ("\n" + data.subtitle if data.subtitle else "")
             if data.stale:
                 title += " — " + tr("out of date: the model has changed")
             ax.set_title(title, color=ink, fontsize=_FONT + 2)

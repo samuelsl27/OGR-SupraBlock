@@ -17,8 +17,12 @@ SAVED = ROOT / "tests" / "data" / "mcp_contract_017.json"
 #: the tools of the server itself, whose text the core writes
 OWN_TOOLS = ("server_info", "job_get", "job_cancel", "job_list")
 #: the arguments a later change added to a tool, by its name: the rest of the tool stays as it was (R01-04: the limit of
-#: the angle of Barton-Bandis among the project settings)
-ADDED = {"settings_set": ("barton_bandis_limit",)}
+#: the angle of Barton-Bandis among the project settings; R01-13: the full range of the factor of safety)
+ADDED = {"settings_set": ("barton_bandis_limit",), "chart_cumulative": ("full_range",), "chart_scatter": ("full_range",)}
+#: the arguments whose schema a later change rewrote, and whether it rewrote the description of the tool, by its name
+#: (R01-13: the cumulative plot is drawn at every value by default, its intervals, ``bins``, are optional; the scatter
+#: and the cumulative plots say the range of the factor of safety they show at first)
+CHANGED = {"chart_cumulative": (("bins",), True), "chart_scatter": ((), True)}
 
 
 def _without_added(name: str, tool: dict) -> dict:
@@ -32,6 +36,23 @@ def _without_added(name: str, tool: dict) -> dict:
         assert argument in properties, (name, argument)
         del properties[argument]
     return {**tool, "inputSchema": {**tool["inputSchema"], "properties": properties}}
+
+
+def _without_changed(name: str, tool: dict) -> dict:
+    """``tool`` without what :data:`CHANGED` says a later change rewrote: the schema of those arguments (each of which
+    must still be there) and, if so, the description."""
+
+    arguments, description = CHANGED.get(name, ((), False))
+    if not arguments and not description:
+        return tool
+    properties = dict(tool["inputSchema"]["properties"])
+    for argument in arguments:
+        assert argument in properties, (name, argument)
+        properties[argument] = None
+    out = {**tool, "inputSchema": {**tool["inputSchema"], "properties": properties}}
+    if description:
+        out.pop("description")
+    return out
 
 
 def _contract() -> dict:
@@ -55,12 +76,12 @@ def test_rf3_the_tools_and_the_guide_are_those_of_spec_017_but_the_texts_of_the_
     after = {tool["name"]: tool for tool in now["tools"]}
     assert sorted(after) == sorted(before) and len(after) == 85
     for name, tool in after.items():
-        tool = _without_added(name, tool)
+        tool = _without_changed(name, _without_added(name, tool))
         if name in OWN_TOOLS:
             assert {k: v for k, v in tool.items() if k != "description"} == \
                 {k: v for k, v in before[name].items() if k != "description"}, name
         else:
-            assert tool == before[name], name
+            assert tool == _without_changed(name, before[name]), name
     assert all(tool["annotations"].get("openWorldHint") is False for tool in after.values())
     # RF-9 of spec 019: the server says the rule of the paths
     assert "files are written only inside it" in after["server_info"]["description"]

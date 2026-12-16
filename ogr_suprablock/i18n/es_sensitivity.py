@@ -84,6 +84,8 @@ ES: dict[str, str] = {
     "Sensitivity": "Sensibilidad",
     "Factor of Safety vs. {variable} ({analysis})": "Factor de seguridad frente a {variable} ({analysis})",
     "Factor of Safety vs. Percent of Range ({analysis})": "Factor de seguridad frente al porcentaje del rango ({analysis})",
+    "{variable} vs. Factor of Safety ({analysis})": "{variable} frente al factor de seguridad ({analysis})",
+    "Percent of Range vs. Factor of Safety ({analysis})": "Porcentaje del rango frente al factor de seguridad ({analysis})",
     "Block {id}: joints {first} and {second}": "Bloque {id}: juntas {first} y {second}",
     "Block {id}: joints {first} and {second}, basal joint B{basal}":
         "Bloque {id}: juntas {first} y {second}, junta basal B{basal}",
