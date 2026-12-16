@@ -226,6 +226,10 @@ ACTION_KEYS = tuple(spec.key for spec in ACTIONS)
 
 #: the tool bar, in the order of RF-30 (Undo with its history as a drop-down)
 TOOLBAR: tuple[str, ...] = ("new", "open", "save", "undo", "redo", "compute", "project_settings", "find_command")
+#: the icon of each order of the tool bar: the key of the suite's catalogue (``ogr_ui.resources.icons``), so that the
+#: same order looks the same in every program (review R01-15, RF-5)
+ICONS: dict[str, str] = {"new": "new_project", "open": "open_project", "save": "save", "undo": "undo", "redo": "redo",
+                         "compute": "compute", "project_settings": "project_settings", "find_command": "find_command"}
 
 
 def menus_in_use() -> tuple[tuple[str, str], ...]:

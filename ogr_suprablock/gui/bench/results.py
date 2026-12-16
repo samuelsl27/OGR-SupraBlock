@@ -13,7 +13,7 @@ here. The charts are those of spec 014.
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
     QComboBox,
@@ -32,6 +32,7 @@ from ogr_suprablock.api.ops import call
 from ogr_suprablock.core.messages import ProjectError
 from ogr_suprablock.gui.columns import fit_columns
 from ogr_suprablock.gui.views.common import analysis_name
+from ogr_suprablock.gui.window_places import BENCH_KEY
 
 FAILURES = ("wedge", "planar", "toppling")
 
@@ -106,7 +107,13 @@ class BenchResultsWindow(QDialog):
         layout.addWidget(self.note)
         layout.addLayout(buttons)
         self.found: dict | None = None
-        self.resize(1200, 720)
+        # R01-15, RF-1: the size and the state it was closed with last
+        window.app.restore_window(self, BENCH_KEY, QSize(1200, 720))
+
+    def hideEvent(self, event) -> None:  # noqa: N802 (Qt API)
+        if not event.spontaneous():  # closed, not minimized with its project window (R01-15, RF-1)
+            self.window.app.keep_window(self, BENCH_KEY)
+        super().hideEvent(event)
 
     def _call(self, analysis: str, angle: float | None = None) -> dict | None:
         try:

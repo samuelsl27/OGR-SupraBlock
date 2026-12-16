@@ -18,6 +18,7 @@ import json
 from pathlib import Path
 
 from PySide6.QtCore import QTimer
+from shiboken6 import isValid
 
 import ogr_coreblock
 import ogr_ui
@@ -30,7 +31,7 @@ import ogr_suprablock
 from ogr_suprablock.api.ops import call
 from ogr_suprablock.api.workspace import Workspace
 from ogr_suprablock.core.messages import ProjectError, say
-from ogr_suprablock.gui import questions
+from ogr_suprablock.gui import questions, window_places
 from ogr_suprablock.gui.main_window import MainWindow, text_of
 
 APPLICATION = "OGR SupraBlock"
@@ -45,6 +46,11 @@ SUMMARY_DEFAULTS_KEY = "summary_defaults"
 #: how often an exit or a new language waiting for a window looks again (a cancelled calculation
 #: returns at its next step; a dialog closes when the user closes it)
 WAIT_MS = 100
+#: the folder of the last file used in the program, for the file dialogs of a window without one (R01-15, RF-2)
+LAST_FOLDER_KEY = "last_folder"
+#: how long after a new language or theme the activations of the windows are not the user's (R01-15, RF-3): the
+#: system activates a window it shows when it gets round to it, after the controller has put the one in front
+SETTLE_MS = 300
 
 
 #: what the progress of a calculation says in each failure a probabilistic analysis samples (spec 012, RF-8)
@@ -80,6 +86,10 @@ class SupraBlockApp:
         self.workspace = Workspace(auto_compute=False)
         install_progress_phases()
         self._windows: list[MainWindow] = []
+        #: the project windows in the order they were last active, the one in front last (R01-15, RF-1, RF-3)
+        self._used: list[MainWindow] = []
+        #: while the windows are rebuilt or restyled their activations are not the user's (R01-15, RF-3)
+        self._settling = False
         self._preferences_dialog = None
 
     # -------------------------------------------------------- preferences (RF-17, RF-20, RF-26)
@@ -117,6 +127,18 @@ class SupraBlockApp:
         path = str(Path(path).resolve())
         recent = [p for p in self.recent_files() if Path(p) != Path(path)]
         self._set(RECENT_KEY, [path, *recent][:RECENT_MAX])
+        self.set_last_folder(str(Path(path).parent))  # a project opened or saved is a folder used (R01-15, RF-2)
+
+    def last_folder(self) -> str | None:
+        """The folder used last in the program, in this session or an earlier one, if it is still there (R01-15,
+        RF-2)."""
+
+        value = self._get(LAST_FOLDER_KEY)
+        return value if isinstance(value, str) and value and Path(value).is_dir() else None
+
+    def set_last_folder(self, folder) -> None:
+        if folder:
+            self._set(LAST_FOLDER_KEY, str(folder))
 
     def remove_recent(self, path) -> None:
         self._set(RECENT_KEY, [p for p in self.recent_files() if p != str(path)])
@@ -184,11 +206,55 @@ class SupraBlockApp:
     def windows(self) -> list[MainWindow]:
         return list(self._windows)
 
+    def window_used(self, window: MainWindow) -> None:
+        """``window`` has become the active one: the last of the order of use (R01-15, RF-1, RF-3)."""
+
+        if self._settling or window not in self._windows:
+            return
+        if window in self._used:
+            self._used.remove(window)
+        self._used.append(window)
+
+    def used_window(self) -> MainWindow | None:
+        """The project window used last that is still open: the last one activated, or the last one shown if none
+        has been (R01-15, RF-1)."""
+
+        for window in reversed(self._used):
+            if window in self._windows:
+                return window
+        return self._windows[-1] if self._windows else None
+
+    def _in_order_of_use(self) -> list[MainWindow]:
+        """The open project windows, the one used last at the end."""
+
+        used = [w for w in self._used if w in self._windows]
+        return [w for w in self._windows if w not in used] + used
+
     def _show(self, project_id: str) -> MainWindow:
         window = MainWindow(self, project_id)
+        # R01-15, RF-1: the size and the state of the project window used last, or of the last one closed
+        used = self.used_window()
+        window_places.place_project_window(window, used, None if used is not None else self._saved_geometry())
         self._windows.append(window)
         window.show()
         return window
+
+    def restore_window(self, window, key: str, default) -> bool:
+        """R01-15, RF-1: ``window`` (the report, the bench results), not shown yet, with the size and the state it
+        was closed with; ``default`` (a ``QSize``) the first time."""
+
+        return window_places.restore_size_and_state(window, self._get(key), default)
+
+    def keep_window(self, window, key: str) -> None:
+        """R01-15, RF-1: the size and the state of ``window`` as it closes, for the next one."""
+
+        self._set(key, window_places.size_and_state(window))
+
+    def _saved_geometry(self):
+        from PySide6.QtCore import QByteArray
+
+        value = self._get(window_places.MAIN_KEY)
+        return value if isinstance(value, QByteArray) else None
 
     def new_project(self) -> MainWindow:
         # the joint set and the property of a new project are named in the language of the window
@@ -254,6 +320,11 @@ class SupraBlockApp:
 
         if window in self._windows:
             self._windows.remove(window)
+        if window in self._used:
+            self._used.remove(window)
+        if not getattr(window, "rebuilding", False):
+            # R01-15, RF-1: the next session opens as the last project window closed
+            self._set(window_places.MAIN_KEY, window_places.geometry_of(window))
         if not getattr(window, "rebuilding", False) and window.project_id in self.workspace.documents:
             call(self.workspace, "project_close", project_id=window.project_id, discard=True)
 
@@ -275,7 +346,8 @@ class SupraBlockApp:
         for window in self.windows():
             if not self.may_close(window):
                 return False
-        for window in self.windows():
+        # R01-15, RF-1: the one used last closes last, and it is the one the next session opens as
+        for window in self._in_order_of_use():
             window.closing_quietly = True
             window.close()
         return True
@@ -290,8 +362,13 @@ class SupraBlockApp:
         dialog.open()
 
     def change_theme(self, name: str) -> None:
+        front = self.used_window()
+        self._settling = True
         themes.apply_theme(self.qapp, name)
         self.prefs.save_theme(name)
+        for window in self.windows():
+            window.set_toolbar_icons()  # R01-15, RF-5: an icon keeps the colours of the theme it was built with
+        self._restack(front)
 
     def change_language(self, code: str) -> None:
         """The new language at once: every window is built again with the same project, history,
@@ -307,7 +384,12 @@ class SupraBlockApp:
         dialog open or a calculation running waits until it has neither, and is rebuilt then
         (spec 001, «Casos límite»): a rebuild would lose the dialog or the calculation."""
 
-        active = self.qapp.activeWindow()
+        # R01-15, RF-3: the one in front is the one the user used last, not the active one (the dialog of the
+        # preferences, or none while it closes)
+        front = self.used_window()
+        rebuilt, settling = False, self._settling
+        # closing a window makes the system activate another at once: not the user's choice
+        self._settling = True
         waiting = []
         for old in (self.windows() if windows is None else [w for w in windows if w in self._windows]):
             if old.busy():
@@ -324,6 +406,10 @@ class SupraBlockApp:
             new.views.adopt(old.views)  # the failure active and the block in view of each (spec 010)
             new.refresh()
             self._windows[self._windows.index(old)] = new
+            if old in self._used:  # the same place in the order of use
+                self._used[self._used.index(old)] = new
+            if front is old:
+                front = new
             if old.isVisible():
                 new.show()
                 if not old.isMaximized():  # restoreGeometry keeps a window inside the screen it guesses
@@ -333,10 +419,38 @@ class SupraBlockApp:
             old.closing_quietly = True
             old.close()
             old.deleteLater()
-            if old is active:
-                self.activate(new)
+            rebuilt = True
+        if rebuilt:  # a pass that only waits leaves the windows alone: the user is in one of their dialogs
+            self._restack(front)
+        else:
+            self._settling = settling
         if waiting:
             QTimer.singleShot(WAIT_MS, lambda: self.rebuild_windows(waiting))
+
+    def _restack(self, front: MainWindow | None) -> None:
+        """R01-15, RF-3: the windows raised in their order of use and ``front`` active, now and again once the
+        system has activated what it showed (``SETTLE_MS``); the activations in between are not the user's."""
+
+        self._settling = True
+        order = self._in_order_of_use()
+        for window in order:
+            if window is not front and isValid(window) and window.isVisible():
+                window.raise_()
+        if front is not None and front in self._windows:
+            self.activate(front)
+
+        def settle() -> None:
+            self._settling = False
+            # the order of use as it was: whatever the system activated meanwhile was not the user's choice
+            self._used = [w for w in order if w in self._windows]
+            if front is None or front not in self._windows or not isValid(front):
+                return
+            active = self.qapp.activeWindow()
+            if active is not front and (active is None or active in self._windows):
+                self.activate(front)
+            self.window_used(front)
+
+        QTimer.singleShot(SETTLE_MS, settle)
 
     def about_text(self) -> str:
         return tr("OGR SupraBlock {program}\nOGR-CoreBlock {core}\nOGR-GUI {gui}\n\n"
