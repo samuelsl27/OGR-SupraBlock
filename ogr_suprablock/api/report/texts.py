@@ -66,6 +66,7 @@ SETTINGS_LABELS: dict[str, str] = {
                                 "persistence is not formed",
     "planar_persistence_section": "The length of the sliding plane in section",
     "bench_design": "Bench design", "mode_filter": "Failure mode filter", "scaling": "Scaling of the blocks",
+    "minimum_size": "Minimum block size",  # review R01-12, RF-2
     "result_filter": "Result filter applied", "none": "None", "deterministic": "Deterministic",
     "probabilistic": "Probabilistic",
 }
@@ -200,6 +201,10 @@ RESULT_TEXTS: dict[str, str] = {
     "table_rows": "The {shown} blocks of least factor of safety of {total}; the whole table is exported to CSV or Excel",
     "filter": "Result filter applied: {name}",
     "mode_filter": "Failure mode filter applied: it excludes {modes}",
+    # review R01-12, RF-2: the blocks under the minimum size
+    "minimum_size": "{count} blocks smaller than the minimum size are left out of these results: they count as valid "
+                    "blocks that do not fail",
+    "discarded": "Blocks smaller than the minimum size (valid, not failing)",
     "scaling": "Blocks scaled to: {limits}",
     "sampling": "Sampling: {method}, {samples} samples, seed {seed}",
     "generated": "Blocks generated", "valid": "Valid blocks", "failed_blocks": "Failed blocks",

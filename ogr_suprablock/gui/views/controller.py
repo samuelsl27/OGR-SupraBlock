@@ -35,7 +35,8 @@ from ogr_suprablock.core.views import filters as view_filters
 from ogr_suprablock.core.views.columns import context, rows
 from ogr_suprablock.gui.charts.tab import CHART_TAB
 from ogr_suprablock.gui.views.analysis_tab import AllAnalyses, AnalysisTab
-from ogr_suprablock.gui.views.common import ANALYSES, SENSITIVITY_TAB, analysis_name, fs_title, is_dry, tab_title
+from ogr_suprablock.gui.views.common import (ALL_EXCLUDED, ANALYSES, SENSITIVITY_TAB, analysis_name, fs_title, is_dry,
+                                            tab_title)
 from ogr_suprablock.gui.views.details import LegendPanel
 from ogr_suprablock.gui.views.table import ResultsTable, TopplingDetails, table_menu
 from ogr_suprablock.gui.views.workspace import ViewArea
@@ -323,7 +324,7 @@ class ViewsController(QObject):
             return ""
         if not rows(analysis, data):
             reason = data.get("reason")
-            if reason and reason.get("code") == "filter.all_excluded":  # spec 015, RF-5: not «no block is formed»
+            if reason and reason.get("code") in ALL_EXCLUDED:  # spec 015, RF-5 (R01-12): not «no block is formed»
                 return Said(reason["code"], reason.get("fields", {})).render(tr)
             text = tr("No block is formed")
             return f"{text}: {Said(reason['code'], reason.get('fields', {})).render(tr)}" if reason else text

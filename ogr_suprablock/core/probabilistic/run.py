@@ -26,7 +26,6 @@ import time
 from collections import Counter
 from typing import Callable, Mapping, Sequence
 
-from ogr_suprablock.core.messages import say
 from ogr_suprablock.core.probabilistic.summary import ROWS_KEY, factor, summary
 from ogr_suprablock.core.probabilistic.variables import Samples, draw, sample_problem, sample_project
 
@@ -157,8 +156,10 @@ def assemble(analysis: str, mean: Mapping, samples: Samples, found: Sequence) ->
         data["critical"], data["min_fs"] = critical["id"], critical.get("fs")
         if analysis == "toppling":
             data["limited"] = critical.get("limited")
-    elif excluded:  # spec 015, RF-5: every block formed is excluded by the mode filter
-        data["reason"] = say("filter.all_excluded").as_dict()
+    elif excluded:  # spec 015, RF-5: every block formed is excluded by the mode filter (or the minimum size, R01-12)
+        from ogr_suprablock.core.modes.filtering import all_excluded
+
+        data["reason"] = all_excluded(excluded).as_dict()
     elif reasons:
         (code, fields), _ = reasons.most_common(1)[0]
         data["reason"] = {"code": code, "message": "", "fields": dict(fields)}

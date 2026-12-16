@@ -50,8 +50,9 @@ def mode_filter_get(workspace: Workspace, project_id: str) -> dict:
 
     project = workspace.get(project_id).project
     found = project.section("mode_filter")
+    # review R01-12: «minimum» (written by the section) and the units its values are shown in
     return {**MODE_FILTER.write(found), "effective": effective(found), "excludes": list(excludes(found)),
-            "basal_shape": project.section("settings").block_shape == "basal_joint"}
+            "basal_shape": project.section("settings").block_shape == "basal_joint", "units": project.units}
 
 
 def mode_filter_set(workspace: Workspace, project_id: str, compute: bool | None = None, **fields) -> dict:
@@ -62,7 +63,12 @@ def mode_filter_set(workspace: Workspace, project_id: str, compute: bool | None 
 
     document = workspace.get(project_id)
     project = document.project
-    written = {**MODE_FILTER.write(project.section("mode_filter")), **fields}
+    current = MODE_FILTER.write(project.section("mode_filter"))
+    written = {**current, **fields}
+    given = fields.get("minimum")
+    if isinstance(given, dict):  # review R01-12: the minimum given is merged into the one there, measure by measure
+        written["minimum"] = {**current["minimum"], **{
+            m: {**current["minimum"].get(m, {}), **v} if isinstance(v, dict) else v for m, v in given.items()}}
     found = MODE_FILTER.read(written, "mode_filter")
     document.edit(FILTER_STEP, project.with_section("mode_filter", found))
     recompute(workspace, project_id, compute)

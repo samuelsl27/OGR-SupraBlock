@@ -151,12 +151,12 @@ def used_keys() -> set[str]:
     # spec 015: the steps, the names of the table of the scaling, the options of the filter and the modes they exclude,
     # the titles of the dialog of the scaling and the column of the blocks excluded
     from ogr_suprablock.api.ops import scale as scale_ops
-    from ogr_suprablock.core.modes.model import OPTION_NAMES
+    from ogr_suprablock.core.modes.model import EXCLUDED_NAMES, OPTION_NAMES  # EXCLUDED_NAMES: R01-12
     from ogr_suprablock.gui.scale import filter_dialog, scale_dialog
 
     keys |= {scale_ops.FILTER_STEP, scale_ops.SCALE_STEP, result_ops.EXCLUDED_TITLE}
     keys |= set(scale_ops.GROUPS.values()) | set(scale_ops.ROLE_NAMES.values()) | set(scale_ops.MEASURE_NAMES.values())
-    keys |= set(scale_ops.REASONS.values()) | set(OPTION_NAMES.values()) | set(scale_dialog.TITLES.values())
+    keys |= set(scale_ops.REASONS.values()) | set(EXCLUDED_NAMES.values()) | set(scale_dialog.TITLES.values())
     keys |= set(filter_dialog.OPTION_TEXTS.values()) | set(filter_dialog.OPTION_TIPS.values())
     # spec 016: the steps, the texts of the report and the names of the favourable forces
     from ogr_suprablock.api.ops import report as report_ops

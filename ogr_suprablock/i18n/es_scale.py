@@ -10,6 +10,10 @@ ES: dict[str, str] = {
         "el diseño de banco",
     "The mode filter excludes every block": "El filtro de modos excluye todos los bloques",
     "{analysis}: the mode filter excludes every block": "{analysis}: el filtro de modos excluye todos los bloques",
+    # review R01-12: the minimum size of the blocks
+    "Every block is smaller than the minimum size": "Todos los bloques son menores que el tamaño mínimo",
+    "The mode filter and the minimum size exclude every block":
+        "El filtro de modos y el tamaño mínimo excluyen todos los bloques",
     "Not with the persistence analysis or the bench design: turn them off in «Analysis > Persistence Analysis…» to "
     "scale the blocks":
         "No con el análisis de persistencia ni con el diseño de banco: desactívelos en «Análisis > Análisis de "
@@ -68,6 +72,7 @@ ES: dict[str, str] = {
     # the modes a block is excluded for
     "Sliding on joints 1 and 2": "Deslizamiento por las juntas 1 y 2",
     "Sliding on joint 1 only": "Deslizamiento solo por la junta 1",
+    "Smaller than the minimum size": "Menor que el tamaño mínimo",
     "Sliding on joint 2 only": "Deslizamiento solo por la junta 2",
     "Sliding on the basal joint only": "Deslizamiento solo por la junta basal",
     "Sliding on joint 1 and the basal joint": "Deslizamiento por la junta 1 y la basal",
@@ -91,6 +96,23 @@ ES: dict[str, str] = {
     "Clear every scaling value: back to the maximum block": "Quitar todos los valores de escala: volver al bloque máximo",
     "No block is scaled": "No hay ningún bloque escalado",
     "Tick the parameter to scale by it": "Marque el parámetro para escalar con él",
+    # review R01-12: the minimum size of the blocks in the dialog of the filter, the status bar and the views
+    "Minimum block size": "Tamaño mínimo del bloque",
+    "Minimum volume": "Volumen mínimo",
+    "Minimum weight": "Peso mínimo",
+    "Tick the minimum to set its value": "Marque el mínimo para darle valor",
+    "A wedge or a planar block smaller than a minimum ticked is left out of the results: it counts as a valid block "
+    "that does not fail. It acts whether the filter is applied or not; the toppling has no minimum size.":
+        "Una cuña o un bloque plano menor que un mínimo marcado queda fuera de los resultados: cuenta como bloque "
+        "válido que no falla. Actúa con el filtro aplicado o sin él; el vuelco no tiene tamaño mínimo.",
+    "Minimum size: 1 block left out": "Tamaño mínimo: 1 bloque fuera",
+    "Minimum size: {count} blocks left out": "Tamaño mínimo: {count} bloques fuera",
+    "{parts}. They count as valid blocks that do not fail: «Analysis > Failure Mode Filter…»":
+        "{parts}. Cuentan como bloques válidos que no fallan: «Análisis > Filtro de modos de rotura…»",
+    "{analysis}: every block is smaller than the minimum size":
+        "{analysis}: todos los bloques son menores que el tamaño mínimo",
+    "{analysis}: the mode filter and the minimum size exclude every block":
+        "{analysis}: el filtro de modos y el tamaño mínimo excluyen todos los bloques",
     "The slope has no tension crack": "El talud no tiene grieta de tracción",
     "Each block is scaled down, never up, until every value ticked is met; with several, the one that gives the "
     "smallest block. The values apply to every block of every pair and of every sample, each joint 1 and joint 2 "

@@ -266,7 +266,7 @@ def results_table(workspace: Workspace, project_id: str, analysis: str, columns:
     ``excluded`` (spec 015, RF-4), the blocks the mode filter excludes after them, with ``excluded`` true and the
     column «Excluded By» saying the mode; ``excluded_count`` says how many there are either way."""
 
-    from ogr_suprablock.core.modes.model import OPTION_NAMES
+    from ogr_suprablock.core.modes.model import EXCLUDED_NAMES  # the modes and the minimum size (R01-12)
 
     translate = translate or _same
     document = workspace.get(project_id)
@@ -288,7 +288,7 @@ def results_table(workspace: Workspace, project_id: str, analysis: str, columns:
                                "header": translate(EXCLUDED_TITLE), "quantity": "text"})
         for row, source in zip(out["rows"], shown + extra):
             reason = source.get("excluded_by")
-            text = translate(OPTION_NAMES[reason]) if reason in OPTION_NAMES else ""
+            text = translate(EXCLUDED_NAMES[reason]) if reason in EXCLUDED_NAMES else ""
             row["cells"].append(text or None)
             row["texts"].append(text)
             row["excluded"] = "excluded_by" in source

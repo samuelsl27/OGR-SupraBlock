@@ -138,6 +138,12 @@ ES.update({
         "Los {shown} bloques de menor factor de seguridad de {total}; la tabla completa se exporta a CSV o Excel",
     "Result filter applied: {name}": "Filtro de resultados aplicado: {name}",
     "Failure mode filter applied: it excludes {modes}": "Filtro de modos de rotura aplicado: excluye {modes}",
+    # review R01-12 («Minimum block size» is in es_scale, with the dialog)
+    "{count} blocks smaller than the minimum size are left out of these results: they count as valid blocks that do "
+    "not fail": "{count} bloques menores que el tamaño mínimo quedan fuera de estos resultados: cuentan como bloques "
+                "válidos que no fallan",
+    "Blocks smaller than the minimum size (valid, not failing)":
+        "Bloques menores que el tamaño mínimo (válidos, que no fallan)",
     "Blocks scaled to: {limits}": "Bloques escalados a: {limits}",
     "Sampling: {method}, {samples} samples, seed {seed}": "Muestreo: {method}, {samples} muestras, semilla {seed}",
     "Mean FS (finite factors)": "FS medio (factores finitos)",

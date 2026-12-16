@@ -58,6 +58,13 @@ def mode_filter_text(ctx: Context, excludes) -> str:
     return ", ".join(ctx.t(OPTION_NAMES[k]) for k in excludes)
 
 
+def minimum_text(ctx: Context, minimum: dict) -> str:
+    """The minimum size of the blocks (review R01-12, RF-2): «volume: 0.10 m³; weight: 1.00 kN», "" without one."""
+
+    quantities = {"volume": "volume", "weight": "weight"}
+    return "; ".join(f"{ctx.t(SCALE_NAMES[m])}: {ctx.number(v, quantities[m])}" for m, v in minimum.items())
+
+
 def scale_text(ctx: Context, limits: dict) -> str:
     """The limits of the scaling («trace length joint 1: 10.00 m, volume: 100.00 m³»)."""
 
@@ -133,6 +140,8 @@ def project_settings(ctx: Context) -> str:
     found = excludes(project.section("mode_filter"))
     rows.append((t(SETTINGS_LABELS["mode_filter"]), mode_filter_text(ctx, found) if found
                  else ctx.choice("not_applied")))
+    rows.append((t(SETTINGS_LABELS["minimum_size"]), minimum_text(ctx, project.section("mode_filter").minimum.active())
+                 or t(SETTINGS_LABELS["none"])))  # review R01-12, RF-2
     scale = project.section("scale")
     limits = {f"{a}": scale.of(a).active() for a in ("wedge", "planar")}
     scaled = "; ".join(f"{ctx.choice(a)}: {scale_text(ctx, found)}" for a, found in limits.items() if found)

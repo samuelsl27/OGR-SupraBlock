@@ -68,6 +68,12 @@ def _reason(ctx: Context, data: Mapping) -> str:
     return text
 
 
+def _left_out(data: Mapping) -> int:
+    """The blocks of a result under the minimum size (review R01-12)."""
+
+    return sum(1 for r in data.get("excluded") or () if r.get("excluded_by") == "minimum_size")
+
+
 def _active(ctx: Context) -> list[str]:
     settings = ctx.project.section("settings")
     return [a for a in FAILURES if a in ANALYSES and settings.analyses.get(a)]
@@ -104,6 +110,9 @@ def results_summary(ctx: Context) -> str | None:
             continue
         if not _rows_of(analysis, data):
             body.append(html.paragraph(_reason(ctx, data), "warning"))
+            left = _left_out(data)
+            if left:  # review R01-12, RF-2: how many the minimum size leaves out, also when it leaves out every one
+                body.append(html.paragraph(ctx.t(RESULT_TEXTS["minimum_size"]).format(count=left), "note"))
             continue
         rows = []
         probabilistic = data.get("probabilistic")
@@ -119,6 +128,8 @@ def results_summary(ctx: Context) -> str | None:
                      (t(RESULT_TEXTS["generated"]), str(found["generated"])),
                      (t(RESULT_TEXTS["valid"]), str(found["valid"])),
                      (t(RESULT_TEXTS["failed_blocks"]), str(found["failed"])),
+                     *([(t(RESULT_TEXTS["discarded"]), str(found["discarded"]))]  # review R01-12, RF-2
+                       if found.get("discarded") else []),
                      (t(RESULT_TEXTS["mean_fs"]), ctx.number(found["mean"], "safety_factor")),
                      (t(RESULT_TEXTS["std_fs"]), ctx.number(found["std"], "safety_factor")),
                      (t(RESULT_TEXTS["reliability"]), ctx.number(found["reliability_normal"]))]
@@ -146,6 +157,9 @@ def results_summary(ctx: Context) -> str | None:
         if used.get("applied") and used.get("excludes"):
             body.append(html.paragraph(t(RESULT_TEXTS["mode_filter"]).format(
                 modes=mode_filter_text(ctx, used["excludes"])), "note"))
+        left = _left_out(data)
+        if left:  # review R01-12, RF-2: how many the minimum size leaves out
+            body.append(html.paragraph(t(RESULT_TEXTS["minimum_size"]).format(count=left), "note"))
         limits = (data.get("scale") or {}).get("limits") or {}
         if limits:
             body.append(html.paragraph(t(RESULT_TEXTS["scaling"]).format(limits=scale_text(ctx, limits)), "note"))

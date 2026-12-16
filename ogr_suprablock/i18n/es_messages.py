@@ -95,6 +95,9 @@ ES: dict[str, str] = {
         "La junta {joint} no forma bloque plano: no corta la cara superior detrás de la cresta (buza {plane}° en "
         "sección; la cara superior, {upper}°)",
     "Joint {joint} forms no planar block with the slope": "La junta {joint} no forma bloque plano con el talud",
+    "Joint {joint} forms no planar block: it dips {dip}°, not less than the slope face ({face}°), so it does not "
+    "daylight": "La junta {joint} no forma bloque plano: buza {dip}°, no menos que la cara del talud ({face}°), así que "
+                "no aflora",
     # R01-34
     "Joint {joint}: no block is formed: the tension crack does not truncate the rear of the block":
         "Junta {joint}: no se forma ningún bloque: la grieta de tracción no recorta la parte trasera del bloque",

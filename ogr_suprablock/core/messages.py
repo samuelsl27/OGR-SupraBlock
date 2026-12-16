@@ -97,6 +97,9 @@ MESSAGES: dict[str, str] = {
     "planar.no_upper_face": "Joint {joint} forms no planar block: it does not meet the upper face behind the crest "
                             "(it dips {plane}° in section, the upper face {upper}°)",
     "planar.no_block": "Joint {joint} forms no planar block with the slope",
+    # review R01-12, RF-4: a plane as steep as the face (true dip)
+    "planar.steeper_than_face": "Joint {joint} forms no planar block: it dips {dip}°, not less than the slope face "
+                                "({face}°), so it does not daylight",
     # review R01-34, RF-3, RF-4 (the crack behind the block leaves it whole, RF-1)
     "planar.crack_not_cutting": "Joint {joint}: no block is formed: the tension crack does not truncate the rear of "
                                 "the block",
@@ -293,6 +296,9 @@ MESSAGES: dict[str, str] = {
                            "persistence or the bench design",
     # the mode filter and the scaling of the blocks (spec 015)
     "filter.all_excluded": "The mode filter excludes every block",
+    # review R01-12, RF-2: the minimum size of the blocks
+    "size.all_excluded": "Every block is smaller than the minimum size",
+    "filter_size.all_excluded": "The mode filter and the minimum size exclude every block",
     "scale.blocked_persistence": "Not with the persistence analysis or the bench design: turn them off in «Analysis > "
                                  "Persistence Analysis…» to scale the blocks",
     "scale.unknown_failure": "{path}: only the wedge and the planar failure are scaled, not «{found}»",

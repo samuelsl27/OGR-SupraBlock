@@ -39,7 +39,7 @@ from ogr_suprablock.core.joints.combinations import combinations, restricted
 from ogr_suprablock.core.joints.model import Joints
 from ogr_suprablock.core.loads.blocks import loads_on_blocks
 from ogr_suprablock.core.loads.model import Loads
-from ogr_suprablock.core.messages import ProjectError, Said, say
+from ogr_suprablock.core.messages import ProjectError, Said
 from ogr_suprablock.core.modes import filtering
 from ogr_suprablock.core.modes.model import ModeFilter
 from ogr_suprablock.core.planar.geometry import (
@@ -114,6 +114,8 @@ class PlanarOptions:
     persistence: JointLimit | None = None
     #: the failure mode filter (spec 015, RF-2): None when it excludes nothing
     mode_filter: ModeFilter | None = None
+    #: the minimum size of the blocks (review R01-12, RF-1), measure («volume», «weight») → value: None without one
+    minimum: Mapping[str, float] | None = None
     #: the limits the blocks are scaled to (spec 015, RF-10), key of the parameter → value: None without them
     scale: Mapping[str, float] | None = None
     #: the angle of Barton-Bandis limited to 70° (R01-04, RF-1); without it, as OGR-CoreBlock 005 leaves it (RF-4)
@@ -264,7 +266,7 @@ def planar_results(slope: Slope, joints: Joints, options: PlanarOptions = Planar
                "problems": [p.as_dict() for p in geometry.problems],
                "water": water_summary(options.water, slope.tension_crack.exists),
                "loads": loads_summary(options.loads), "support": support_summary(options.support),
-               "optimization": None, "excluded": [], "mode_filter": filtering.summary(options.mode_filter),
+               "optimization": None, "excluded": [], "mode_filter": filtering.summary(options.mode_filter), "minimum_size": filtering.minimum_summary(options.minimum),
                "scale": {"limits": dict(options.scale or {})},
                "barton_bandis_limit": bool(options.barton_bandis_limit)}  # R01-04, RF-2
     if geometry.problems:
@@ -288,7 +290,8 @@ def planar_results(slope: Slope, joints: Joints, options: PlanarOptions = Planar
     blocks.sort(key=lambda b: b["joint"])
     for number, data in enumerate(blocks, start=1):
         data["id"] = number  # numbered before the filter: the number of a block does not change with it (spec 015)
-    blocks, excluded = filtering.split("planar", blocks, options.mode_filter)  # spec 015, RF-2
+    blocks, excluded = filtering.split("planar", blocks, options.mode_filter,
+                                         options.minimum)  # spec 015, RF-2; R01-12, RF-1
     summary["blocks"], summary["excluded"] = blocks, excluded
     summary["skipped"] = sorted(skipped, key=lambda s: s["joint"])
     if blocks:
@@ -298,7 +301,7 @@ def planar_results(slope: Slope, joints: Joints, options: PlanarOptions = Planar
         kept_bolts(blocks, critical["id"])
         kept_bolts(excluded, None)
     elif excluded:  # spec 015, RF-5: not «no block is formed»
-        summary["reason"] = say("filter.all_excluded").as_dict()
+        summary["reason"] = filtering.all_excluded(excluded).as_dict()  # R01-12, RF-2
         kept_bolts(excluded, None)
     elif summary["skipped"]:
         codes = Counter(s["reason"]["code"] for s in summary["skipped"])

@@ -14,7 +14,9 @@ and the block of the tutorial of the program of reference when its trace on the 
 
 **Why a joint forms none** (RF-2), from the angles in section (the apparent dips in the direction the slope
 faces, Hoek and Bray 1981, ch. 3; spec 002): the joint does not daylight when it is as steep as the face or
-steeper, and does not meet the upper face behind the crest when it is as flat as the upper face or flatter.
+steeper, and does not meet the upper face behind the crest when it is as flat as the upper face or flatter. With the
+true dip it must also dip less than the face, ψp < ψf (Hoek and Bray 1981, ch. 7; review R01-12, RF-4): a joint as
+steep as the face that strikes another way is flatter in section and would give a sliver of no volume.
 
 **The bench width** (RF-3b; decision 2): when the backbreak of the block (the largest horizontal distance,
 perpendicular to the crest, from the crest to one of its vertices) passes a given bench width B, the joint
@@ -235,6 +237,13 @@ def planar_blocks(slope: Slope, geometry: SlopeGeometry, joints: Sequence[tuple[
         if psi[index] <= geometry.upper_angle + _SAME_ANGLE:
             out[index] = say("planar.no_upper_face", joint=number, plane=_angle(psi[index]),
                              upper=_angle(geometry.upper_angle))
+            continue
+        # review R01-12, RF-4: the plane daylights only when it dips less than the face, ψp < ψf (Hoek and Bray 1981,
+        # ch. 7), in true dip: one as steep as the face, with another dip direction, is flatter in section and gave
+        # a sliver of no volume. With the apparent dip the joint is already its plane in section.
+        if planes[index, 0] >= geometry.face_angle - _SAME_ANGLE:
+            out[index] = say("planar.steeper_than_face", joint=number, dip=_angle(planes[index, 0]),
+                             face=_angle(geometry.face_angle))
             continue
         joint = upwards[index]
         toe = toes[int(np.argmax(toes @ joint))]  # where the joint is lowest
