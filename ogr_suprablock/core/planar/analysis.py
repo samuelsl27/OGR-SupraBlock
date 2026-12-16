@@ -63,6 +63,7 @@ from ogr_suprablock.core.support.blocks import (
     support_data,
 )
 from ogr_suprablock.core.support.model import Support
+from ogr_suprablock.core.water.blocks import PLANAR_LAW
 from ogr_suprablock.core.water.model import Water
 from ogr_suprablock.core.wedge.analysis import (
     HELD,
@@ -154,7 +155,7 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
     # the water on every block of the group (spec 007): its force joins the active ones
     water, water_design = water_of(options.water, slope, geometry, roles, result,
                                    [[key if role == JOINT else "" for role in roles] for key in keys], joints,
-                                   options.standard)
+                                   options.standard, (normals, ds), PLANAR_LAW)
     # the loads on every block of the group (spec 008, RF-5, RF-10, RF-12): active and passive forces
     loads = loads_on_blocks(options.loads, geometry.facing_vector, roles, result.face_area, design_w, options.standard)
     active = active + water_design + loads.active
@@ -260,7 +261,8 @@ def planar_results(slope: Slope, joints: Joints, options: PlanarOptions = Planar
     summary = {"orientation_definition": options.orientation, "per_metre": bool(slope.face.use_default_length),
                "design_fs": options.design_fs, "over_design": bool(options.standard.over_design), "blocks": [],
                "skipped": [], "critical": None, "min_fs": None, "reason": None,
-               "problems": [p.as_dict() for p in geometry.problems], "water": water_summary(options.water),
+               "problems": [p.as_dict() for p in geometry.problems],
+               "water": water_summary(options.water, slope.tension_crack.exists),
                "loads": loads_summary(options.loads), "support": support_summary(options.support),
                "optimization": None, "excluded": [], "mode_filter": filtering.summary(options.mode_filter),
                "scale": {"limits": dict(options.scale or {})},

@@ -13,6 +13,7 @@ ES: dict[str, str] = {
     "Tension crack dip direction": "Dirección de buzamiento de la grieta de tracción",
     "Rock unit weight": "Peso específico de la roca",
     "Groundwater Hu": "Hu del agua subterránea",
+    "Groundwater percent filled": "Porcentaje de llenado del agua subterránea",
     "Tension crack water pressure": "Presión del agua en la grieta de tracción",
     "Horizontal seismic coefficient": "Coeficiente sísmico horizontal",
     "Vertical seismic coefficient": "Coeficiente sísmico vertical",

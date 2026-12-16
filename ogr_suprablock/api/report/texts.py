@@ -70,6 +70,8 @@ CHOICES: dict[str, str] = {
     "yes": "Yes", "no": "No", "applied": "Applied", "not_applied": "Not applied",
     "mohr_coulomb": "Mohr-Coulomb", "barton_bandis": "Barton-Bandis", "power_curve": "Power curve",
     "dry": "Dry", "elevation": "Elevation", "water_surface": "Water surface", "custom_pressure": "Custom pressure",
+    "percent_filled": "Percent filled", "mid_height": "At mid-height", "toe": "At the toe",  # review R01-30
+    "crack_base": "At the base of the tension crack",
     "active": "Active", "passive": "Passive", "permanent": "Permanent", "variable": "Variable",
     "unfavourable": "Unfavourable", "favourable": "Favourable", "neutral": "Neutral",
     "slope": "Slope direction / Vertical coefficient", "trend_plunge": "Trend / Plunge", "vector": "Vector",
@@ -138,6 +140,7 @@ WATER_LABELS: dict[str, str] = {
     "ponded": "Ponded water", "groundwater": "Groundwater", "method": "Method", "elevation": "Elevation",
     "unit_weight": "Unit weight of the water", "hu": "Hu", "tension_crack": "Water in the tension crack",
     "pressure": "Pressure", "phreatic_surface": "Phreatic surface", "point": "Point",
+    "percent": "Percent filled (%)", "peak": "Peak pressure",  # review R01-30
 }
 
 #: the loads (spec 008)

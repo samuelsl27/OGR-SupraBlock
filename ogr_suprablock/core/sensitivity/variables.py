@@ -40,7 +40,7 @@ from ogr_suprablock.core.messages import Said, Term, say
 from ogr_suprablock.core.slope import model as slope_model
 from ogr_suprablock.core.slope.model import Rule
 from ogr_suprablock.core.water import model as water_model
-from ogr_suprablock.core.water.model import CUSTOM_PRESSURE, ELEVATION, WATER_SURFACE
+from ogr_suprablock.core.water.model import CUSTOM_PRESSURE, ELEVATION, PERCENT_FILLED, WATER_SURFACE
 
 ANALYSES = ("wedge", "planar", "toppling")
 
@@ -271,7 +271,11 @@ def _water_variables(water, slope, toppling: bool) -> list[Variable]:
     method = water.method
     if method == ELEVATION:
         out.append(_water(water, "groundwater", "elevation", "sensitivity.groundwater_elevation"))
-    if method == ELEVATION or (method == WATER_SURFACE and water.has_joint_water()):
+    # review R01-30, RF-5: «percent filled» acts on the wedge and the planar failure only (the toppling is dry)
+    filled = method == PERCENT_FILLED and not toppling
+    if filled:
+        out.append(_water(water, "groundwater", "percent", "sensitivity.percent_filled"))
+    if method == ELEVATION or (method == WATER_SURFACE and water.has_joint_water()) or filled:
         out.append(_water(water, "groundwater", "hu", "sensitivity.hu"))
     if method == CUSTOM_PRESSURE and not toppling and slope.tension_crack.exists and water.tension_crack.apply:
         out.append(_water(water, "tension_crack", "pressure", "sensitivity.crack_water_pressure"))

@@ -3,7 +3,8 @@
 """The water in the window (spec 007, RF-13, RF-18 to RF-23; plan, «Ventana»).
 
 - :class:`WaterEditor`, the page «Water Parameters» of «Slope > Properties…»: the ponded water, the method of the
-  groundwater with its data, and the water of the tension crack. The data a method does not use are off and say why
+  groundwater with its data (the percent filled and the place of the peak of «percent filled», review R01-30, RF-7),
+  and the water of the tension crack. The data a method does not use are off and say why
   (B6); the numbers are ``ValueBox`` of OGR-CoreBlock 016 in the units of the project, with the ranges of the core
   (``core.water.model.FIELDS``), checked while they are written (B8).
 - :class:`JointWaterPage`, the page «Water Parameters» of each joint property in the common editor of OGR-CoreBlock
@@ -40,12 +41,17 @@ from ogr_coreblock.ui.editors.fields import ValueBox
 from ogr_coreblock.units import Quantity
 from ogr_ui.i18n import tr
 from ogr_ui.themes import theme_color
-from ogr_suprablock.core.messages import ProjectError, Said
+from ogr_suprablock.core.messages import ProjectError, Said, say
 from ogr_suprablock.core.water.model import (
+    CRACK_BASE,
     CUSTOM_PRESSURE,
     DRY,
     ELEVATION,
     METHODS,
+    MID_HEIGHT,
+    PEAKS,
+    PERCENT_FILLED,
+    TOE,
     WATER_SURFACE,
     check_surface,
     field_of,
@@ -55,7 +61,10 @@ from ogr_suprablock.core.water.section import WATER
 QUANTITIES = {"coordinate": Quantity.COORDINATE, "unit_weight": Quantity.UNIT_WEIGHT, "stress": Quantity.STRESS,
               "": Quantity.DIMENSIONLESS}
 #: the English names of the methods (texts of the interface, RF-1), in the order of ``METHODS``
-METHOD_NAMES = {DRY: "Dry", ELEVATION: "Elevation", WATER_SURFACE: "Water surface", CUSTOM_PRESSURE: "Custom pressure"}
+METHOD_NAMES = {DRY: "Dry", ELEVATION: "Elevation", WATER_SURFACE: "Water surface", CUSTOM_PRESSURE: "Custom pressure",
+                PERCENT_FILLED: "Percent filled"}
+#: the English names of the places of the peak of «percent filled» (review R01-30, RF-2), in the order of ``PEAKS``
+PEAK_NAMES = {MID_HEIGHT: "At mid-height", TOE: "At the toe", CRACK_BASE: "At the base of the tension crack"}
 
 
 def _heading(text: str) -> QLabel:
@@ -138,6 +147,15 @@ class WaterEditor(QWidget):
         self._number(form, "groundwater", "elevation", tr("Groundwater elevation"), groundwater.elevation)
         self._number(form, "groundwater", "unit_weight", tr("Water unit weight"), groundwater.unit_weight)
         self._number(form, "groundwater", "hu", tr("Hu"), groundwater.hu)
+        # «percent filled» (review R01-30, RF-7): the percent and where the pressure is largest
+        self._number(form, "groundwater", "percent", tr("Percent filled (%)"), groundwater.percent)
+        self.peak = QComboBox()
+        self.peak.setObjectName("groundwater.peak")
+        for key in PEAKS:
+            self.peak.addItem(tr(PEAK_NAMES[key]), key)  # translated text, value in itemData
+        self.peak.setCurrentIndex(PEAKS.index(groundwater.peak))
+        self.peak.currentIndexChanged.connect(self._changed)
+        form.addRow(tr("Peak pressure"), self.peak)
         #: what the phreatic surface is, and its absence said (RF-13)
         self.surface_note = QLabel()
         self.surface_note.setObjectName("surface_note")
@@ -195,8 +213,10 @@ class WaterEditor(QWidget):
             _enable(self.boxes[key], ponded, tr("Tick «Apply ponded water» to give its elevation and unit weight"))
         _enable(self.boxes["groundwater.elevation"], method == ELEVATION, tr("Only the method «Elevation» uses it"))
         for key in ("groundwater.unit_weight", "groundwater.hu"):
-            _enable(self.boxes[key], method in (ELEVATION, WATER_SURFACE),
-                    tr("Only the methods «Elevation» and «Water surface» use it"))
+            _enable(self.boxes[key], method in (ELEVATION, WATER_SURFACE, PERCENT_FILLED),
+                    tr("Only the methods «Elevation», «Water surface» and «Percent filled» use it"))
+        for widget in (self.boxes["groundwater.percent"], self.peak):  # review R01-30, RF-7
+            _enable(widget, method == PERCENT_FILLED, tr("Only the method «Percent filled» uses it"))
         if not self.crack:
             reason = tr("The slope has no tension crack: define it in «Slope > Geometry…»")
             _enable(self.crack_apply, False, reason)
@@ -206,7 +226,13 @@ class WaterEditor(QWidget):
             _enable(self.boxes["tension_crack.pressure"], method == CUSTOM_PRESSURE and self.crack_apply.isChecked(),
                     tr("Only the method «Custom pressure» uses it, with «Apply groundwater» ticked"))
         count = len(self.water.phreatic_surface)
-        if method != WATER_SURFACE:
+        if method == PERCENT_FILLED:  # review R01-30, RF-3: what it leaves dry
+            missing = self.peak.currentData() == CRACK_BASE and not self.crack
+            said = say("water.percent_no_crack" if missing else "water.percent_toppling")
+            self.surface_note.setText(text_of(said))
+            self.surface_note.setStyleSheet(f"color: {theme_color('error' if missing else 'muted')};")
+            self.surface_note.setVisible(True)
+        elif method != WATER_SURFACE:
             self.surface_note.setText("")
             self.surface_note.setVisible(False)
         elif count < 2:
@@ -224,7 +250,7 @@ class WaterEditor(QWidget):
         """The water as ``slope_properties_set`` takes it (internal units; the surface has its own operations)."""
 
         out = {"ponded": {"apply": self.ponded.isChecked()},
-               "groundwater": {"method": self.method_key()},
+               "groundwater": {"method": self.method_key(), "peak": self.peak.currentData()},
                "tension_crack": {"apply": self.crack_apply.isChecked()}}
         for key, box in self.boxes.items():
             group, _, name = key.partition(".")

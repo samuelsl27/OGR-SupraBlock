@@ -184,6 +184,7 @@ MESSAGES: dict[str, str] = {
     "sensitivity.ponded_elevation": "Ponded water elevation",
     "sensitivity.groundwater_elevation": "Groundwater elevation",
     "sensitivity.hu": "Groundwater Hu",
+    "sensitivity.percent_filled": "Groundwater percent filled",
     "sensitivity.crack_water_pressure": "Tension crack water pressure",
     "sensitivity.seismic_horizontal": "Horizontal seismic coefficient",
     "sensitivity.seismic_vertical": "Vertical seismic coefficient",
@@ -211,6 +212,10 @@ MESSAGES: dict[str, str] = {
     "water.surface_order": "{path}: the x of each point of the phreatic surface must be greater than that of the "
                            "point before ({previous}), not {found}",
     "water.no_surface": "Missing phreatic surface: the joints are computed dry",
+    # «percent filled» (review R01-30, RF-3)
+    "water.percent_no_crack": "The peak pressure at the base of the tension crack needs a tension crack: the joints "
+                              "are computed dry",
+    "water.percent_toppling": "«Percent filled» acts on the wedge and the planar failure: the toppling is computed dry",
     "water.nothing_to_delete": "There is no phreatic surface to delete",
     # importing joints (spec 003, RF-18; the reasons of OGR-CoreBlock 011)
     "import.not_a_joint_file": "{name} is not a file of joints this program reads {found}",

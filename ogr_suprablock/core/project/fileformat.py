@@ -30,7 +30,8 @@ and ``settings.toppling.bolt_force_couple``). Version 10: spec 010 (``views``). 
 (``sensitivity``). Version 12: spec 012. Version 13: spec 013 (``bench``). Version 14: spec 015 (``mode_filter``,
 ``scale``). Version 15: spec 016 (``summary``, ``report``). Version 16: spec 018 (``settings.toppling.toppling_model``,
 the intact rock in ``slope.material``, ``loads.application.shearing`` and ``.flexural``, two colours of the views).
-Version 17: R01-04 (``settings.strength.barton_bandis_limit``).
+Version 17: R01-04 (``settings.strength.barton_bandis_limit``). Version 18: R01-30 (``water.groundwater.percent`` and
+``.peak``).
 """
 
 from __future__ import annotations
@@ -64,8 +65,9 @@ SUFFIX = ".ogrsb"
 #: the data and the option of the probability in the titles; 13: spec 013 adds the persistence and the bench design;
 #: 14: spec 015 adds the mode filter and the scaling of the blocks; 15: spec 016 adds the project summary and the options
 #: of the report; 16: spec 018 adds the toppling model, the intact rock, two ratios of the point of application and two
-#: colours of the toppling modes; 17: R01-04 adds the limit of the angle of Barton-Bandis)
-CURRENT_VERSION = 17
+#: colours of the toppling modes; 17: R01-04 adds the limit of the angle of Barton-Bandis; 18: R01-30 adds the percent
+#: filled of the groundwater and the place of its peak pressure)
+CURRENT_VERSION = 18
 
 
 def _version_1_to_2(document: dict) -> dict:
@@ -355,6 +357,20 @@ def _version_16_to_17(document: dict) -> dict:
     return document
 
 
+def _version_17_to_18(document: dict) -> dict:
+    """R01-30, RF-4: a file of version 17 had no percent filled of the groundwater: it opens with 100 % and the peak at
+    mid-height, which nothing used (the method did not exist)."""
+
+    model = document.get("model")
+    water = model.get("water") if isinstance(model, dict) else None
+    groundwater = water.get("groundwater") if isinstance(water, dict) else None
+    if isinstance(groundwater, dict):
+        groundwater = {**groundwater, "percent": groundwater.get("percent", 100.0),
+                       "peak": groundwater.get("peak", "mid_height")}
+        document["model"] = {**model, "water": {**water, "groundwater": groundwater}}
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3, 3: _version_3_to_4,
                                                  4: _version_4_to_5, 5: _version_5_to_6, 6: _version_6_to_7,
@@ -362,7 +378,7 @@ MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version
                                                  9: _version_9_to_10, 10: _version_10_to_11, 11: _version_11_to_12,
                                                  12: _version_12_to_13, 13: _version_13_to_14,
                                                  14: _version_14_to_15, 15: _version_15_to_16,
-                                                 16: _version_16_to_17}
+                                                 16: _version_16_to_17, 17: _version_17_to_18}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")

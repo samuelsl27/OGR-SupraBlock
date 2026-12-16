@@ -715,7 +715,8 @@ def toppling_results(slope: Slope, joints: Joints, options: TopplingOptions = To
     summary = {"generation": options.generation, "model": options.model, "per_metre": bool(slope.face.use_default_length),
                "over_design": bool(options.standard.over_design), "orientations": [], "skipped": [],
                "critical": None, "min_fs": None, "limited": None, "reason": None,
-               "problems": [p.as_dict() for p in geometry.problems], "water": water_summary(options.water),
+               "problems": [p.as_dict() for p in geometry.problems],
+               "water": water_summary(options.water, toppling=True),  # review R01-30, RF-3
                "loads": loads_summary(options.loads), "support": support_summary(options.support),
                "bolt_force_couple": bool(options.bolt_force_couple), "optimization": None,
                "barton_bandis_limit": bool(options.barton_bandis_limit),  # R01-04, RF-2

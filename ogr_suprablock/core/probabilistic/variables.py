@@ -58,6 +58,7 @@ NAMES: dict[str, tuple[str, str]] = {
     "water.ponded.elevation": ("sensitivity.ponded_elevation", "coordinate"),
     "water.groundwater.elevation": ("sensitivity.groundwater_elevation", "coordinate"),
     "water.groundwater.hu": ("sensitivity.hu", ""),
+    "water.groundwater.percent": ("sensitivity.percent_filled", ""),  # review R01-30, RF-6
     "loads.application.sliding": ("sensitivity.application", ""),
     # spec 018, RF-15: only with the block flexure toppling
     "loads.application.shearing": ("sensitivity.application_shearing", ""),
@@ -124,14 +125,16 @@ def _used_slope(slope, key: str) -> bool:
 
 
 def _used_water(water, key: str) -> bool:
-    from ogr_suprablock.core.water.model import ELEVATION, WATER_SURFACE
+    from ogr_suprablock.core.water.model import ELEVATION, PERCENT_FILLED, WATER_SURFACE
 
     method = water.groundwater.method
     if key == "ponded.elevation":
         return water.ponded.apply
     if key == "groundwater.elevation":
         return method == ELEVATION
-    return method in (ELEVATION, WATER_SURFACE)  # groundwater.hu
+    if key == "groundwater.percent":  # review R01-30, RF-6
+        return method == PERCENT_FILLED
+    return method in (ELEVATION, WATER_SURFACE, PERCENT_FILLED)  # groundwater.hu
 
 
 #: the data of the slope the bench design gives itself (spec 013, RF-17): the dip of the face and the bench width

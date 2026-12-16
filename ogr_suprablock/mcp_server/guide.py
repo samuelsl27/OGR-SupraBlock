@@ -32,8 +32,10 @@ Rules that change the number:
   the joints are numbered from 1 across the joint sets (joints_get, «combinations»).
 - settings_set analyses={'wedge':..,'planar':..,'toppling':..} chooses the failures computed.
 - The groundwater acts only with its method (slope_properties_set water.groundwater.method: dry,
-  elevation, water_surface, custom_pressure); water_surface needs the phreatic surface
-  (phreatic_surface_set). A joint property's water acts only with its «apply».
+  elevation, water_surface, custom_pressure, percent_filled); water_surface needs the phreatic surface
+  (phreatic_surface_set); percent_filled takes groundwater.percent (0-100) and groundwater.peak
+  (mid_height, toe, crack_base), follows each wedge and planar block and leaves the toppling dry.
+  A joint property's water acts only with its «apply».
 - The seismic load is a fraction of g (seismic_load_set horizontal=0.1: horizontal, towards the slope).
 - The required support pressure brings the block to the design factor of safety (settings_set design_fs).
 - Every edit is computed at once by this server (compute=false to leave it; compute to compute).
@@ -66,7 +68,7 @@ quantity, units|project_id, to='units'|'internal')` converts when you need it.
 * Slope (`slope_geometry_set`): the slope face (dip, dip_direction, height, length), the upper face (dip,
   dip_direction, bench width), the overall base inclination (toppling), the tension crack. `slope_properties_set`:
   the unit weight of the rock, the strength of the intact rock (block flexure toppling) and the water (ponded,
-  groundwater method and elevation, the water of the crack).
+  groundwater method and its elevation or percent filled, the water of the crack).
 * Joints (`joint_orientations_set`, `joint_properties_set`, `joint_orientation_set` for one joint, `joints_import` from
   a file): joint sets, each with its orientations (dip, dip_direction, property), its planar and toppling settings
   (lateral limits, spacing, base property); the joint properties (strength model and parameters, waviness, water);

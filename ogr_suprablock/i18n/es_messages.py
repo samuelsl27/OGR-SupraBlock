@@ -198,6 +198,10 @@ ES: dict[str, str] = {
         "{path}: la x de cada punto de la superficie freática debe ser mayor que la del punto anterior "
         "({previous}), no {found}",
     "Missing phreatic surface: the joints are computed dry": "Falta la superficie freática: las juntas se calculan en seco",
+    "The peak pressure at the base of the tension crack needs a tension crack: the joints are computed dry":
+        "La presión máxima en la base de la grieta de tracción necesita una grieta: las juntas se calculan en seco",
+    "«Percent filled» acts on the wedge and the planar failure: the toppling is computed dry":
+        "«Por llenado» actúa sobre la cuña y la rotura plana: el vuelco se calcula en seco",
     "There is no phreatic surface to delete": "No hay superficie freática que borrar",
     # importing joints (spec 003)
     "{name} is not a file of joints this program reads {found}":
