@@ -281,9 +281,11 @@ def test_each_sample_is_drawn_and_exported_with_its_own_block():
 
 def test_each_sample_is_drawn_with_its_persistence():
     """RF-1 with the persistence (spec 013): large spacing places each sampled block at its own position; small
-    spacing reduces it until its joint fits."""
+    spacing reduces it until its joint fits. The joints of large spacing are 40 m long: with the slope length given the
+    planar block is measured by the largest dimension of its plane (review R01-11), never under the 25 m of the slope,
+    so that 25 m would form none."""
 
-    large = Persistence(True, "persistence", LARGE, JointLength(True, 25.0, None), JointLength(True, 25.0, None))
+    large = Persistence(True, "persistence", LARGE, JointLength(True, 40.0, None), JointLength(True, 40.0, None))
     assert _check_samples(_probabilistic(PROJECT.with_section("bench", Bench(large))), "large") >= 6
     small = Persistence(True, "persistence", SMALL, JointLength(True, 5.0, None))
     sloped = _probabilistic(PROJECT.with_section("bench", Bench(small)))

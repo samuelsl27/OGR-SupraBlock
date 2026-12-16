@@ -56,6 +56,15 @@ ES.update({
         "Punto de aplicación (vuelco): bloques que deslizan, rompen por corte y flectan",
     "Bolts as a force couple (toppling)": "Bulones como par de fuerzas (vuelco)",
     "Analysis type": "Tipo de análisis", "Number of samples": "Número de muestras", "Seed": "Semilla",
+    "Persistence in the planar failure": "Persistencia en la rotura plana",
+    "The largest dimension of the sliding plane: small spacing reduces the section of the block by the ratio of the "
+    "persistence to it; its length along the crest stays":
+        "La mayor dimensión del plano de deslizamiento: el espaciado pequeño reduce la sección del bloque en la razón "
+        "entre la persistencia y ella; su largo a lo largo de la cresta no cambia",
+    "The largest dimension of the sliding plane: a block whose plane is longer than the persistence is not formed":
+        "La mayor dimensión del plano de deslizamiento: un bloque cuyo plano es más largo que la persistencia no se "
+        "forma",
+    "The length of the sliding plane in section": "La longitud del plano de deslizamiento en la sección",
     "From the clock at each calculation": "Del reloj en cada cálculo", "Failure mode filter": "Filtro de modos de rotura",
     "Scaling of the blocks": "Escalado de los bloques", "Result filter applied": "Filtro de resultados aplicado",
     "True dip": "Buzamiento real", "Apparent dip": "Buzamiento aparente", "Applied": "Aplicado",

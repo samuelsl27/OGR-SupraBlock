@@ -2,7 +2,10 @@
 
 > Estado: hecha (2026-12-12), con el OK de la propietaria a la demostración. La propietaria pidió reevaluarla contra el código y la bibliografía,
 > planificarla y hacer todas sus tareas en una vez; contestó ese día la única duda que ninguna fuente
-> resolvía (decisión 12, la anchura de derrame de la rotura plana).
+> resolvía (decisión 12, la anchura de derrame de la rotura plana). **Cambiada por R01-11 (2026-12-16)**: con la
+> longitud del talud dada y la longitud de junta por persistencia, la junta 1 de la rotura plana se mide por la mayor
+> dimensión de su plano; el espaciado pequeño reduce la sección en la razón entre la persistencia y esa dimensión sin
+> cambiar el largo, y el diálogo y el informe dicen qué se mide (RF-22 y RF-23; decisiones 6 y 8).
 
 ## Dependencias
 
@@ -96,6 +99,18 @@ Diseño de banco:
 - **RF-17** (estado): MIENTRAS el diseño de banco esté activo, EL SISTEMA no muestreará el buzamiento de la cara del talud ni la anchura de berma (conserva sus distribuciones y el diálogo del talud lo dice: decisión 10), y calculará los resultados de las vistas con los valores dados.
 - **RF-18** (estado): MIENTRAS calcule, EL SISTEMA lo hará en segundo plano con progreso que dice la rotura y que calcula su diseño de banco, contando las muestras de todos sus ángulos y análisis, y Cancelar (decisión 21).
 - **RF-19** (ubicuo): EL SISTEMA tendrá «Bench Design Results…» / «Resultados del diseño de banco…» en el menú «Resultados» y en el buscador de órdenes, gris sin resultados diciendo por qué: una ventana no modal con, por rotura, la tabla por ángulo (RF-11 a RF-13) y la tabla por celda del ángulo elegido (RF-14 a RF-16), con su unidad o criterio en cada columna y copiar como tabla. Las gráficas son de la spec 014.
+
+La persistencia en la rotura plana (R01-11, 2026-12-16):
+
+- **RF-22** (opcional): DONDE el talud tenga longitud dada y la longitud de junta sea la persistencia, EL SISTEMA medirá
+  la junta 1 del bloque plano por la mayor dimensión de su plano: con espaciado pequeño reducirá la sección del bloque
+  máximo (ya limitado por la berma) moviendo el plano paralelo hacia la cresta, sin cambiar el largo, en la razón
+  P / D entre la persistencia muestreada y esa dimensión; con espaciado grande no formará el bloque colocado cuya mayor
+  dimensión del plano supere la persistencia. Por metro y con la longitud de traza, la longitud del plano en la sección
+  (RF-2, RF-4 y RF-5 sin cambios).
+- **RF-23** (ubicuo): EL SISTEMA dirá en el diálogo de persistencia y en «Project Settings» del informe qué mide la
+  persistencia en la plana (la mayor dimensión del plano con longitud dada; la longitud del plano en la sección por
+  metro o con la longitud de traza) y cómo reduce el espaciado pequeño la plana.
 
 API y fichero:
 
@@ -212,7 +227,9 @@ cinco dudas del borrador se cierran con la documentación (1, 6, 13, 14) o con l
    la referencia): en la cuña, la mayor distancia entre vértices de su cara triangular y la mayor de sus dos trazas.
    La plana es 2D en la referencia («la persistencia es simplemente la longitud del plano de rotura»): aquí el bloque
    es por metro o de la longitud dada, y su longitud de junta es la del plano en la sección (área de su cara / longitud);
-   la junta 2 no cuenta. El vuelco no tiene junta 1 y 2.
+   la junta 2 no cuenta. El vuelco no tiene junta 1 y 2. **Cambiada por R01-11 (2026-12-16)**: con la longitud del talud
+   dada y la persistencia, la longitud de la junta 1 de la plana es la mayor dimensión de su plano, a lo ancho también
+   (RF-22); por metro y con la longitud de traza, la de la sección.
 7. **Junta 1 y junta 2, una vez por muestra (RF-3).** La referencia tiene dos juntas; con varias familias, la junta 1 de
    un bloque es la de menor número de su pareja (como la spec 004). Cada muestra toma una persistencia de cada una y
    una posición del punto de corte, las mismas para todas sus parejas (la ayuda: «para cada simulación se muestrea un
@@ -221,7 +238,10 @@ cinco dudas del borrador se cierran con la documentación (1, 6, 13, 14) o con l
    reducido respecto del punto de la cresta (spec 004: la misma homotecia que la berma); la longitud de junta escala
    con la razón, así que la reducción del espaciado pequeño es exacta: min(1, P₁/J₁, P₂/J₂). En la plana, en la
    sección, con la longitud a lo largo de la cresta fija. Con espaciado grande, un bloque que pasa la berma o la
-   longitud «excede la geometría» y no se forma (diagrama de la teoría).
+   longitud «excede la geometría» y no se forma (diagrama de la teoría). **Cambiada por R01-11 (2026-12-16)**: medida por la mayor
+   dimensión, la sección se reduce una vez, en la razón P / D del bloque antes de reducirlo, y el largo queda; el plano
+   reducido puede medir más que P. Es la regla del programa de referencia, que reproduce las 500 muestras de la plana
+   de su tutorial 6 (RF-22).
 9. **El vuelco solo se barre (RF-7, RF-11).** Ni la teoría ni el modelo de Goodman y Bray tienen junta 1 y 2 ni un
    bloque con retroexcavación y volumen propios; la referencia lo barre (su probabilidad casi no cambia). Aquí: la
    probabilidad, la de deslizamiento y la frecuencia normalizada por ángulo.

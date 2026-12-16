@@ -34,12 +34,15 @@ It cuts the block after the bench width. A crack that is not admitted (review R0
 outcrop of the joint on the upper face or beyond the bench width, or in the air) leaves the block whole, which
 says so (RF-1, RF-2); through the slope face (RF-4), or with the slope face behind it (RF-3), there is no block.
 
-**The persistence** (spec 013, RF-4, RF-5; its decisions 6 and 8): the block is 2D (per metre, or the same section
-along the length given), so the length of its joint is the length of the plane in section, the area of its face over
-the length; joint 2 does not count. Small spacing moves the joint towards the crest (as the bench width does) until
-that length is the one given; large spacing builds the block from the point of the face at the sampled position of the
-height (the backbreak of the maximum block times the position: the section reduced about the crest), and the block is
-not formed when it passes the bench width or its joint is longer than the one given.
+**The persistence** (spec 013, RF-4, RF-5; its decisions 6 and 8, changed by review R01-11): only joint 1, the
+sliding plane, counts. With the slope length given and the joint length by persistence, the length of the joint is the
+largest dimension of its plane, across the width too; per metre, or by the trace length, the length of the plane in
+section (the area of its face over the length). Small spacing moves the joint towards the crest (as the bench width
+does): in section until that length is the one given; by the largest dimension, by the ratio of the persistence to the
+largest dimension of the block before it, which reduces the section by that ratio and keeps the length along the crest
+(the rule of the program of reference, R01-11). Large spacing builds the block from the point of the face at the
+sampled position of the height (the backbreak of the maximum block times the position: the section reduced about the
+crest), and the block is not formed when it passes the bench width or its joint is longer than the one given.
 
 **Apparent dip** (RF-6; decision 5): the joint, the upper face and the crack are replaced by planes of
 their apparent dip in the dip direction α of the slope face, dipping to α (to α + 180° when it is
@@ -58,7 +61,8 @@ import numpy as np
 from ogr_coreblock.geometry import BlockLayout, FaceKind, block
 from ogr_coreblock.orientation import apparent_dip, plane_normal
 
-from ogr_suprablock.core.bench.persistence import LARGE, SMALL, JointLimit, face_points, polygon_area
+from ogr_suprablock.core.bench.persistence import (LARGE, SMALL, JointLimit, face_points, persistence,
+                                                   polygon_area)
 from ogr_suprablock.core.messages import Said, say
 from ogr_suprablock.core.slope.crack import CUTS_FACE, NO_FRONT, OUTSIDE, crack_verdict
 from ogr_suprablock.core.slope.geometry import SlopeGeometry, slope_geometry
@@ -272,7 +276,7 @@ def planar_blocks(slope: Slope, geometry: SlopeGeometry, joints: Sequence[tuple[
             out[rows[k]] = say("planar.no_block", joint=numbers[rows[k]])
             del built[k]
     if limit is not None and limit.joints[0] is not None:
-        _persistence(built, rows, numbers, out, normals, origin, back, length, limit, tolerance)
+        _persistence(built, rows, numbers, out, normals, origin, back, length, per_metre, limit, tolerance)
 
     # the crack (RF-4)
     cuts = {}
@@ -342,16 +346,42 @@ def section_length(term, points, normals, length: float, tolerance: float) -> fl
     return polygon_area(on, normals[0]) / length
 
 
-def _persistence(built, rows, numbers, out, normals, origin, back, length, limit: JointLimit, tolerance) -> None:
-    """The persistence of joint 1 on the blocks of ``built`` (spec 013, RF-4, RF-5): small spacing moves the joint
-    until its length in section is the one given (exact with the apparent dip; an oblique joint with the true dip is
-    moved again until it fits); large spacing leaves out the blocks whose joint is longer than the one given."""
+def by_largest_dimension(per_metre: bool, limit: JointLimit) -> bool:
+    """Whether the persistence of a planar block is the largest dimension of its plane (review R01-11, RF-1): with the
+    slope length given and the joint length by persistence. Per metre the block has no width, and the trace length has
+    no other evidence: both keep the length of the plane in section (spec 013, decision 6)."""
+
+    return not per_metre and limit.by_persistence()
+
+
+def joint_length(term, points, normals, length: float, largest: bool, tolerance: float) -> float:
+    """The length of the joint of a planar block the persistence is compared with: the largest distance between two
+    vertices of its plane (the definition of the persistence, as the wedge's: spec 013, RF-2) when ``largest``
+    (:func:`by_largest_dimension`), else its length in section (:func:`section_length`)."""
+
+    if largest:
+        return persistence(face_points(points, normals[0], float(term[0]), tolerance))
+    return section_length(term, points, normals, length, tolerance)
+
+
+def _persistence(built, rows, numbers, out, normals, origin, back, length, per_metre, limit: JointLimit,
+                 tolerance) -> None:
+    """The persistence of joint 1 on the blocks of ``built`` (spec 013, RF-4, RF-5; review R01-11, RF-1). Small
+    spacing moves the joint parallel towards the crest (as the bench width moves it): in section, until its length is
+    the one given (exact with the apparent dip; an oblique joint with the true dip is moved again until it fits); by
+    its largest dimension, once, by the ratio P / D of the persistence to the largest dimension of the plane of the
+    block before the reduction, so that its section is reduced by that ratio and its length along the crest stays (the
+    rule of the program of reference, reproduced on the 500 samples of its tutorial: R01-11, re-evaluation 1; the
+    plane reduced may stay longer than P). Large spacing leaves out the blocks whose joint is longer than the one
+    given."""
 
     given = float(limit.joints[0])
-    for _ in range(4):
+    largest = by_largest_dimension(per_metre, limit)
+    # by its largest dimension the length does not scale with the move (the length along the crest stays): one pass
+    for _ in range(1 if largest else 4):
         targets = {}
         for k, (term, points, _, _) in built.items():
-            found = section_length(term, points, normals[k], length, tolerance)
+            found = joint_length(term, points, normals[k], length, largest, tolerance)
             if found > given * (1.0 + 1e-9):
                 if limit.spacing == SMALL:
                     targets[k] = float(np.max((points - origin) @ back)) * given / found

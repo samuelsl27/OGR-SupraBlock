@@ -72,13 +72,17 @@ ES: dict[str, str] = {
     "{joint}: finite length (mean)": "{joint}: longitud finita (media)",
     "A joint not ticked is infinite. Large spacing: one trace of each joint on the face, the point where they meet "
     "anywhere between the toe and the crest; a block longer than the joint is not formed. Small spacing: the block is "
-    "reduced until it fits. Joint 1 and joint 2 are those of each pair; in the planar failure only joint 1, the sliding "
-    "plane, counts, measured in section; the toppling takes no persistence. Only in a probabilistic analysis.":
+    "reduced until it fits. Joint 1 and joint 2 are those of each pair. In the planar failure only joint 1, the "
+    "sliding plane, counts: with the slope length given, by the largest dimension of the plane, and small spacing "
+    "reduces its section by the ratio of the persistence to it, its length along the crest staying; per metre or by "
+    "trace length, by its length in section. The toppling takes no persistence. Only in a probabilistic analysis.":
         "Una junta sin marcar es infinita. Espaciado grande: una traza de cada junta en la cara, con su punto de corte en "
         "cualquier lugar entre el pie y la cresta; un bloque más largo que la junta no se forma. Espaciado pequeño: el "
-        "bloque se reduce hasta que cabe. La junta 1 y la junta 2 son las de cada pareja; en la rotura plana solo cuenta "
-        "la junta 1, el plano de deslizamiento, medida en la sección; el vuelco no tiene persistencia. Solo en análisis "
-        "probabilístico.",
+        "bloque se reduce hasta que cabe. La junta 1 y la junta 2 son las de cada pareja. En la rotura plana solo cuenta "
+        "la junta 1, el plano de deslizamiento: con la longitud del talud dada, por la mayor dimensión del plano, y el "
+        "espaciado pequeño reduce su sección en la razón entre la persistencia y ella, sin cambiar su largo a lo largo "
+        "de la cresta; por metro o por longitud de traza, por su longitud en la sección. El vuelco no tiene "
+        "persistencia. Solo en análisis probabilístico.",
     "Bench design": "Diseño de banco",
     "Bench": "Berma",
     "Fixed bench width": "Anchura de berma fija",
