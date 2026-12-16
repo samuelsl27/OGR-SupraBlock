@@ -6,7 +6,8 @@ Each test says its source and its tolerance, fixed by the digits the source prin
 reference are not named (rule 9): «the verification manual of planar sliding» and «that of slopes» are
 those of the programs of reference, in `../Referencias/Ejemplos/`. The factor of safety is homogeneous in
 the units: a case given in tonnes and metres, in MN and MPa or in tonnes and feet is computed in those
-units. These are dry cases with an automatic slope length, so per metre (decision 3); those with water,
+units. These are dry cases per metre: a slope length of 1 m given (decision 3; since review R01-25, RF-2, the
+automatic length is 25 m, so a case per metre gives 1 m, as the examples of the program of reference do); those with water,
 seismic or support are of specs 007 to 009. Not to be changed to make a change pass (AGENTS.md, «No
 hagas»). The default project and tutorials 1 and 5 are in ``test_planar_analysis`` and
 ``test_planar_geometry``; the block stable without limit in ``test_planar_analysis``.
@@ -25,11 +26,11 @@ from ogr_suprablock.core.slope.model import Material, Slope, SlopeFace, TensionC
 
 def _slope(face, height, plane_direction=180.0, upper=0.0, unit_weight=26.0, crack=None):
     """A slope facing ``plane_direction`` with its face of ``face`` degrees, ``height`` high, an upper face
-    rising behind the crest at ``upper`` degrees, automatic length and bench width, and a crack (dip, dip
+    rising behind the crest at ``upper`` degrees, 1 m long (per metre), automatic bench width, and a crack (dip, dip
     direction, distance) or none."""
 
     tension = TensionCrack(True, crack[0], crack[1], crack[2]) if crack else TensionCrack()
-    return Slope(face=SlopeFace(face, plane_direction, height, False, True, 25.0),
+    return Slope(face=SlopeFace(face, plane_direction, height, False, False, 1.0),
                  upper_face=UpperFace(upper, plane_direction, True, 7.5), tension_crack=tension,
                  material=Material(unit_weight))
 
@@ -43,7 +44,7 @@ def _joints(plane, model="mohr_coulomb", parameters=(0.0, 35.0, 0.0), waviness=0
 def _block(slope, joints, options=PlanarOptions()):
     data = planar_results(slope, joints, options)
     assert len(data["blocks"]) == 1, data["skipped"]
-    assert data["per_metre"]
+    assert data["slope_length"] == 1.0  # per metre (review R01-25)
     return data["blocks"][0]
 
 

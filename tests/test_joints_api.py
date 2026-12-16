@@ -104,18 +104,19 @@ def test_a_property_in_use_is_deleted_only_with_the_one_that_replaces_it():
     with analyses():
         workspace = Workspace()
         pid = _new(workspace)
-        [first] = _get(workspace, pid)["joints"]["properties"]
+        first = _get(workspace, pid)["joints"]["properties"][0]  # a new project brings two (R01-25): the first
         second = dict(first, key="new-1", name="Rough", model="barton_bandis")
         summary = call(workspace, "joint_properties_set", project_id=pid, properties=[first, second])
         properties = summary["joints"]["joints"]["properties"]
-        assert summary["undo"] == "Joint properties" and [p["key"] for p in properties] == ["p1", "p2"]
+        # p2 was the second property of the new project (R01-25), left out here: a key is not used again
+        assert summary["undo"] == "Joint properties" and [p["key"] for p in properties] == ["p1", "p3"]
         error = _refused(workspace, "joint_properties_set", project_id=pid, properties=[properties[1]])
         assert error.said.code == "joints.property_in_use"
         assert "1, 2, 3, 4" in error.said.english and "Joint set 1" in error.said.english
         summary = call(workspace, "joint_properties_set", project_id=pid, properties=[properties[1]],
-                       replacements={"p1": "p2"})
+                       replacements={"p1": "p3"})
         family = summary["joints"]["joints"]["families"][0]
-        assert {o["property"] for o in family["orientations"]} == {"p2"} and family["toppling"]["base_property"] == "p2"
+        assert {o["property"] for o in family["orientations"]} == {"p3"} and family["toppling"]["base_property"] == "p3"
         assert len(call(workspace, "history", project_id=pid)["steps"]) == 2  # one step each
         bad = _refused(workspace, "joint_properties_set", project_id=pid, properties=[dict(properties[1], waviness=95.0)])
         assert bad.path == "joints.properties[0].waviness"

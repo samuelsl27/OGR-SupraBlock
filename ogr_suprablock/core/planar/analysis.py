@@ -54,7 +54,7 @@ from ogr_suprablock.core.planar.geometry import (
     prepared,
 )
 from ogr_suprablock.core.slope.geometry import slope_geometry
-from ogr_suprablock.core.slope.model import Slope
+from ogr_suprablock.core.slope.model import Slope, analysis_length
 from ogr_suprablock.core.support.blocks import (
     bolts_on_blocks,
     held_by_bolts,
@@ -159,7 +159,8 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
                                    [[key if role == JOINT else "" for role in roles] for key in keys], joints,
                                    options.standard, (normals, ds), PLANAR_LAW)
     # the loads on every block of the group (spec 008, RF-5, RF-10, RF-12): active and passive forces
-    loads = loads_on_blocks(options.loads, geometry.facing_vector, roles, result.face_area, design_w, options.standard)
+    loads = loads_on_blocks(options.loads, geometry.facing_vector, roles, result.face_area, design_w, options.standard,
+                            geometry)
     active = active + water_design + loads.active
     passive = loads.passive + shotcreted.force
     # the bolts, for the movement without them (spec 009, RF-8, decision 8)
@@ -260,7 +261,8 @@ def planar_results(slope: Slope, joints: Joints, options: PlanarOptions = Planar
     """Every planar block of ``slope`` and ``joints`` (values in range) with ``options`` (RF-1 to RF-16)."""
 
     geometry = slope_geometry(slope)
-    summary = {"orientation_definition": options.orientation, "per_metre": bool(slope.face.use_default_length),
+    summary = {"orientation_definition": options.orientation,
+               "slope_length": analysis_length(slope.face),  # review R01-25, RF-2: the length used, 25 m if automatic
                "design_fs": options.design_fs, "over_design": bool(options.standard.over_design), "blocks": [],
                "skipped": [], "critical": None, "min_fs": None, "reason": None,
                "problems": [p.as_dict() for p in geometry.problems],

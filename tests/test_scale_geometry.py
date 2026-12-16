@@ -159,14 +159,15 @@ def test_the_whole_planar_block_is_scaled_with_a_given_length():
     assert abs(scaled["fs"] - whole["fs"]) < 1e-9  # c = 0 and no water: the factor does not change
 
 
-def test_per_metre_only_the_section_is_scaled():
-    """Decision 3: with the automatic length the block stays 1 m long and its volume goes with s²."""
+def test_with_an_automatic_length_the_whole_block_is_scaled():
+    """Review R01-25, RF-2 (it changes decision 3): the automatic length is 25 m, so the whole block is scaled as with a
+    length given, its length too, and its volume goes with s³."""
 
     slope = replace(SLOPE, face=replace(SLOPE.face, use_default_length=True))
     whole = _planar(slope=slope)
-    scaled = _planar({"volume": whole["volume"] / 4.0}, slope=slope)
-    assert abs(scaled["scaling"] - 0.5) < 1e-6 and scaled["slope_length"] == 1.0
-    assert abs(scaled["volume"] - whole["volume"] / 4.0) < 1e-6 * whole["volume"]
+    scaled = _planar({"volume": whole["volume"] / 8.0}, slope=slope)
+    assert abs(scaled["scaling"] - 0.5) < 1e-6 and abs(scaled["slope_length"] - 12.5) < 1e-5
+    assert abs(scaled["volume"] - whole["volume"] / 8.0) < 1e-6 * whole["volume"]
     assert abs(scaled["height"] - whole["height"] / 2.0) < 1e-6 * whole["height"]
 
 

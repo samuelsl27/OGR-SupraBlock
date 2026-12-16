@@ -5,7 +5,9 @@
 Four editors, each put in the ``EditorDialog`` of OGR-CoreBlock 016 (Apply, OK and Cancel, grey with the reason while a
 datum is bad) by «Loading»:
 
-- :class:`PressureEditor`: the pressure on the slope face and on the upper face, each with its box;
+- :class:`PressureEditor`: the pressure on the slope face and on the upper face, each with its box and the
+  orientation of its force, normal to the face (review R01-25, RF-1, RF-4: the trend and plunge it uses shown off) or
+  by trend and plunge;
 - :class:`SeismicEditor`: the way of the direction of the seismic load and its data;
 - :class:`PointLoadsEditor`: the table of the point loads, with rows added one or several at a time, copied, pasted and
   deleted;
@@ -32,6 +34,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QSpinBox,
+    QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -48,6 +51,8 @@ from ogr_suprablock.core.loads.model import (
     EFFECTS,
     FACES,
     MODELS,
+    NORMAL,
+    ORIENTATIONS,
     SLOPE,
     SLOPE_FACE,
     TREND_PLUNGE,
@@ -70,7 +75,14 @@ ACTION_NAMES = {"permanent": "Permanent", "variable": "Variable"}
 EFFECT_NAMES = {"unfavourable": "Unfavourable", "favourable": "Favourable", "neutral": "Neutral"}
 DIRECTION_NAMES = {SLOPE: "Slope direction / Vertical coefficient", TREND_PLUNGE: "Trend / Plunge", VECTOR: "Vector"}
 FACE_NAMES = {SLOPE_FACE: "Slope", UPPER_FACE: "Upper slope"}
+#: review R01-25, RF-1: the names of the bolts (``support_dialogs``)
+ORIENTATION_NAMES = {NORMAL: "Normal to selected face", TREND_PLUNGE: "Trend & plunge"}
 CHOICE_NAMES = {**MODEL_NAMES, **ACTION_NAMES, **EFFECT_NAMES, **DIRECTION_NAMES}
+
+
+def normal_reason() -> str:
+    return tr("Normal to the face: the force goes into the rock perpendicular to it; these are the trend and plunge "
+              "it takes")
 
 
 def no_standard_reason() -> str:
@@ -99,6 +111,33 @@ def _combo(values, names, current: str) -> QComboBox:
         combo.addItem(tr(names[value]), value)  # translated text, value in itemData
     combo.setCurrentIndex(list(values).index(current))
     return combo
+
+
+def cancelled_label(layout) -> QLabel:
+    """Where a dialog of loads says the loads the design standard makes nil (review R01-25, RF-3)."""
+
+    label = QLabel()
+    label.setObjectName("cancelled_loads")
+    label.setWordWrap(True)
+    label.setStyleSheet(f"color: {theme_color('warning')};")
+    label.hide()
+    layout.addWidget(label)
+    return label
+
+
+def show_cancelled(label: QLabel, standard, loads) -> None:
+    """The loads ``loads()`` gives (as the dialog has them) that ``standard`` makes nil, in ``label``."""
+
+    from ogr_suprablock.core.loads.blocks import cancelled_loads
+
+    said = []
+    if standard is not None:
+        try:
+            said = cancelled_loads(loads(), standard)
+        except (ProjectError, ValueError):
+            said = []
+    label.setText("\n".join(text_of(s) for s in said))
+    label.setVisible(bool(said))
 
 
 class _Editor(QWidget):
@@ -155,14 +194,23 @@ class _Editor(QWidget):
 # ------------------------------------------------------------ the pressures (RF-4 to RF-6, RF-15)
 
 
+def pressure_of(loads: Loads, face: str):
+    return loads.slope_face if face == SLOPE_FACE else loads.upper_face
+
+
 class PressureEditor(_Editor):
     """«Pressure Loading»: ``loads`` is what ``loads_get`` gives (written, internal units), ``units`` the project's
-    :class:`Units` and ``design`` whether the project has a design standard (RF-15)."""
+    :class:`Units`, ``design`` whether the project has a design standard (RF-15) and ``normals`` the trend and plunge
+    of the normal of each face that ``loads_get`` gives (review R01-25, RF-4)."""
 
-    def __init__(self, loads: dict, units, design: bool = False, parent=None) -> None:
+    def __init__(self, loads: dict, units, design: bool = False, parent=None, normals: dict | None = None,
+                 standard=None) -> None:
         super().__init__(parent)
-        self.units, self.design = units, design
+        self.units, self.design, self.standard = units, design, standard
+        self.normals = normals or {}
         self.loads = LOADS.read(loads, "loads")
+        #: the trend and plunge kept while a face is normal (review R01-25, RF-4: what it shows is the normal's)
+        self.kept: dict[str, tuple[float, float]] = {}
         self.apply: dict[str, QCheckBox] = {}
         self.choices: dict[str, QComboBox] = {}
         layout = QVBoxLayout(self)
@@ -181,6 +229,11 @@ class PressureEditor(_Editor):
             column.addWidget(box)
             form = QFormLayout()
             column.addLayout(form)
+            orientation = _combo(ORIENTATIONS, ORIENTATION_NAMES, pressure.orientation)
+            orientation.setObjectName(_key(face, "orientation"))
+            orientation.currentIndexChanged.connect(lambda _i, f=face: self._oriented(f))
+            self.choices[_key(face, "orientation")] = orientation
+            form.addRow(tr("Orientation"), orientation)
             self._number(form, _key(face, "trend"), "pressure", "trend", tr("Trend"), pressure.trend)
             self._number(form, _key(face, "plunge"), "pressure", "plunge", tr("Plunge"), pressure.plunge)
             self._number(form, _key(face, "pressure"), "pressure", "pressure", tr("Pressure"), pressure.pressure)
@@ -193,24 +246,52 @@ class PressureEditor(_Editor):
                 self.choices[f"{face}.{name}"] = combo
                 form.addRow(label, combo)
             column.addStretch(1)
+        for face in self.apply:
+            if pressure_of(self.loads, face).orientation == NORMAL:
+                self._show_normal(face)
         note = QLabel(tr("The direction is that of the force on the face. In the toppling the pressure acts on the tops "
                          "of the blocks of each face as an external force of the block, whatever its model."))
         note.setObjectName("toppling_note")
         note.setWordWrap(True)
         note.setStyleSheet(f"color: {theme_color('muted')};")
         layout.addWidget(note)
+        self.cancelled = cancelled_label(layout)
         self._update()
+
+    def _show_normal(self, face: str) -> None:
+        """Keep the trend and plunge written and show those of the normal (review R01-25, RF-4)."""
+
+        self.kept[face] = (self.boxes[_key(face, "trend")].internal_value(), self.boxes[_key(face, "plunge")].internal_value())
+        used = self.normals.get(face)
+        if used is not None:
+            self.boxes[_key(face, "trend")].set_internal(used[0])
+            self.boxes[_key(face, "plunge")].set_internal(used[1])
+
+    def _oriented(self, face: str) -> None:
+        """To «normal», the normal's trend and plunge shown; to «trend and plunge», from them (RF-4)."""
+
+        if self.choices[_key(face, "orientation")].currentData() == NORMAL:
+            self._show_normal(face)
+        else:
+            self.kept.pop(face, None)
+        self._changed()
 
     def _update(self) -> None:
         for face, box in self.apply.items():
             on = box.isChecked()
             reason = tr("Tick the face to give its pressure")
-            for name in ("trend", "plunge", "pressure"):
-                _enable(self.boxes[f"{face}.{name}"], on, reason)
+            normal = self.choices[_key(face, "orientation")].currentData() == NORMAL
+            for name in ("trend", "plunge"):
+                _enable(self.boxes[f"{face}.{name}"], on and not normal, normal_reason() if on else reason)
+            _enable(self.boxes[_key(face, "pressure")], on, reason)
+            _enable(self.choices[_key(face, "orientation")], on, reason)
             _enable(self.choices[_key(face, "model")], on, reason)
             for name in ("action", "effect"):
                 combo = self.choices[f"{face}.{name}"]
                 _enable(combo, on and self.design, no_standard_reason() if on else reason)
+        if hasattr(self, "cancelled"):
+            show_cancelled(self.cancelled, self.standard, lambda: LOADS.merged(self.loads, {"pressure": self.values()},
+                                                                               "loads"))
 
     def values(self) -> dict:
         """The pressures as ``pressure_loads_set`` takes them (internal units)."""
@@ -220,7 +301,9 @@ class PressureEditor(_Editor):
             part = {"apply": box.isChecked()}
             for name in ("trend", "plunge", "pressure"):
                 part[name] = self.boxes[f"{face}.{name}"].internal_value()
-            for name in ("model", "action", "effect"):
+            if face in self.kept:  # normal: the trend and plunge written stay (R01-25, RF-4)
+                part["trend"], part["plunge"] = self.kept[face]
+            for name in ("orientation", "model", "action", "effect"):
                 part[name] = self.choices[f"{face}.{name}"].currentData()
             out[face] = part
         return out
@@ -233,7 +316,9 @@ class PressureEditor(_Editor):
 
 
 class SeismicEditor(_Editor):
-    """«Seismic Loading»: the way of its direction and the data each way uses; the others are off and say why."""
+    """«Seismic Loading»: the way of its direction and only the data that way uses (review R01-25, RF-6), each way in a
+    page of a stack, which is as high as its highest page: changing the way neither moves nor resizes the dialog
+    (review R01-39)."""
 
     def __init__(self, loads: dict, units, parent=None) -> None:
         super().__init__(parent)
@@ -248,14 +333,31 @@ class SeismicEditor(_Editor):
         self.direction.setObjectName("seismic.direction")
         self.direction.currentIndexChanged.connect(self._changed)
         form.addRow(tr("Direction"), self.direction)
-        self._number(form, "horizontal", "seismic", "horizontal", tr("Horizontal coefficient"), seismic.horizontal)
-        self._number(form, "vertical", "seismic", "vertical", tr("Vertical coefficient"), seismic.vertical)
-        self._number(form, "coefficient", "seismic", "coefficient", tr("Seismic coefficient"), seismic.coefficient)
-        self._number(form, "trend", "seismic", "trend", tr("Trend"), seismic.trend)
-        self._number(form, "plunge", "seismic", "plunge", tr("Plunge"), seismic.plunge)
+        self.pages = QStackedWidget()
+        self.pages.setObjectName("seismic_pages")
+        layout.addWidget(self.pages)
+        forms = {}
+        for way in DIRECTIONS:
+            page = QWidget()
+            forms[way] = QFormLayout(page)
+            forms[way].setContentsMargins(0, 0, 0, 0)
+            self.pages.addWidget(page)
+        self._number(forms[SLOPE], "horizontal", "seismic", "horizontal", tr("Horizontal coefficient"),
+                     seismic.horizontal)
+        self._number(forms[SLOPE], "vertical", "seismic", "vertical", tr("Vertical coefficient"), seismic.vertical)
+        # the coefficient of «trend / plunge» and that of «vector» are one datum, shown in both pages
+        self._number(forms[TREND_PLUNGE], "coefficient", "seismic", "coefficient", tr("Seismic coefficient"),
+                     seismic.coefficient)
+        self._number(forms[TREND_PLUNGE], "trend", "seismic", "trend", tr("Trend"), seismic.trend)
+        self._number(forms[TREND_PLUNGE], "plunge", "seismic", "plunge", tr("Plunge"), seismic.plunge)
+        self.vector_coefficient = self._number(forms[VECTOR], "vector_coefficient", "seismic", "coefficient",
+                                               tr("Seismic coefficient"), seismic.coefficient)
         for i, (key, label) in enumerate((("vector_x", tr("Vector east")), ("vector_y", tr("Vector north")),
                                           ("vector_z", tr("Vector up")))):
-            self._number(form, key, "seismic", "horizontal", label, seismic.vector[i])
+            self._number(forms[VECTOR], key, "seismic", "horizontal", label, seismic.vector[i])
+        self.boxes["coefficient"].valueChanged.connect(lambda *_: self._same(self.vector_coefficient, "coefficient"))
+        self.vector_coefficient.valueChanged.connect(
+            lambda *_: self._same(self.boxes["coefficient"], "vector_coefficient"))
         note = QLabel(tr("The seismic force on each block is the coefficient times its weight, through its centre of "
                          "gravity. Horizontal positive out of the slope and vertical positive downwards; a negative "
                          "coefficient acts the other way."))
@@ -265,16 +367,24 @@ class SeismicEditor(_Editor):
         layout.addStretch(1)
         self._update()
 
+    def _same(self, box, source: str) -> None:
+        """The coefficient written in one page, in the other one too."""
+
+        value = self.boxes[source].internal_value()
+        if box.internal_value() != value:
+            box.blockSignals(True)
+            box.set_internal(value)
+            box.blockSignals(False)
+
     def _update(self) -> None:
         way = self.direction.currentData()
-        for key in ("horizontal", "vertical"):
-            _enable(self.boxes[key], way == SLOPE, tr("Only the direction «Slope direction / Vertical coefficient» uses "
-                                                       "it"))
-        _enable(self.boxes["coefficient"], way != SLOPE, tr("The direction of the slope takes its two coefficients"))
-        for key in ("trend", "plunge"):
-            _enable(self.boxes[key], way == TREND_PLUNGE, tr("Only the direction «Trend / Plunge» uses it"))
-        for key in ("vector_x", "vector_y", "vector_z"):
-            _enable(self.boxes[key], way == VECTOR, tr("Only the direction «Vector» uses it"))
+        if hasattr(self, "pages"):
+            self.pages.setCurrentIndex(list(DIRECTIONS).index(way))
+        # only the boxes of the page shown are checked: those of the others are off
+        for key, box in self.boxes.items():
+            page = SLOPE if key in ("horizontal", "vertical") else (
+                TREND_PLUNGE if key in ("coefficient", "trend", "plunge") else VECTOR)
+            box.setEnabled(page == way)
 
     def values(self) -> dict:
         """The seismic load as ``seismic_load_set`` takes it."""
@@ -360,29 +470,33 @@ class ForceApplicationEditor(_Editor):
 #: the columns of the table: (field, quantity) of the numbers, the choices by their field
 NUMBERS = (("trend", Quantity.ANGLE), ("plunge", Quantity.ANGLE), ("magnitude", Quantity.FORCE))
 HEIGHT, DISTANCE = 4, 5
+#: review R01-25, RF-1: the orientation last but the note, so that the text of six columns pasted before still enters
+ORIENTATION = 8
 COLUMNS = ("trend", "plunge", "magnitude", "face", "height_below_crest", "distance_from_crest", "action", "effect",
-           "note")
+           "orientation", "note")
 _SPLIT = re.compile(r"[\t;]")
 
 
 def default_row() -> dict:
-    """A new point load as the file writes it."""
+    """A new point load as the file writes it: normal to its face (review R01-25, RF-1)."""
 
-    return LOADS.write(Loads(point_loads=(PointLoad(),)))["point_loads"][0]
+    return LOADS.write(Loads(point_loads=(PointLoad(orientation=NORMAL),)))["point_loads"][0]
 
 
 class PointLoadsEditor(QWidget):
     """The table of the point loads (RF-11): ``loads`` as ``loads_get`` gives them, ``units`` of the project,
     ``height`` the height of the slope (m: a point below the toe is not on the slope face, RF-14) and ``design``
     whether the project has a design standard (RF-15). Each row keeps the distribution of its magnitude (spec 012, RF-2),
-    and in a probabilistic analysis a last column has the button that gives it."""
+    and in a probabilistic analysis a last column has the button that gives it. ``normals``: the trend and plunge of the
+    normal of each face (``loads_get``), which a row normal to its face shows off and keeps its own (R01-25, RF-4)."""
 
     changed = Signal()
 
     def __init__(self, loads: dict, units, height: float, design: bool = False, parent=None,
-                 probabilistic: bool = False) -> None:
+                 probabilistic: bool = False, normals: dict | None = None, standard=None) -> None:
         super().__init__(parent)
-        self.units, self.height, self.design = units, height, design
+        self.units, self.height, self.design, self.standard = units, height, design, standard
+        self.normals = normals or {}
         self.probabilistic = probabilistic
         self.loads = LOADS.read(loads, "loads")
         layout = QVBoxLayout(self)
@@ -399,8 +513,8 @@ class PointLoadsEditor(QWidget):
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.itemChanged.connect(self._edited)
         layout.addWidget(self.table, 1)
-        # its nine columns read whole at 1366 × 768 (B12)
-        self.setMinimumWidth(1000)
+        # its ten columns read whole at 1366 × 768 (B12)
+        self.setMinimumWidth(1100)
         row = QHBoxLayout()
         self.add_button = QPushButton(tr("Add Row"))
         self.add_button.clicked.connect(lambda: self.add_rows(1))
@@ -426,6 +540,7 @@ class PointLoadsEditor(QWidget):
         self.reason.setWordWrap(True)
         self.reason.setStyleSheet(f"color: {theme_color('error')};")
         layout.addWidget(self.reason)
+        self.cancelled = cancelled_label(layout)
         QShortcut(QKeySequence.StandardKey.Paste, self.table, self.paste,
                   context=Qt.ShortcutContext.WidgetWithChildrenShortcut)
         QShortcut(QKeySequence.StandardKey.Copy, self.table, self.copy,
@@ -442,7 +557,7 @@ class PointLoadsEditor(QWidget):
             tr("Force magnitude ({unit})").format(unit=force), tr("Apply to"),
             tr("Height below crest ({unit})").format(unit=length),
             tr("Horizontal distance from crest ({unit})").format(unit=length), tr("Load action"), tr("Load effect"),
-            tr("Note")] + ([tr("Magnitude distribution")] if self.probabilistic else []))
+            tr("Orientation"), tr("Note")] + ([tr("Magnitude distribution")] if self.probabilistic else []))
 
     # ---- the rows
     def _number_item(self, value: float, quantity: Quantity) -> QTableWidgetItem:
@@ -462,13 +577,49 @@ class PointLoadsEditor(QWidget):
         self.table.setItem(row, HEIGHT, self._number_item(data["height_below_crest"], Quantity.LENGTH))
         self.table.setItem(row, DISTANCE, self._number_item(data["distance_from_crest"], Quantity.LENGTH))
         for column, (name, values, names) in ((3, ("face", FACES, FACE_NAMES)), (6, ("action", ACTIONS, ACTION_NAMES)),
-                                              (7, ("effect", EFFECTS, EFFECT_NAMES))):
-            combo = _combo(values, names, data[name])
-            combo.currentIndexChanged.connect(self._edited)
+                                              (7, ("effect", EFFECTS, EFFECT_NAMES)),
+                                              (ORIENTATION, ("orientation", ORIENTATIONS, ORIENTATION_NAMES))):
+            combo = _combo(values, names, data.get(name, TREND_PLUNGE))
+            if column == ORIENTATION:
+                combo.currentIndexChanged.connect(lambda _i, c=combo: self._oriented(c))
+            else:
+                combo.currentIndexChanged.connect(self._edited)
             self.table.setCellWidget(row, column, combo)
+        if data.get("orientation") == NORMAL:
+            self._show_normal(row)
         note = QTableWidgetItem("")
         note.setFlags(Qt.ItemFlag.ItemIsEnabled)
         self.table.setItem(row, len(COLUMNS) - 1, note)
+
+    # ---- the orientation (review R01-25, RF-1, RF-4)
+    def _show_normal(self, row: int) -> None:
+        """The trend and plunge of the row kept in their cells, those of the normal of its face shown."""
+
+        face = self.table.cellWidget(row, 3).currentData()
+        used = self.normals.get(face)
+        for column, (name, quantity) in enumerate(NUMBERS[:2]):
+            item = self.table.item(row, column)
+            if item.data(Qt.ItemDataRole.UserRole) is None:
+                try:
+                    kept = self.units.internal(float(item.text().replace(",", ".")), quantity)
+                except ValueError:
+                    kept = 0.0
+                item.setData(Qt.ItemDataRole.UserRole, kept)
+            if used is not None:
+                item.setText(f"{self.units.shown(used[column], quantity):.10g}")
+
+    def _oriented(self, combo) -> None:
+        row = next((r for r in range(self.table.rowCount()) if self.table.cellWidget(r, ORIENTATION) is combo), None)
+        if row is None or self._filling:
+            return
+        self._filling = True
+        if combo.currentData() == NORMAL:
+            self._show_normal(row)
+        else:  # from the normal's trend and plunge (RF-4): the cells keep what they show
+            for column in (0, 1):
+                self.table.item(row, column).setData(Qt.ItemDataRole.UserRole, None)
+        self._filling = False
+        self._edited()
 
     def _distribution_button(self, row: int, written) -> None:
         from ogr_suprablock.core.probabilistic.distribution import read_optional, write_optional
@@ -535,7 +686,7 @@ class PointLoadsEditor(QWidget):
         for row in rows:
             cells = [self._text(row, c) for c in (0, 1, 2)] + [self.table.cellWidget(row, 3).currentData()]
             cells += [self._text(row, HEIGHT), self._text(row, DISTANCE)]
-            cells += [self.table.cellWidget(row, c).currentData() for c in (6, 7)]
+            cells += [self.table.cellWidget(row, c).currentData() for c in (6, 7, ORIENTATION)]
             lines.append("\t".join(cells))
         return "\n".join(lines)
 
@@ -544,8 +695,9 @@ class PointLoadsEditor(QWidget):
 
     def take_text(self, text: str) -> None:
         """Rows of the text appended: per line trend, plunge and magnitude (in the units of the project), and
-        optionally the face, the height below the crest, the distance from the crest, the action and the effect, as
-        :meth:`copy` writes them; lines without three numbers, such as a header, are skipped."""
+        optionally the face, the height below the crest, the distance from the crest, the action, the effect and the
+        orientation, as :meth:`copy` writes them; lines without three numbers, such as a header, are skipped. A line
+        without orientation is by trend and plunge: it gives them (review R01-25)."""
 
         rows = []
         for line in text.splitlines():
@@ -573,6 +725,7 @@ class PointLoadsEditor(QWidget):
                 data["action"] = rest[3]
             if len(rest) > 4 and rest[4] in EFFECTS:
                 data["effect"] = rest[4]
+            data["orientation"] = rest[5] if len(rest) > 5 and rest[5] in ORIENTATIONS else TREND_PLUNGE
             rows.append(data)
         if not rows:
             self.reason.setText(tr("No row of three numbers was found to make point loads"))
@@ -604,8 +757,13 @@ class PointLoadsEditor(QWidget):
                 if strict:
                     raise ValueError(row) from None
                 continue
-            for column, name in ((3, "face"), (6, "action"), (7, "effect")):
+            for column, name in ((3, "face"), (6, "action"), (7, "effect"), (ORIENTATION, "orientation")):
                 data[name] = self.table.cellWidget(row, column).currentData()
+            if data["orientation"] == NORMAL:  # review R01-25, RF-4: the trend and plunge written stay
+                for column, (name, _quantity) in enumerate(NUMBERS[:2]):
+                    kept = self.table.item(row, column).data(Qt.ItemDataRole.UserRole)
+                    if kept is not None:
+                        data[name] = float(kept)
             data["distribution"] = self.table.item(row, 2).data(Qt.ItemDataRole.UserRole)  # spec 012
             out.append(data)
         return out
@@ -632,6 +790,14 @@ class PointLoadsEditor(QWidget):
                                                  else tr("Only a load on the upper face uses it")))
             for column in (6, 7):
                 _enable(self.table.cellWidget(row, column), self.design, no_standard_reason())
+            normal = self.table.cellWidget(row, ORIENTATION).currentData() == NORMAL
+            if normal:  # the face may have changed: the normal of the one now
+                self._show_normal(row)
+            for column in (0, 1):  # review R01-25, RF-4: off, showing the normal's
+                item = self.table.item(row, column)
+                flags = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
+                item.setFlags(Qt.ItemFlag.ItemIsSelectable if normal else flags | Qt.ItemFlag.ItemIsEditable)
+                item.setToolTip(normal_reason() if normal else "")
             note = ""
             if face == SLOPE_FACE:
                 try:
@@ -642,6 +808,8 @@ class PointLoadsEditor(QWidget):
                     note = tr("Below the toe: not on the slope face; the toppling leaves it out")
             self.table.item(row, len(COLUMNS) - 1).setText(note)
         self._filling = False
+        show_cancelled(self.cancelled, self.standard,
+                       lambda: LOADS.merged(self.loads, {"point_loads": self.rows()}, "loads"))
 
     def invalid_reason(self) -> str:
         try:

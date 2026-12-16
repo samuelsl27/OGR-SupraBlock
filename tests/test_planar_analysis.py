@@ -49,7 +49,7 @@ def test_the_default_project_gives_the_planar_block_of_the_reference():
     assert abs(planar["driving_force"] - 7221.55) < 0.005 and abs(planar["resisting_force"] - 8758.26) < 0.005
     assert planar["required_pressure"] == 0.0 and abs(planar["plane_length"] - 27.67) < 0.005
     assert planar["scaled_by"] == "bench_width" and planar["bench_width"] == 7.5
-    assert abs(planar["backbreak"] - 7.5) < 1e-9 and planar["slope_length"] == 25.0 and not data["per_metre"]
+    assert abs(planar["backbreak"] - 7.5) < 1e-9 and planar["slope_length"] == 25.0 and data["slope_length"] == 25.0
     assert data["critical"] == 1 and data["min_fs"] == planar["fs"] and not data["over_design"]
     assert data["orientation_definition"] == "true_dip"
     assert [(s["joint"], s["reason"]["code"]) for s in data["skipped"]] == [

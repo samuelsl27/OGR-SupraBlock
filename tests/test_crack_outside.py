@@ -178,8 +178,9 @@ def test_a_crack_through_the_crest_flatter_than_the_face_leaves_the_wedge_whole(
 
 # ------------------------------------------------------------ the planar block (spec 005, RF-4)
 
-#: Sau Mau Ping (Hoek 2007, ch. 7): slope 50° of 60 m, horizontal upper face, plane 35°; per metre
-_SAU_MAU_PING = Slope(face=SlopeFace(50.0, 180.0, 60.0, False, True, 25.0), upper_face=UpperFace(0.0, 180.0, True, 7.5))
+#: Sau Mau Ping (Hoek 2007, ch. 7): slope 50° of 60 m, horizontal upper face, plane 35°; per metre (1 m given: the
+#: automatic length is 25 m since review R01-25)
+_SAU_MAU_PING = Slope(face=SlopeFace(50.0, 180.0, 60.0, False, False, 1.0), upper_face=UpperFace(0.0, 180.0, True, 7.5))
 
 
 def _planar(slope, dip=30.0, direction=185.0):

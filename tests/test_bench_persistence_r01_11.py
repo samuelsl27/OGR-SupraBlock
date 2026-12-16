@@ -89,10 +89,14 @@ def test_large_spacing_compares_the_largest_dimension_of_the_placed_block():
     _close(placed["plane_length"], placed_largest)
 
 
-def test_per_metre_and_with_the_trace_length_the_plane_is_measured_in_section():
-    per_metre = replace(SLOPE, face=replace(SLOPE.face, use_default_length=True))
-    [reduced] = _planar(_small(10.0), per_metre)["blocks"]
-    _close(reduced["areas"]["joint"] / reduced["slope_length"], 10.0)
+def test_with_the_trace_length_the_plane_is_measured_in_section():
+    # review R01-25, RF-2: an automatic length is no longer per metre: its block is the one of 25 m given
+    automatic = replace(SLOPE, face=replace(SLOPE.face, use_default_length=True, length=7.0))
+    given = replace(SLOPE, face=replace(SLOPE.face, use_default_length=False, length=25.0))
+    [reduced] = _planar(_small(10.0), automatic)["blocks"]
+    [same] = _planar(_small(10.0), given)["blocks"]
+    _close(reduced["slope_length"], 25.0)
+    _close(reduced["areas"]["joint"], same["areas"]["joint"])
     [traced] = _planar(_small(10.0, TRACE_LENGTH))["blocks"]
     _close(traced["areas"]["joint"] / traced["slope_length"], 10.0)
     _close(traced["slope_length"], 25.0)
@@ -231,11 +235,11 @@ def _settings_rows(project, language="en") -> dict[str, str]:
     return rows
 
 
-def _with_persistence(spacing: str, per_metre: bool = False, planar: bool = True):
+def _with_persistence(spacing: str, automatic: bool = False, planar: bool = True, which: str = "persistence"):
     project = tutorial_5(4, "monte_carlo")
     length = JointLength(True, 25.0)
-    project = project.with_section("bench", Bench(Persistence(True, "persistence", spacing, length, length)))
-    if per_metre:
+    project = project.with_section("bench", Bench(Persistence(True, which, spacing, length, length)))
+    if automatic:
         slope = project.section("slope")
         project = project.with_section("slope", replace(slope, face=replace(slope.face, use_default_length=True)))
     if not planar:
@@ -250,8 +254,11 @@ def test_the_report_says_what_the_persistence_measures_in_the_planar_failure():
     assert "largest dimension" in small and "section" in small and "length along the crest stays" in small, small
     large = _settings_rows(_with_persistence(LARGE))[name]
     assert "largest dimension" in large and "not formed" in large, large
-    per_metre = _settings_rows(_with_persistence(SMALL, per_metre=True))[name]
-    assert "in section" in per_metre and "largest" not in per_metre, per_metre
+    # review R01-25: with an automatic length too (25 m); by the trace length, in section
+    automatic = _settings_rows(_with_persistence(SMALL, automatic=True))[name]
+    assert "largest dimension" in automatic, automatic
+    traced = _settings_rows(_with_persistence(SMALL, which=TRACE_LENGTH))[name]
+    assert "in section" in traced and "largest" not in traced, traced
     spanish = _settings_rows(_with_persistence(SMALL), "es")["Persistencia en la rotura plana"]
     assert "mayor dimensión" in spanish, spanish
     # without persistence, or without the planar failure, no row

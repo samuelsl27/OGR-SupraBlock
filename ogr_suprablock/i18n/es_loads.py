@@ -43,6 +43,10 @@ ES: dict[str, str] = {
     "Favourable": "Favorable",
     "Neutral": "Neutro",
     "Tick the face to give its pressure": "Marca la cara para dar su presión",
+    # review R01-25
+    "Normal to the face: the force goes into the rock perpendicular to it; these are the trend and plunge it takes":
+        "Normal a la cara: la fuerza entra en la roca perpendicular a ella; estas son la dirección y la inmersión que "
+        "toma",
     "Only with a design standard: choose it in «Analysis > Project Settings…»":
         "Solo con una norma de diseño: elígela en «Análisis > Ajustes del proyecto…»",
     "The direction is that of the force on the face. In the toppling the pressure acts on the tops of the blocks of "
@@ -60,11 +64,6 @@ ES: dict[str, str] = {
     "Vector east": "Vector, este",
     "Vector north": "Vector, norte",
     "Vector up": "Vector, arriba",
-    "Only the direction «Slope direction / Vertical coefficient» uses it":
-        "Solo lo usa la dirección «Dirección del talud / coeficiente vertical»",
-    "The direction of the slope takes its two coefficients": "La dirección del talud toma sus dos coeficientes",
-    "Only the direction «Trend / Plunge» uses it": "Solo lo usa la dirección «Dirección e inmersión»",
-    "Only the direction «Vector» uses it": "Solo lo usa la dirección «Vector»",
     "The seismic force on each block is the coefficient times its weight, through its centre of gravity. Horizontal "
     "positive out of the slope and vertical positive downwards; a negative coefficient acts the other way.":
         "La fuerza sísmica sobre cada bloque es el coeficiente por su peso, por su centro de gravedad. El horizontal "

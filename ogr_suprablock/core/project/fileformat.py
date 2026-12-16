@@ -31,7 +31,8 @@ and ``settings.toppling.bolt_force_couple``). Version 10: spec 010 (``views``). 
 ``scale``). Version 15: spec 016 (``summary``, ``report``). Version 16: spec 018 (``settings.toppling.toppling_model``,
 the intact rock in ``slope.material``, ``loads.application.shearing`` and ``.flexural``, two colours of the views).
 Version 17: R01-04 (``settings.strength.barton_bandis_limit``). Version 18: R01-30 (``water.groundwater.percent`` and
-``.peak``). Version 19: R01-12 (``mode_filter.minimum``).
+``.peak``). Version 19: R01-12 (``mode_filter.minimum``). Version 20: R01-25 (the ``orientation`` of each pressure
+and point load in ``loads``).
 """
 
 from __future__ import annotations
@@ -66,8 +67,9 @@ SUFFIX = ".ogrsb"
 #: 14: spec 015 adds the mode filter and the scaling of the blocks; 15: spec 016 adds the project summary and the options
 #: of the report; 16: spec 018 adds the toppling model, the intact rock, two ratios of the point of application and two
 #: colours of the toppling modes; 17: R01-04 adds the limit of the angle of Barton-Bandis; 18: R01-30 adds the percent
-#: filled of the groundwater and the place of its peak pressure; 19: R01-12 adds the minimum size of the blocks)
-CURRENT_VERSION = 19
+#: filled of the groundwater and the place of its peak pressure; 19: R01-12 adds the minimum size of the blocks; 20: R01-25
+#: adds the orientation of the pressures and the point loads)
+CURRENT_VERSION = 20
 
 
 def _version_1_to_2(document: dict) -> dict:
@@ -384,6 +386,26 @@ def _version_18_to_19(document: dict) -> dict:
     return document
 
 
+def _version_19_to_20(document: dict) -> dict:
+    """R01-25, RF-1: a file of version 19 gave every pressure and point load by its trend and plunge: they open so (a
+    new one is normal to its face)."""
+
+    model = document.get("model")
+    loads = model.get("loads") if isinstance(model, dict) else None
+    if isinstance(loads, dict):
+        loads = dict(loads)
+        pressure = loads.get("pressure")
+        if isinstance(pressure, dict):
+            loads["pressure"] = {face: {**part, "orientation": part.get("orientation", "trend_plunge")}
+                                 if isinstance(part, dict) else part for face, part in pressure.items()}
+        points = loads.get("point_loads")
+        if isinstance(points, list):
+            loads["point_loads"] = [{**item, "orientation": item.get("orientation", "trend_plunge")}
+                                    if isinstance(item, dict) else item for item in points]
+        document["model"] = {**model, "loads": loads}
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3, 3: _version_3_to_4,
                                                  4: _version_4_to_5, 5: _version_5_to_6, 6: _version_6_to_7,
@@ -392,7 +414,7 @@ MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version
                                                  12: _version_12_to_13, 13: _version_13_to_14,
                                                  14: _version_14_to_15, 15: _version_15_to_16,
                                                  16: _version_16_to_17, 17: _version_17_to_18,
-                                                 18: _version_18_to_19}
+                                                 18: _version_18_to_19, 19: _version_19_to_20}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")

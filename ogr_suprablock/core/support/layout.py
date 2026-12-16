@@ -24,11 +24,13 @@ from dataclasses import dataclass
 import numpy as np
 
 from ogr_suprablock.core.loads.model import direction
-from ogr_suprablock.core.slope.geometry import SlopeGeometry
+from ogr_suprablock.core.slope.geometry import SlopeGeometry, inward_normal
 from ogr_suprablock.core.support.model import NORMAL, SLOPE_FACE, BoltPattern, SpotBolt, Support
 
 #: a head this close to the edge of a box (relative to the spacing) is in it: the bolt decides
 _EDGE = 1e-9
+#: a point this close (m) to the edge of a face is on it (review R01-25, RF-8)
+_ON = 1e-9
 
 
 @dataclass(frozen=True)
@@ -140,8 +142,7 @@ def bolt_direction(item: BoltPattern | SpotBolt, geometry: SlopeGeometry) -> np.
     """The unit direction of the bolts of ``item``, from the head into the rock (RF-5)."""
 
     if item.orientation == NORMAL:
-        normal = np.asarray(geometry.face_normal if item.face == SLOPE_FACE else geometry.upper_normal, dtype=float)
-        return -normal / np.linalg.norm(normal)
+        return inward_normal(geometry, item.face)
     return direction(item.trend, item.plunge)
 
 
@@ -158,3 +159,56 @@ def sources(support: Support | None, geometry: SlopeGeometry) -> list[Source]:
         out.append(Source("spot_bolt", number, b.property, b.length, bolt_direction(b, geometry), b.face, 0.0, 0.0,
                           b.horizontal, b.vertical))
     return out
+
+
+@dataclass(frozen=True)
+class SpotPlace:
+    """Where a spot bolt goes (review R01-25, RF-8): its ``face`` and its position on it as :class:`SpotBolt` gives
+    it, the ``horizontal`` distance along the crest from the origin and the ``vertical`` one from the crest along the
+    face (m), and the ``point`` (east, north, up) of the slope that was clicked."""
+
+    face: str
+    horizontal: float
+    vertical: float
+    point: tuple[float, float, float]
+
+
+def spot_on_slope(slope, start, direction) -> SpotPlace | None:
+    """The point of the slope face or of the upper face that the line of sight from ``start`` along ``direction`` (east,
+    north, up) meets first, as the place of a spot bolt (review R01-25, RF-8): the slope face from the crest down to
+    the toe, the upper face from the crest back to the bench width when it is given, both within the slope length when
+    it is given (centred on the origin); None when the line meets neither, or the slope is not one (spec 002). The
+    rest of the rock (behind the bench, below the toe) is no face a bolt is installed on."""
+
+    from ogr_suprablock.core.slope.geometry import slope_geometry
+    from ogr_suprablock.core.support.model import UPPER_FACE
+
+    geometry = slope_geometry(slope)
+    if geometry.problems:
+        return None
+    start, direction = np.asarray(start, dtype=float), np.asarray(direction, dtype=float)
+    origin = np.asarray(slope.origin, dtype=float)
+    half = None if slope.face.use_default_length else 0.5 * slope.face.length
+    best = None
+    for face in (SLOPE_FACE, UPPER_FACE):
+        axes = frame(geometry, origin, face)
+        facing = float(axes.normal @ direction)
+        if abs(facing) < 1e-12:
+            continue
+        t = float(axes.normal @ (origin - start)) / facing
+        if t <= 0.0 or (best is not None and t >= best[0]):
+            continue
+        point = start + t * direction
+        along, across = (float(v) for v in axes.coordinates(point))
+        if across < -_ON or (half is not None and abs(along) > half * (1.0 + _EDGE) + _ON):
+            continue
+        if face == SLOPE_FACE:
+            down = -float(axes.away[2])
+            if down <= 0.0 or across * down > slope.face.height * (1.0 + _EDGE) + _ON:
+                continue  # below the toe
+        elif not slope.upper_face.use_default_bench_width:
+            flat = float(np.hypot(axes.away[0], axes.away[1]))
+            if across * flat > slope.upper_face.bench_width * (1.0 + _EDGE) + _ON:
+                continue  # beyond the bench
+        best = (t, SpotPlace(face, along, max(across, 0.0), tuple(float(v) for v in point)))
+    return None if best is None else best[1]

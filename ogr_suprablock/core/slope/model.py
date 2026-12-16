@@ -26,6 +26,12 @@ from ogr_suprablock.core.probabilistic.distribution import Pairs, pairs
 # ------------------------------------------------------------ the groups (RF-1, RF-2, RF-4, RF-9 to RF-11)
 
 
+#: the slope length of the planar failure and the toppling with an automatic length (m; review R01-25, RF-2): the
+#: 25 the program of reference takes then (its results give «Slope Length» 25 whatever the length written), in metres
+#: in any unit system, so that no result depends on the units shown. The wedge takes none: it is not limited.
+AUTOMATIC_LENGTH = 25.0
+
+
 @dataclass(frozen=True)
 class SlopeFace:
     """Dip and dip direction of its plane (degrees), height (m), whether it overhangs (RF-7) and its
@@ -37,6 +43,13 @@ class SlopeFace:
     overhanging: bool = False
     use_default_length: bool = False
     length: float = 25.0
+
+
+def analysis_length(face: SlopeFace) -> float:
+    """The slope length (m) the planar failure and the toppling are computed with: the one given, or
+    :data:`AUTOMATIC_LENGTH` with an automatic length (review R01-25, RF-2)."""
+
+    return AUTOMATIC_LENGTH if face.use_default_length else face.length
 
 
 @dataclass(frozen=True)

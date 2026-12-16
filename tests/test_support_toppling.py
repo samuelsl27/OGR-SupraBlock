@@ -45,16 +45,16 @@ def test_a_bolt_anchored_in_the_bedrock_is_its_capacity_per_metre_at_its_head():
 
 def test_a_row_of_a_pattern_is_its_bolts_along_the_length():
     """RF-13, decision 5: each row of a pattern carries n · T / L per metre, n its bolts along the length; with the
-    automatic length (per metre), T / Sh."""
+    automatic length, the same in 25 m (review R01-25, RF-2; before it, per metre, T / Sh)."""
 
     pattern = BoltPattern("b1", 40.0, TREND_PLUNGE, 180.0, 0.0, horizontal_spacing=3.0, vertical_spacing=20.0)
     _, orientation = _toppling(Support((simple(600.0),), (pattern,)))
     rows = [f for b in orientation["blocks"] for f in b["bolt_forces"]]
     assert rows and all(abs(f["force"][0] - 33 * 600.0 / 100.0) < 1e-9 for f in rows)  # 33 heads in 100 m
-    per_metre = replace(SLOPE_78, face=replace(SLOPE_78.face, use_default_length=True))
-    _, orientation = _toppling(Support((simple(600.0),), (pattern,)), slope=per_metre)
+    automatic = replace(SLOPE_78, face=replace(SLOPE_78.face, use_default_length=True))
+    _, orientation = _toppling(Support((simple(600.0),), (pattern,)), slope=automatic)
     rows = [f for b in orientation["blocks"] for f in b["bolt_forces"]]
-    assert rows and all(abs(f["force"][0] - 600.0 / 3.0) < 1e-9 for f in rows)
+    assert rows and all(abs(f["force"][0] - 9 * 600.0 / 25.0) < 1e-9 for f in rows)  # 9 heads in 25 m
 
 
 def test_a_bolt_inside_the_blocks_acts_only_as_a_force_couple():

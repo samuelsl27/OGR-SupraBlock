@@ -38,6 +38,9 @@ MESSAGES: dict[str, str] = {
                   "with a later OGR SupraBlock",
     "file.no_conversion": "There is no conversion from format version {found}",
     "file.converted": "Converted from format {old} to {new}; it will be saved in {new}",
+    # review R01-25, RF-5
+    "file.automatic_length": "The slope length is automatic: the planar failure and the toppling are now computed with "
+                             "25 m of slope, no longer per metre; the results saved are computed again",
     "file.cannot_read": "{name} cannot be opened: {reason}",
     "file.cannot_write": "{name} cannot be saved: {reason}",
     "file.changed_on_disk": "{name} has changed on disk since it was opened or saved",
@@ -125,6 +128,15 @@ MESSAGES: dict[str, str] = {
     # the block flexure toppling (spec 018, RF-5)
     "toppling.flexure_base": "Joint {joint}: the block flexure toppling takes a straight base perpendicular to the "
                              "joint ({base}°), not the overall base inclination of the slope ({given}°)",
+    # review R01-25, RF-3: a load the design standard makes nil
+    "loads.cancelled_slope_face": "The design standard «{standard}» cancels the pressure on the "
+                                  "slope face: its partial factor is 0",
+    "loads.cancelled_upper_face": "The design standard «{standard}» cancels the pressure on the "
+                                  "upper face: its partial factor is 0",
+    "loads.cancelled_point_load": "The design standard «{standard}» cancels the point load {number}: "
+                                  "its partial factor is 0",
+    "loads.cancelled_seismic": "The design standard «{standard}» cancels the seismic load: its "
+                               "partial factor is 0",
     "loads.point_off_blocks": "Joint {joint}: the point loads {rows} fall on no toppling block and are left out of its "
                               "toppling",
     # the same warnings of the toppling said once for several joints or samples (review R01-36, RF-2)

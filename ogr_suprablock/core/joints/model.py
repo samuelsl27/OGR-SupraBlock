@@ -234,12 +234,24 @@ def free_colour(taken) -> str:
 def default_joints(joint_set: str = "Joint set 1", joint_property: str = "Joint property 1") -> Joints:
     """The joints of the default project (spec 001): one property with the defaults of OGR-CoreBlock
     005 and one set with the orientations 45/125, 70/225, 30/185 and 60/5. ``joint_set`` and
-    ``joint_property``: their names, in the language of who makes the project (decision 9)."""
+    ``joint_property``: their names, in the language of who makes the project (decision 9). The conversion of a file
+    without joints takes them; a new project, :func:`new_project_joints`."""
 
     prop = JointProperty("p1", joint_property, PALETTE[0])
     family = Family("f1", joint_set, PALETTE[0], base_property="p1",
                     orientations=tuple(Orientation(d, a, "p1") for d, a in DEFAULT_ORIENTATIONS))
     return Joints((prop,), (family,), default_basal((prop,)))
+
+
+def new_project_joints(joint_set: str = "Joint set 1", joint_property: str = "Joint property 1",
+                       joint_property_2: str = "Joint property 2") -> Joints:
+    """The joints of a new project (review R01-25, RF-7): those of :func:`default_joints` and a second property with the
+    defaults of OGR-CoreBlock 005, as the program of reference brings them (the joint and the base of the toppling);
+    the set uses the first, as base of the toppling too, as the reference does, so the second changes no result until
+    it is chosen. ``joint_property_2``: its name, in the language of who makes the project."""
+
+    joints = default_joints(joint_set, joint_property)
+    return replace(joints, properties=joints.properties + (JointProperty("p2", joint_property_2, PALETTE[1]),))
 
 
 def new_family(joints: Joints, name_template: str) -> Family:

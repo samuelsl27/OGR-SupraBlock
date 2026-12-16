@@ -49,6 +49,7 @@ MAPPED: dict[str, str] = {
     "bolt_properties": "bolt_properties_set",
     "bolt_patterns": "bolt_patterns_set",
     "spot_bolts": "spot_bolts_set",
+    "place_spot_bolt": "spot_bolts_set",  # review R01-25, RF-8: the place clicked as its position
     "shotcrete": "shotcrete_set",
     # spec 010
     "water_contours": "display_options_set",

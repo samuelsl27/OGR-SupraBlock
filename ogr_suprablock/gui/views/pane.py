@@ -40,6 +40,9 @@ class AnalysisPane(QFrame):
         self.setFrameShape(QFrame.Shape.Box)
         self.setLineWidth(2)
         self.view = None
+        #: review R01-25, RF-8: while a spot bolt is placed, what a left click on the view is given, (start,
+        #: direction) of its line of sight; None otherwise
+        self.pick = None
         self._data = None
         self._title = ""
         layout = QVBoxLayout(self)
@@ -157,7 +160,32 @@ class AnalysisPane(QFrame):
 
     # ------------------------------------------------------------ clicks (RF-3)
 
+    def line_of_sight(self, pos):
+        """(start, unit direction) of the line of sight through ``pos`` of the canvas (review R01-25, RF-8), with the
+        camera of the panel under it (OGR-CoreBlock 015: ``panels``, ``camera`` and ``ray``); None off every panel."""
+
+        from ogr_coreblock.ui.view3d.camera import ray
+
+        if self.view is None:
+            return None
+        canvas = self.view.canvas
+        for key, _view, rect in canvas.panels():
+            if rect.contains(pos):
+                return ray(canvas.camera(key), pos.x() - rect.left(), pos.y() - rect.top(), rect.width(),
+                           rect.height())
+        return None
+
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 (Qt API)
+        if self.pick is not None and self.view is not None and watched is self.view.canvas and event.type() in (
+                QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease) and \
+                event.button() == Qt.MouseButton.LeftButton:
+            # review R01-25, RF-8: the click places the bolt and is no turn of the camera nor a choice of block
+            if event.type() == QEvent.Type.MouseButtonPress:
+                self.activated.emit(self.analysis)
+                found = self.line_of_sight(event.position())
+                if found is not None:
+                    self.pick(*found)
+            return True
         if event.type() == QEvent.Type.MouseButtonPress:
             self.activated.emit(self.analysis)
         elif event.type() == QEvent.Type.MouseButtonDblClick:

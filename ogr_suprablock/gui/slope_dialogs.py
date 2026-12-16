@@ -383,6 +383,13 @@ class SlopeGeometryEditor(QWidget):
         self.facing.setStyleSheet(f"color: {theme_color('muted')};")
         face.addRow("", self.facing)
         self._check(face, "face", "use_default_length", tr("Use default length"))
+        # review R01-25, RF-2: what the box means, always shown (the dialog keeps its size)
+        automatic = QLabel(tr("With the default length the planar failure and the toppling take 25 m of slope; the "
+                              "wedges are not limited"))
+        automatic.setObjectName("automatic_length")
+        automatic.setWordWrap(True)
+        automatic.setStyleSheet(f"color: {theme_color('muted')};")
+        face.addRow("", automatic)
         self._number(face, "face", "length", tr("Length"))
 
         upper = self._group(fields, tr("Upper face"))

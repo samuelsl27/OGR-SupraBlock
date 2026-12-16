@@ -259,7 +259,8 @@ class SupraBlockApp:
     def new_project(self) -> MainWindow:
         # the joint set and the property of a new project are named in the language of the window
         # (spec 003, decision 9; «Joint property %d» is the name the common editor gives a new one)
-        names = {"joint_set": tr("Joint set {n}").format(n=1), "joint_property": tr("Joint property %d") % 1}
+        names = {"joint_set": tr("Joint set {n}").format(n=1), "joint_property": tr("Joint property %d") % 1,
+                 "joint_property_2": tr("Joint property %d") % 2}  # review R01-25, RF-7
         summary = call(self.workspace, "project_new", defaults=self.user_defaults(), compute=False, names=names)
         window = self._show(summary["project_id"])
         window.changed()
@@ -283,7 +284,10 @@ class SupraBlockApp:
                 window = self._show(summary["project_id"])
                 if "converted" in summary:
                     converted = say("file.converted", **summary["converted"]["fields"])
-                    window.statusBar().showMessage(text_of(converted), 15000)
+                    texts = [text_of(converted)]
+                    if "automatic_length" in summary:  # review R01-25, RF-5: the results change, said longer
+                        texts.append(text_of(say("file.automatic_length")))
+                    window.statusBar().showMessage(" ".join(texts), 15000 * len(texts))
                 window.changed()
             self.add_recent(path)
             shown.append(window)

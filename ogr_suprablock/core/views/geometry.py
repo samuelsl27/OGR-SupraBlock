@@ -28,6 +28,7 @@ from ogr_suprablock.core.joints.combinations import combinations
 from ogr_suprablock.core.messages import Said
 from ogr_suprablock.core.slope.geometry import SlopeGeometry
 from ogr_suprablock.core.slope.geometry import slope_geometry as _slope_geometry
+from ogr_suprablock.core.slope.model import analysis_length
 
 _UP = np.array([0.0, 0.0, 1.0])
 
@@ -185,10 +186,10 @@ def to_global(frame, x: float, z: float, y: float = 0.0) -> np.ndarray:
 
 
 def toppling_width(slope) -> float:
-    """The length along the crest the toppling blocks are drawn with: the length of the slope, or its height when the
-    slope is per metre (a display choice of the plan; the results stay per metre)."""
+    """The length along the crest the toppling blocks are drawn with: the one they are computed with (review R01-25,
+    RF-2: 25 m with an automatic length)."""
 
-    return slope.face.height if slope.face.use_default_length else slope.face.length
+    return analysis_length(slope.face)
 
 
 @dataclass(frozen=True, eq=False)
@@ -256,8 +257,7 @@ def slope_polyhedron(project, around: np.ndarray | None = None) -> Polyhedron:
     height = slope.face.height
     half = height
     behind = height
-    if not slope.face.use_default_length:
-        half = max(half, slope.face.length / 2.0)
+    half = max(half, analysis_length(slope.face) / 2.0)  # review R01-25: the planar block is 25 m long if automatic
     if around is not None and len(around):
         relative = np.asarray(around, dtype=float) - origin
         half = max(half, float(np.abs(relative @ crest).max()) + height / 2.0)

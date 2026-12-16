@@ -6,7 +6,8 @@
 > `v0.1.1` de OGR-CoreBlock y la bibliografía. Las respuestas de la clarificación están en «Decisiones
 > de la reevaluación»: las cuatro dudas abiertas las contestó la propietaria ese día, y pidió seguir
 > con el plan, las tareas y la implementación. Las decisiones 18 y 19 salieron durante el plan y la
-> implementación.
+> implementación. **Cambiada por R01-25 (2026-12-16)**: con la longitud automática, la plana y el vuelco toman
+> 25 m de talud (como el programa de referencia) y la cuña ningún límite (RF-8); el diálogo lo dice bajo la casilla.
 
 ## Dependencias
 

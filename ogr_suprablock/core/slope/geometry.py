@@ -191,3 +191,28 @@ def slope_geometry(slope: Slope) -> SlopeGeometry:
         upper_angle=upper_angle, base_elevation=float(base), toe=_vector(toe), bench_point=bench_point,
         bench_plane=bench_plane, crest_ends=crest_ends, length_limit=length_limit, bench_limit=bench_limit,
         half_spaces=half_spaces)
+
+
+def inward_normal(geometry: SlopeGeometry, face: str) -> np.ndarray:
+    """The unit normal of the slope face (``face`` «slope_face») or of the upper face (any other), towards the rock: the
+    direction of a bolt (spec 009, RF-5) and of a pressure or a point load (review R01-25, RF-1) «normal to the face»."""
+
+    normal = np.asarray(geometry.face_normal if face == "slope_face" else geometry.upper_normal, dtype=float)
+    return -normal / np.linalg.norm(normal)
+
+
+def normal_directions(slope: Slope) -> dict[str, list[float]] | None:
+    """The trend and plunge (degrees, the plunge down positive) of the normal of each face towards the rock, by
+    «slope_face» and «upper_face»: what a bolt, a pressure or a point load «normal to the face» uses (review R01-25,
+    RF-4); None when the slope is not one (its problems)."""
+
+    geometry = slope_geometry(slope)
+    if geometry.problems:
+        return None
+    out = {}
+    for face in ("slope_face", "upper_face"):
+        east, north, up = (float(v) for v in inward_normal(geometry, face))
+        trend = math.degrees(math.atan2(east, north)) % 360.0
+        plunge = math.degrees(math.asin(max(-1.0, min(1.0, -up))))
+        out[face] = [0.0 if abs(trend - 360.0) < 1e-9 else trend, plunge]
+    return out

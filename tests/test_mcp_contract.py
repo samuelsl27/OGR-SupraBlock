@@ -21,8 +21,13 @@ OWN_TOOLS = ("server_info", "job_get", "job_cancel", "job_list")
 ADDED = {"settings_set": ("barton_bandis_limit",), "chart_cumulative": ("full_range",), "chart_scatter": ("full_range",)}
 #: the arguments whose schema a later change rewrote, and whether it rewrote the description of the tool, by its name
 #: (R01-13: the cumulative plot is drawn at every value by default, its intervals, ``bins``, are optional; the scatter
-#: and the cumulative plots say the range of the factor of safety they show at first)
-CHANGED = {"chart_cumulative": (("bins",), True), "chart_scatter": ((), True)}
+#: and the cumulative plots say the range of the factor of safety they show at first; R01-25: the pressures and the point
+#: loads may be normal to their face, which a new one is, and reading the loads and the support gives the directions of
+#: the normals)
+CHANGED = {"chart_cumulative": (("bins",), True), "chart_scatter": ((), True),
+           "pressure_loads_set": (("slope_face", "upper_face"), True), "point_loads_set": (("loads",), True),
+           "slope_geometry_set": (("upper_face",), False), "loads_get": ((), True), "support_get": ((), True),
+           "project_new": ((), True)}  # R01-25: a new project names its two joint properties
 
 
 def _without_added(name: str, tool: dict) -> dict:

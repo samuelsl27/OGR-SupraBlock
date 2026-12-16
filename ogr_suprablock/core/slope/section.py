@@ -25,7 +25,7 @@ from typing import Any, Mapping
 from ogr_suprablock.core.messages import FieldError
 from ogr_suprablock.core.probabilistic.distribution import read_distributions, write_distributions
 from ogr_suprablock.core.project.sections import expect_bool, expect_number, expect_object, register
-from ogr_suprablock.core.slope.model import DISTRIBUTED, FIELDS, GROUP_TYPES, GROUPS, Slope, check_slope
+from ogr_suprablock.core.slope.model import AUTOMATIC_LENGTH, DISTRIBUTED, FIELDS, GROUP_TYPES, GROUPS, Slope, check_slope
 
 
 class SlopeSection:
@@ -77,7 +77,9 @@ class SlopeSection:
         # spec 018: the intact rock only with the block flexure (``flexure_fingerprint_data``)
         data["material"] = {"unit_weight": data["material"]["unit_weight"]}
         if value.face.use_default_length:
-            del data["face"]["length"]
+            # review R01-25, RF-2: the automatic length is 25 m since then, no longer per metre; the fingerprint says
+            # it, so that a result of an earlier version is out of date
+            data["face"]["length"] = {"automatic": AUTOMATIC_LENGTH}
         if value.upper_face.use_default_bench_width:
             del data["upper_face"]["bench_width"]
         if not value.tension_crack.exists:

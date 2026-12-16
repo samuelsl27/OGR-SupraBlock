@@ -27,7 +27,7 @@ from ogr_suprablock.core.loads.model import (
 from ogr_suprablock.core.loads.toppling import toppling_loads
 from ogr_suprablock.core.messages import Said
 from ogr_suprablock.core.slope.geometry import slope_geometry
-from ogr_suprablock.core.slope.model import Base, Material, Slope, SlopeFace, UpperFace
+from ogr_suprablock.core.slope.model import Base, Material, Slope, SlopeFace, UpperFace, analysis_length
 from ogr_suprablock.core.toppling.analysis import TopplingOptions, toppling_results
 from ogr_suprablock.core.toppling.geometry import toppling_section
 
@@ -52,7 +52,7 @@ def _forces(loads, slope=SLOPE_78, section=None, weights=None):
     section = section or _section(slope)
     geometry = slope_geometry(slope)
     weights = weights if weights is not None else [25.0 * section.spacing * h for h in section.heights]
-    length = 1.0 if slope.face.use_default_length else slope.face.length
+    length = analysis_length(slope.face)
     return section, toppling_loads(loads, section, weights, geometry.back_vector, geometry.facing_vector, length, NONE)
 
 
@@ -127,10 +127,12 @@ def test_the_seismic_load_acts_at_the_centre_of_each_block():
         assert np.allclose((f.fx, f.fz, f.x, f.z), (-0.4 * w, -0.1 * w, x, z))
 
 
-def test_with_an_automatic_length_a_point_load_is_per_metre_as_it_is():
+def test_with_an_automatic_length_a_point_load_is_spread_over_25_m():
+    """Review R01-25, RF-2: the automatic length is 25 m, no longer per metre (then the load acted whole on 1 m)."""
+
     slope = replace(SLOPE_78, face=replace(SLOPE_78.face, use_default_length=True))
     _, found = _forces(Loads(point_loads=(PointLoad(180.0, 0.0, 60.0, height_below_crest=52.5),)), slope)
-    assert np.isclose(sum(f.fx for forces in found.forces for f in forces), 60.0)
+    assert np.isclose(sum(f.fx for forces in found.forces for f in forces), 60.0 / 25.0)
 
 
 # ------------------------------------------------------------ T6: in the toppling

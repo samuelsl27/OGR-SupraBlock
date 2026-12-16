@@ -146,5 +146,5 @@ def test_the_result_of_the_api_is_that_of_the_core():
     project = workspace.get(pid).project
     data = call(workspace, "project_summary", project_id=pid)["results"]["toppling"]["data"]
     assert data == toppling_results(project.section("slope"), project.section("joints"),
-                                    options_of(project.section("settings")))
+                                    replace(options_of(project.section("settings")), loads=project.section("loads")))  # R01-25
     assert abs(data["min_fs"] - 0.85) < 0.005

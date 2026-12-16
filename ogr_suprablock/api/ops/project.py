@@ -12,7 +12,8 @@ from typing import Any, Mapping
 from ogr_suprablock.api import units as unit_systems
 from ogr_suprablock.api.workspace import ApiError, Workspace
 from ogr_suprablock.core.messages import ProjectError, Term, say
-from ogr_suprablock.core.joints.model import default_joints
+from ogr_suprablock.core.joints.model import new_project_joints
+from ogr_suprablock.core.loads.model import NORMAL
 from ogr_suprablock.core.project import fileformat
 from ogr_suprablock.core.project.compute import ANALYSES, compute as compute_results, versions
 from ogr_suprablock.core.project.document import Document, State
@@ -82,8 +83,8 @@ def project_new(workspace: Workspace, defaults: Mapping[str, Any] | None = None,
                 compute: bool | None = None, names: Mapping[str, str] | None = None) -> dict:
     """RF-5: the default project (with the settings the user made the default, RF-26; and the author and the company,
     spec 016, as ``defaults["summary"]``), created now (spec 016, RF-1). ``names``: the
-    names of its joint set and joint property in the language of the caller, ``joint_set`` and
-    ``joint_property`` (spec 003, decision 9); English without them."""
+    names of its joint set and joint properties in the language of the caller, ``joint_set``, ``joint_property`` and
+    ``joint_property_2`` (spec 003, decision 9; review R01-25, RF-7); English without them."""
 
     project = default_project(unit_systems.DEFAULT_UNITS, _check_defaults(defaults))
     # the water of a new project takes the unit weight of the water of its unit system (spec 007, RF-2)
@@ -95,9 +96,14 @@ def project_new(workspace: Workspace, defaults: Mapping[str, Any] | None = None,
     from ogr_suprablock.core.summary.model import now_text
 
     project = project.with_section("summary", replace(project.section("summary"), created=now_text()))
-    if names:
-        project = project.with_section("joints", default_joints(**{k: v for k, v in names.items()
-                                                                   if k in ("joint_set", "joint_property")}))
+    # review R01-25, RF-1: the pressures of a new project are normal to their face, towards the rock
+    loads = project.section("loads")
+    project = project.with_section("loads", replace(loads, slope_face=replace(loads.slope_face, orientation=NORMAL),
+                                                    upper_face=replace(loads.upper_face, orientation=NORMAL)))
+    # review R01-25, RF-7: two joint properties, named in the language of the caller
+    project = project.with_section("joints", new_project_joints(**{k: v for k, v in (names or {}).items()
+                                                                   if k in ("joint_set", "joint_property",
+                                                                            "joint_property_2")}))
     project_id = workspace.add(Document(project))
     recompute(workspace, project_id, compute)
     return project_summary(workspace, project_id)
@@ -119,7 +125,18 @@ def project_open(workspace: Workspace, path: str | Path, compute: bool | None = 
     if loaded.converted_from is not None:
         summary["converted"] = say("file.converted", old=loaded.converted_from,
                                    new=fileformat.CURRENT_VERSION).as_dict()
+        if _automatic_length_changed(loaded.converted_from, loaded.project):
+            summary["automatic_length"] = say("file.automatic_length").as_dict()
     return summary
+
+
+def _automatic_length_changed(version: int, project) -> bool:
+    """Review R01-25, RF-5: a file before format 20 with the automatic length that computes the planar failure or the
+    toppling, which were per metre then and are 25 m long now."""
+
+    active = project.section("settings").active() if "settings" in project.sections else ()
+    return version < 20 and project.section("slope").face.use_default_length and \
+        any(key in active for key in ("planar", "toppling"))
 
 
 def project_save(workspace: Workspace, project_id: str, path: str | Path | None = None,

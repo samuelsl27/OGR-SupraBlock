@@ -281,6 +281,10 @@ class MainWindow(QMainWindow):
             action.setIconText(short)  # the tool bar keeps its short name; the step is in its tip
             action.setToolTip(action.text())
         gate(self.actions_by_key["history"], bool(history.steps()), tr("The model has not been changed yet"))
+        # review R01-25, RF-8: a spot bolt needs a bolt property and a 3D view to click on
+        placing = self.actions_by_key["place_spot_bolt"]
+        gate(placing, bool(document.project.section("support").bolt_properties),
+             tr("There is no bolt property: define one in «Support > Bolt Properties…»"))
         gate(self.actions_by_key["open_location"], document.path is not None,
              tr("The project has never been saved: it has no folder yet"))
         if not ANALYSES:
@@ -331,6 +335,10 @@ class MainWindow(QMainWindow):
         # what the water says while it is computed: the phreatic surface missing (spec 007, RF-13), «percent filled»
         # without its crack or with the toppling (review R01-30, RF-3)
         notes += [text_of(said) for said in project_water_problems(document.project)]
+        # review R01-25, RF-3: a load the design standard makes nil, said beside the results
+        from ogr_suprablock.core.loads.blocks import project_cancelled_loads
+
+        notes += [text_of(said) for said in project_cancelled_loads(document.project)]
         # what the toppling warns: upslope toppling, point loads left out (spec 008, RF-14, RF-17), each warning once
         # with its joints or how many samples (review R01-36, RF-2: one per sample made the window too wide to be)
         toppling = document.results.get("toppling")
@@ -920,7 +928,9 @@ class MainWindow(QMainWindow):
     def do_pressure_loads(self) -> None:
         from ogr_suprablock.gui.load_dialogs import PressureEditor
 
-        self._open_loads(lambda got, units: PressureEditor(got["loads"], units, got["design"]),
+        standard = self.document.project.section("settings").design_standard
+        self._open_loads(lambda got, units: PressureEditor(got["loads"], units, got["design"],
+                                                           normals=got.get("normal_directions"), standard=standard),
                          lambda: tr("Pressure Loading"), "pressure_loads_set")
 
     def do_seismic_load(self) -> None:
@@ -934,7 +944,10 @@ class MainWindow(QMainWindow):
 
         height = self.document.project.section("slope").face.height
         self._open_loads(lambda got, units: PointLoadsEditor(got["loads"], units, height, got["design"],
-                                                             probabilistic=self.probabilistic()),
+                                                             probabilistic=self.probabilistic(),
+                                                             normals=got.get("normal_directions"),
+                                                             standard=self.document.project.section(
+                                                                 "settings").design_standard),
                          lambda: tr("Define Point Loads"), "point_loads_set")
 
     def do_force_application(self) -> None:
@@ -983,6 +996,68 @@ class MainWindow(QMainWindow):
         self._open_support(lambda got, units: BoltPatternsEditor(got, units, probabilistic=self.probabilistic(),
                                                                  optimization=optimization),
                            lambda: tr("Bolt Patterns"), "bolt_patterns_set")
+
+    # -------------------------------------------------------- a spot bolt with a click (review R01-25, RF-8)
+
+    def do_place_spot_bolt(self, checked: bool | None = None) -> None:
+        """«Support > Place Spot Bolt»: the next left click on the slope face or the upper face of a 3D view puts a
+        spot bolt there; Esc, or the order again, leaves."""
+
+        action = self.actions_by_key["place_spot_bolt"]
+        placing = action.isChecked() if checked is None else bool(checked)
+        if action.isChecked() != placing:
+            action.setChecked(placing)
+        for pane in self.views.panes():
+            pane.pick = self.place_spot_bolt if placing else None
+            if pane.view is not None:
+                if placing:
+                    pane.view.canvas.setCursor(Qt.CursorShape.CrossCursor)
+                else:
+                    pane.view.canvas.unsetCursor()
+        if not hasattr(self, "_leave_placing"):
+            from PySide6.QtGui import QShortcut
+
+            self._leave_placing = QShortcut(QKeySequence(Qt.Key.Key_Escape), self, lambda: self.do_place_spot_bolt(False))
+        self._leave_placing.setEnabled(placing)
+        if placing:
+            self.statusBar().showMessage(tr("Click on the slope face or the upper face of a 3D view to place a spot "
+                                            "bolt; Esc cancels"))
+        else:
+            self.statusBar().clearMessage()
+
+    def place_spot_bolt(self, start, direction) -> bool:
+        """The spot bolt at the point of the slope the line of sight (``start``, ``direction``) meets first, normal to
+        its face, with the first bolt property; said in the status bar. A line off the slope adds nothing and says so.
+        Whether a bolt was placed."""
+
+        from ogr_suprablock.core.support.layout import spot_on_slope
+        from ogr_suprablock.gui.slope_dialogs import units_of
+
+        project = self.document.project
+        place = spot_on_slope(project.section("slope"), start, direction)
+        if place is None:
+            self.statusBar().showMessage(tr("That is not the slope face nor the upper face: click on one of them; Esc "
+                                            "cancels"))
+            return False
+        got = self.run("support_get")
+        if got is None:
+            return False
+        bolts = list(got["support"]["spot_bolts"])
+        bolts.append({"face": place.face, "horizontal": place.horizontal, "vertical": place.vertical,
+                      "orientation": "normal"})
+        if self.run("spot_bolts_set", compute=False, bolts=bolts) is None:
+            return False
+        self.do_place_spot_bolt(False)
+        self.changed()
+        units = units_of(project.units)
+        from ogr_coreblock.units import Quantity
+
+        face = tr("slope face") if place.face == "slope_face" else tr("upper face")
+        self.statusBar().showMessage(tr("Spot bolt {number} placed on the {face}: {along} along the crest, {down} "
+                                        "from the crest").format(
+            number=len(bolts), face=face, along=units.text(place.horizontal, Quantity.LENGTH),
+            down=units.text(place.vertical, Quantity.LENGTH)), 15000)
+        return True
 
     def do_spot_bolts(self) -> None:
         from ogr_suprablock.gui.support_dialogs import SpotBoltsEditor

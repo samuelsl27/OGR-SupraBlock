@@ -24,13 +24,14 @@ def _ok(dialog) -> None:
 
 
 def test_the_menu_support_has_its_four_actions_in_order():
-    """RF-23, rule 3: the four dialogs in «Support», in the command search by their English names."""
+    """RF-23, rule 3: the four dialogs in «Support», in the command search by their English names; and, after the
+    spot bolts, placing one with a click (review R01-25, RF-8)."""
 
     with program() as app:
         window = app.new_project()
         texts = [a.text() for a in window.menus["support"].actions() if not a.isSeparator()]
-        assert texts == ["Bolt Properties…", "Bolt Patterns…", "Spot Bolts…", "Shotcrete…"]
-        for key in ("bolt_properties", "bolt_patterns", "spot_bolts", "shotcrete"):
+        assert texts == ["Bolt Properties…", "Bolt Patterns…", "Spot Bolts…", "Place Spot Bolt", "Shotcrete…"]
+        for key in ("bolt_properties", "bolt_patterns", "spot_bolts", "place_spot_bolt", "shotcrete"):
             assert window.actions_by_key[key].isEnabled()
 
 
