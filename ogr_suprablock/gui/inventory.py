@@ -93,6 +93,8 @@ UI_ONLY: dict[str, str] = {
     "show_section_2d": "it shows or hides a part of the window; block_view gives the section",
     "reset_block": "it moves a block drawn in a view; nothing of the project changes",
     "reset_all_blocks": "it moves the blocks drawn in the views; nothing of the project changes",
+    "zoom_slope": "it frames a view; nothing of the project changes",
+    "zoom_block": "it frames a view; nothing of the project changes",
     "copy_view": "a picture of a view to the clipboard; block_view gives what it draws",
     "stereonet": "it opens a tab of the window; the joints and the results are in joints_get and results_table",
     "tile_vertically": "it arranges the tabs of the window",

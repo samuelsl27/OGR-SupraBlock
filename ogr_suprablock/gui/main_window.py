@@ -1079,6 +1079,11 @@ class MainWindow(QMainWindow):
             gate(empty, False, tr("The 3D view is being prepared, or the active tab has none"))
             return
         pane.view.fill_menu(menu)
+        # R01-09, RF-3: the two framings of the program in the place of «Zoom to fit» of OGR-CoreBlock (the block)
+        core = pane.view.actions()["zoom_fit"]
+        menu.insertAction(core, self.actions_by_key["zoom_slope"])
+        menu.insertAction(core, self.actions_by_key["zoom_block"])
+        menu.removeAction(core)
 
     def _active_pane(self):
         key = self.views.area.active_key()
@@ -1100,6 +1105,10 @@ class MainWindow(QMainWindow):
         section.setChecked(tab is not None and tab.section_shown())
         for key in ("reset_block", "reset_all_blocks"):
             gate(actions[key], views.loaded, tr("The 3D view is being prepared"))
+        pane = self._active_pane()
+        for key in ("zoom_slope", "zoom_block"):  # R01-09, RF-3
+            gate(actions[key], pane is not None and pane.view is not None,
+                 tr("The 3D view is being prepared, or the active tab has none"))
         from ogr_suprablock.gui.views.common import is_dry
 
         dry = is_dry(project)
@@ -1146,6 +1155,19 @@ class MainWindow(QMainWindow):
 
     def do_reset_all_blocks(self) -> None:
         self.views.reset_translation(every=True)
+
+    def do_zoom_slope(self) -> None:
+        self._frame("slope")
+
+    def do_zoom_block(self) -> None:
+        self._frame("block")
+
+    def _frame(self, target: str) -> None:
+        """R01-09, RF-3: the active 3D view framed on ``target`` from now on."""
+
+        pane = self._active_pane()
+        if pane is not None and pane.view is not None:
+            pane.frame(target)
 
     def do_water_contours(self, shown: bool) -> None:
         self.run_views("display_options_set", display={"view3d": {"water_contours": bool(shown)}})

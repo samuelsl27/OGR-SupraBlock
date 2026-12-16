@@ -363,4 +363,10 @@ ES: dict[str, str] = {
     # R01-34: the tension crack that does not reach a block
     "The tension crack does not reach this block: it is computed without it":
         "La grieta de tracción no alcanza este bloque: se calcula sin ella",
+    # R01-09: the two framings of a 3D view
+    "Zoom to Slope": "Encuadrar el talud",
+    "Zoom to Block": "Encuadrar el bloque",
+    "Frame the whole slope, its blocks and its water in the active 3D view":
+        "Encuadra el talud entero, sus bloques y su agua en la vista 3D activa",
+    "Frame the blocks in the active 3D view": "Encuadra los bloques en la vista 3D activa",
 }

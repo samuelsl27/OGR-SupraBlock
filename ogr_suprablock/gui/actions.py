@@ -89,6 +89,10 @@ ACTIONS: tuple[ActionSpec, ...] = (
                "place"),
     ActionSpec("reset_all_blocks", "Reset All Block Translation", "view", "", "Put the blocks of every view back in "
                "their place"),
+    # R01-09, RF-3: the whole slope or the block in the active 3D view (also in «View > 3D View»)
+    ActionSpec("zoom_slope", "Zoom to Slope", "view", "", "Frame the whole slope, its blocks and its water in the "
+               "active 3D view", separator_before=True),
+    ActionSpec("zoom_block", "Zoom to Block", "view", "", "Frame the blocks in the active 3D view"),
     ActionSpec("water_contours", "Show Water Contours", "view", "", "Colour the faces of the block with the pressure "
                "of the water", checkable=True, separator_before=True),
     ActionSpec("contour_options", "Contour Options…", "view", "", "Range, intervals and colour table of the water "
