@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
 """Spec 003, RF-1 to RF-5b, RF-7 to RF-9, RF-11, RF-17, RF-18, RF-20, RF-23: «Joints > Orientations…»,
-«Joints > Properties…» and «Joints > Import…», off screen.
+«Joints > Properties…» and «Joints > Import Joints…», off screen.
 
 The dialogs are opened as the window opens them (``open()``, modal to the window, never ``exec()``)
 and driven through their widgets; their values go through the API (RF-22)."""
@@ -21,14 +21,14 @@ def test_the_joints_menu_has_its_three_orders_and_the_search_finds_them():
     with program() as app:
         window = app.new_project()
         assert [a.text() for a in window.menus["joints"].actions() if not a.isSeparator()] == [
-            "Orientations…", "Properties…", "Joint Statistics…", "Import…"]  # spec 012: «Joint Statistics…»
+            "Orientations…", "Properties…", "Joint Statistics…", "Import Joints…"]  # spec 012; R01-19
         assert menus.unreachable(window, window.actions_by_key) == []
         assert menus.silent_disabled(window, window.actions_by_key) == []
         assert "Orientations…" in commands.names(commands.find(window, "orientations"))
         set_language("es")
         window = app.new_project()
         assert [a.text() for a in window.menus["joints"].actions() if not a.isSeparator()] == [
-            "Orientaciones…", "Propiedades…", "Estadística de juntas…", "Importar…"]
+            "Orientaciones…", "Propiedades…", "Estadística de juntas…", "Importar juntas…"]
         assert "Orientaciones…" in commands.names(commands.find(window, "orientaciones"))
 
 

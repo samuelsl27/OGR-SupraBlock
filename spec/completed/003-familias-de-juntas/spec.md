@@ -7,7 +7,9 @@
 > propietaria pidió ese día reevaluarla, redactar el plan y las tareas e implementarla hasta completarla;
 > las respuestas de la clarificación están en «Decisiones de la reevaluación». **Cambiada por R01-25 (2026-12-16)**: el proyecto nuevo trae
 > dos propiedades de junta, «Joint property 1» y «2», como el programa de referencia; la familia y la base del vuelco
-> usan la primera, así que nada cambia hasta elegir la segunda. Los ficheros convertidos siguen con una.
+> usan la primera, así que nada cambia hasta elegir la segunda. Los ficheros convertidos siguen con una. **Cambiada por
+> R01-19 (2026-12-16)**: la orden del menú se llama «Import Joints…» / «Importar juntas…» (antes «Import…» /
+> «Importar…»), para que el buscador de órdenes la encuentre por «importar juntas»; RF-23.
 
 ## Dependencias
 
@@ -128,7 +130,7 @@ Proyecto, API y ventana:
 
 - **RF-21** (ubicuo): EL SISTEMA guardará las familias y las propiedades de junta en el fichero del proyecto (formato 3); un fichero de los formatos 1 y 2 abre con las juntas por defecto y lo dice. La huella del modelo deja fuera los nombres y colores, las orientaciones de las familias excluidas (solo cuenta cuántas tienen, por la numeración) y las propiedades que no usa ninguna familia incluida.
 - **RF-22** (ubicuo): EL SISTEMA ofrecerá en la API leer las juntas con su numeración y sus combinaciones, cambiar las orientaciones, cambiar las propiedades (con sustitutas) e importar un fichero, con las mismas comprobaciones que la ventana y un paso con nombre cada una.
-- **RF-23** (ubicuo): EL SISTEMA tendrá el menú «Joints» / «Juntas», entre «Talud» y «Ventana», con «Orientations…» / «Orientaciones…», «Properties…» / «Propiedades…» e «Import…» / «Importar…», en el buscador de órdenes; los diálogos son modales a su ventana (como los de la 002) y la ocupan mientras están abiertos.
+- **RF-23** (ubicuo): EL SISTEMA tendrá el menú «Joints» / «Juntas», entre «Talud» y «Ventana», con «Orientations…» / «Orientaciones…», «Properties…» / «Propiedades…» e «Import Joints…» / «Importar juntas…» (R01-19; antes «Import…» / «Importar…»), en el buscador de órdenes; los diálogos son modales a su ventana (como los de la 002) y la ocupan mientras están abiertos.
 - **RF-24** (ubicuo): EL SISTEMA tendrá un panel lateral «Joints» / «Juntas» con cada orientación (número, color y nombre de su familia, buzamiento y dirección de buzamiento en cajas con flechas de paso de 1°), que se muestra u oculta desde «Ver > Panel de juntas»; un cambio en el panel se aplica como un paso de deshacer y recalcula (B3). Las orientaciones de las familias excluidas salen en gris, con el motivo.
 
 ## Lo que se comprueba en otras specs

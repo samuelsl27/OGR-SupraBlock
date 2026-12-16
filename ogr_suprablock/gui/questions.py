@@ -102,10 +102,13 @@ def save_path(window, name: str) -> str:
 
 def joint_file(window) -> str:
     """The file of joints chosen to import (spec 003, RF-18), or ''. The filters name no extension of
-    the reference programs (rule 9; spec 001, decision 37): OGR-CoreBlock reads a file by its content."""
+    the reference programs (rule 9; spec 001, decision 37): OGR-CoreBlock reads a file by its content.
+    So the first filter, the one chosen, shows every file and says in words what is read (review R01-19,
+    RF-1): with «CSV tables» first, the stereonet project was not seen. Qt takes the patterns from the
+    last parenthesis, so the words go before it."""
 
     path, _ = _open_name(window, tr("Import Joints"),
-                                              tr("CSV tables (*.csv)") + ";;" + tr("All files (*)"))
+                         tr("Joint files: CSV tables and stereonet projects (*)") + ";;" + tr("CSV tables (*.csv)"))
     return path
 
 

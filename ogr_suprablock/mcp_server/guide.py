@@ -70,8 +70,8 @@ quantity, units|project_id, to='units'|'internal')` converts when you need it.
   the unit weight of the rock, the strength of the intact rock (block flexure toppling) and the water (ponded,
   groundwater method and its elevation or percent filled, the water of the crack).
 * Joints (`joint_orientations_set`, `joint_properties_set`, `joint_orientation_set` for one joint, `joints_import` from
-  a file): joint sets, each with its orientations (dip, dip_direction, property), its planar and toppling settings
-  (lateral limits, spacing, base property); the joint properties (strength model and parameters, waviness, water);
+  a CSV table or a stereonet project): joint sets, each with its orientations (dip, dip_direction, property), its
+  planar and toppling settings (lateral limits, spacing, base property); the joint properties (strength model and parameters, waviness, water);
   the basal joint set.
 * Water (`phreatic_surface_set`, `water_pressure`), loads (`pressure_loads_set`, `seismic_load_set`, `point_loads_set`,
   `force_application_set`), support (`bolt_properties_set`, `bolt_patterns_set` with its optimization,

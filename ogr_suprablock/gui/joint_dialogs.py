@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""«Joints > Orientations…», «Joints > Properties…» and «Joints > Import…» (spec 003, RF-1 to RF-5b,
+"""«Joints > Orientations…», «Joints > Properties…» and «Joints > Import Joints…» (spec 003, RF-1 to RF-5b,
 RF-7 to RF-9, RF-11, RF-17, RF-18, RF-20; plan, «Diálogo de orientaciones propio», «Propiedades con el
 editor común», «Diálogo de importación»).
 
@@ -897,11 +897,17 @@ class ImportEditor(QWidget):
         report = self.report
         lines = []
         if report.joints is not None:
-            if report.families:
+            # R01-19, RF-3: one orientation and one set in the singular, whole sentences (as the repeated ones below)
+            many = report.orientations != 1
+            if report.families > 1:
                 lines.append(tr("{orientations} orientations will come in {families} new joint sets.").format(
                     orientations=report.orientations, families=report.families))
+            elif report.families == 1:
+                lines.append(tr("{orientations} orientations will come in 1 new joint set.").format(
+                    orientations=report.orientations) if many else tr("1 orientation will come in 1 new joint set."))
             else:
-                lines.append(tr("{orientations} orientations will come into «{name}».").format(
+                lines.append((tr("{orientations} orientations will come into «{name}».") if many else
+                              tr("1 orientation will come into «{name}».")).format(
                     orientations=report.orientations, name=self.target.currentText()))
         else:
             lines.append(report.reason.render(tr))
@@ -940,7 +946,7 @@ def import_dialog(parent, joints: dict, path: str, units=None):
 
 
 def open_import(window, got: dict, path: str):
-    """The dialog of «Joints > Import…»: its values go to ``joints_import`` of the API."""
+    """The dialog of «Joints > Import Joints…»: its values go to ``joints_import`` of the API."""
 
     return import_dialog(window, got["joints"], path)
 

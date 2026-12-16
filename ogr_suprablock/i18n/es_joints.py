@@ -23,7 +23,10 @@ ES: dict[str, str] = {
     "Joint set {n}": "Familia {n}",
     "Joint property %d": "Propiedad de junta %d",
     "Import Joints": "Importar juntas",
+    "Import Joints…": "Importar juntas…",
     "CSV tables (*.csv)": "Tablas CSV (*.csv)",
+    "Joint files: CSV tables and stereonet projects (*)":
+        "Ficheros de juntas: tablas CSV y proyectos estereográficos (*)",
     "All files (*)": "Todos los ficheros (*)",
     # the dialog of the orientations (RF-1 to RF-5b, RF-7)
     "Joint sets": "Familias",
@@ -99,7 +102,10 @@ ES: dict[str, str] = {
     "Only with the mean planes of the sets": "Solo con los planos medios de las familias",
     "{orientations} orientations will come in {families} new joint sets.":
         "Entrarán {orientations} orientaciones en {families} familias nuevas.",
+    "{orientations} orientations will come in 1 new joint set.": "Entrarán {orientations} orientaciones en 1 familia nueva.",
+    "1 orientation will come in 1 new joint set.": "Entrará 1 orientación en 1 familia nueva.",
     "{orientations} orientations will come into «{name}».": "Entrarán {orientations} orientaciones en «{name}».",
+    "1 orientation will come into «{name}».": "Entrará 1 orientación en «{name}».",
     "1 orientation already in its set is left out.": "Se deja fuera 1 orientación que ya está en su familia.",
     "{count} orientations already in their set are left out.":
         "Se dejan fuera {count} orientaciones que ya están en su familia.",
