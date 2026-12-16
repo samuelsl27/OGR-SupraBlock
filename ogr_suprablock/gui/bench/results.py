@@ -27,10 +27,10 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from ogr_ui.columns import fit_columns
 from ogr_ui.i18n import tr
 from ogr_suprablock.api.ops import call
 from ogr_suprablock.core.messages import ProjectError
-from ogr_suprablock.gui.columns import fit_columns
 from ogr_suprablock.gui.views.common import analysis_name
 from ogr_suprablock.gui.window_places import BENCH_KEY
 

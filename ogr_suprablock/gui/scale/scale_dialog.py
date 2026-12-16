@@ -31,9 +31,9 @@ from PySide6.QtWidgets import (
 
 from ogr_coreblock.ui.editors.fields import ValueBox
 from ogr_coreblock.units import Quantity
+from ogr_ui.columns import fit_columns
 from ogr_ui.i18n import tr
 from ogr_ui.themes import theme_color
-from ogr_suprablock.gui.columns import fit_columns
 from ogr_suprablock.gui.water_dialogs import _enable
 
 #: the quantity of each kind of parameter

@@ -23,10 +23,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ogr_ui.columns import fit_columns
 from ogr_ui.i18n import tr
 from ogr_ui.themes import theme_color
 
-from ogr_suprablock.gui.columns import fit_columns
 from ogr_suprablock.gui.views.common import BOLT_COLOURS, MODE_COLOURS, bolt_mode_name, mode_letter, mode_name
 
 def favourable_text(keys) -> str:

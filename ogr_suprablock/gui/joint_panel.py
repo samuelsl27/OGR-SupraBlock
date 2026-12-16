@@ -25,11 +25,11 @@ from PySide6.QtWidgets import (
     QTableWidgetItem,
 )
 
+from ogr_ui.columns import fit_columns
 from ogr_ui.i18n import tr
 from ogr_ui.themes import theme_color
 from ogr_ui.widgets.number_box import NumberBox
 
-from ogr_suprablock.gui.columns import fit_columns
 
 #: the columns of the table: the number, the set, and the two angles that can be edited
 COLUMNS = ("number", "set", "dip", "dip_direction")

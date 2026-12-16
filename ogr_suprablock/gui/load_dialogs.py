@@ -43,6 +43,7 @@ from PySide6.QtWidgets import (
 
 from ogr_coreblock.ui.editors.fields import ValueBox
 from ogr_coreblock.units import Quantity
+from ogr_ui.columns import fit_columns
 from ogr_ui.i18n import tr
 from ogr_ui.themes import theme_color
 from ogr_suprablock.core.loads.model import (
@@ -64,7 +65,6 @@ from ogr_suprablock.core.loads.model import (
 )
 from ogr_suprablock.core.loads.section import LOADS
 from ogr_suprablock.core.messages import ProjectError
-from ogr_suprablock.gui.columns import fit_columns
 from ogr_suprablock.gui.water_dialogs import _enable, _heading, text_of
 
 QUANTITIES = {"angle": Quantity.ANGLE, "stress": Quantity.STRESS, "force": Quantity.FORCE, "length": Quantity.LENGTH,

@@ -33,12 +33,12 @@ from PySide6.QtWidgets import (
 from ogr_coreblock.strength import MODELS, WAVINESS
 from ogr_coreblock.ui.editors.model import Units, quantity_of
 from ogr_coreblock.units import Quantity
+from ogr_ui.columns import fit_columns
 from ogr_ui.i18n import tr
 from ogr_ui.themes import theme_color
 from ogr_suprablock.core.joints.model import MODEL_KEYS, WAVINESS_KEY
 from ogr_suprablock.core.joints.section import JOINTS
 from ogr_suprablock.core.probabilistic.distribution import KINDS, Distribution, of, problem, write_distribution
-from ogr_suprablock.gui.columns import fit_columns
 
 #: the columns of the table
 PROPERTY, PARAMETER, KIND, MEAN, STD, MINIMUM, MAXIMUM = range(7)

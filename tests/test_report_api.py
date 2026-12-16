@@ -282,7 +282,7 @@ def test_the_filter_the_mode_filter_and_the_scaling_used_are_written():
     assert "Failure mode filter applied: it excludes Infinitely stable" in text
     assert "Blocks scaled to: volume: 50.00 m³" in text
     assert "Result filter applied: Quick filter" in text
-    assert "OGR-CoreBlock 0.1.12" in text
+    assert "OGR-CoreBlock 0.1.13" in text
 
 
 # ------------------------------------------------------------ saving (RF-9, RF-15)
