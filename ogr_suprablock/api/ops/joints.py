@@ -148,10 +148,13 @@ def joints_import(workspace: Workspace, project_id: str, path: str | Path, plane
                   keep_sets: bool = True, target: str = "", replace: bool = True, unassigned: bool = True,
                   property: str = "", terzaghi: bool = False, names: Mapping[str, str] | None = None,
                   compute: bool | None = None) -> dict:
-    """«Joints > Import…» (RF-18): the joints of a file with OGR-CoreBlock 011, as one step «Import
-    joints». The options are those of ``core.joints.importing.ImportOptions``; ``names`` gives the names
-    of the sets made (``joint_set`` with «{n}», ``unassigned``, ``user_planes``). What it brought and
-    what was left out is in ``import``; an import that would bring nothing is refused with why."""
+    """«Joints > Import Joints…» (RF-18): the joints of a file, as one step «Import joints». The file is a CSV
+    table (its name ends in .csv; dip and dip direction, strike and dip, or trend and plunge of the pole, and
+    optionally the set and the quantity), or a project of a stereonet program, version 8 (its archive or its
+    data text alone), recognised by its content (OGR-CoreBlock 011; review R01-19, RF-4). The options are those
+    of ``core.joints.importing.ImportOptions``; ``names`` gives the names of the sets made (``joint_set`` with
+    «{n}», ``unassigned``, ``user_planes``). What it brought and what was left out is in ``import``; an import
+    that would bring nothing is refused with why."""
 
     joints = workspace.get(project_id).project.section("joints")
     report = imported(joints, read_joint_file(path), import_options(planes, keep_sets, target, replace, unassigned,

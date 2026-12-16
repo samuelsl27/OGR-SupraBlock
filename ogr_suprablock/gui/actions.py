@@ -146,7 +146,8 @@ ACTIONS: tuple[ActionSpec, ...] = (
     # spec 012: the variables of the joint properties in one table (RF-5)
     ActionSpec("joint_statistics", "Joint Statistics…", "joints", "",
                "The distributions of the parameters of every joint property, in one table"),
-    ActionSpec("joint_import", "Import…", "joints", "",
+    # R01-19: «Import Joints…», not «Import…»: the command search finds an action by its name only
+    ActionSpec("joint_import", "Import Joints…", "joints", "",
                "Joint orientations from a file of a stereonet program or a CSV table", separator_before=True),
     # spec 008: the loads (RF-22)
     ActionSpec("pressure_loads", "Pressure…", "loading", "",
