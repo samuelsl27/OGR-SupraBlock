@@ -3,10 +3,12 @@
 """From the block in view to what the 3D view of OGR-CoreBlock 015 draws (spec 010, RF-2, RF-6, RF-7, RF-27, RF-28).
 
 The slope translucent, the block opaque with its colour (its sliding joints in the colour of the failure plane, its
-shotcrete in grey) or the toppling blocks in the colours of their modes with their letters, the water (the phreatic
-surface and the ponded water, translucent), the arrows of the loads, the bolts coloured by their failure mode, and the
-water contours on the faces, as the display options say. Imports VTK (through ``ogr_coreblock.ui.view3d``): only the
-background loader of :mod:`.controller` imports this module first.
+shotcrete in grey and hatched) or the toppling blocks in the colours of their modes with their letters, the water (the
+phreatic surface and the ponded water, translucent), the arrows of the loads touching each block from outside, the
+bolts coloured by their failure mode with a plate at the head, and the water contours on the faces, as the display
+options say (review R01-17: the loads and bolts of the toppling, the plates, the hatch and where the arrows go).
+Imports VTK (through ``ogr_coreblock.ui.view3d``): only the background loader of :mod:`.controller` imports this module
+first.
 """
 
 from __future__ import annotations
@@ -83,7 +85,9 @@ def build(project, analysis: str, row, views, title: str = "", tip: str = "", so
             key = block_key(analysis, row["id"])
             blocks.append(Block3D(key, str(row["id"]), solid.vertices, solid.faces, colours["block"],
                                   tuple(face_colours), geo.sliding_vector(row), tip, draggable=True))
-            segments += _bolts(key, row)
+            segments += _bolts(key, row, solid)
+            if shotcrete:
+                segments += _shotcrete(key, solid, colours["shotcrete"])
             arrows += _loads(key, row, solid, colours["loads"])
             if options3d["water_contours"] and not is_dry(project):
                 values = water_pressure_faces(project, solid)
@@ -106,12 +110,18 @@ def build(project, analysis: str, row, views, title: str = "", tip: str = "", so
         found = geo.toppling_blocks(project, row)
         if found:
             points = np.vstack([b.polyhedron.vertices for b in found])
+        keys = []
         for item in found:
             key = f"toppling:{row['id']}:{item.index}"
+            keys.append(key)
             blocks.append(Block3D(key, mode_letter(item.mode), item.polyhedron.vertices, item.polyhedron.faces,
                                   colours[MODE_COLOURS.get(item.mode, "toppling_stable")], None, item.direction,
                                   tr("Block {index}: {mode}").format(index=item.index, mode=mode_name(item.mode)),
                                   draggable=item.direction is not None))
+        # review R01-17, RF-1: the loads and the bolts of each block, with it (they move with it when separated)
+        for k, origins, vectors in geo.toppling_arrows(project, row, found):
+            arrows.append(Arrows3D(f"{keys[k]}:loads", tr("Loads"), origins, vectors, colours["loads"], keys[k]))
+        segments += _toppling_bolts(project, row, found, keys)
     if analysis != "toppling" or options3d["toppling_slope"] or row is None:
         rock = geo.slope_polyhedron(project, points)
         found = _surface("slope", tr("Slope"), rock, colours["slope"], float(options3d["slope_opacity"]))
@@ -131,19 +141,69 @@ def build(project, analysis: str, row, views, title: str = "", tip: str = "", so
     return View3DData(tuple(blocks), tuple(surfaces), tuple(segments), tuple(arrows), tuple(fields), front, title)
 
 
-def _bolts(key: str, row) -> list:
+def _bolts(key: str, row, solid: geo.Polyhedron) -> list:
+    """The bolts of a wedge or a planar block from their head (spec 009), coloured by their failure mode, and a plate
+    at the head of each in the plane of the face (review R01-17, RF-2), in a layer of its own: the indices of the
+    bolts do not change."""
+
     bolts = row.get("support", {}).get("bolts", ())
     if not bolts:
         return []
     starts = np.array([b["head"] for b in bolts], dtype=float)
     ends = np.array([np.asarray(b["head"]) + np.asarray(b["direction"]) * float(b["length"]) for b in bolts])
     colours = tuple(BOLT_COLOURS.get(b.get("failure", ""), BOLT_COLOURS[""]) for b in bolts)
-    return [Segments3D(f"{key}:bolts", tr("Bolts"), starts, ends, colours, 3.0, key)]
+    side = geo.plate_side([geo.block_size(solid)], starts)
+    plate_starts, plate_ends, plate_colours = [], [], []
+    for head, bolt, colour in zip(starts, bolts, colours):
+        _anchor, s, e = geo.bolt_plate(solid, head, bolt["direction"], side)
+        plate_starts.append(s)
+        plate_ends.append(e)
+        plate_colours += [colour] * len(s)
+    return [Segments3D(f"{key}:bolts", tr("Bolts"), starts, ends, colours, 3.0, key),
+            Segments3D(f"{key}:plates", tr("Bolt plates"), np.vstack(plate_starts), np.vstack(plate_ends),
+                       tuple(plate_colours), 2.5, key)]
+
+
+def _toppling_bolts(project, row, found, keys: list) -> list:
+    """The bolts of a toppling joint (review R01-17, RF-1, RF-2): from the plate to the end of each, with its block,
+    in the colour of a bolt with no failure mode (the toppling gives none)."""
+
+    by_block: dict[int, list] = {}
+    for bolt in geo.toppling_bolts(project, row, found):
+        by_block.setdefault(bolt.block, []).append(bolt)
+    out = []
+    colour = BOLT_COLOURS[""]
+    for k, bolts in sorted(by_block.items()):
+        key = keys[k]
+        out.append(Segments3D(f"{key}:bolts", tr("Bolts"), np.array([b.start for b in bolts]),
+                              np.array([b.end for b in bolts]), colour, 3.0, key))
+        out.append(Segments3D(f"{key}:plates", tr("Bolt plates"), np.vstack([b.plate_starts for b in bolts]),
+                              np.vstack([b.plate_ends for b in bolts]), colour, 2.5, key))
+    return out
+
+
+def _shotcrete(key: str, solid: geo.Polyhedron, colour: str) -> list:
+    """The shotcrete of a wedge or a planar block hatched on its slope face (review R01-17, RF-3, decision 8): the face
+    takes the colour of the shotcrete and, in front of it, a hatch every 1/20 of the block in that colour half
+    darkened, which reads apart from the translucent rock that shares the plane of the face."""
+
+    starts, ends = geo.hatch(solid, "face", geo.block_size(solid) / 20.0)
+    if not len(starts):
+        return []
+    return [Segments3D(f"{key}:shotcrete", tr("Shotcrete"), starts, ends, _darker(colour), 1.5, key)]
+
+
+def _darker(colour: str, keep: float = 0.5) -> str:
+    """``colour`` (#rrggbb) mixed with black: ``keep`` of each channel."""
+
+    channels = [int(colour[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(c * keep):02x}" for c in channels)
 
 
 def _loads(key: str, row, solid: geo.Polyhedron, colour: str) -> list:
-    """The design forces of the loads on the block (spec 008) as arrows to its centre of gravity, the largest one a
-    third of the size of the block long."""
+    """The design forces of the loads on the block (spec 008) as arrows, the largest one a third of the size of the
+    block long, each on its line of action through the centre of gravity touching the block from outside (review
+    R01-17, RF-4): ending where it enters by the slope face or the upper face, or starting where it leaves by one."""
 
     loads = row.get("loads", {})
     vectors = [np.asarray(loads.get(k, (0.0, 0.0, 0.0)), dtype=float) for k in ("pressure", "passive", "point_loads",
@@ -154,5 +214,6 @@ def _loads(key: str, row, solid: geo.Polyhedron, colour: str) -> list:
     size = float(np.linalg.norm(solid.vertices.max(axis=0) - solid.vertices.min(axis=0)))
     largest = max(np.linalg.norm(v) for v in vectors)
     scaled = np.array([v / largest * size / 3.0 for v in vectors])
-    origins = np.array([solid.centroid - v for v in scaled])
+    placed = [geo.place_arrow(solid, solid.centroid, v, geo.FREE_BLOCK) for v in scaled]
+    origins = np.array([o for o, _ in placed])
     return [Arrows3D(f"{key}:loads", tr("Loads"), origins, scaled, colour, key)]

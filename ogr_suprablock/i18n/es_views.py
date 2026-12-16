@@ -150,6 +150,7 @@ ES: dict[str, str] = {
     'Block {index}: {mode}': 'Bloque {index}: {mode}',
     'Bolt Force': 'Fuerza de los bulones',
     'Bolts': 'Bulones',
+    'Bolt plates': 'Placas de los bulones',  # review R01-17, RF-2
     'Cascade': 'Cascada',
     'Choose a Colour': 'Elegir un color',
     'Choose and order the columns of the table of each analysis': 'Elige y ordena las columnas de la tabla de cada análisis',

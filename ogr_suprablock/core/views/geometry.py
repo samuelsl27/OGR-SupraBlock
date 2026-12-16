@@ -324,3 +324,312 @@ def ponded_sheet(project) -> Polyhedron:
     corners = [(toe_x - height, -half), (reach, -half), (reach, half), (toe_x - height, half)]
     vertices = np.array([to_global(frame, x, level, y) for x, y in corners])
     return Polyhedron(vertices, ((0, 1, 2, 3),), ("ponded_water",))
+
+
+# ------------------------------------------------------------ review R01-17: loads, bolts and shotcrete in 3D
+
+
+@dataclass(frozen=True, eq=False)
+class Hit:
+    """Where a line ``point + t · direction`` crosses a face of a polyhedron (review R01-17): its parameter ``t``, the
+    point, the role of the face, its outward unit normal and whether the line enters the solid there."""
+
+    t: float
+    point: np.ndarray
+    role: str
+    normal: np.ndarray
+    entering: bool
+
+
+def block_size(polyhedron: Polyhedron) -> float:
+    """The diagonal of the box of ``polyhedron`` (m): the size the drawings of review R01-17 scale with."""
+
+    return float(np.linalg.norm(polyhedron.vertices.max(axis=0) - polyhedron.vertices.min(axis=0)))
+
+
+def _face_normal(points: np.ndarray) -> np.ndarray:
+    """The outward unit normal of a planar polygon anticlockwise seen from outside: Newell's vector Σ pᵢ × pᵢ₊₁, robust
+    with nearly collinear vertices (Sutherland, Sproull and Schumacker 1974, «A characterization of ten hidden-surface
+    algorithms»)."""
+
+    normal = np.sum(np.cross(points, np.roll(points, -1, axis=0)), axis=0)
+    length = float(np.linalg.norm(normal))
+    return normal / length if length > 0.0 else normal
+
+
+def line_hits(polyhedron: Polyhedron, point, direction) -> list[Hit]:
+    """Where the line through ``point`` along ``direction`` crosses the faces of ``polyhedron`` (review R01-17,
+    decision 2), sorted by ``t``. Each face is convex (a face of a convex part), so the crossing of its plane is on
+    the face when it is on the left of every side, seen from outside; a line in the plane of a face does not cross it.
+    Works with the convex parts of a wedge one after the other and with the prisms of the toppling."""
+
+    if polyhedron.empty:
+        return []
+    point = np.asarray(point, dtype=float)
+    direction = np.asarray(direction, dtype=float)
+    direction = direction / np.linalg.norm(direction)
+    tolerance = 1e-9 * max(block_size(polyhedron), 1e-12)
+    out = []
+    for polygon, role in zip(polyhedron.faces, polyhedron.roles):
+        p = polyhedron.vertices[list(polygon)]
+        normal = _face_normal(p)
+        across = float(normal @ direction)
+        if abs(across) < 1e-12:
+            continue
+        t = float(normal @ (p[0] - point)) / across
+        hit = point + t * direction
+        sides = np.roll(p, -1, axis=0) - p
+        if np.all(np.einsum("ij,ij->i", np.cross(sides, hit - p), np.broadcast_to(normal, p.shape)) >= -tolerance
+                  * np.linalg.norm(sides, axis=1)):
+            out.append(Hit(t, hit, role, normal, across < 0.0))
+    return sorted(out, key=lambda h: h.t)
+
+
+def _nearest(hits: list[Hit], entering: bool, free: tuple, tolerance: float) -> Hit | None:
+    """The crossing of the kind ``entering`` nearest the point of the line (the smallest |t|); between crossings at the
+    same place (an edge), one on a free face."""
+
+    found = [h for h in hits if h.entering == entering]
+    if not found:
+        return None
+    best = min(abs(h.t) for h in found)
+    tied = [h for h in found if abs(h.t) - best <= tolerance]
+    return next((h for h in tied if h.role in free), tied[0])
+
+
+def place_arrow(polyhedron: Polyhedron, point, vector, free: tuple) -> tuple[np.ndarray, np.ndarray]:
+    """(origin, vector) of the arrow of a force ``vector`` (already scaled to a length) acting at ``point`` on the
+    block ``polyhedron``, drawn on its line of action touching the block from outside (review R01-17, RF-4, decision
+    3): it ends where the line enters the block if it enters by a face whose role is in ``free``; else it starts
+    where the line leaves the block by a free face; else it ends at ``point``. Sliding a force along its line of action
+    does not change the equilibrium of a rigid body (the principle of transmissibility: Beer and Johnston, «Vector
+    Mechanics for Engineers: Statics», §3.3)."""
+
+    point = np.asarray(point, dtype=float)
+    vector = np.asarray(vector, dtype=float)
+    length = float(np.linalg.norm(vector))
+    if length == 0.0 or polyhedron.empty:
+        return point - vector, vector
+    hits = line_hits(polyhedron, point, vector)
+    tolerance = 1e-9 * block_size(polyhedron)
+    entry = _nearest(hits, True, free, tolerance)
+    if entry is not None and entry.role in free:
+        return entry.point - vector, vector
+    leaving = _nearest(hits, False, free, tolerance)
+    if leaving is not None and leaving.role in free:
+        return leaving.point, vector
+    return point - vector, vector
+
+
+#: the faces of a block one sees from outside (review R01-17, decision 3): of a wedge or a planar block, the slope face
+#: and the upper face; of a toppling block, its top and its front
+FREE_BLOCK = ("face", "upper_face")
+FREE_TOPPLING = ("top", "front")
+
+
+def _plane_axes(normal: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Two unit vectors in the plane of ``normal``: ``u`` horizontal (along the strike), ``v`` = n × u."""
+
+    u = np.cross(_UP, normal)
+    if np.linalg.norm(u) < 1e-9:  # a horizontal plane: any horizontal direction
+        u = np.array([1.0, 0.0, 0.0])
+    u = u / np.linalg.norm(u)
+    return u, np.cross(normal, u)
+
+
+def plate_side(sizes, heads) -> float:
+    """The side of the plates of a group of bolts (review R01-17, RF-2, decision 7): 4 % of the diagonal of the
+    smallest block that holds one (``sizes``), and never more than 0.6 of the smallest distance between two heads, so
+    that the plates of a dense pattern do not touch («simplify, do not hide»)."""
+
+    side = 0.04 * float(min(sizes))
+    heads = np.asarray(heads, dtype=float).reshape(-1, 3)
+    if len(heads) > 1:
+        gaps = np.linalg.norm(heads[:, None] - heads[None], axis=2)
+        gaps[np.diag_indices(len(heads))] = np.inf
+        closest = float(gaps.min())
+        if closest > 0.0:
+            side = min(side, 0.6 * closest)
+    return side
+
+
+def bolt_plate(polyhedron: Polyhedron, head, direction, side: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(anchor, starts, ends) of the plate of a bolt (review R01-17, RF-2, decision 7). The anchor is where the line of
+    the bolt, going out from its ``head`` (against ``direction``), leaves the block: the head itself when it is on the
+    face, as in a wedge (spec 009); the point of the face in front of it when the head is inside the block, as in the
+    toppling (review R01-02 puts it on the plane of the slope face, which the blocks stick out of). The plate is a
+    square of ``side`` in the plane of that face, 0.3 % of the block in front of it, drawn as its four sides and three
+    lines across (seven segments); without such a face, at the head and square to the bolt."""
+
+    head = np.asarray(head, dtype=float)
+    out = -np.asarray(direction, dtype=float)
+    out = out / np.linalg.norm(out)
+    anchor, normal = head, out
+    if not polyhedron.empty:
+        tolerance = 1e-9 * block_size(polyhedron)
+        leaving = [h for h in line_hits(polyhedron, head, out) if not h.entering and h.t >= -tolerance]
+        if leaving:
+            anchor, normal = leaving[0].point, leaving[0].normal
+    size = block_size(polyhedron) if not polyhedron.empty else side / 0.04
+    centre = anchor + normal * 0.003 * size
+    u, v = _plane_axes(normal)
+    h = side / 2.0
+    corners = [centre + a * h * u + b * h * v for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    starts = corners + [centre - h * u + f * h * v for f in (-0.5, 0.0, 0.5)]
+    ends = corners[1:] + corners[:1] + [centre + h * u + f * h * v for f in (-0.5, 0.0, 0.5)]
+    return anchor, np.array(starts), np.array(ends)
+
+
+def hatch(polyhedron: Polyhedron, role: str, spacing: float) -> tuple[np.ndarray, np.ndarray]:
+    """(starts, ends) of the hatch of the faces of ``polyhedron`` with ``role`` (review R01-17, RF-3, decision 8): lines
+    at 45° to the strike of the face, ``spacing`` apart, cut by the face, and its outline, 0.3 % of the block in front
+    of it (not in the plane the translucent slope shares with the block)."""
+
+    starts, ends = [], []
+    if polyhedron.empty or spacing <= 0.0:
+        return np.zeros((0, 3)), np.zeros((0, 3))
+    ahead = 0.003 * block_size(polyhedron)
+    for polygon, found in zip(polyhedron.faces, polyhedron.roles):
+        if found != role:
+            continue
+        p = polyhedron.vertices[list(polygon)]
+        normal = _face_normal(p)
+        p = p + normal * ahead
+        u, v = _plane_axes(normal)
+        along, across = (u + v) / math.sqrt(2.0), (u - v) / math.sqrt(2.0)
+        starts += list(p)
+        ends += list(np.roll(p, -1, axis=0))
+        level = (p - p[0]) @ across
+        low, high = float(level.min()), float(level.max())
+        for c in np.arange(low + spacing / 2.0, high, spacing):
+            cuts = []
+            for k in range(len(p)):
+                a, b = level[k], level[(k + 1) % len(p)]
+                if (a - c) * (b - c) < 0.0:
+                    cuts.append(p[k] + (c - a) / (b - a) * (p[(k + 1) % len(p)] - p[k]))
+            if len(cuts) >= 2:
+                cuts.sort(key=lambda q: float(q @ along))
+                starts.append(cuts[0])
+                ends.append(cuts[-1])
+    return np.array(starts).reshape(-1, 3), np.array(ends).reshape(-1, 3)
+
+
+#: the points along an arrow that must be out of every block for it to be seen whole (review R01-17)
+_SAMPLES = (0.02, 0.1, 0.25, 0.5, 0.75, 0.9, 0.98)
+
+
+def _inside_convex(polyhedron: Polyhedron, point) -> bool:
+    """Strictly inside a convex polyhedron (a toppling block): behind the plane of every face."""
+
+    tolerance = 1e-9 * block_size(polyhedron)
+    for polygon in polyhedron.faces:
+        p = polyhedron.vertices[list(polygon)]
+        if float(_face_normal(p) @ (np.asarray(point, dtype=float) - p[0])) >= -tolerance:
+            return False
+    return True
+
+
+def _toppling_frame(project):
+    slope = project.section("slope")
+    geometry = slope_geometry(slope)
+    frame = section_frame(geometry, slope.origin)
+    toe_x = float((np.asarray(geometry.toe) - np.asarray(slope.origin)) @ frame[1])
+    return slope, geometry, frame, toe_x, -slope.face.height
+
+
+def toppling_arrows(project, orientation: Mapping, blocks: list[TopplingBlock]) -> list[tuple[int, np.ndarray,
+                                                                                               np.ndarray]]:
+    """The loads of each block of a toppling joint (spec 008: the pressure, the point loads and the seismic force,
+    ``load_forces``) as arrows in 3D (review R01-17, RF-1, decision 4): (index of the block in ``blocks``, origins,
+    vectors), in the section half way along the crest, each on its line of action touching its block from outside
+    (:func:`place_arrow`), the largest 0.12 of the height of the blocks long and no longer than 0.8 of their spacing
+    (so that it does not reach across the next block). An arrow that would be buried in a
+    block that way (the seismic force through the centre of gravity leaves by the front face where the block below
+    rests on it) goes on the middle of the top of its block (the blocks lean: the vertical of the centre of gravity may
+    miss the top), ending there if it points into the block and starting there if not, as the program of reference
+    draws them all; near the crest, where the top of the block in front may stand higher (a sawtooth), it is lifted
+    in steps of 2.5 % of the spacing until it clears every block. The forces of the water are not drawn
+    (decision 5)."""
+
+    _slope, _geometry, frame, toe_x, toe_z = _toppling_frame(project)
+    found = []
+    for k, data in enumerate(orientation.get("blocks", ())):
+        for item in data.get("load_forces", ()):
+            fx, fz = (float(c) for c in item["force"])
+            if math.hypot(fx, fz) > 0.0:
+                found.append((k, item))
+    if not found or not blocks:
+        return []
+    heights = np.vstack([b.polyhedron.vertices for b in blocks])[:, 2]
+    largest = max(math.hypot(*(float(c) for c in item["force"])) for _, item in found)
+    longest = 0.12 * float(heights.max() - heights.min())
+    spacing = float(orientation.get("spacing") or 0.0)
+    if spacing > 0.0:
+        longest = min(longest, 0.8 * spacing)
+    scale = longest / largest
+    out: dict[int, tuple[list, list]] = {}
+    for k, item in found:
+        px, pz = (float(c) for c in item["point"])
+        point = to_global(frame, toe_x + px, toe_z + pz)
+        fx, fz = (float(c) for c in item["force"])
+        vector = (fx * frame[1] + fz * _UP) * scale
+        own = blocks[k].polyhedron
+        origin, vector = place_arrow(own, point, vector, FREE_TOPPLING)
+        if any(_inside_convex(b.polyhedron, origin + f * vector) for b in blocks for f in _SAMPLES):
+            top = [own.vertices[list(f)] for f, role in zip(own.faces, own.roles) if role == "top"]
+            if top:
+                middle, normal = top[0].mean(axis=0), _face_normal(top[0])
+                origin = middle - vector if float(vector @ normal) < 0.0 else middle
+                step = 0.025 * (spacing if spacing > 0.0 else block_size(own))
+                for _ in range(80):
+                    if not any(_inside_convex(b.polyhedron, origin + f * vector) for b in blocks for f in _SAMPLES):
+                        break
+                    origin = origin + step * _UP
+        origins, vectors = out.setdefault(k, ([], []))
+        origins.append(origin)
+        vectors.append(vector)
+    return [(k, np.array(o), np.array(v)) for k, (o, v) in sorted(out.items())]
+
+
+@dataclass(frozen=True, eq=False)
+class TopplingBolt:
+    """A bolt of a toppling block drawn in 3D (review R01-17, RF-1, RF-2): the index of its block, where it is drawn
+    from (the anchor of its plate), its end, and the sides of its plate."""
+
+    block: int
+    start: np.ndarray
+    end: np.ndarray
+    plate_starts: np.ndarray
+    plate_ends: np.ndarray
+
+
+def toppling_bolts(project, orientation: Mapping, blocks: list[TopplingBlock]) -> list[TopplingBolt]:
+    """The bolts of a toppling joint in 3D (review R01-17, RF-1, RF-2, decision 6): one for each force of a bolt at its
+    head (spec 009; the force at the other end of a couple is the same bolt), in the section half way along the
+    crest, from its head along the direction of its pattern or spot bolt as long as it (as the section draws it, review
+    R01-16), with its plate where its line leaves the block (:func:`bolt_plate`)."""
+
+    from ogr_suprablock.core.support.layout import sources
+
+    _slope, geometry, frame, toe_x, toe_z = _toppling_frame(project)
+    found = {s.name: s for s in sources(project.section("support"), geometry)}
+    bolts = []
+    for k, data in enumerate(orientation.get("blocks", ())):
+        if k >= len(blocks):
+            break
+        for item in data.get("bolt_forces", ()):
+            source = found.get(item.get("source"))
+            if source is None or item.get("end") != "head":
+                continue
+            px, pz = (float(c) for c in item["point"])
+            head = to_global(frame, toe_x + px, toe_z + pz)
+            direction = np.asarray(source.direction, dtype=float)
+            bolts.append((k, head, direction, head + direction * float(source.length)))
+    if not bolts:
+        return []
+    side = plate_side([block_size(blocks[k].polyhedron) for k, *_ in bolts], [b[1] for b in bolts])
+    out = []
+    for k, head, direction, end in bolts:
+        anchor, starts, ends = bolt_plate(blocks[k].polyhedron, head, direction, side)
+        out.append(TopplingBolt(k, anchor, end, starts, ends))
+    return out
