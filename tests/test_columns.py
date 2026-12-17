@@ -5,7 +5,7 @@ with the fonts of Windows."""
 
 from __future__ import annotations
 
-from _gui import delete_windows, qapp
+from _gui import delete_windows, qapp, theme_put_back
 from PySide6.QtCore import QAbstractTableModel, QEvent, QModelIndex, QPoint, Qt
 from PySide6.QtGui import QHelpEvent
 from PySide6.QtTest import QTest
@@ -248,7 +248,7 @@ def test_a_header_narrowed_by_hand_says_itself_whole():
 
 
 def test_the_header_measures_the_same_in_both_themes():
-    with interface_fonts():
+    with interface_fonts(), theme_put_back():
         try:
             for theme in ("dark", "light"):
                 themes.apply_theme(qapp(), theme)
@@ -256,5 +256,4 @@ def test_the_header_measures_the_same_in_both_themes():
                                [["1", "0.00", "No"]], width=250)
                 assert cuts(table) == [], theme
         finally:
-            themes.apply_theme(qapp(), "light")  # rule 5
             delete_windows()

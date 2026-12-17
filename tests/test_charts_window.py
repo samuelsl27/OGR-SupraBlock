@@ -10,7 +10,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from _gui import answers, program, qapp
+from _gui import answers, program, qapp, theme_put_back
 from _probabilistic import tutorial_5
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QDialogButtonBox
@@ -208,12 +208,10 @@ def test_the_figure_takes_the_colours_of_the_theme():
     qapp()
     figure = _figure(_histogram())
     light = figure.figure.get_facecolor()
-    try:
+    with theme_put_back():
         themes.apply_theme(qapp(), "dark")
         figure.redraw()
         assert figure.figure.get_facecolor() != light
-    finally:
-        themes.apply_theme(qapp(), "light")  # rule 5
 
 
 # ------------------------------------------------------------ T8: the orders, the tab, the controller (RF-1, RF-3)
