@@ -10,7 +10,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from _gui import answers, program, qapp
+from _gui import answers, program, qapp, theme_put_back
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtTest import QTest
@@ -122,12 +122,10 @@ def test_the_chart_takes_the_colours_of_the_theme():
     chart = SensitivityChart()
     chart.set_data(_data([_curve()]))
     light = chart.figure.get_facecolor()
-    try:
+    with theme_put_back():
         themes.apply_theme(qapp(), "dark")
         chart.redraw()
         assert chart.figure.get_facecolor() != light
-    finally:
-        themes.apply_theme(qapp(), "light")  # rule 5
 
 
 # ------------------------------------------------------------ T9: the dialog (RF-3, RF-6, RF-15)

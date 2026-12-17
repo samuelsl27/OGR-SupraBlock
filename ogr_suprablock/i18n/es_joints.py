@@ -52,9 +52,6 @@ ES: dict[str, str] = {
     "Another joint set is called «{name}»": "Otra familia se llama «{name}»",
     "«{name}» is in the analysis and has no orientation: add one or take it out of the analysis":
         "«{name}» está en el análisis y no tiene ninguna orientación: añade una o sácala del análisis",
-    "No orientation": "Ninguna orientación",
-    "Joint {number}": "Junta {number}",
-    "Joints {first}–{last}": "Juntas {first}–{last}",
     # what each failure tries (RF-17)
     "Wedge: {pairs} pairs": "Cuña: {pairs} pares",
     "Planar: {tried} of {count} orientations": "Plana: {tried} de {count} orientaciones",

@@ -57,6 +57,10 @@ def test_the_defaults_are_those_of_the_default_project_of_spec_001():
     assert [(o.dip, o.dip_direction, o.property) for o in family.orientations] == [
         (45.0, 125.0, "p1"), (70.0, 225.0, "p1"), (30.0, 185.0, "p1"), (60.0, 5.0, "p1")]
     assert family.colour in PALETTE and prop.colour in PALETTE
+    # the palette is the core's (OGR-CoreBlock v0.1.11, ogr_coreblock.colours), not a copy of it
+    from ogr_coreblock.colours import BLOCK_PALETTE
+
+    assert PALETTE is BLOCK_PALETTE
     check_joints(joints)
 
 

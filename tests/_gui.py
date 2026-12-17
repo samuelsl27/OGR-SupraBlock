@@ -46,6 +46,24 @@ def delete_windows() -> None:
 
 
 @contextmanager
+def theme_put_back():
+    """The theme changed inside, put back as it was found (rule 5): the light palette, and the style sheet the
+    application had, which is none in a test that has opened no program. Going back to «light» alone left the sheet
+    of the light theme on the application, and the windows of later tests measured with it (771 px wide where a test
+    makes them 770: the failures of order reported by OGR-CoreBlock with its v0.1.14)."""
+
+    from ogr_ui import themes
+
+    application = qapp()
+    sheet = application.styleSheet()
+    try:
+        yield
+    finally:
+        themes.apply_theme(application, "light")
+        application.setStyleSheet(sheet)
+
+
+@contextmanager
 def program():
     """A controller with empty preferences; every window closed after, without questions."""
 

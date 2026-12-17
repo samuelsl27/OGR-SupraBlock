@@ -23,6 +23,8 @@ from PySide6.QtCore import QObject
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 
 TIMEOUT_MS = 2000
+#: one wait of the client (see forward)
+_STEP_MS = 20
 
 
 def server_name(user: str | None = None) -> str:
@@ -47,11 +49,16 @@ def forward(paths, name: str | None = None, timeout_ms: int = TIMEOUT_MS) -> boo
         return False
     message = json.dumps({"open": [str(Path(p).resolve()) for p in paths]}) + "\n"
     socket.write(message.encode("utf-8"))
-    socket.flush()
-    socket.waitForBytesWritten(left())
+    # Short waits, again and again: on Windows a named pipe with no event loop on this side moves its bytes
+    # only inside a wait, and one long wait read the answer at the end of the 2 s, or missed it while the open
+    # program had taken the files (two programs; reported by OGR InfraBlock, which does the same).
+    while socket.bytesToWrite() and time.monotonic() < deadline:
+        socket.waitForBytesWritten(min(_STEP_MS, left()))
     answer = b""
     while b"\n" not in answer and time.monotonic() < deadline:
-        if socket.waitForReadyRead(left()):
+        if socket.state() == QLocalSocket.LocalSocketState.UnconnectedState and not socket.bytesAvailable():
+            break
+        if socket.waitForReadyRead(min(_STEP_MS, left())) or socket.bytesAvailable():
             answer += bytes(socket.readAll())
     socket.abort()
     return answer.strip() == b"ok"

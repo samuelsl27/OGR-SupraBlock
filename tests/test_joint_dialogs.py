@@ -53,6 +53,15 @@ def _orientations(window):
     return window.joint_dialog
 
 
+def _numbers(editor) -> list[str]:
+    """The numbers the rows of the table show (RF-7: those of the joints in the project)."""
+
+    from PySide6.QtCore import Qt
+
+    model = editor.table.view.model()
+    return [model.headerData(row, Qt.Orientation.Vertical, Qt.ItemDataRole.DisplayRole) for row in range(model.rowCount())]
+
+
 def _button(dialog, which):
     from PySide6.QtWidgets import QDialogButtonBox
 
@@ -70,7 +79,7 @@ def test_the_dialog_opens_with_the_joints_of_the_project_and_apply_makes_one_ste
             (45.0, 125.0, "p1"), (70.0, 225.0, "p1"), (30.0, 185.0, "p1"), (60.0, 5.0, "p1")]
         assert editor.planar_limits.internal_value() == 20.0 and editor.spacing.internal_value() == 2.4
         assert editor.toppling_limits.internal_value() == 30.0 and editor.base.currentData() == "p1"
-        assert editor.numbers.text() == "Joints 1–4"
+        assert _numbers(editor) == ["1", "2", "3", "4"] and editor.numbers.isHidden()
         editor.planar_limits.set_internal(25.0)
         assert dialog.apply()
         qapp().processEvents()
@@ -101,9 +110,12 @@ def test_a_new_set_has_its_name_colour_orientation_and_numbers_rf_3_rf_7():
         assert editor.list.count() == 2 and editor.list.currentRow() == 1
         assert editor.name.text() == "Joint set 2" and family.colour != editor.families[0].colour
         assert [(r.dip, r.dip_direction, r.property) for r in editor.table.rows()] == [(40.0, 180.0, "p1")]
-        assert editor.numbers.text() == "Joint 5"
+        # the table numbers its rows as the project does (OGR-CoreBlock v0.1.11, set_first_number): no label above it
+        assert _numbers(editor) == ["5"] and editor.table.first_number() == 5 and editor.numbers.isHidden()
         editor.table.append_rows(2)
-        assert editor.numbers.text() == "Joints 5–7"
+        assert _numbers(editor) == ["5", "6", "7"]
+        editor.list.setCurrentRow(0)
+        assert _numbers(editor) == ["1", "2", "3", "4"]
         dialog.accept()
         qapp().processEvents()
         families = window.document.project.section("joints").families
@@ -139,7 +151,7 @@ def test_a_set_in_the_analysis_without_orientations_greys_ok_with_its_reason_rf_
         reason = "«Joint set 1» is in the analysis and has no orientation: add one or take it out of the analysis"
         assert editor.invalid_reason() == reason
         assert not _button(dialog, "Ok").isEnabled() and _button(dialog, "Ok").toolTip() == reason
-        assert editor.numbers.text() == "No orientation"
+        assert _numbers(editor) == [] and editor.numbers.isHidden()
         editor.table.add_row()
         assert _button(dialog, "Ok").isEnabled()
 

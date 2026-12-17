@@ -283,19 +283,24 @@ def test_the_report_shows_no_internal_code():
 #: the fonts of the two styles of the report (``html.FONTS``) in the folder of fonts of Windows
 WINDOWS_FONTS = ("segoeui.ttf", "segoeuib.ttf", "arial.ttf", "arialbd.ttf", "cambria.ttc", "cambriab.ttf",
                  "times.ttf", "timesbd.ttf")
+#: their families: the report measures with them, whatever other fonts Qt has
+REPORT_FAMILIES = {"Segoe UI", "Arial", "Cambria", "Times New Roman"}
 
 
 @contextmanager
 def _real_fonts():
     """Qt with the fonts of the system. Off screen on Windows Qt has none (``QFontDatabase.families()`` is empty) and
     measures every character as a box of one em: the widths would be no measure of the pages the window makes. The
-    fonts the report asks for are added for the test from the folder of Windows and taken away after (rule 5)."""
+    fonts the report asks for are added for the test from the folder of Windows and taken away after (rule 5). They are
+    added whenever they are not there, not only when Qt has no font: a window opened before in the same process leaves
+    the icon fonts in Qt, and the pages were measured with what Qt falls back on (a cell 41 px beyond the page in a
+    run of the whole suite in one process, reported by OGR-CoreBlock with its v0.1.14)."""
 
     from PySide6.QtGui import QFontDatabase
 
     qapp()
     added = []
-    if not QFontDatabase.families():
+    if not REPORT_FAMILIES <= set(QFontDatabase.families()):
         folder = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
         added = [QFontDatabase.addApplicationFont(str(folder / name)) for name in WINDOWS_FONTS
                  if (folder / name).exists()]

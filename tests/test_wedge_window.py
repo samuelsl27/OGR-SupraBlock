@@ -139,14 +139,16 @@ def test_the_basal_joint_set_is_shown_only_with_a_basal_joint():
         editor.list.setCurrentRow(1)
         assert editor.on_basal() and editor.name.text() == "Basal joint set" and not editor.name.isEnabled()
         assert [(r.dip, r.dip_direction) for r in editor.table.rows()] == [(40.0, 180.0)]
-        assert editor.numbers.text() == "Basal joint B1"
+        # its numbers carry the B, which the header of the table cannot: the label says them, the rows count from 1
+        assert editor.numbers.text() == "Basal joint B1" and not editor.numbers.isHidden()
+        assert editor.table.first_number() == 1
         for key, reason in (("delete", "never deleted"), ("move_up", "always the last"), ("move_down", "always the last")):
             action = editor.actions_by_key[key]
             assert not action.isEnabled() and reason in action.statusTip(), key
         assert not editor.include.isEnabled() and "always in the analysis" in editor.include.toolTip()
         assert not editor.planar_group.isEnabled() and not editor.toppling_group.isEnabled()
         editor.list.setCurrentRow(0)
-        assert editor.name.isEnabled() and editor.planar_group.isEnabled()
+        assert editor.name.isEnabled() and editor.planar_group.isEnabled() and editor.numbers.isHidden()
         dialog.reject()
 
 
