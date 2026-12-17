@@ -18,8 +18,8 @@ block below Pₙ₋₁ at the height Lₙ (the top of their contact):
   W sin α + Pₙ + ΣFₑ,∥ − Pₙ₋₁ − S_b(Rₙ)/F = 0 with Rₙ = W cos α + Qₙ + ΣFₑ,⊥ − S_j(Pₙ₋₁)/F.
 
 S_j and S_b are the shear forces of the toppling joint and of the base for a normal force on their contact
-(OGR-CoreBlock 005, ``shear_force``; with the design values of OGR-CoreBlock 009): the joints are fully
-mobilized. The block is stable if neither force is positive (it passes 0 down), topples if the toppling one
+(OGR-CoreBlock 005, ``shear_force`` and ``JointStrength``; with the design values of OGR-CoreBlock 009): the
+joints are fully mobilized. The block is stable if neither force is positive (it passes 0 down), topples if the toppling one
 is the larger and slides otherwise. A block that topples pushes the one below at the top of their contact,
 one that slides at 0.75 of that height (the ratio of the point of application of the reference program;
 spec 008 makes it a datum of the loads, RF-16). The toe has no block below: its forces are those of a support on its face
@@ -70,7 +70,7 @@ from typing import Callable
 
 import numpy as np
 from ogr_coreblock.design import NONE, DesignStandard, design_joint, design_water, design_weight
-from ogr_coreblock.strength import PARAMETER_SLOTS, StrengthModel, instantaneous, shear_force
+from ogr_coreblock.strength import PARAMETER_SLOTS, JointStrength, StrengthModel, instantaneous, shear_force
 
 from ogr_suprablock.core.joints.combinations import combinations, restricted
 from ogr_suprablock.core.joints.model import MODEL_KEYS, Joints
@@ -169,8 +169,9 @@ class TopplingOptions:
 class _Strength:
     """The design strength of a joint property (OGR-CoreBlock 005 and 009): the shear force S(N, A) kN on a
     contact of length A m (per metre) under a normal force N kN, and the tensile strength kPa. With
-    Mohr-Coulomb its line, c + σn (tan φ + tan i), is read once from the core and evaluated here; the other
-    models ask the core each time, with the largest angle of Barton-Bandis ``limit`` (R01-04, RF-1;
+    Mohr-Coulomb its line, c + σn (tan φ + tan i), is read once from the core and evaluated here; Barton-Bandis
+    and the power curve are evaluated value by value by ``JointStrength`` of the core (005, RF-20; review R01-22),
+    built once with the design parameters and the largest angle of Barton-Bandis ``limit`` (R01-04, RF-1;
     :func:`~ogr_suprablock.core.wedge.analysis.max_angle`)."""
 
     def __init__(self, prop, standard: DesignStandard, limit: float | None = None) -> None:
@@ -192,26 +193,23 @@ class _Strength:
             self.cohesion = float(line.cohesion[0]) / self.factor
             self.friction = float(line.slope[0]) / self.factor
         else:
-            at_zero = shear_force(self.model, self.params, self.waviness, np.array([0.0]), np.array([1.0]),
-                                  np.array([True]))
-            self.cohesion = float(at_zero.shear[0]) / self.factor
+            #: the property evaluated value by value (OGR-CoreBlock 005, RF-20): the same values as ``shear_force``
+            #: at about a microsecond each, against ~0.1 ms of a batch of one (review R01-22)
+            self.joint = JointStrength(model, self.params[0], float(self.waviness[0]), max_angle=limit)
+            self.cohesion = self.joint.shear(0.0, 1.0) / self.factor
             self.friction = math.nan
 
     def shear(self, normal: float, length: float) -> float:
         """S(N, A), kN; 0 without contact. Mohr-Coulomb keeps its line under tension down to 0, c·A + N tan φ
         ≥ 0: the «shear function» of the theory of toppling of the program of reference with its constraint
         S ≥ 0 (its problem 9 needs it, decision 5); the other models give no strength under tension
-        (OGR-CoreBlock 005)."""
+        (OGR-CoreBlock 005, which ``JointStrength.shear`` applies)."""
 
         if length <= 0.0:
             return 0.0
         if self.linear:
             return max(0.0, self.cohesion * length + normal * self.friction)
-        if normal < 0.0:
-            return 0.0
-        found = shear_force(self.model, self.params, self.waviness, np.array([normal]), np.array([length]),
-                            np.array([True]), max_angle=self.limit)
-        return float(found.shear[0]) / self.factor
+        return self.joint.shear(normal, length) / self.factor
 
     def above_70(self, normal: float, length: float) -> bool:
         """Whether the angle of Barton-Bandis passes 70° under N kN on A m (OGR-CoreBlock 005, ``beyond_angle_limit``;
@@ -219,9 +217,7 @@ class _Strength:
 
         if self.linear or length <= 0.0 or normal <= 0.0:
             return False
-        found = shear_force(self.model, self.params, self.waviness, np.array([normal]), np.array([length]),
-                            np.array([True]), max_angle=self.limit)
-        return bool(found.beyond_angle_limit[0])
+        return self.joint.beyond_angle_limit(normal / length)
 
 
 def mohr_coulomb(cohesion: float, friction: float, tension: float = 0.0, standard: DesignStandard = NONE) -> _Strength:
