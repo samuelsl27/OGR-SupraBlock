@@ -3,7 +3,10 @@
 > Estado: **hecha** (validada el 2026-12-08, con la `v0.1.1` de OGR-CoreBlock fijada; informe en
 > `tasks.md`, T33). Aprobada el 2026-12-07 tras la reevaluación. Las respuestas de la clarificación
 > están en «Decisiones de la reevaluación», con su evidencia; la propietaria pidió evaluarlas y
-> contestarlas y las aprobó el mismo día.
+> contestarlas y las aprobó el mismo día. **Corregida el 2026-12-17 (RF-14, aviso de OGR InfraBlock del 2026-12-07)**: el
+> programa nuevo leía la respuesta del abierto con una sola espera larga; en Windows la tubería solo mueve sus bytes
+> dentro de una espera, y la respuesta llegaba al final de los 2 s o no llegaba, con el fichero ya tomado por el abierto
+> (dos programas). Ahora espera a pasos de 20 ms, como OGR InfraBlock: la respuesta llega en unas décimas de segundo.
 
 ## Dependencias
 
