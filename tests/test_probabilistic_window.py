@@ -153,7 +153,7 @@ def test_the_statistics_of_the_orientations_and_the_properties_in_their_dialogs(
         assert written["statistics"]["distributions"] == {}
         from ogr_suprablock.gui.joint_dialogs import _from_editor
 
-        found = _from_editor(changed, page.editor.units)
+        found = _from_editor(changed)
         assert found["statistics"] == {"distributions": {"friction_angle": {
             "kind": "normal", "std": 2.0, "relative_minimum": 6.0, "relative_maximum": 6.0}}, "correlate": True,
             "correlation": -0.6}

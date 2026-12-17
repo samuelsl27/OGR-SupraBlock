@@ -74,16 +74,6 @@ def _heading(text: str = "") -> QLabel:
     return label
 
 
-def numbers_text(first: int, count: int) -> str:
-    """Which numbers the orientations of a set take (RF-7)."""
-
-    if count == 0:
-        return tr("No orientation")
-    if count == 1:
-        return tr("Joint {number}").format(number=first)
-    return tr("Joints {first}–{last}").format(first=first, last=first + count - 1)
-
-
 def combinations_text(result, joints: Joints) -> str:
     """How many combinations each failure tries (RF-17)."""
 
@@ -126,8 +116,6 @@ class JointOrientationsEditor(QWidget):
         self.slope = slope
         self._loading = False
         self._index = -1
-        #: box → (shown, internal) as loaded: an untouched box gives its datum back to the last bit
-        self._loaded: dict = {}
 
         self.list = QListWidget()
         self.list.setMinimumWidth(170)
@@ -312,7 +300,6 @@ class JointOrientationsEditor(QWidget):
         for box, value in ((self.planar_limits, family.planar_lateral_limits), (self.spacing, family.toppling_spacing),
                            (self.toppling_limits, family.toppling_lateral_limits)):
             box.set_internal(value)
-            self._loaded[box] = (box.value(), value)
         self.base.setCurrentIndex(max(self.base.findData(family.base_property), 0))
         if self.probabilistic:  # spec 012, RF-3, RF-20
             self.table.set_statistics(family.statistics, family.fisher_option)
@@ -331,13 +318,6 @@ class JointOrientationsEditor(QWidget):
         method, option = self.table.statistics()
         return {"statistics": method, "fisher_option": option} if method != "none" else {}
 
-    def _internal(self, box: ValueBox) -> float:
-        """The datum of ``box``: the one loaded while the box shows it unchanged (a box shows 8 decimals
-        in the unit of the user, and a datum in feet would come back a billionth off), else what it shows."""
-
-        shown, internal = self._loaded.get(box, (None, None))
-        return internal if shown is not None and box.value() == shown else box.internal_value()
-
     def _stored(self) -> Family:
         """The set shown with what the fields show."""
 
@@ -346,9 +326,10 @@ class JointOrientationsEditor(QWidget):
                            **self._statistics(self.basal))
         family = self.families[self._index]
         return replace(family, name=self.name.text(), colour=self.colour.colour(), included=self.include.isChecked(),
-                       planar_lateral_limits=self._internal(self.planar_limits),
-                       toppling_spacing=self._internal(self.spacing),
-                       toppling_lateral_limits=self._internal(self.toppling_limits),
+                       # an untouched box gives its datum back to the last bit (OGR-CoreBlock v0.1.11, RF-30)
+                       planar_lateral_limits=self.planar_limits.internal_value(),
+                       toppling_spacing=self.spacing.internal_value(),
+                       toppling_lateral_limits=self.toppling_limits.internal_value(),
                        base_property=self.base.currentData() or family.base_property,
                        orientations=self._orientations(), **self._statistics(family))
 
@@ -512,13 +493,18 @@ class JointOrientationsEditor(QWidget):
         self.name_reason.setText(reason)
         self.name_reason.setStyleSheet(f"color: {theme_color('error')};")
         self.name_reason.setVisible(bool(reason))
+        # the rows of the table carry the numbers of the joints in the project (RF-7, decision 10); those of the
+        # basal joint set carry a B, which the header cannot: a label above the table says them (spec 004)
+        text = ""
         if basal:
             count = len(self.basal.orientations)
-            self.numbers.setText(tr("Basal joints B1–B{last}").format(last=count) if count > 1 else
-                                 tr("Basal joint B1") if count else "")
+            self.table.set_first_number(1)
+            text = (tr("Basal joints B1–B{last}").format(last=count) if count > 1 else
+                    tr("Basal joint B1") if count else "")
         elif index >= 0:
-            joints = self.joints()
-            self.numbers.setText(numbers_text(joints.first_number(index), len(self.families[index].orientations)))
+            self.table.set_first_number(self.joints().first_number(index))
+        self.numbers.setText(text)
+        self.numbers.setVisible(bool(text))
         self._gate()
         self._show_combinations()
         self.changed.emit()
@@ -603,29 +589,14 @@ def _to_editor(prop):
                           extra={"water": {"apply": bool(prop.apply_water), "pressure": float(prop.water_pressure)}})
 
 
-def _from_editor(item, units, before=None) -> dict:
-    """A property of the common editor as the API takes it. A value its box gave back untouched is that of
-    ``before`` to the last bit: a box shows 8 decimals in the unit of the user, and 3 kPa in ksf would
-    come back 4e-8 off (see :meth:`JointOrientationsEditor._internal`)."""
-
-    from ogr_coreblock.strength import MODELS, WAVINESS
-    from ogr_coreblock.ui.editors.model import quantity_of
-
-    def same(new: float, old: float, info, power: float = 1.0) -> bool:
-        quantity, compound = quantity_of(info.unit)
-        power = power if compound else 1.0
-        return round(units.shown(new, quantity, power), 8) == round(units.shown(old, quantity, power), 8)
+def _from_editor(item, before=None) -> dict:
+    """A property of the common editor as the API takes it; ``before``, the property as it was, gives the water
+    when the editor has none. (A value its box gives back untouched is the datum to the last bit: OGR-CoreBlock
+    v0.1.11, RF-30.)"""
 
     names = {model: key for key, model in MODEL_KEYS.items()}
-    parameters, waviness = {}, float(item.waviness)
-    for model, values in item.parameters.items():
-        key = names[model]
-        old = before.parameters[key] if before is not None else None
-        power = 1.0 - values[1] if key == "power_curve" else 1.0  # the a of the power curve: kPa^(1−b)
-        parameters[key] = [o if old is not None and same(v, o, info, power) else float(v)
-                           for v, o, info in zip(values, old or values, MODELS[model].parameters)]
-    if before is not None and same(waviness, before.waviness, WAVINESS):
-        waviness = before.waviness
+    parameters = {names[model]: [float(v) for v in values] for model, values in item.parameters.items()}
+    waviness = float(item.waviness)
     # the water of the property (spec 007, RF-4): what its page keeps in ``extra``, else what it had
     water = dict(item.extra.get("water") or {})
     if not water:
@@ -769,7 +740,7 @@ class JointPropertiesPage(QWidget):
 
     def values(self) -> dict:
         items = self.editor.values()
-        return {"properties": [_from_editor(item, self.editor.units, self._before.get(item.key)) for item in items],
+        return {"properties": [_from_editor(item, self._before.get(item.key)) for item in items],
                 "replacements": dict(self.replacements)}
 
     def invalid_reason(self) -> str:
@@ -952,4 +923,4 @@ def open_import(window, got: dict, path: str):
 
 
 __all__ = ["ImportEditor", "JointOrientationsEditor", "JointPropertiesPage", "combinations_text", "import_dialog",
-           "note_label", "numbers_text", "open_import", "open_orientations", "open_properties"]
+           "note_label", "open_import", "open_orientations", "open_properties"]

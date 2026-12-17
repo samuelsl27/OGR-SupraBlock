@@ -9,7 +9,10 @@
 > dos propiedades de junta, «Joint property 1» y «2», como el programa de referencia; la familia y la base del vuelco
 > usan la primera, así que nada cambia hasta elegir la segunda. Los ficheros convertidos siguen con una. **Cambiada por
 > R01-19 (2026-12-16)**: la orden del menú se llama «Import Joints…» / «Importar juntas…» (antes «Import…» /
-> «Importar…»), para que el buscador de órdenes la encuentre por «importar juntas»; RF-23.
+> «Importar…»), para que el buscador de órdenes la encuentre por «importar juntas»; RF-23. **Cambiada al fijar la `v0.1.14` de
+> OGR-CoreBlock (2026-12-17)**: la tabla común numera sus filas con el número de la junta en el proyecto
+> (`set_first_number`, de la `v0.1.11`), y el rótulo «Juntas 5–8» se quita (RF-7, decisión 10). La paleta de las familias
+> nuevas es la del núcleo (`ogr_coreblock.colours`) y la caja de valores devuelve el dato tal cual sin comparación propia.
 
 ## Dependencias
 
@@ -104,7 +107,7 @@ Familias y orientaciones:
 - **RF-4** (ubicuo): EL SISTEMA ofrecerá en la tabla de orientaciones copiar, pegar (también desde una hoja de cálculo), añadir una fila, añadir varias filas, borrar las seleccionadas y asignar una propiedad a todas las seleccionadas (la tabla común de OGR-CoreBlock 016a).
 - **RF-5** (no deseado): SI el usuario intenta excluir o borrar la última familia incluida, ENTONCES EL SISTEMA no lo hará y dirá que al menos una familia debe estar en el análisis.
 - **RF-5b** (no deseado): SI una familia incluida se queda sin orientaciones, ENTONCES EL SISTEMA no aplicará el cambio y dirá cuál es.
-- **RF-7** (ubicuo): EL SISTEMA numerará las orientaciones de forma única en el proyecto («Joint 1» / «Junta 1», «Junta 2»…), en el orden de las familias y de sus filas, contando también las de las familias excluidas (excluir una familia no renumera las demás), y usará ese número en la lista de combinaciones, en el panel de juntas y en la API; el diálogo dice qué números lleva la familia mostrada («Juntas 5–8»). Las vistas, la estereográfica y el informe lo usarán con sus specs (010, 016).
+- **RF-7** (ubicuo): EL SISTEMA numerará las orientaciones de forma única en el proyecto («Joint 1» / «Junta 1», «Junta 2»…), en el orden de las familias y de sus filas, contando también las de las familias excluidas (excluir una familia no renumera las demás), y usará ese número en la lista de combinaciones, en el panel de juntas y en la API; la tabla del diálogo numera sus filas con esos números (en la familia 2, la primera fila es la junta 5). Las vistas, la estereográfica y el informe lo usarán con sus specs (010, 016).
 
 Propiedades de junta:
 
@@ -276,6 +279,9 @@ reglas. Se le resumen al terminar.]
     la propietaria pidió número único en el proyecto, que es lo que hace falta para nombrar un par de dos
     familias. La tabla común numera sus filas desde 1: mientras OGR-CoreBlock no permita empezar en otro
     número (se le pide, `../../Promps/`), el diálogo dice al lado qué números lleva la familia.
+    **Cambio del 2026-12-17:** la `v0.1.11` de OGR-CoreBlock trae `JointOrientationTable.set_first_number`; la
+    tabla numera desde la primera junta de la familia y el rótulo se quita. La familia basal (spec 004) sigue con
+    su rótulo «Juntas basales B1–B3»: su número lleva la B, que la cabecera de la tabla no admite.
 11. **Panel lateral (RF-24).** La guía de Block (B3) pide las orientaciones editables en un panel
     lateral fijo, con flechas de paso, sin abrir diálogos, y la spec 001 (decisión 39) lo dejó a esta.
     Se añade como RF.

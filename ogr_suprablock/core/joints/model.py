@@ -20,6 +20,7 @@ import re
 from dataclasses import dataclass, field, replace
 from typing import Mapping
 
+from ogr_coreblock.colours import BLOCK_PALETTE
 from ogr_coreblock.strength import MODELS, WAVINESS, StrengthModel
 
 from ogr_suprablock.core.messages import FieldError
@@ -27,11 +28,9 @@ from ogr_suprablock.core.probabilistic.distribution import Distribution, Pairs, 
 from ogr_suprablock.core.slope.model import ANGLE, AZIMUTH, NOT_NEGATIVE, POSITIVE, Rule
 
 #: The colours a new set or property takes, in order, the first not in use: the palette of Okabe and Ito
-#: (2008, «Color Universal Design»), told apart by readers with colour blindness, as the blocks of
-#: OGR-CoreBlock 015 (``ogr_coreblock.ui.colours.BLOCK_PALETTE``, which this layer cannot import: it
-#: lives with the interface; asked to the core to move it, plan «Riesgos»).
-PALETTE: tuple[str, ...] = ("#e69f00", "#56b4e9", "#009e73", "#f0e442", "#0072b2", "#d55e00", "#cc79a7",
-                            "#999999")
+#: (2008, «Color Universal Design»), told apart by readers with colour blindness, that of the blocks of
+#: OGR-CoreBlock 015, from its module without Qt (``ogr_coreblock.colours``, v0.1.11).
+PALETTE: tuple[str, ...] = BLOCK_PALETTE
 
 #: the key of each strength model of OGR-CoreBlock 005, in the order of ``MODELS``
 MODEL_KEYS: dict[str, StrengthModel] = {info.key: model for model, info in MODELS.items()}
