@@ -110,4 +110,6 @@ ES: dict[str, str] = {
     "{variable} = {value} · FS {fs}": "{variable} = {value} · FS {fs}",
     "The chart belongs to a model that has changed: «Change Chart Data…» computes it again":
         "La gráfica es de un modelo que ha cambiado: «Cambiar los datos de la gráfica…» la calcula otra vez",
+    # review R01-35, RF-3: the lowest point of a curve, in its legend
+    "lowest FS {fs} at {value}": "FS mínimo {fs} en {value}",
 }

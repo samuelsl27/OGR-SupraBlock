@@ -11,7 +11,7 @@ says why.
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from ogr_suprablock.api.ops.project import project_summary, recompute
 from ogr_suprablock.api.workspace import ApiError, Workspace
@@ -113,3 +113,40 @@ def slope_properties_set(workspace: Workspace, project_id: str, material: Mappin
     document.edit(PROPERTIES_STEP, changed)
     recompute(workspace, project_id, compute)
     return {**project_summary(workspace, project_id), "slope": slope_get(workspace, project_id)}
+
+
+def critical_crack(workspace: Workspace, project_id: str, block_id: int | None = None, set_distance: bool = False,
+                   compute: bool | None = None, cancelled: Callable[[], bool] | None = None,
+                   progress: Callable[[int, int], None] | None = None) -> dict:
+    """Review R01-35, RF-1, RF-2, RF-4: the distance from the crest of the tension crack of the slope that gives the
+    lowest factor of safety of the planar block ``block_id`` (by default the critical one) of the current result, with
+    the dip and dip direction of the crack and the rest of the model as they are. Gives ``distance`` (m; None when the
+    factor of safety does not depend on it, ``flat``, or no distance forms the block with the crack) and ``fs``, the
+    range searched (from 0 to the backbreak of the block without crack), ``reason`` (why there is no distance) and
+    ``applied``. With ``set_distance`` the distance found becomes that of the crack, one step «Slope geometry» (the
+    crack is the slope's: it moves for the wedges too). Only in a deterministic analysis; the model must have a
+    tension crack."""
+
+    from ogr_suprablock.api.ops.results import current_data
+    from ogr_suprablock.core.messages import Term, say
+    from ogr_suprablock.core.planar.critical_crack import critical_crack as search
+    from ogr_suprablock.core.sensitivity.variables import block_of, rows_of
+
+    document = workspace.get(project_id)
+    project = document.project
+    if project.section("settings").probabilistic:  # as the sensitivity analysis (spec 011, RF-18)
+        raise ApiError(say("probabilistic.only_deterministic"))
+    if not project.section("slope").tension_crack.exists:
+        raise ApiError(say("crack.critical_no_crack"))
+    data = current_data(document, "planar")
+    wanted = data.get("critical") if block_id is None else block_id
+    row = next((r for r in rows_of("planar", data) if r.get("id") == wanted), None)
+    if row is None:
+        raise ApiError(say("views.no_block", analysis=Term("Planar"), block="—" if wanted is None else wanted))
+    found = search(project, block_of("planar", row), cancelled or (lambda: False), progress)
+    out = {"analysis": "planar", "block_id": row["id"], **found, "units": project.units, "applied": False}
+    if set_distance and found["distance"] is not None:
+        changed = _change(workspace, project_id, GEOMETRY_STEP, {"tension_crack": {"distance": found["distance"]}},
+                          True, compute)
+        out.update(changed, applied=True)
+    return out

@@ -162,6 +162,13 @@ MESSAGES: dict[str, str] = {
                            "computed without it",
     "crack.outside.planar": "The tension crack does not reach the planar blocks of the joints {joints}: they are "
                            "computed without it",
+    # the critical tension crack of a planar block (review R01-35, RF-1, RF-4)
+    "crack.critical_no_crack": "The slope has no tension crack: tick «Tension crack exists» in «Slope > Geometry…» to "
+                               "search the distance that gives the lowest factor of safety",
+    "crack.critical_none": "No distance of the tension crack forms the planar block of joint {joint} with the crack "
+                           "through it: there is no critical crack to search",
+    "crack.critical_flat": "The factor of safety of the planar block of joint {joint} does not depend on the distance "
+                           "of the tension crack (FS {fs}): no distance gives a lower one",
     # the support (spec 009, RF-2, RF-12, RF-17, RF-18)
     "support.no_property": "{path}: at least one bolt property is needed",
     "support.unknown_property": "{path}: there is no bolt property «{key}»",

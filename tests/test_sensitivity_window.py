@@ -191,8 +191,10 @@ def test_every_order_is_in_a_menu_says_why_when_off_and_the_search_finds_it():
         assert "Sensitivity Analysis…" in commands.names(commands.find(window, "sensitiv"))
         assert "Copy Chart Data" in commands.names(commands.find(window, "chart"))
         analysis = [a.data() for a in window.menus["analysis"].actions() if a.data()]
-        # spec 013 adds its two; spec 015 the scaling after the sensitivity and the mode filter at the end
-        assert analysis[-5:] == ["sensitivity", "scale_block", "persistence_analysis", "bench_design", "mode_filter"]
+        # spec 013 adds its two; spec 015 the scaling after the sensitivity and the mode filter at the end; review R01-35
+        # the critical tension crack after the sensitivity
+        assert analysis[-6:] == ["sensitivity", "critical_crack", "scale_block", "persistence_analysis", "bench_design",
+                                 "mode_filter"]
         assert window.actions_by_key["sensitivity"].isEnabled()  # the default project, computed, has its block
         for key in ("change_chart_data", "copy_chart_data", "copy_chart_image", "export_chart_data", "zoom_chart",
                     "close_chart"):
@@ -334,7 +336,8 @@ def test_the_decimals_of_the_charts_move_the_numbers_of_the_chart():
         _tutorial_1(window)
         assert _run(window, [COHESION], 10)
         chart = window.views.charts["wedge"].chart
-        assert chart.legend_texts == ["Joint 4 (45/052) · cohesion; FS = 1 at 7.3793 kPa"]  # 4 decimals by default
+        # 4 decimals by default; review R01-35, RF-3: the lowest point too (the straight line of tutorial 5 starts there)
+        assert chart.legend_texts == ["Joint 4 (45/052) · cohesion; lowest FS 0.7002 at 0 kPa; FS = 1 at 7.3793 kPa"]
         window.run_views("display_options_set", display={"decimals": {"chart": 2}})
-        assert chart.legend_texts == ["Joint 4 (45/052) · cohesion; FS = 1 at 7.38 kPa"]
+        assert chart.legend_texts == ["Joint 4 (45/052) · cohesion; lowest FS 0.7 at 0 kPa; FS = 1 at 7.38 kPa"]
         assert chart.tip_at(5.0, chart.data.curves[0].fs[5]).endswith("· FS 0.9")

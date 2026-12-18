@@ -83,7 +83,7 @@ from ogr_suprablock.api.ops.support import (
     spot_bolts_set,
     support_get,
 )
-from ogr_suprablock.api.ops.slope import slope_geometry_set, slope_get, slope_properties_set
+from ogr_suprablock.api.ops.slope import critical_crack, slope_geometry_set, slope_get, slope_properties_set
 from ogr_suprablock.api.ops.summary import summary_get, summary_set
 from ogr_suprablock.api.ops.report import report_html, report_options_get, report_options_set, report_save
 from ogr_suprablock.api.ops.geometry import geometry_export
@@ -144,6 +144,8 @@ OPERATIONS: dict[str, Callable] = {
     "sensitivity_run": sensitivity_run,
     "sensitivity_table": sensitivity_table,
     "sensitivity_export": sensitivity_export,
+    # review R01-35: the critical tension crack of a planar block
+    "critical_crack": critical_crack,
     # spec 012: the probabilistic analysis
     "random_variables": random_variables_get,
     "probabilistic_summary": probabilistic_summary,

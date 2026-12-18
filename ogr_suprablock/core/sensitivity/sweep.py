@@ -14,7 +14,7 @@ Each point says its state: ``ok`` with its factor of safety; ``none`` when the b
 the value is outside the range of its datum (an open end, the friction angle at 90°: RF-10); ``stable`` when the block
 is stable without limit, or the toppling search stops at its upper limit (spec 006): out of the scale (RF-11, B11).
 The values at which a curve crosses the design factor of safety are interpolated linearly between two points with a
-value (RF-9).
+value (RF-9). The lowest point of each curve is its ``minimum`` (review R01-35, RF-3).
 
 Units: internal, as the analyses.
 """
@@ -83,10 +83,18 @@ def _results(project, block: Block, support) -> dict:
     return toppling_results(slope, joints, options)
 
 
+def block_row(project, block: Block, support) -> dict | None:
+    """The row of ``block`` in the result of its analysis of ``project`` (its joints only, with the options its
+    ``compute`` gives and ``support``), None when it is not formed. The search of the critical tension crack reads its
+    crack from it (review R01-35)."""
+
+    return find(_results(project, block, support), block)
+
+
 def evaluate(project, block: Block, support) -> tuple[float | None, str]:
     """The factor of safety of ``block`` in ``project`` and the state of the point."""
 
-    row = find(_results(project, block, support), block)
+    row = block_row(project, block, support)
     if row is None:
         return None, NONE
     fs = row.get("fs")
@@ -123,6 +131,25 @@ def crossings(xs: Sequence[float], fs: Sequence[float | None], level: float) -> 
                 t = (level - a) / (b - a)
                 out.append(float(xs[i] + t * (xs[i + 1] - xs[i])))
     return out
+
+
+#: two factors of safety this close (relative) are the same: a curve whose points all are has no minimum (R01-35)
+FLAT = 1e-9
+
+
+def lowest(xs: Sequence[float], fs: Sequence[float | None], states: Sequence[str]) -> dict | None:
+    """The lowest point of a curve with a value (review R01-35, RF-3): ``{"value", "fs"}``, the first if two are equal;
+    None with fewer than two points with a value or when they all are the same factor of safety (a flat curve: none is
+    the lowest)."""
+
+    points = [(float(x), float(f)) for x, f, s in zip(xs, fs, states) if s == OK and f is not None]
+    if len(points) < 2:
+        return None
+    least = min(f for _, f in points)
+    if max(f for _, f in points) - least <= FLAT * max(1.0, abs(least)):
+        return None
+    value = next(x for x, f in points if f == least)
+    return {"value": value, "fs": least}
 
 
 def sweep(project, block: Block, rows: Sequence[Row], intervals: int = DEFAULT_INTERVALS,
@@ -170,6 +197,7 @@ def sweep(project, block: Block, rows: Sequence[Row], intervals: int = DEFAULT_I
                        "quantity": var.quantity, "power": var.power, "from": float(row.start), "to": float(row.stop),
                        "current": var.current, "values": xs, "fs": fs, "states": states,
                        "crossings": crossings(xs, fs, design_fs),
+                       "minimum": lowest(xs, fs, states),  # review R01-35, RF-3
                        "missing": sum(s in (NONE, INVALID) for s in states),
                        "stable": sum(s == STABLE for s in states)})
     return {"analysis": block.analysis, "block": block.as_dict(), "design_fs": design_fs, "intervals": intervals,

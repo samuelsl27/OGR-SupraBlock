@@ -8,6 +8,7 @@ its range (several: 0 % is «from», 100 % is «to»), and the design factor of 
 block (or out of the range of its datum) leaves a gap: the curve is cut, never joined across it (RF-10); a block stable
 without limit is a triangle on the top edge, out of the scale (RF-11, B11). The legend says, for each curve, how many
 points have no block or are stable and where it crosses the design factor of safety (RF-9); the crossings are marked.
+Its lowest point is marked with a hollow square and said in the legend (review R01-35, RF-3); a flat curve has none.
 Each curve has its colour and its marker (B4: never the colour alone). The colours are those of the theme each time it
 draws, as the chart of the editors of OGR-CoreBlock, and the numbers have a decimal point. Over a point, the value of
 the variable and the factor of safety (RF-9).
@@ -44,7 +45,8 @@ _FONT = 8
 class Curve:
     """A curve as drawn: its label and unit, the values of the variable in the unit of the project, the factors of
     safety (None where there is none), the states of the points (``ok``, ``none``, ``invalid``, ``stable``) and the
-    values where it crosses the design factor of safety."""
+    values where it crosses the design factor of safety; ``minimum`` its lowest point (value, factor of safety), None
+    without one (review R01-35, RF-3)."""
 
     label: str
     unit: str
@@ -54,6 +56,7 @@ class Curve:
     crossings: list = field(default_factory=list)
     start: float = 0.0
     stop: float = 1.0
+    minimum: tuple | None = None
 
     def percent(self, value: float) -> float:
         return 100.0 * (value - self.start) / (self.stop - self.start)
@@ -166,6 +169,10 @@ class SensitivityChart(QWidget):
             parts.append(tr("points without block: {count}").format(count=missing))
         if stable:
             parts.append(tr("stable points (∞): {count}").format(count=stable))
+        if curve.minimum is not None:  # review R01-35, RF-3
+            value, fs = curve.minimum
+            shown = number(value, self.data.decimals) + (f" {curve.unit}" if curve.unit else "")
+            parts.append(tr("lowest FS {fs} at {value}").format(fs=number(fs, self.data.decimals), value=shown))
         if curve.crossings:
             decimals = self.data.decimals
             values = ", ".join(number(v, decimals) + (f" {curve.unit}" if curve.unit else "") for v in curve.crossings)
@@ -222,6 +229,10 @@ class SensitivityChart(QWidget):
                     cross = [curve.percent(v) if data.percent else v for v in curve.crossings]
                     plot(cross, [data.design_fs] * len(cross), linestyle="none", marker="o", markersize=9,
                          markerfacecolor="none", markeredgewidth=1.4, color=colour)
+                if curve.minimum is not None:  # review R01-35, RF-3: a hollow square, not only a colour (B4)
+                    value, fs = curve.minimum
+                    plot([curve.percent(value) if data.percent else value], [fs], linestyle="none", marker="s",
+                         markersize=11, markerfacecolor="none", markeredgewidth=1.6, color=colour)
                 if options.labels and not self.allowed().labels:
                     for x, y in zip(xs, ys):
                         if not math.isnan(y):
