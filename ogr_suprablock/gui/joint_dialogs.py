@@ -343,11 +343,17 @@ class JointOrientationsEditor(QWidget):
             return replace(self.basal, colour=self.colour.colour(), orientations=self._orientations(),
                            **self._statistics(self.basal))
         family = self.families[self._index]
+
+        def kept(box, value: float) -> float:
+            # since OGR-CoreBlock v0.1.18 a box keeps a number out of its range (review R01-29, RF-2): it is not stored
+            # in the set, which keeps its last valid one (another set chosen, the boxes would be valid again)
+            return value if box.invalid_reason() else box.internal_value()
+
         return replace(family, name=self.name.text(), colour=self.colour.colour(), included=self.include.isChecked(),
                        # an untouched box gives its datum back to the last bit (OGR-CoreBlock v0.1.11, RF-30)
-                       planar_lateral_limits=self.planar_limits.internal_value(),
-                       toppling_spacing=self.spacing.internal_value(),
-                       toppling_lateral_limits=self.toppling_limits.internal_value(),
+                       planar_lateral_limits=kept(self.planar_limits, family.planar_lateral_limits),
+                       toppling_spacing=kept(self.spacing, family.toppling_spacing),
+                       toppling_lateral_limits=kept(self.toppling_limits, family.toppling_lateral_limits),
                        base_property=self.base.currentData() or family.base_property,
                        orientations=self._orientations(), **self._statistics(family),
                        spacing_stats=self.spacing_button.distribution if self.spacing_button is not None
