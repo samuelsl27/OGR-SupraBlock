@@ -58,10 +58,12 @@ def _series(design) -> list[tuple[float, bool]]:
     return found
 
 
-def _rows_and_generated(project, analysis: str, samples, cancelled, progress, count) -> tuple[list, int]:
+def _rows_and_generated(project, analysis: str, samples, cancelled, progress, count,
+                        notes: list | None = None) -> tuple[list, int]:
     """The valid blocks of every sample of ``samples`` on ``project`` and the blocks they tried. The blocks under the
     minimum size are valid blocks that never fail (review R01-12, RF-1): they come among the rows, with their
-    ``excluded_by``, whose factor is ∞ for the counts (``probabilistic.summary.factor``)."""
+    ``excluded_by``, whose factor is ∞ for the counts (``probabilistic.summary.factor``). ``notes``: what the processes
+    say (review R01-26; ``pool.evaluate``)."""
 
     from ogr_suprablock.core.probabilistic.pool import evaluate
     from ogr_suprablock.core.probabilistic.variables import sample_project
@@ -71,7 +73,7 @@ def _rows_and_generated(project, analysis: str, samples, cancelled, progress, co
 
     mean = ANALYSES[analysis].compute(sample_project(project, (), ()), cancelled, None)
     attempts = tried(mean, analysis)  # with the blocks the mode filter excludes (spec 015, RF-2)
-    found = evaluate(project, analysis, samples.names, samples.values, cancelled, progress, count)
+    found = evaluate(project, analysis, samples.names, samples.values, cancelled, progress, count, notes)
     rows, generated = [], 0
     for sample_rows, excluded, combinations, _ in found:
         rows.extend(sample_rows)
@@ -81,8 +83,10 @@ def _rows_and_generated(project, analysis: str, samples, cancelled, progress, co
 
 
 def run_bench(project, analysis: str, cancelled: Callable[[], bool] = lambda: False,
-              progress: Callable[[int, int], None] | None = None, count: int | None = None) -> dict:
-    """The bench design of ``analysis`` for ``project`` (probabilistic, its seed constant, the bench design on)."""
+              progress: Callable[[int, int], None] | None = None, count: int | None = None,
+              notes: list | None = None) -> dict:
+    """The bench design of ``analysis`` for ``project`` (probabilistic, its seed constant, the bench design on).
+    ``notes``: what the processes say (review R01-26; ``pool.evaluate``)."""
 
     from ogr_suprablock.core.probabilistic.variables import draw
 
@@ -112,11 +116,11 @@ def run_bench(project, analysis: str, cancelled: Callable[[], bool] = lambda: Fa
                           "minimum_width": None, "failed": 0})
             continue
         model = angled(project, angle, width)
-        rows, generated = _rows_and_generated(model, analysis, first_samples, cancelled, step, count)
+        rows, generated = _rows_and_generated(model, analysis, first_samples, cancelled, step, count, notes)
         done[0] += per_run
         other = None
         if blocks:
-            other = _rows_and_generated(second(model), analysis, second_samples, cancelled, step, count)
+            other = _rows_and_generated(second(model), analysis, second_samples, cancelled, step, count, notes)
             done[0] += per_run
         item = angle_summary(analysis, angle, width, design, design_fs, rows, generated, other)
         item["in_series"] = in_series

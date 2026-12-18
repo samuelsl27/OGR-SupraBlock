@@ -9,6 +9,13 @@ ES: dict[str, str] = {
     "the distribution is not defined with this mean ({name})": "la distribución no se define con esta media ({name})",
     "this distribution needs a mean greater than 0": "esta distribución necesita una media mayor que 0",
     "the standard deviation must be greater than 0": "la desviación estándar debe ser mayor que 0",
+    # review R01-26
+    "The processes of the calculation run again the script that started it ({script}), which does not keep its code "
+    "under «if __name__ == \"__main__\":»: the samples were computed in this process, one after another":
+        "Los procesos del cálculo vuelven a ejecutar el script que lo empezó ({script}), que no tiene su código bajo "
+        "«if __name__ == \"__main__\":»: las muestras se han calculado en este proceso, una tras otra",
+    "A process of the calculation stopped ({reason}): its samples were computed in this process":
+        "Un proceso del cálculo se ha parado ({reason}): sus muestras se han calculado en este proceso",
     "with this mean the mode of the triangular falls outside its limits":
         "con esta media la moda de la triangular cae fuera de sus límites",
     "the mean and the deviation define no beta between its limits":
