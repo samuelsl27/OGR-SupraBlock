@@ -531,6 +531,40 @@ def _clamped(fs: float) -> tuple[float, str | None]:
     return fs, None
 
 
+#: why a block fails at the lower limit of the factor of safety (review R01-28, RF-2): the water lifts it off its base,
+#: other forces lift it, or it bears on its base and does not stand with its strengths multiplied by 1 / ``LOWEST``
+LIFTED_BY_WATER, LIFTED, STRENGTH = "water", "lifted", "strength"
+
+
+def _lower_limit(group_fs: dict, single: dict, out_blocks: list, water: list, design: list, blocks: "_Blocks") -> dict:
+    """Review R01-28, RF-2: the first block from the toe that fails at F = ``LOWEST`` (the toe of a group or a block
+    that stands alone), its mode there and why: ``"water"`` when the force across its base is not positive and the
+    water alone overcomes its weight there (the push of the water across the base, the sum of its water forces,
+    greater than W cos α of its design weight), with that ratio; ``"lifted"`` when that force is not positive for
+    another cause (loads, bolts, the push of the block above); ``"strength"`` when it bears on its base. With the base
+    open, max(0, c·A + N tan φ) (``_Strength.shear``) can be nil for any F: the factor of safety is the lower limit
+    because no F holds it, not because it is near 0.1."""
+
+    failing = [lo for (lo, _hi), value in group_fs.items() if value <= LOWEST]
+    failing += [i for i, (topple, slide) in single.items() if min(topple, slide) <= LOWEST]
+    i = min(failing)
+    block = out_blocks[i]
+    mode = block["mode"]
+    if mode == STABLE:  # not expected: the toe of a group at the limit needs a force, a block alone fails
+        mode = TOPPLING if (block["toppling_force"] or 0.0) >= (block["sliding_force"] or 0.0) else SLIDING
+    sin, cos = blocks.sin, blocks.cos
+    # the push of the water across the base, away from it (the component of ``_Blocks._external`` with its sign changed)
+    uplift = sum(-w.fx * sin + w.fz * cos for w in water[i])
+    pressing = design[i] * cos
+    cause, ratio = STRENGTH, None
+    if block["base_normal"] <= 0.0:
+        if uplift > pressing > 0.0:
+            cause, ratio = LIFTED_BY_WATER, uplift / pressing
+        else:
+            cause = LIFTED
+    return {"block": i + 1, "mode": mode, "cause": cause, "uplift_ratio": ratio}
+
+
 def _skipped(joint: int, said: Said) -> dict:
     return {"joint": joint, "reason": said.as_dict()}
 
@@ -656,6 +690,9 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
                          "base_tension": bool(normal < 0.0)})
         out_blocks.append(data)
 
+    # review R01-28, RF-2: at the lower limit, which block fails, how and why
+    lower_limit = _lower_limit(group_fs, single, out_blocks, water, design, blocks) if limited == "lower" else None
+
     volume = {mode: length * sum(a for a, m in zip(areas, modes) if m == mode)
               for mode in (STABLE, TOPPLING, SLIDING, FLEXURAL, SHEARING)}
     total = length * sum(areas)
@@ -701,6 +738,7 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
         "upslope_toppling": upslope, "ignored_point_loads": loads.ignored,
         "warnings": [w.as_dict() for w in warnings],
         "angle_above_70": [role for role in ("joint", "base") if role in above],  # R01-04, RF-2
+        "lower_limit": lower_limit,  # review R01-28, RF-2, RF-3
     }
 
 

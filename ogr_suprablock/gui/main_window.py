@@ -24,6 +24,7 @@ from ogr_ui.i18n import tr
 from ogr_ui.numbers import format_number
 from ogr_ui.widgets.status_bar import ElidingStatusBar
 from ogr_suprablock.api.ops import call
+from ogr_suprablock.api.ops.results import lower_limit_note_of
 from ogr_suprablock.core.messages import ProjectError, Said, Term, said_of, say
 from ogr_suprablock.core.project.compute import ANALYSES
 from ogr_suprablock.core.project.document import State
@@ -473,6 +474,9 @@ class MainWindow(QMainWindow):
             if limited is not None:
                 note = tr("The factor of safety of the toppling is kept between 0.1 and 25.")
                 tip = f"{tip}\n{note}" if tip else note
+            if critical is not None and limited == "lower":  # review R01-28, RF-2: which block fails and why
+                why = lower_limit_note_of(critical, tr)
+                tip = f"{tip}\n{why}" if why else tip
         self._show_slot("toppling", data, text, tip)
 
     def _optimization(self, states):

@@ -203,6 +203,10 @@ ES: dict[str, str] = {
     'Joint {joint} (ID {id})': 'Junta {joint} (ID {id})',
     'Weights and forces of a slice of slope 1 {length} wide; areas in the section': 'Pesos y fuerzas de una rebanada de talud de 1 {length} de ancho; las áreas, en la sección',
     'The shear strength includes the waviness: {faces}': 'La resistencia a corte incluye la ondulación: {faces}',
+    # review R01-28, RF-2
+    'Block {block} fails ({mode}) even at the lower limit of the factor of safety, {lowest}: the water pushes its base {ratio} times as hard as its weight presses it, and lifts it': 'El bloque {block} falla ({mode}) incluso con el límite inferior del factor de seguridad, {lowest}: el agua empuja su base {ratio} veces lo que la aprieta su peso, y lo levanta',
+    'Block {block} fails ({mode}) even at the lower limit of the factor of safety, {lowest}: the forces on it lift it off its base': 'El bloque {block} falla ({mode}) incluso con el límite inferior del factor de seguridad, {lowest}: las fuerzas que actúan sobre él lo levantan de su base',
+    'Block {block} fails ({mode}) even at the lower limit of the factor of safety, {lowest}: it does not stand with its strengths multiplied by {times}': 'El bloque {block} falla ({mode}) incluso con el límite inferior del factor de seguridad, {lowest}: no se sostiene ni con sus resistencias multiplicadas por {times}',
     'The shear strength of the joint model plus the waviness term σn·tan i, with the design values of the standard, if any': 'La resistencia a corte del modelo de la junta más el término de la ondulación σn·tan i, con los valores de cálculo de la norma, si la hay',
     'Keep the layout of the tabs for later': 'Guarda la disposición de las pestañas para más tarde',
     'Layout saved': 'Disposición guardada',

@@ -9,7 +9,10 @@
 > (formato 18); el vuelco queda en seco con él. Ver «Fuera de alcance» y la decisión 12. **Cambiada por R01-18
 > (2026-12-16)**: una superficie que el método no usa se dice (`water.surface_unused`, en la barra, la página del agua
 > y la API) y, al ponerla, se ofrece el método «Superficie freática» en una pregunta que no bloquea; el pie del talud
-> que propone la tabla (RF-18) va con los decimales de las coordenadas del proyecto.
+> que propone la tabla (RF-18) va con los decimales de las coordenadas del proyecto. **Cambiada por R01-28
+> (2026-12-18)**: el cálculo del agua del vuelco no cambia; cuando el agua empuja la base de un bloque más de lo que lo
+> aprieta su peso, la base se abre, el FS se queda en 0,1 y el programa dice qué bloque y el cociente de los dos empujes
+> (ver la spec 006).
 
 ## Dependencias
 

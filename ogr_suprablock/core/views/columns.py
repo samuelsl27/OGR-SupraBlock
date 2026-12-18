@@ -298,6 +298,12 @@ def _toppling_columns() -> tuple[Column, ...]:
 _TYPES = {"toe": "Toe", "group": "Group", "individual": "Individual"}
 _MODES = {"stable": "Stable", "toppling": "Toppling", "sliding": "Sliding", "flexural": "Flexural bending",
           "shearing": "Shearing"}
+
+
+def mode_name(mode: str) -> str:
+    """The English name of the mode of a toppling block, as the column «Mode» writes it (a text of the interface)."""
+
+    return _MODES.get(mode, mode)
 #: the kinds of block of the block flexure toppling (spec 018, RF-11)
 _KINDS = {"block": "Block", "flexural": "Flexural column"}
 
