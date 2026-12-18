@@ -205,8 +205,9 @@ def test_t2_the_dialog_says_how_a_negative_dip_is_written_and_offers_the_turn():
         assert said.endswith("10.00° towards 0.00°"), said
         assert not ok.isEnabled() and ok.toolTip() == said
         assert button.isVisible() and button.text() == "Use 10.00° towards 0.00°"
-        # the focus leaves the box (with OGR-CoreBlock v0.1.17 it puts back the value it had): the offer stays
+        # the focus leaves the box: what was written stays (RF-2, OGR-CoreBlock v0.1.18), and so does the offer
         _leave(dip)
+        assert dip.lineEdit().text() == "-10°" and dip.invalid_reason() == "Must be 0° or greater"
         assert button.isVisible() and button.text() == "Use 10.00° towards 0.00°"
         QTest.mouseClick(button, Qt.MouseButton.LeftButton)
         qapp().processEvents()
@@ -270,3 +271,98 @@ def test_t2_in_spanish():
             assert (upper.dip, upper.dip_direction) == (20.0, 5.0)
     finally:
         set_language(before)  # rule 5
+
+
+# ------------------------------------------------------------ RF-2: what was written stays (OGR-CoreBlock v0.1.18)
+
+
+def test_rf2_a_number_out_of_range_stays_written_with_its_reason_after_leaving_the_box_or_enter():
+    """The cases of the evidence: «-20» in the upper face dip at 4° (it went back to 4° with the error), «150» and
+    Enter in a dip (it went back to 15°, the last value acceptable while typing)."""
+
+    from _gui import program, qapp
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QDialogButtonBox
+
+    with program() as app:
+        window = app.new_project()
+        window.do_slope_geometry()
+        dialog = window.slope_dialog
+        editor = dialog.editor
+        dip = editor.boxes["upper_face.dip"]
+        dip.set_internal(4.0)
+        _type(dip, "-20")
+        _leave(dip)
+        assert dip.lineEdit().text() == "-20°" and dip.invalid_reason() == "Must be 0° or greater"
+        assert "20.00° towards 5.00°" in dialog.reason_label.text()
+        face = editor.boxes["face.dip"]
+        _type(face, "150")
+        QTest.keyClick(face.lineEdit(), Qt.Key.Key_Return)
+        qapp().processEvents()
+        assert face.lineEdit().text() == "150°" and face.invalid_reason() == "Must be 90° or less"
+        assert not dialog.buttons.button(QDialogButtonBox.StandardButton.Ok).isEnabled()
+        dialog.reject()
+        qapp().processEvents()
+        assert window.document.history.steps() == []
+
+
+def test_rf2_a_number_out_of_range_in_a_joint_set_is_not_kept_when_another_set_is_chosen():
+    """The joint sets store their boxes while they are edited: a number out of range is not stored, so choosing another
+    set (whose boxes are valid) cannot apply it unseen."""
+
+    from _gui import program, qapp
+
+    with program() as app:
+        window = app.new_project()
+        window.do_joint_orientations()
+        dialog = window.joint_dialog
+        editor = dialog.editor
+        editor.add_family()
+        editor.list.setCurrentRow(0)
+        qapp().processEvents()
+        _type(editor.planar_limits, "-5")
+        assert editor.planar_limits.invalid_reason() and editor.invalid_reason()
+        editor.list.setCurrentRow(1)
+        qapp().processEvents()
+        assert [family.planar_lateral_limits for family in editor.families] == [20.0, 20.0]
+        assert editor.invalid_reason() == ""
+        dialog.reject()
+
+
+def test_rf2_a_trend_out_of_range_is_not_kept_under_the_normal_of_the_face():
+    """A pressure normal to its face shows the normal's trend and plunge and keeps those written (R01-25): one out of
+    range is not kept, the stored one is."""
+
+    from _gui import qapp
+
+    from ogr_suprablock.gui.load_dialogs import PressureEditor
+    from ogr_suprablock.core.loads.model import NORMAL
+
+    with analyses():
+        workspace = Workspace()
+        pid = call(workspace, "project_new")["project_id"]
+        got = call(workspace, "loads_get", project_id=pid)
+    editor = PressureEditor(got["loads"], _units(), got["design"], normals=got.get("normal_directions"))
+    try:
+        face = "slope_face"
+        stored = (editor.loads.slope_face.trend, editor.loads.slope_face.plunge)
+        editor.apply[face].setChecked(True)
+        _type(editor.boxes[f"{face}.plunge"], "95")
+        assert editor.boxes[f"{face}.plunge"].invalid_reason()
+        orientation = editor.choices[f"{face}.orientation"]
+        orientation.setCurrentIndex(orientation.findData(NORMAL))
+        qapp().processEvents()
+        assert editor.kept[face] == stored, (editor.kept[face], stored)
+        assert editor.invalid_reason() == "", editor.invalid_reason()
+    finally:
+        editor.deleteLater()
+        qapp().processEvents()
+
+
+def _units():
+    from ogr_coreblock.ui.editors.model import Units
+
+    from ogr_suprablock.api import units as unit_systems
+
+    return Units(system=unit_systems.system(unit_systems.DEFAULT_UNITS))

@@ -261,7 +261,12 @@ class PressureEditor(_Editor):
     def _show_normal(self, face: str) -> None:
         """Keep the trend and plunge written and show those of the normal (review R01-25, RF-4)."""
 
-        self.kept[face] = (self.boxes[_key(face, "trend")].internal_value(), self.boxes[_key(face, "plunge")].internal_value())
+        stored = pressure_of(self.loads, face)
+        # since OGR-CoreBlock v0.1.18 a box keeps a number out of its range (review R01-29, RF-2): hidden under the
+        # normal's, it would be applied unseen, so the stored one is kept instead
+        self.kept[face] = tuple(stored_value if self.boxes[_key(face, name)].invalid_reason()
+                                else self.boxes[_key(face, name)].internal_value()
+                                for name, stored_value in (("trend", stored.trend), ("plunge", stored.plunge)))
         used = self.normals.get(face)
         if used is not None:
             self.boxes[_key(face, "trend")].set_internal(used[0])
