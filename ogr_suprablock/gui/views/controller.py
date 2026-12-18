@@ -517,6 +517,11 @@ class ViewsController(QObject):
             water = (item.settings, item.title)
         self.legend.set_legend(views.display, toppling, bolts, water, is_dry(project), flexure)
 
+    def refresh_stereonet(self) -> None:
+        """The stereonet given again (review R01-24, RF-3: its colours depend on the theme, which may have changed)."""
+
+        self._show_stereonet()
+
     def _show_stereonet(self) -> None:
         if self.stereonet is None:
             return
