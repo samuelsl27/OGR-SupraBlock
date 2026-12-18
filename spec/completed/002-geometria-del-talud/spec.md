@@ -8,6 +8,9 @@
 > con el plan, las tareas y la implementación. Las decisiones 18 y 19 salieron durante el plan y la
 > implementación. **Cambiada por R01-25 (2026-12-16)**: con la longitud automática, la plana y el vuelco toman
 > 25 m de talud (como el programa de referencia) y la cuña ningún límite (RF-8); el diálogo lo dice bajo la casilla.
+> **Cambiada por R01-29 (2026-12-18)**: un buzamiento negativo de la cara superior se sigue rechazando (RF-16), pero
+> el mensaje (API, fichero, lotes) dice cómo se escribe, en positivo y con la dirección girada 180°, y el diálogo lo
+> dice y ofrece un botón que lo escribe así; que el campo conserve el número fuera de rango, pedido a OGR-CoreBlock.
 
 ## Dependencias
 

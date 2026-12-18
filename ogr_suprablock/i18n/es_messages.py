@@ -36,6 +36,10 @@ ES: dict[str, str] = {
         "{path}: el valor debe ser mayor que {low} y menor que {high}, no {found}",
     "{path}: the value must be greater than 0, not {found}": "{path}: el valor debe ser mayor que 0, no {found}",
     "{path}: the value must be 0 or greater, not {found}": "{path}: el valor debe ser 0 o mayor, no {found}",
+    "{path}: the value must be from 0 to 90, not {found}; an upper face that goes down away from the crest is "
+    "written with a positive dip and the dip direction turned 180°: {dip}° towards {direction}°":
+        "{path}: el valor debe estar entre 0 y 90, no {found}; una cara superior que baja alejándose de la cresta se "
+        "escribe con el buzamiento en positivo y la dirección de buzamiento girada 180°: {dip}° hacia {direction}°",
     "{path}: expected {count} numbers, found {found}": "{path}: se esperaban {count} números y hay {found}",
     "{path}: the value must be from {low} and less than {high}, not {found}":
         "{path}: el valor debe ser desde {low} y menor que {high}, no {found}",
