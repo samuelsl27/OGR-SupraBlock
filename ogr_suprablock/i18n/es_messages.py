@@ -169,6 +169,7 @@ ES: dict[str, str] = {
         "Junta {joint}: el vuelco con flexión toma una base recta perpendicular a la junta de cada muestra, no la "
         "inclinación general de la base del talud ({given}°)",
     "{message} (in {count} of {total} samples)": "{message} (en {count} de {total} muestras)",
+    "{message} (in {count} of 1 sample)": "{message} (en {count} de 1 muestra)",  # review R01-23, RF-3
     # R01-34, RF-2
     "The tension crack does not reach the wedges of the pairs of joints {pairs}: they are computed without it":
         "La grieta de tracción no alcanza las cuñas de los pares de juntas {pairs}: se calculan sin ella",

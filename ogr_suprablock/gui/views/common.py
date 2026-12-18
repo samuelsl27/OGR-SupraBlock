@@ -13,6 +13,7 @@ from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QPolygonF
 
 from ogr_ui.i18n import tr
 from ogr_ui.numbers import format_number
+from ogr_ui.themes import theme_color
 
 ANALYSES = ("wedge", "planar", "toppling")
 
@@ -167,13 +168,15 @@ def is_dry(project) -> bool:
 
 def analysis_icon(analysis: str, size: int = 14) -> QPixmap:
     """A small drawing of each failure for the status bar (RF-22): a wedge, a block on a plane, two toppling
-    columns."""
+    columns. Its strokes in the ink of the theme active now (review R01-23, RF-1: a fixed grey #505050 was 1.41 of
+    contrast with the dark status bar, and the plane of the planar failure was lost): built again when the theme
+    changes (``MainWindow.set_status_icons``)."""
 
     pixmap = QPixmap(size, size)
     pixmap.fill(Qt.transparent)
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.Antialiasing)
-    painter.setPen(QPen(QColor("#505050"), 1))
+    painter.setPen(QPen(QColor(theme_color("ink")), 1))
     s = float(size)
     if analysis == "wedge":
         painter.setBrush(QColor("#ff8c00"))

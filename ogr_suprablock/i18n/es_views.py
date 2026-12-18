@@ -37,6 +37,9 @@ ES: dict[str, str] = {
     "Unit Weight": "Peso específico",
     "Bench Width": "Ancho de berma",
     "Backbreak Distance": "Distancia de retroexcavación",
+    # review R01-23, RF-4: the dimensions of the 2D section that had no Spanish
+    "Distance to Crest": "Distancia a la cresta",
+    "Upper Face Height": "Altura de la cara superior",
     "Normal Force (Joint 1)": "Fuerza normal (junta 1)",
     "Normal Force (Joint 2)": "Fuerza normal (junta 2)",
     "Normal Force (Basal Joint)": "Fuerza normal (junta basal)",
@@ -314,6 +317,7 @@ ES: dict[str, str] = {
     '{analysis}: no table': '{analysis}: sin tabla',
     '{analysis}: stable without limit': '{analysis}: estable sin límite',
     '{rows} rows exported to {name}': '{rows} filas exportadas a {name}',
+    '1 row exported to {name}': '1 fila exportada a {name}',  # review R01-23, RF-3
     '«{text}» is not a number': '«{text}» no es un número',
     # the display options and the forces of the section
     'Angle': 'Ángulo',

@@ -78,11 +78,17 @@ def combinations_text(result, joints: Joints) -> str:
     """How many combinations each failure tries (RF-17)."""
 
     count = sum(len(f.orientations) for f in joints.families if f.included)
-    wedge = tr("Wedge: {pairs} pairs").format(pairs=len(result.wedge))
+    # review R01-23, RF-3: «1 pair», «of 1 orientation»
+    pairs = len(result.wedge)
+    wedge = tr("Wedge: 1 pair") if pairs == 1 else tr("Wedge: {pairs} pairs").format(pairs=pairs)
     if result.reference is None:
         return wedge + " · " + tr("Planar and toppling: none, the slope has no direction")
-    planar = tr("Planar: {tried} of {count} orientations").format(tried=len(result.planar), count=count)
-    toppling = tr("Toppling: {tried} of {count} orientations").format(tried=len(result.toppling), count=count)
+    if count == 1:
+        planar = tr("Planar: {tried} of 1 orientation").format(tried=len(result.planar))
+        toppling = tr("Toppling: {tried} of 1 orientation").format(tried=len(result.toppling))
+    else:
+        planar = tr("Planar: {tried} of {count} orientations").format(tried=len(result.planar), count=count)
+        toppling = tr("Toppling: {tried} of {count} orientations").format(tried=len(result.toppling), count=count)
     return " · ".join((wedge, planar, toppling))
 
 
@@ -826,9 +832,13 @@ class ImportEditor(QWidget):
         self.report_label = QLabel()
         self.report_label.setWordWrap(True)
         summary = data.summary()
-        found = tr("{name}: {poles} poles, {sets} joint sets, {user} user planes").format(
-            name=Path(self.path).name, poles=summary.poles, sets=summary.sets,
-            user=summary.user_planes)
+        # review R01-23, RF-3: each count in the singular when it is one
+        poles = tr("1 pole") if summary.poles == 1 else tr("{poles} poles").format(poles=summary.poles)
+        sets = tr("1 joint set") if summary.sets == 1 else tr("{sets} joint sets").format(sets=summary.sets)
+        user = (tr("1 user plane") if summary.user_planes == 1 else
+                tr("{user} user planes").format(user=summary.user_planes))
+        found = tr("{name}: {poles}, {sets}, {user}").format(name=Path(self.path).name, poles=poles, sets=sets,
+                                                             user=user)
         form = QFormLayout()
         form.addRow(_heading(found))
         form.addRow(tr("Planes to import:"), self.planes)

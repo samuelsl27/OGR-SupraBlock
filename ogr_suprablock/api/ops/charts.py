@@ -92,6 +92,9 @@ TEXTS = {
     "filtered": "Filter «{name}» applied: {shown} of {total} blocks",
     "infinite": "Stable blocks (FS ∞) not drawn: {count} ({fraction} of the blocks)",
     "capped": "Factor of safety capped at {cap}: {count} values take the cap",
+    # review R01-23, RF-3: a count of one in the singular
+    "capped_one": "Factor of safety capped at {cap}: 1 value takes the cap",
+    "filtered_one": "Filter «{name}» applied: {shown} of 1 block",
     "out_of_view": "Factors of safety above {upper} out of view: {count} of {total} («Full range of the factor of "
                    "safety» in «Change Chart Data…» shows them)",
     "missing": "Blocks without a value excluded: {count}",
@@ -191,7 +194,8 @@ class _Source:
     def filter_note(self) -> list[str]:
         if self.filter is None:
             return []
-        return [self.translate(TEXTS["filtered"]).format(name=self.filter, shown=len(self.rows), total=self.total)]
+        key = "filtered_one" if self.total == 1 else "filtered"  # review R01-23, RF-3
+        return [self.translate(TEXTS[key]).format(name=self.filter, shown=len(self.rows), total=self.total)]
 
 
 def _cap(cap) -> float | None:
@@ -266,7 +270,8 @@ def _notes(source: _Source, plotted: Sequence[np.ndarray], cap: float | None,
             if found is not None:
                 with np.errstate(invalid="ignore"):
                     taken |= ~np.isnan(found) & (found >= cap)
-        notes.append(translate(TEXTS["capped"]).format(cap=f"{cap:g}", count=int(taken.sum())))
+        count = int(taken.sum())
+        notes.append(translate(TEXTS["capped_one" if count == 1 else "capped"]).format(cap=f"{cap:g}", count=count))
     if missing.any():
         notes.append(translate(TEXTS["missing"]).format(count=int(missing.sum())))
     return notes

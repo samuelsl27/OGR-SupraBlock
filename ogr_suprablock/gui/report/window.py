@@ -427,7 +427,8 @@ class ReportWindow(QMainWindow):
         self.printer.setPageLayout(page_layout(options.page_size))
         self.preview.updatePreview()
         self._fill_contents()
-        self.statusBar().showMessage(tr("{pages} pages").format(pages=self.pages.page_count()), 5000)
+        pages = self.pages.page_count()  # review R01-23, RF-3: «1 page»
+        self.statusBar().showMessage(tr("1 page") if pages == 1 else tr("{pages} pages").format(pages=pages), 5000)
         return True
 
     def _paint(self, printer) -> None:

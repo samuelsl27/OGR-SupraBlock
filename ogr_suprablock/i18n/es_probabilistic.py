@@ -60,6 +60,8 @@ ES: dict[str, str] = {
     "Many samples": "Muchas muestras",
     "{samples} samples may take about {minutes} minutes for each failure. Compute them?":
         "{samples} muestras pueden tardar unos {minutes} minutos por rotura. ¿Calcularlas?",
+    "{samples} samples may take about 1 minute for each failure. Compute them?":  # review R01-23, RF-3
+        "{samples} muestras pueden tardar alrededor de 1 minuto por rotura. ¿Calcularlas?",
     "Statistical distribution": "Distribución estadística",
     "Magnitude distribution": "Distribución de la magnitud",
     "Force magnitude": "Magnitud de la fuerza",

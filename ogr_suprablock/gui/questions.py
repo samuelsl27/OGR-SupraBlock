@@ -159,12 +159,21 @@ def colour(window, initial: str) -> str:
     return chosen.name() if chosen.isValid() else ""
 
 
+def many_samples_text(samples: int, minutes: float) -> str:
+    """The question of :func:`ask_many_samples`: the minutes rounded, never fewer than one, and «1 minute» in the
+    singular (review R01-23, RF-3)."""
+
+    shown = f"{max(minutes, 1.0):.0f}"
+    if shown == "1":
+        return tr("{samples} samples may take about 1 minute for each failure. Compute them?").format(samples=samples)
+    return tr("{samples} samples may take about {minutes} minutes for each failure. Compute them?").format(
+        samples=samples, minutes=shown)
+
+
 def ask_many_samples(window, samples: int, minutes: float) -> bool:
     """Spec 012 (casos límite): whether to compute more than 100 000 samples, said by the time it may take."""
 
-    box = QMessageBox(QMessageBox.Icon.Question, tr("Many samples"),
-                      tr("{samples} samples may take about {minutes} minutes for each failure. Compute them?").format(
-                          samples=samples, minutes=f"{max(minutes, 1.0):.0f}"),
+    box = QMessageBox(QMessageBox.Icon.Question, tr("Many samples"), many_samples_text(samples, minutes),
                       QMessageBox.StandardButton.NoButton, window)
     compute = box.addButton(tr("Compute"), QMessageBox.ButtonRole.AcceptRole)
     box.addButton(tr("Cancel"), QMessageBox.ButtonRole.RejectRole)

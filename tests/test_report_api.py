@@ -238,7 +238,8 @@ def test_a_long_table_gives_the_blocks_of_least_factor_and_says_so():
     table = call(workspace, "results_table", project_id=pid, analysis="wedge")
     assert table["total"] > 1
     text = _text(_report(workspace, pid))
-    assert f"The 1 blocks of least factor of safety of {table['total']}" in text
+    # one row shown: in the singular (review R01-23, RF-3; it said «The 1 blocks of least…»)
+    assert f"The block of least factor of safety of {table['total']}" in text
     least = min(r["cells"][1] for r in table["rows"])
     assert f"{least:.3f}" in text
 

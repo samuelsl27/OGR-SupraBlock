@@ -41,6 +41,7 @@ from PySide6.QtWidgets import (
 from ogr_coreblock.design import NONE, STANDARDS, DesignStandard
 from ogr_ui.dialog_size import open_at_content_size
 from ogr_ui.i18n import tr
+from ogr_ui.themes import theme_color
 from ogr_suprablock.api import units as unit_systems
 from ogr_suprablock.core.messages import say
 from ogr_suprablock.core.project.compute import ANALYSES
@@ -140,7 +141,7 @@ class AnalysisPage(QWidget):
         self.design_fs.reason_changed.connect(self.changed)
         self.warning = QLabel()
         self.warning.setWordWrap(True)
-        self.warning.setStyleSheet("color: #c0392b")
+        self.warning.setStyleSheet(f"color: {theme_color('accent')}")  # review R01-23, RF-2: the red of the theme
         layout.addWidget(self.warning)
         layout.addStretch(1)
         self.set_values(settings)

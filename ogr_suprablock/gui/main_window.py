@@ -65,6 +65,12 @@ class ProjectFile:
         return self._window.document.path
 
 
+
+def rows_exported(rows: int) -> str:
+    """Review R01-23, RF-3: what a table or a chart exported says, in the singular for one row."""
+
+    return tr("1 row exported to {name}") if rows == 1 else tr("{rows} rows exported to {name}")
+
 class MainWindow(QMainWindow):
     def __init__(self, app, project_id: str) -> None:
         super().__init__()
@@ -214,6 +220,13 @@ class MainWindow(QMainWindow):
         for key, name in ICONS.items():
             self.actions_by_key[key].setIcon(icon(name))
 
+    def set_status_icons(self) -> None:
+        """Review R01-23, RF-1: the icon of each failure in the status bar, drawn in the theme now active (the
+        controller calls this again when the theme changes, as :meth:`set_toolbar_icons`)."""
+
+        for key in ("wedge", "planar", "toppling"):
+            self.status_slot(f"{key}_icon").setPixmap(analysis_icon(key))
+
     def _build_status_bar(self) -> None:
         bar = ElidingStatusBar(self)
         self.setStatusBar(bar)
@@ -234,10 +247,9 @@ class MainWindow(QMainWindow):
         # spec 010, RF-22: the factor of safety of each failure with its icon, the block in view, the filter, what is
         # under the pointer and the mode of the data tips, in this order
         for key in ("wedge", "planar", "toppling"):
-            icon = self.status_slot(f"{key}_icon")
-            icon.setPixmap(analysis_icon(key))
-            icon.setVisible(False)
+            self.status_slot(f"{key}_icon").setVisible(False)
             self.status_slot(key).setVisible(False)
+        self.set_status_icons()
         # mode_filter: spec 015, RF-3; minimum_size: review R01-12, RF-2
         for key in ("support", "viewing", "filter", "mode_filter", "minimum_size", "hover"):
             self.status_slot(key).setVisible(False)
@@ -1707,7 +1719,7 @@ class MainWindow(QMainWindow):
             return
         done = self.run("results_export", analysis=analysis, path=path, filtered=filtered, translate=tr)
         if done is not None:
-            self.statusBar().showMessage(tr("{rows} rows exported to {name}").format(rows=done["rows"],
+            self.statusBar().showMessage(rows_exported(done["rows"]).format(rows=done["rows"],
                                                                                      name=Path(path).name), 8000)
 
     def do_export_table(self) -> None:
@@ -1931,7 +1943,7 @@ class MainWindow(QMainWindow):
             return
         done = self.run("chart_export", chart=tab.result, path=path, translate=tr)
         if done is not None:
-            self.statusBar().showMessage(tr("{rows} rows exported to {name}").format(rows=done["rows"],
+            self.statusBar().showMessage(rows_exported(done["rows"]).format(rows=done["rows"],
                                                                                      name=Path(path).name), 8000)
 
     def do_zoom_chart(self) -> None:

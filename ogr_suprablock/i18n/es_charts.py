@@ -149,6 +149,10 @@ ES: dict[str, str] = {
         "Bloques estables (FS ∞) sin dibujar: {count} ({fraction} de los bloques)",
     "Factor of safety capped at {cap}: {count} values take the cap":
         "Factor de seguridad limitado a {cap}: {count} valores toman el tope",
+    # review R01-23, RF-3
+    "Factor of safety capped at {cap}: 1 value takes the cap":
+        "Factor de seguridad limitado a {cap}: 1 valor toma el tope",
+    "Filter «{name}» applied: {shown} of 1 block": "Filtro «{name}» aplicado: {shown} de 1 bloque",
     "Blocks without a value excluded: {count}": "Bloques sin valor excluidos: {count}",
     "Factors of safety above {upper} out of view: {count} of {total} («Full range of the factor of safety» in «Change "
     "Chart Data…» shows them)":

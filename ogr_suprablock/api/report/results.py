@@ -37,6 +37,12 @@ from ogr_suprablock.core.project.document import State
 FAILURES = ("wedge", "planar", "toppling")
 
 
+
+def _counted(key: str, count: int) -> str:
+    """Review R01-23, RF-3: the key of a note of the report in the singular when it counts one block."""
+
+    return f"{key}_one" if count == 1 else key
+
 def _name(ctx: Context, analysis: str) -> str:
     return ctx.t(CHOICES[analysis])
 
@@ -112,7 +118,8 @@ def results_summary(ctx: Context) -> str | None:
             body.append(html.paragraph(_reason(ctx, data), "warning"))
             left = _left_out(data)
             if left:  # review R01-12, RF-2: how many the minimum size leaves out, also when it leaves out every one
-                body.append(html.paragraph(ctx.t(RESULT_TEXTS["minimum_size"]).format(count=left), "note"))
+                body.append(html.paragraph(ctx.t(RESULT_TEXTS[_counted("minimum_size", left)]).format(count=left),
+                                           "note"))
             continue
         rows = []
         probabilistic = data.get("probabilistic")
@@ -149,8 +156,9 @@ def results_summary(ctx: Context) -> str | None:
                 body.append(html.paragraph(crack, "note"))
         if probabilistic is not None:
             if found["infinite"]:
-                body.append(html.paragraph(t(RESULT_TEXTS["infinite"]).format(count=found["infinite"]), "note"))
-            body.append(html.paragraph(t(RESULT_TEXTS["sampling"]).format(
+                body.append(html.paragraph(t(RESULT_TEXTS[_counted("infinite", found["infinite"])]).format(
+                    count=found["infinite"]), "note"))
+            body.append(html.paragraph(t(RESULT_TEXTS[_counted("sampling", probabilistic["samples"])]).format(
                 method=ctx.choice(probabilistic["method"]), samples=probabilistic["samples"],
                 seed=probabilistic["seed"]), "note"))
         used = data.get("mode_filter") or {}
@@ -159,7 +167,7 @@ def results_summary(ctx: Context) -> str | None:
                 modes=mode_filter_text(ctx, used["excludes"])), "note"))
         left = _left_out(data)
         if left:  # review R01-12, RF-2: how many the minimum size leaves out
-            body.append(html.paragraph(t(RESULT_TEXTS["minimum_size"]).format(count=left), "note"))
+            body.append(html.paragraph(t(RESULT_TEXTS[_counted("minimum_size", left)]).format(count=left), "note"))
         limits = (data.get("scale") or {}).get("limits") or {}
         if limits:
             body.append(html.paragraph(t(RESULT_TEXTS["scaling"]).format(limits=scale_text(ctx, limits)), "note"))
@@ -219,7 +227,8 @@ def block_table(ctx: Context) -> str | None:
                 rows = sorted(rows, key=lambda r: (r["cells"][at] is None, r["cells"][at] if r["cells"][at] is not None
                                                    else 0.0))
             rows = rows[:limit]
-            body.append(html.paragraph(t(RESULT_TEXTS["table_rows"]).format(shown=limit, total=len(table["rows"])),
+            body.append(html.paragraph(t(RESULT_TEXTS[_counted("table_rows", limit)]).format(shown=limit,
+                                                                                         total=len(table["rows"])),
                                        "note"))
         if table["message"]:
             body.append(html.paragraph(table["message"], "note"))

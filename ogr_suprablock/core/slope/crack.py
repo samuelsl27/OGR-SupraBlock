@@ -30,7 +30,7 @@ from typing import Mapping
 
 import numpy as np
 
-from ogr_suprablock.core.messages import Said, say
+from ogr_suprablock.core.messages import Said, in_samples, say
 
 #: the verdicts on a crack that is not admitted (R01-34, RF-1, RF-4, RF-3)
 OUTSIDE, CUTS_FACE, NO_FRONT, NOT_REAR = "outside", "cuts_face", "no_front", "not_rear"
@@ -91,5 +91,5 @@ def crack_warnings(analysis: str, data: Mapping | None) -> list[Said]:
     samples = {r["sample"] for r in rows if r.get("sample") is not None}
     total = (data.get("probabilistic") or {}).get("samples")
     if samples and total:
-        said = say("toppling.in_samples", message=said, count=len(samples), total=int(total))
+        said = say(in_samples(total), message=said, count=len(samples), total=int(total))
     return [said]

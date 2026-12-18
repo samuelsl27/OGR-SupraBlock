@@ -4,7 +4,8 @@
 
 A program with its preferences emptied before and after (the runner already points them at a folder
 of the process: ``OGR_SETTINGS_DIR``; rule 5), the questions of ``gui.questions`` answered by the
-test and given back after, and the language and theme put back as they were found.
+test and given back after, and the language, the theme and its colour scheme (review R01-23) put back as they were
+found.
 """
 
 from __future__ import annotations
@@ -54,6 +55,8 @@ def theme_put_back():
 
     from ogr_ui import themes
 
+    from ogr_suprablock.gui import theme
+
     application = qapp()
     sheet = application.styleSheet()
     try:
@@ -61,6 +64,7 @@ def theme_put_back():
     finally:
         themes.apply_theme(application, "light")
         application.setStyleSheet(sheet)
+        theme.forget_scheme(application)  # review R01-23, RF-2: the colour scheme back to the system's
 
 
 @contextmanager
@@ -70,6 +74,7 @@ def program():
     from ogr_ui import qt_catalog, themes
     from ogr_ui.i18n import current_language, set_language
 
+    from ogr_suprablock.gui import theme
     from ogr_suprablock.gui.app import SupraBlockApp, preferences
     from ogr_suprablock.gui.views import controller as views_controller
     from ogr_suprablock.i18n import install
@@ -99,6 +104,7 @@ def program():
         if application.styleSheet() != sheet:
             themes.apply_theme(application, "light")  # the light palette back
             application.setStyleSheet(sheet)
+        theme.forget_scheme(application)  # review R01-23, RF-2: the colour scheme back to the system's
 
 
 @contextmanager

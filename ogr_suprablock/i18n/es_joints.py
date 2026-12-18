@@ -54,6 +54,9 @@ ES: dict[str, str] = {
         "«{name}» está en el análisis y no tiene ninguna orientación: añade una o sácala del análisis",
     # what each failure tries (RF-17)
     "Wedge: {pairs} pairs": "Cuña: {pairs} pares",
+    "Wedge: 1 pair": "Cuña: 1 par",  # review R01-23, RF-3, and the two below
+    "Planar: {tried} of 1 orientation": "Plana: {tried} de 1 orientación",
+    "Toppling: {tried} of 1 orientation": "Vuelco: {tried} de 1 orientación",
     "Planar: {tried} of {count} orientations": "Plana: {tried} de {count} orientaciones",
     "Toppling: {tried} of {count} orientations": "Vuelco: {tried} de {count} orientaciones",
     "Planar and toppling: none, the slope has no direction": "Plana y vuelco: ninguna, el talud no tiene dirección",
@@ -77,8 +80,11 @@ ES: dict[str, str] = {
     # the import (RF-18, RF-18b)
     "Unassigned joints": "Juntas sin familia",
     "User planes": "Planos de usuario",
-    "{name}: {poles} poles, {sets} joint sets, {user} user planes":
-        "{name}: {poles} polos, {sets} familias, {user} planos de usuario",
+    # review R01-23, RF-3: the summary of the file in pieces, each in the singular when it counts one
+    "{name}: {poles}, {sets}, {user}": "{name}: {poles}, {sets}, {user}",
+    "{poles} poles": "{poles} polos", "1 pole": "1 polo",
+    "{sets} joint sets": "{sets} familias", "1 joint set": "1 familia",
+    "{user} user planes": "{user} planos de usuario", "1 user plane": "1 plano de usuario",
     "Planes to import:": "Planos que importar:",
     "Every pole": "Todos los polos",
     "The mean plane of each set of the file": "El plano medio de cada familia del fichero",
