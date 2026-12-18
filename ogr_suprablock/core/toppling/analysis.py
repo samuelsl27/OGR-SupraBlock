@@ -12,15 +12,22 @@ force Pₙ at the height Mₙ of its upslope face and the shear Qₙ = S_j(Pₙ)
 block below Pₙ₋₁ at the height Lₙ (the top of their contact):
 
 - toppling, moments about its lower corner on the side of the face:
-  Pₙ₋₁,t = [½W(y sin α − Δx cos α) + Pₙ Mₙ − Qₙ Δx − T · 2Δx/3 + ΣMₑ] / Lₙ, with T = ½ σt Δx / F the tension
-  of the base in a triangle;
-- sliding, forces along and across the base: Pₙ₋₁,s solves
-  W sin α + Pₙ + ΣFₑ,∥ − Pₙ₋₁ − S_b(Rₙ)/F = 0 with Rₙ = W cos α + Qₙ + ΣFₑ,⊥ − S_j(Pₙ₋₁)/F.
+  Pₙ₋₁,t = [½W(y sin α − Δx cos α) + Pₙ Mₙ − Qₙ Δx − T · 2Δx/3 + ΣMₑ] / Lₙ, with T = ½ σt Δx the tension
+  of the base in a triangle, not divided by F (R01-33, RF-5);
+- sliding, forces along and across the base: first without the joint below,
+  Pₙ₋₁,s = W sin α + Pₙ + ΣFₑ,∥ − S_b(W cos α + Qₙ + ΣFₑ,⊥)/F; only if that is positive, the root of
+  W sin α + Pₙ + ΣFₑ,∥ − Pₙ₋₁ − S_b(Rₙ)/F = 0 with Rₙ = W cos α + Qₙ + ΣFₑ,⊥ − S_j(Pₙ₋₁)/F, the base resisting
+  nothing once Rₙ ≤ 0 (R01-33, RF-4 and RF-6).
 
 S_j and S_b are the shear forces of the toppling joint and of the base for a normal force on their contact
 (OGR-CoreBlock 005, ``shear_force`` and ``JointStrength``; with the design values of OGR-CoreBlock 009): the
-joints are fully mobilized. The block is stable if neither force is positive (it passes 0 down), topples if the toppling one
-is the larger and slides otherwise. A block that topples pushes the one below at the top of their contact,
+joints are fully mobilized. The three rules of R01-33 are those of the program of reference (its table of the blocks
+and 18 batch cases with cohesion and tension up to 150 kPa, the review R01-33), the ones its block flexure toppling
+follows too (R01-01): without them a block that nothing pushes slid on a base that the cohesion of its joint below
+unloaded, and dragged the blocks below with it.
+
+The block is stable if neither force is positive (it passes 0 down), topples if the toppling one is the larger and
+slides otherwise. A block that topples pushes the one below at the top of their contact,
 one that slides at 0.75 of that height (the ratio of the point of application of the reference program;
 spec 008 makes it a datum of the loads, RF-16). The toe has no block below: its forces are those of a support on its face
 without shear (the toppling one over its height, for the report only).
@@ -318,10 +325,12 @@ class _Blocks:
         heights, tops, lowers = self.section.heights, self.top, self.lower
         drives, alongs, acrosses, points = self.drive, self.along, self.across, self.points
         above, above_mode = 0.0, STABLE
-        resisting = base.tension * dx * 0.5 / factor * 2.0 * dx / 3.0
+        # R01-33, RF-5: the tension of the base in a triangle, ½·σt·Δx at 2Δx/3, not divided by F
+        resisting = base.tension * dx * 0.5 * 2.0 * dx / 3.0
         pattern = [] if self.cohesive else None
-        # the needs with the strengths and F bound once for the walk (``flexure``)
-        slide_on_base = slider(joint, base, dx, factor)
+        # the needs with the strengths and F bound once for the walk (``flexure``); the base opens when the shear of
+        # the joint below takes its whole normal force (R01-33, RF-6)
+        slide_on_base = slider(joint, base, dx, factor, open_base=True)
         need = 0.0
         for i in range(hi, lo - 1, -1):
             top = tops[i] if i < hi else 0.0
@@ -340,7 +349,9 @@ class _Blocks:
             across = acrosses[i] + shear
             if i > lo:
                 topple = toppling_need(drives[i], above, height, shear, dx, resisting, lowers[i])
-                slide = slide_on_base(along, across, lowers[i])
+                # R01-33, RF-4: first without the shear of the joint below; only a block that needs a force takes it
+                loose = along - base.shear(across, dx) / factor
+                slide = slide_on_base(along, across, lowers[i]) if loose > 0.0 else loose
             else:  # the toe: a support on its face, without shear
                 topple = toppling_need(drives[i], above, height, shear, dx, resisting, heights[i])
                 slide = along - base.shear(across, dx) / factor
@@ -669,6 +680,8 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
             else:
                 normal = row.across - below
                 shear = base.shear(normal, dx) / fs if row.mode == SLIDING else row.along - row.passed
+                if row.mode == SLIDING and not flexure and types[i] != TOE and normal <= 0.0:
+                    shear = 0.0  # R01-33, RF-6: the joint below lifts the base, which resists nothing
                 if base.above_70(normal, dx):
                     above.add("base")
                 forces = {"toppling_force": row.toppling, "sliding_force": row.sliding, "flexural_force": None,

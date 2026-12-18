@@ -224,15 +224,24 @@ def sliding_need(along: float, across: float, contact: float, factor: float, joi
     return slider(joint, base, width, factor)(along, across, contact)
 
 
-def slider(joint, base, width: float, factor: float) -> Callable[[float, float, float], float]:
+def slider(joint, base, width: float, factor: float, open_base: bool = False) -> Callable[[float, float, float], float]:
     """:func:`sliding_need` with the joint, the base, the width and F bound: the walk of a group calls it for every
-    block at one F (``analysis``)."""
+    block at one F (``analysis``).
+
+    ``open_base`` (the block toppling, R01-33, RF-6): the base resists nothing once the shear of the joint below takes
+    its whole normal force, N ≤ 0, as the shear function of the base of the theory of toppling of the program of
+    reference with its constraint S ≥ 0 (its 15 cases of the review R01-33 with cohesion up to 150 kPa). Without it, the
+    line of Mohr-Coulomb of the base goes on under tension down to S = 0 (``_Strength.shear``; spec 006, decision 5);
+    the other models give no strength under tension either way."""
+
+    def base_shear(normal: float) -> float:
+        return 0.0 if open_base and normal <= 0.0 else base.shear(normal, width)
 
     if not (joint.linear and base.linear):
         def root(along: float, across: float, contact: float) -> float:
             def rest(p: float) -> float:
                 normal = across - joint.shear(p, contact) / factor
-                return along - p - base.shear(normal, width) / factor
+                return along - p - base_shear(normal) / factor
 
             return float(brentq(rest, -BRACKET, BRACKET, xtol=1e-12, rtol=1e-14, maxiter=1000))
 
@@ -242,6 +251,8 @@ def slider(joint, base, width: float, factor: float) -> Callable[[float, float, 
     # that of the base stops (P₂): the first root from the left, in closed form (the one a bracketing search finds)
     jc, jf = joint.cohesion, joint.friction
     bc, bf = base.cohesion * width, base.friction
+    if open_base:
+        return _open_need(jc, jf, bc, bf, factor)
 
     def need(along: float, across: float, contact: float) -> float:
         held = bc + bf * across
@@ -262,6 +273,36 @@ def slider(joint, base, width: float, factor: float) -> Callable[[float, float, 
         at_start, at_lift = alone - start, along - lift
         if at_lift <= 0.0:
             return start + at_start * (lift - start) / (at_start - at_lift)
+        return along
+
+    return need
+
+
+def _open_need(jc: float, jf: float, bc: float, bf: float, factor: float) -> Callable[[float, float, float], float]:
+    """:func:`slider` of Mohr-Coulomb with ``open_base`` (R01-33, RF-6), in closed form: r(P) = along − P − S_b(N)/F with
+    N = across − max(0, c_j·A + P tan φ_j)/F and S_b(N) = c_b·Δx + N tan φ_b while N > 0, nil after. r falls along a
+    line until the joint starts to shear (P₁ = −c_j·A / tan φ_j), along another until the base opens (N = 0, at
+    P₀ = (across·F − c_j·A) / tan φ_j), and with slope −1 after it; at P₀ it rises by c_b·Δx/F. The first root from the
+    left: on the first two lines if r reaches 0 before P₀; otherwise along, where r ≥ c_b·Δx/F > 0 just past P₀ meets 0.
+    ``bc`` is c_b·Δx, ``bf`` tan φ_b."""
+
+    def strength(normal: float) -> float:
+        return bc + bf * normal if normal > 0.0 else 0.0
+
+    def need(along: float, across: float, contact: float) -> float:
+        held = jc * contact
+        alone = along - strength(across) / factor  # r + P while the joint does not shear
+        if jf <= 0.0:  # the joint gives a constant shear, or none
+            shear = held / factor if held > 0.0 else 0.0
+            return along - strength(across - shear) / factor
+        start = -held / jf
+        if alone <= start:
+            return alone
+        opening = (across * factor - held) / jf
+        if opening > start:
+            at_start, at_open = alone - start, along - opening - bc / factor
+            if at_open <= 0.0:  # r is a line between P₁ and P₀
+                return start + at_start * (opening - start) / (at_start - at_open)
         return along
 
     return need
