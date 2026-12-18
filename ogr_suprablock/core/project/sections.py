@@ -157,6 +157,8 @@ STANDARD_NAMES: dict[str, str] = {
     "none": "No standard", "eurocode_7_da1_c1": "Eurocode 7, Design Approach 1, Combination 1",
     "eurocode_7_da1_c2": "Eurocode 7, Design Approach 1, Combination 2",
     "eurocode_7_da2": "Eurocode 7, Design Approach 2", "eurocode_7_da3": "Eurocode 7, Design Approach 3",
+    # the short name of OGR-CoreBlock's editor (its v0.1.17; review R01-20, RF-1)
+    "bs_8006_1_2010_section_7": "BS 8006-1:2010, reinforced slopes",
 }
 
 

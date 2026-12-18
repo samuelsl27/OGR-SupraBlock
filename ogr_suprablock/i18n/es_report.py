@@ -76,6 +76,7 @@ ES.update({
     "Eurocode 7, Design Approach 1, Combination 1": "Eurocódigo 7, enfoque 1, combinación 1",
     "Eurocode 7, Design Approach 1, Combination 2": "Eurocódigo 7, enfoque 1, combinación 2",
     "Eurocode 7, Design Approach 2": "Eurocódigo 7, enfoque 2", "Eurocode 7, Design Approach 3": "Eurocódigo 7, enfoque 3",
+    "BS 8006-1:2010, reinforced slopes": "BS 8006-1:2010, taludes reforzados",
     "Permanent actions": "Acciones permanentes", "Variable actions": "Acciones variables",
     "Material parameters": "Parámetros del material", "Resistance": "Resistencia", "Anchorage": "Anclajes",
     "Effective cohesion": "Cohesión efectiva", "Coefficient of shearing resistance": "Coeficiente de rozamiento",

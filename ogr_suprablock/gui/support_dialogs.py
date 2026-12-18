@@ -132,8 +132,12 @@ class BoltPropertiesPage(QWidget):
 
         users = {key: (tuple(u["patterns"]), tuple(u["spot_bolts"])) for key, u in got["users"].items()
                  if u["patterns"] or u["spot_bolts"]}
+        from ogr_suprablock.gui.factor_uses import FACTOR_USES
+
+        # the tab of partial factors says what each acts on, as the dialog of standards (review R01-20, RF-2)
         self.editor = _properties_editor_class()([_to_editor(p) for p in got["support"]["bolt_properties"]],
-                                                 units=units, standard=standard or NONE)
+                                                 units=units, standard=standard or NONE,
+                                                 factor_uses=FACTOR_USES)
         self.editor.users = users
         self.editor.set_used(users)
         layout = QVBoxLayout(self)

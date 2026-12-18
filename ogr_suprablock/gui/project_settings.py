@@ -454,7 +454,10 @@ class DesignStandardPage(QWidget):
         if self.editor is not None:
             self.layout_.removeWidget(self.editor)
             self.editor.deleteLater()
-        self.editor = DesignStandardEditor(users, chosen["name"])
+        from ogr_suprablock.gui.factor_uses import FACTOR_USES
+
+        # what each factor acts on, under the table and in its rows (review R01-20, RF-2; OGR-CoreBlock 016, RF-34)
+        self.editor = DesignStandardEditor(users, chosen["name"], factor_uses=FACTOR_USES)
         # the long names of Eurocode 7 would widen the dialog past 1366 px: the list of «Start from» shows
         # what fits, and the whole name in its drop-down (B8; spec 001, 1366 × 768)
         self.editor.base_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
