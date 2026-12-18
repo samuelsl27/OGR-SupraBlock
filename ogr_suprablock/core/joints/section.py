@@ -9,7 +9,7 @@ Written in internal units::
                      "water": {"apply", "pressure"}}],
      "families": [{"key", "name", "colour", "included",
                    "planar": {"lateral_limits"},
-                   "toppling": {"spacing", "lateral_limits", "base_property"},
+                   "toppling": {"spacing", "lateral_limits", "base_property", "spacing_distribution"},
                    "orientations": [{"dip", "dip_direction", "property"}]}]}
 
 The fingerprint of the model leaves out what no result uses: names and colours; of an excluded set,
@@ -125,7 +125,8 @@ class JointsSection:
     def _family(self, data: Any, path: str) -> Family:
         data = expect_object(data, path, _FAMILY)
         planar = expect_object(data["planar"], f"{path}.planar", ("lateral_limits",))
-        toppling = expect_object(data["toppling"], f"{path}.toppling", ("spacing", "lateral_limits", "base_property"))
+        toppling = expect_object(data["toppling"], f"{path}.toppling",
+                                 ("spacing", "lateral_limits", "base_property", "spacing_distribution"))
         orientations = [_orientation(item, f"{path}.orientations[{row}]")
                         for row, item in enumerate(_list(data["orientations"], f"{path}.orientations"))]
         method, option = _family_statistics(data["statistics"], f"{path}.statistics")
@@ -136,7 +137,9 @@ class JointsSection:
             expect_number(toppling["spacing"], f"{path}.toppling.spacing"),
             expect_number(toppling["lateral_limits"], f"{path}.toppling.lateral_limits"),
             expect_text(toppling["base_property"], f"{path}.toppling.base_property"), tuple(orientations), method,
-            option)
+            option,
+            # review R01-31, RF-1 (format 21)
+            read_optional(toppling["spacing_distribution"], f"{path}.toppling.spacing_distribution"))
 
     def _orientations(self, data: Any, path: str) -> tuple[Orientation, ...]:
         return tuple(_orientation(item, f"{path}[{row}]") for row, item in enumerate(_list(data, path)))
@@ -178,7 +181,8 @@ class JointsSection:
                 "planar": {"lateral_limits": float(family.planar_lateral_limits)},
                 "toppling": {"spacing": float(family.toppling_spacing),
                              "lateral_limits": float(family.toppling_lateral_limits),
-                             "base_property": family.base_property},
+                             "base_property": family.base_property,
+                             "spacing_distribution": write_optional(family.spacing_stats)},
                 "orientations": [_write_orientation(o) for o in family.orientations],
                 "statistics": {"method": family.statistics, "fisher_option": family.fisher_option}}
 
@@ -261,6 +265,11 @@ def kept_family_statistics(family: Family | None, item: Any) -> Any:
     if "statistics" not in item:
         item["statistics"] = written["statistics"] if written is not None else \
             {"method": Family("", "", "").statistics, "fisher_option": Family("", "", "").fisher_option}
+    # review R01-31: the distribution of the spacing, kept as well when the set is given without it
+    toppling = item.get("toppling")
+    if isinstance(toppling, dict) and "spacing_distribution" not in toppling:
+        kept = family.spacing_stats if family is not None and family.key != BASAL_KEY else None
+        item["toppling"] = {**toppling, "spacing_distribution": write_optional(kept)}
     if isinstance(item.get("orientations"), list):
         rows = written["orientations"] if written is not None else []
         item["orientations"] = [
@@ -271,6 +280,8 @@ def kept_family_statistics(family: Family | None, item: Any) -> Any:
 
 def _without_statistics(family: dict) -> None:
     del family["statistics"]
+    if "toppling" in family:  # review R01-31: the distribution of the spacing, as the others
+        del family["toppling"]["spacing_distribution"]
     for orientation in family["orientations"]:
         del orientation["statistics"]
 

@@ -13,6 +13,8 @@
 > OGR-CoreBlock (2026-12-17)**: la tabla común numera sus filas con el número de la junta en el proyecto
 > (`set_first_number`, de la `v0.1.11`), y el rótulo «Juntas 5–8» se quita (RF-7, decisión 10). La paleta de las familias
 > nuevas es la del núcleo (`ogr_coreblock.colours`) y la caja de valores devuelve el dato tal cual sin comparación propia.
+> **Cambiada por R01-31 (2026-12-18)**: en un análisis probabilístico, el espaciado del vuelco de cada familia toma una
+> distribución, con su botón junto al espaciado (`toppling.spacing_distribution`, formato 21); la familia basal no.
 
 ## Dependencias
 

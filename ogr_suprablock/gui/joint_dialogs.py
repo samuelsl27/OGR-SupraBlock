@@ -167,7 +167,17 @@ class JointOrientationsEditor(QWidget):
         toppling = QGroupBox(tr("Toppling analysis settings"))
         self.toppling_group = toppling
         form = QFormLayout(toppling)
-        form.addRow(tr("Joint spacing:"), self.spacing)
+        #: the distribution of the spacing (review R01-31, RF-1, RF-4): only in a probabilistic analysis
+        self.spacing_button = None
+        if probabilistic:
+            from ogr_suprablock.gui.probabilistic.distribution import beside
+
+            row, self.spacing_button = beside(self.spacing, "toppling.spacing", Quantity.LENGTH, self.units, None,
+                                              lambda: tr("Joint spacing"))
+            self.spacing_button.changed.connect(self._edited)
+            form.addRow(tr("Joint spacing:"), row)
+        else:
+            form.addRow(tr("Joint spacing:"), self.spacing)
         form.addRow(tr("Toppling joint lateral limits:"), self.toppling_limits)
         form.addRow(tr("Base joint property:"), self.base)
         settings = QHBoxLayout()
@@ -301,6 +311,8 @@ class JointOrientationsEditor(QWidget):
                            (self.toppling_limits, family.toppling_lateral_limits)):
             box.set_internal(value)
         self.base.setCurrentIndex(max(self.base.findData(family.base_property), 0))
+        if self.spacing_button is not None:  # review R01-31: the basal joint set has no spacing
+            self.spacing_button.set_distribution(None if basal else family.spacing_stats)
         if self.probabilistic:  # spec 012, RF-3, RF-20
             self.table.set_statistics(family.statistics, family.fisher_option)
         self.table.set_rows([_row_of(o) for o in family.orientations])
@@ -331,7 +343,9 @@ class JointOrientationsEditor(QWidget):
                        toppling_spacing=self.spacing.internal_value(),
                        toppling_lateral_limits=self.toppling_limits.internal_value(),
                        base_property=self.base.currentData() or family.base_property,
-                       orientations=self._orientations(), **self._statistics(family))
+                       orientations=self._orientations(), **self._statistics(family),
+                       spacing_stats=self.spacing_button.distribution if self.spacing_button is not None
+                       else family.spacing_stats)
 
     def _sync(self) -> None:
         """Keep what the fields show in the set shown (a box set from code emits nothing)."""

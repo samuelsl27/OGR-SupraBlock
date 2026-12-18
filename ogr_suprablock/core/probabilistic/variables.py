@@ -13,6 +13,10 @@ from 0), with two columns, ``.dip`` and ``.dip_direction``. A datum that is not 
 length, a crack that does not exist, the groundwater elevation with another method, a set excluded) keeps its
 distribution and is not sampled (RF-2, casos límite).
 
+With review R01-31 (RF-1, RF-3): the spacing of the toppling of an included set (``spacing.f1``), one value per sample
+for all its joints, only with the toppling active; and the parameters of a bolt property some pattern or spot bolt uses
+(``bolt.b1.tensile_capacity``: those ``bolt_variables`` gives), one value per sample for all its bolts.
+
 With the persistence of spec 013 (its RF-3, RF-4, decision 7): the length of joint 1 and of joint 2
 (``persistence.joint_1``, ``persistence.joint_2``) when ticked with a distribution that varies, and with large spacing
 the position of the point where the joints meet on the face (``persistence.position``), uniform from 0 (crest) to 1
@@ -262,6 +266,37 @@ def _orientation_variables(project) -> list[Variable]:
     return out
 
 
+def _spacing_variables(project) -> list[Variable]:
+    """The spacing of the toppling of each included set with a distribution that varies (review R01-31, RF-1): only
+    with the toppling active, which alone uses it."""
+
+    if not project.section("settings").analyses.get("toppling", False):
+        return []
+    out = []
+    for family in project.section("joints").families:
+        if family.included and family.spacing_stats is not None and family.spacing_stats.varies():
+            out.append(_scalar(f"spacing.{family.key}", say("probabilistic.spacing", name=family.name), "length",
+                               family.spacing_stats, family.toppling_spacing))
+    return out
+
+
+def _bolt_variables(project) -> list[Variable]:
+    """The parameters of each bolt property in use with a distribution that varies (review R01-31, RF-3)."""
+
+    from ogr_suprablock.core.sensitivity.variables import bolt_parameter_name
+    from ogr_suprablock.core.support.model import bolt_variables
+
+    out = []
+    for prop in project.section("support").used_properties():
+        for found in bolt_variables(prop):
+            distribution = of(prop.distributions, found.key)
+            if distribution is None or not distribution.varies():
+                continue
+            name = say("probabilistic.bolt", name=prop.name, what=bolt_parameter_name(prop, found.key))
+            out.append(_scalar(f"bolt.{prop.key}.{found.key}", name, found.quantity, distribution, found.value))
+    return out
+
+
 def _bench_variables(project) -> list[Variable]:
     """The lengths of the joints and the position of their intersection (spec 013, RF-3, RF-4)."""
 
@@ -284,11 +319,12 @@ def _bench_variables(project) -> list[Variable]:
 
 def random_variables(project) -> tuple[tuple[Variable, ...], tuple]:
     """The random variables of ``project`` (RF-2, RF-3, RF-6) in the order of the work flow (slope, water, loads,
-    properties, orientations) and the correlations of RF-4. Raises :class:`ProjectError` for a distribution that
-    its mean does not define, naming the variable."""
+    properties, orientations, the spacing of the sets, the bolts) and the correlations of RF-4. Raises
+    :class:`ProjectError` for a distribution that its mean does not define, naming the variable."""
 
     properties, correlations = _property_variables(project)
-    return (tuple(_section_variables(project) + properties + _orientation_variables(project) + _bench_variables(project)),
+    return (tuple(_section_variables(project) + properties + _orientation_variables(project)
+                  + _spacing_variables(project) + _bolt_variables(project) + _bench_variables(project)),
             tuple(correlations))
 
 
@@ -366,6 +402,12 @@ def sample_project(project, names: Sequence[str], values: Sequence[float]):
             joints_changes.setdefault(("property", parts[1]), {})[parts[2]] = float(value)
         elif head == "orientation":
             joints_changes.setdefault(("orientation", f"{parts[1]}.{parts[2]}"), {})[parts[3]] = float(value)
+        elif head == "spacing":  # review R01-31, RF-1: the spacing of the set, for all its joints
+            joints_changes.setdefault(("spacing", parts[1]), {})["toppling_spacing"] = float(value)
+        elif head == "bolt":  # review R01-31, RF-3: the parameter of the property, for all its bolts
+            from ogr_suprablock.core.support.model import with_bolt_value
+
+            sections["support"] = with_bolt_value(section("support"), parts[1], parts[2], value)
         elif head == "persistence":  # spec 013
             bench = section("bench")
             found = bench.persistence
@@ -378,7 +420,7 @@ def sample_project(project, names: Sequence[str], values: Sequence[float]):
             raise KeyError(name)
     if joints_changes:
         sections["joints"] = _joints_with(section("joints"), joints_changes)
-    support = project.section("support")
+    support = section("support")
     if any(p.optimize for p in support.patterns):
         sections["support"] = replace(support, patterns=tuple(replace(p, optimize=False) for p in support.patterns))
     for key, value in sections.items():
@@ -404,8 +446,11 @@ def _joints_with(joints: Joints, changes: dict) -> Joints:
         properties[i] = replace(prop, parameters=parameters)
 
     def moved(family):
+        spacing = changes.get(("spacing", family.key))
+        if spacing:
+            family = replace(family, **spacing)
         orientations = list(family.orientations)
-        changed = False
+        changed = bool(spacing)
         for row, orientation in enumerate(orientations):
             found = changes.get(("orientation", f"{family.key}.{row}"))
             if found:
@@ -429,6 +474,7 @@ def sample_problem(project) -> Said | None:
     from ogr_suprablock.core.loads.model import check_loads
     from ogr_suprablock.core.messages import FieldError
     from ogr_suprablock.core.slope.model import check_slope
+    from ogr_suprablock.core.support.model import check_support
     from ogr_suprablock.core.water.model import check_water
 
     try:
@@ -436,6 +482,7 @@ def sample_problem(project) -> Said | None:
         check_water(project.section("water"))
         check_loads(project.section("loads"))
         check_joints(project.section("joints"))
+        check_support(project.section("support"))  # review R01-31: a sampled capacity
     except FieldError as error:
         return error.said
     return None
@@ -458,10 +505,13 @@ def fingerprint_data(project) -> dict | None:
         return {k: write_distribution(d) for k, d in found}
 
     def family(f):
-        return {"method": f.statistics, "option": f.fisher_option,
-                "rows": [[write_distribution(o.dip_stats) if o.dip_stats else None,
-                          write_distribution(o.dip_direction_stats) if o.dip_direction_stats else None, o.fisher]
-                         for o in f.orientations]}
+        found = {"method": f.statistics, "option": f.fisher_option,
+                 "rows": [[write_distribution(o.dip_stats) if o.dip_stats else None,
+                           write_distribution(o.dip_direction_stats) if o.dip_direction_stats else None, o.fisher]
+                          for o in f.orientations]}
+        if f.spacing_stats is not None:  # review R01-31: without it, the fingerprint of format 20
+            found["spacing"] = write_distribution(f.spacing_stats)
+        return found
 
     found = {"sampling": settings.sampling, "samples": int(settings.samples),
              "seed": int(settings.seed) if settings.constant_seed else None,
@@ -476,6 +526,9 @@ def fingerprint_data(project) -> dict | None:
     bench = _bench_fingerprint(project)
     if bench is not None:  # without it, the fingerprint of format 12 (spec 013)
         found["bench"] = bench
+    bolts = {p.key: written(p.distributions) for p in project.section("support").bolt_properties if p.distributions}
+    if bolts:  # review R01-31: without any, the fingerprint of format 20
+        found["bolts"] = bolts
     return found
 
 

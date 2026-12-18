@@ -214,6 +214,7 @@ MESSAGES: dict[str, str] = {
     "sensitivity.joint": "Joint {number} ({orientation}) · {what}",
     "sensitivity.basal": "Basal joint B{row} ({orientation}) · {what}",
     "sensitivity.base": "Base of joint {number} · {what}",
+    "sensitivity.bolt": "Bolt property «{name}» · {what}",  # review R01-31, RF-2
     "sensitivity.no_variable": "{path}: the block has no variable «{found}»",
     "sensitivity.same_ends": "{path}: «from» and «to» must be different",
     "sensitivity.intervals": "{path}: the number of intervals must be a whole number from 1 to 1000, not {found}",
@@ -282,6 +283,9 @@ MESSAGES: dict[str, str] = {
     "probabilistic.point_load": "Point load {number} · magnitude",
     "probabilistic.joint": "Joint {number} · {what}",
     "probabilistic.basal": "Basal joint B{row} · {what}",
+    # review R01-31, RF-1, RF-3
+    "probabilistic.spacing": "Joint set «{name}» · spacing",
+    "probabilistic.bolt": "Bolt property «{name}» · {what}",
     # the persistence analysis and the bench design (spec 013)
     "bench.positive": "{path}: it must be a number greater than 0, not {found}",
     "bench.angle": "{path}: the angle must be greater than 0° and at most {top}°, not {found}",

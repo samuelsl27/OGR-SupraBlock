@@ -25,14 +25,17 @@ def _ok(dialog) -> None:
 
 def test_the_menu_support_has_its_four_actions_in_order():
     """RF-23, rule 3: the four dialogs in «Support», in the command search by their English names; and, after the
-    spot bolts, placing one with a click (review R01-25, RF-8)."""
+    spot bolts, placing one with a click (review R01-25, RF-8); after the properties, their statistics (review R01-31,
+    RF-4: grey but in a probabilistic analysis)."""
 
     with program() as app:
         window = app.new_project()
         texts = [a.text() for a in window.menus["support"].actions() if not a.isSeparator()]
-        assert texts == ["Bolt Properties…", "Bolt Patterns…", "Spot Bolts…", "Place Spot Bolt", "Shotcrete…"]
+        assert texts == ["Bolt Properties…", "Bolt Statistics…", "Bolt Patterns…", "Spot Bolts…", "Place Spot Bolt",
+                         "Shotcrete…"]
         for key in ("bolt_properties", "bolt_patterns", "spot_bolts", "place_spot_bolt", "shotcrete"):
             assert window.actions_by_key[key].isEnabled()
+        assert not window.actions_by_key["bolt_statistics"].isEnabled()
 
 
 def test_the_bolt_properties_are_edited_with_the_common_editor_and_one_in_use_says_who():

@@ -58,8 +58,9 @@ def _change(workspace: Workspace, project_id: str, step: str, changes: Mapping[s
 def bolt_properties_set(workspace: Workspace, project_id: str, properties: Sequence[Mapping[str, Any]],
                         compute: bool | None = None) -> dict:
     """«Support > Bolt Properties…» (RF-4): the whole list, each as the file writes it (``key``, ``name``, ``colour``,
-    ``kind``, ``parameters``, ``table``, ``active``, ``use_efficiency``, ``efficiency``, ``use_shear``); one step «Bolt
-    properties». A property in use cannot be left out."""
+    ``kind``, ``parameters``, ``table``, ``active``, ``use_efficiency``, ``efficiency``, ``use_shear`` and, in a
+    probabilistic analysis, ``statistics``: the distributions of its parameters, review R01-31; a property given without
+    them keeps those of its key); one step «Bolt properties». A property in use cannot be left out."""
 
     current = workspace.get(project_id).project.section("support")
     kept = {p.get("key") for p in properties if isinstance(p, Mapping)}

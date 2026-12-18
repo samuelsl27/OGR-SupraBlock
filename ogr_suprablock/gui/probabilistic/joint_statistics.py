@@ -10,6 +10,9 @@ from the first; «3σ» puts both relative limits at three deviations from the m
 010, ``three_sigma``). Whether a distribution is defined with its mean is asked to the core (``problem``), and the
 first that is not greys Apply with its reason (B6). :meth:`values` gives the properties as ``joint_properties_set``
 takes them.
+
+The table and its commands are :class:`StatisticsTable`, which «Support > Bolt Statistics…» shares (review R01-31,
+``bolt_statistics``): each kind says only its rows and its values.
 """
 
 from __future__ import annotations
@@ -45,63 +48,31 @@ PROPERTY, PARAMETER, KIND, MEAN, STD, MINIMUM, MAXIMUM = range(7)
 _SPLIT = re.compile(r"[\t;]")
 
 
-class JointStatisticsEditor(QWidget):
-    """``joints`` as ``joints_get`` gives them, ``units`` of the project."""
+class StatisticsTable(QWidget):
+    """The table of the distributions of the parameters of some properties (spec 012, RF-5; review R01-31, RF-4): one
+    row per parameter, filled by :meth:`_fill` of each kind (the joints, the bolts) with :meth:`_add_row`; the commands,
+    the units and the reason are common. ``note`` says what the table is; ``owner`` titles its first column."""
 
     changed = Signal()
 
-    def __init__(self, joints: dict, units: Units, parent=None) -> None:
+    def __init__(self, units: Units, note: str, owner: str, name: str, parent=None) -> None:
         super().__init__(parent)
-        from ogr_coreblock.ui.editors.distribution import distribution_name
-        from ogr_coreblock.ui.editors.joint_properties import parameter_name
-
         self.units = units
-        self.joints = JOINTS.read(joints, "joints")
         #: (property key, parameter key, quantity, power, mean) of each row
         self.rows: list[tuple[str, str, Quantity, float, float]] = []
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        note = QLabel(tr("The variables of the joint properties. The mean is the value of each parameter, given in "
-                         "«Joints > Properties…»; the minimum and the maximum are relative to it."))
-        note.setWordWrap(True)
-        layout.addWidget(note)
+        label = QLabel(note)
+        label.setWordWrap(True)
+        layout.addWidget(label)
         self.table = QTableWidget(0, 7)
-        self.table.setObjectName("joint_statistics_table")
+        self.table.setObjectName(name)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         fit_columns(self.table)  # R01-14: every column whole, the long headers on two lines
-        self.table.setHorizontalHeaderLabels([tr("Joint property"), tr("Parameter"), tr("Distribution"), tr("Mean"),
+        self.table.setHorizontalHeaderLabels([owner, tr("Parameter"), tr("Distribution"), tr("Mean"),
                                               tr("Std. Dev."), tr("Rel. min"), tr("Rel. max")])
         self._filling = True
-        for prop in self.joints.properties:
-            info = MODELS[MODEL_KEYS[prop.model]]
-            values = prop.values()
-            items = [(p, float(values[slot])) for slot, p in enumerate(info.parameters)] + [(WAVINESS, prop.waviness)]
-            for parameter, mean in items:
-                key = WAVINESS_KEY if parameter is WAVINESS else parameter.key
-                quantity, compound = quantity_of(parameter.unit)
-                power = 1.0 - float(values[1]) if compound else 1.0
-                row = self.table.rowCount()
-                self.table.insertRow(row)
-                self.rows.append((prop.key, key, quantity, power, mean))
-                for column, text in ((PROPERTY, prop.name),
-                                     (PARAMETER, parameter_name("waviness_angle" if key == WAVINESS_KEY else key))):
-                    item = QTableWidgetItem(text)
-                    item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
-                    self.table.setItem(row, column, item)
-                combo = QComboBox()
-                for name, kind in KINDS.items():
-                    combo.addItem(distribution_name(kind), name)
-                combo.currentIndexChanged.connect(self._edited)
-                self.table.setCellWidget(row, KIND, combo)
-                found = of(prop.distributions, key) or Distribution()
-                combo.setCurrentIndex(max(combo.findData(found.kind), 0))
-                mean_item = QTableWidgetItem(self._shown(mean, row))
-                mean_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
-                mean_item.setToolTip(tr("Give it in «Joints > Properties…»"))
-                self.table.setItem(row, MEAN, mean_item)
-                for column, value in ((STD, found.std), (MINIMUM, found.relative_minimum),
-                                      (MAXIMUM, found.relative_maximum)):
-                    self.table.setItem(row, column, QTableWidgetItem(self._shown(value, row)))
+        self._fill()
         self._filling = False
         self.table.itemChanged.connect(self._edited)
         layout.addWidget(self.table, 1)
@@ -123,6 +94,47 @@ class JointStatisticsEditor(QWidget):
         layout.addWidget(self.reason)
         self.setMinimumWidth(760)
         self._edited()
+
+    def _fill(self) -> None:
+        raise NotImplementedError
+
+    def _add_row(self, owner: tuple[str, str], parameter: tuple[str, str], quantity: Quantity, power: float,
+                 mean: float, found: Distribution | None, where: str) -> None:
+        """A row: the property (key, name), the parameter (key, name), its quantity, the power of a compound unit, its
+        mean (read only: ``where`` says where it is given) and its distribution."""
+
+        from ogr_coreblock.ui.editors.distribution import distribution_name
+
+        found = found or Distribution()
+        row = self.table.rowCount()
+        self.table.insertRow(row)
+        self.rows.append((owner[0], parameter[0], quantity, power, mean))
+        for column, text in ((PROPERTY, owner[1]), (PARAMETER, parameter[1])):
+            item = QTableWidgetItem(text)
+            item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
+            self.table.setItem(row, column, item)
+        combo = QComboBox()
+        for name, kind in KINDS.items():
+            combo.addItem(distribution_name(kind), name)
+        combo.currentIndexChanged.connect(self._edited)
+        self.table.setCellWidget(row, KIND, combo)
+        combo.setCurrentIndex(max(combo.findData(found.kind), 0))
+        mean_item = QTableWidgetItem(self._shown(mean, row))
+        mean_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
+        mean_item.setToolTip(where)
+        self.table.setItem(row, MEAN, mean_item)
+        for column, value in ((STD, found.std), (MINIMUM, found.relative_minimum), (MAXIMUM, found.relative_maximum)):
+            self.table.setItem(row, column, QTableWidgetItem(self._shown(value, row)))
+
+    def _by_property(self) -> dict[str, dict]:
+        """The distributions of the rows, by property and parameter, as the file writes them (none: left out)."""
+
+        found: dict[str, dict] = {}
+        for row, (prop, key, _q, _p, _m) in enumerate(self.rows):
+            distribution = self.distribution(row)
+            if distribution.kind != "none":
+                found.setdefault(prop, {})[key] = write_distribution(distribution)
+        return found
 
     # ---- numbers in the units of the user
     def _shown(self, value: float, row: int) -> str:
@@ -223,14 +235,44 @@ class JointStatisticsEditor(QWidget):
                 return tr("{field}: {reason}").format(field=label, reason=reason.render(tr))
         return ""
 
+    def set_units(self, units: Units) -> None:
+        values = [[self._internal(r, c) for c in (MEAN, STD, MINIMUM, MAXIMUM)] for r in range(self.table.rowCount())]
+        self.units = units
+        self._filling = True
+        for row, numbers in enumerate(values):
+            for column, value in zip((MEAN, STD, MINIMUM, MAXIMUM), numbers):
+                self.table.item(row, column).setText(self._shown(value, row))
+        self._filling = False
+
+
+class JointStatisticsEditor(StatisticsTable):
+    """``joints`` as ``joints_get`` gives them, ``units`` of the project."""
+
+    def __init__(self, joints: dict, units: Units, parent=None) -> None:
+        self.joints = JOINTS.read(joints, "joints")
+        super().__init__(units, tr("The variables of the joint properties. The mean is the value of each parameter, "
+                                   "given in «Joints > Properties…»; the minimum and the maximum are relative to it."),
+                         tr("Joint property"), "joint_statistics_table", parent)
+
+    def _fill(self) -> None:
+        from ogr_coreblock.ui.editors.joint_properties import parameter_name
+
+        for prop in self.joints.properties:
+            info = MODELS[MODEL_KEYS[prop.model]]
+            values = prop.values()
+            items = [(p, float(values[slot])) for slot, p in enumerate(info.parameters)] + [(WAVINESS, prop.waviness)]
+            for parameter, mean in items:
+                key = WAVINESS_KEY if parameter is WAVINESS else parameter.key
+                quantity, compound = quantity_of(parameter.unit)
+                power = 1.0 - float(values[1]) if compound else 1.0
+                self._add_row((prop.key, prop.name),
+                              (key, parameter_name("waviness_angle" if key == WAVINESS_KEY else key)), quantity, power,
+                              mean, of(prop.distributions, key), tr("Give it in «Joints > Properties…»"))
+
     def values(self) -> dict:
         """The properties with their distributions, as ``joint_properties_set`` takes them."""
 
-        by_property: dict[str, dict] = {}
-        for row, (prop, key, _q, _p, _m) in enumerate(self.rows):
-            found = self.distribution(row)
-            if found.kind != "none":
-                by_property.setdefault(prop, {})[key] = write_distribution(found)
+        by_property = self._by_property()
         out = []
         for prop in self.joints.properties:
             written = JOINTS.write_property(prop)
@@ -240,12 +282,3 @@ class JointStatisticsEditor(QWidget):
             written["statistics"] = {**written["statistics"], "distributions": {**kept, **by_property.get(prop.key, {})}}
             out.append(written)
         return {"properties": out, "replacements": {}}
-
-    def set_units(self, units: Units) -> None:
-        values = [[self._internal(r, c) for c in (MEAN, STD, MINIMUM, MAXIMUM)] for r in range(self.table.rowCount())]
-        self.units = units
-        self._filling = True
-        for row, numbers in enumerate(values):
-            for column, value in zip((MEAN, STD, MINIMUM, MAXIMUM), numbers):
-                self.table.item(row, column).setText(self._shown(value, row))
-        self._filling = False

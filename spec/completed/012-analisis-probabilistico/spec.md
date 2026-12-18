@@ -2,7 +2,10 @@
 
 > Estado: hecha (2026-12-11), con el OK de la propietaria a la demostración. La propietaria pidió
 > reevaluarla contra el código y la bibliografía, planificarla y hacer todas sus tareas en una vez; contestó ese día
-> las dos dudas que ninguna fuente resolvía (decisiones 1 y 2).
+> las dos dudas que ninguna fuente resolvía (decisiones 1 y 2). **Cambiada por R01-31 (2026-12-18)**: toman
+> distribución el espaciado del vuelco de cada familia incluida (`spacing.<familia>`, con el vuelco activo) y los
+> parámetros de cada propiedad de bulón en uso (`bolt.<clave>.<parámetro>`, en «Sostenimiento > Estadística de
+> bulones…»); el formato 21 las guarda y la huella del probabilístico las toma solo si hay alguna (RF-2, RF-5, RF-22).
 
 ## Dependencias
 

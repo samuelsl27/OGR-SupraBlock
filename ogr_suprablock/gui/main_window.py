@@ -1062,6 +1062,15 @@ class MainWindow(QMainWindow):
         self._open_support(lambda got, units: BoltPropertiesPage(got, units, standard), lambda: tr("Bolt properties"),
                            "bolt_properties_set")
 
+    def do_bolt_statistics(self) -> None:
+        """Review R01-31, RF-4: the variables of the bolt properties in use in one table, applied as «Bolt
+        properties»."""
+
+        from ogr_suprablock.gui.probabilistic.bolt_statistics import BoltStatisticsEditor
+
+        self._open_support(lambda got, units: BoltStatisticsEditor(got, units), lambda: tr("Bolt Statistics"),
+                           "bolt_properties_set")
+
     def do_bolt_patterns(self) -> None:
         from ogr_suprablock.gui.support_dialogs import BoltPatternsEditor
 
@@ -1785,6 +1794,7 @@ class MainWindow(QMainWindow):
         probabilistic = self.probabilistic()
         only = tr("Only in a probabilistic analysis: choose it in «Project Settings > Statistics»")
         gate(actions["joint_statistics"], probabilistic, only)
+        gate(actions["bolt_statistics"], probabilistic, only)  # review R01-31, RF-4
         data = self.views.current(self.views.state.active) if self.views.state.active in self.views.tabs else None
         sampled = bool(data and "probabilistic" in data)
         gate(actions["show_mean_fs"], sampled, only if not probabilistic else

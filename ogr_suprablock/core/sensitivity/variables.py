@@ -16,7 +16,10 @@ A **variable** has a stable key, written in the project file (RF-15):
 - ``basal.<row>.<what>``: the orientation ``row`` of the basal joint set of a wedge with a basal joint (spec 004);
 - ``base.<n>.<what>``: the property of the base of toppling of the set of joint ``n`` (spec 006);
 - ``water.<group>.<field>`` and ``loads.<group>.<field>``: the water of spec 007 and the seismic load and the point
-  of application of spec 008.
+  of application of spec 008;
+- ``bolt.<key>.<parameter>``: a parameter of the bolt property ``key`` that some pattern or spot bolt uses (review
+  R01-31, RF-2: those ``bolt_variables`` of ``core.support.model`` gives). Unlike a joint property, the value reaches
+  **every bolt of that property**: a bolt is not of a block, and the program of reference sums all the bolts of it.
 
 A variable of a joint changes **only that joint** (decision 1 of the spec, the owner's): its property may be shared,
 so the model of the point gives the joint a copy of the property with the value changed. The ranges are those of the
@@ -58,8 +61,28 @@ PARAMETER_NAMES: dict[str, str] = {
     "d": "d",
 }
 #: every text of the interface the names of the variables carry as a field (rule 2: each has its Spanish)
+#: the names of the parameters of a bolt (review R01-31, RF-2), by the keys of ``BOLT_PARAMETERS`` of OGR-CoreBlock 008;
+#: the tensile capacity of a simple bolt is its force
+BOLT_PARAMETER_NAMES: dict[str, str] = {
+    "tensile_capacity": Term("tensile capacity"),
+    "plate_capacity": Term("plate capacity"),
+    "anchor_capacity": Term("anchor capacity"),
+    "bond_strength": Term("bond strength"),
+    "bonded_length": Term("bonded length"),
+    "shear_capacity": Term("shear capacity"),
+}
+SIMPLE_FORCE = Term("force")
 TERMS: tuple[str, ...] = tuple(v for v in PARAMETER_NAMES.values() if isinstance(v, Term)) + (
-    Term("dip"), Term("dip direction"), Term("waviness"), Term("water pressure"), Term("spacing"))
+    Term("dip"), Term("dip direction"), Term("waviness"), Term("water pressure"), Term("spacing")) + tuple(
+    BOLT_PARAMETER_NAMES.values()) + (SIMPLE_FORCE,)
+
+
+def bolt_parameter_name(prop, key: str) -> Term:
+    """The name of the parameter ``key`` of the bolt property ``prop``: the force of a simple bolt."""
+
+    from ogr_suprablock.core.support.model import SIMPLE
+
+    return SIMPLE_FORCE if prop.kind == SIMPLE and key == "tensile_capacity" else BOLT_PARAMETER_NAMES[key]
 
 
 @dataclass(frozen=True)
@@ -255,7 +278,24 @@ def variables(project, block: Block) -> tuple[Variable, ...]:
     if flexure:  # spec 018, RF-15: the intact rock, which only the block flexure toppling uses (rule 7)
         out += [_slope_variable(slope, "material", name, f"sensitivity.{name}")
                 for name in ("rock_friction_angle", "rock_cohesion", "rock_tensile_strength")]
+    out += bolt_sensitivity_variables(project.section("support"))  # review R01-31, RF-2: the support goes last
     return tuple(out)
+
+
+def bolt_sensitivity_variables(support) -> list[Variable]:
+    """The parameters of the bolt properties some pattern or spot bolt uses (review R01-31, RF-2), ≥ 0 (the bonded
+    length > 0), as ``check_support`` takes them."""
+
+    from ogr_suprablock.core.support.model import bolt_variables
+
+    out = []
+    for prop in support.used_properties():
+        for found in bolt_variables(prop):
+            rule = slope_model.POSITIVE if found.key == "bonded_length" else slope_model.NOT_NEGATIVE
+            out.append(Variable(f"bolt.{prop.key}.{found.key}",
+                                say("sensitivity.bolt", name=prop.name, what=bolt_parameter_name(prop, found.key)),
+                                found.quantity, found.value, rule))
+    return out
 
 
 def _water(water, group: str, name: str, code: str) -> Variable:
@@ -392,6 +432,11 @@ def apply(project, key: str, value: float):
         _, where, what = parts
         joints = _joints_with(project.section("joints"), head, int(where), what, float(value))
         return project.with_section("joints", joints)
+    if head == "bolt":  # review R01-31, RF-2: every bolt of the property
+        from ogr_suprablock.core.support.model import with_bolt_value
+
+        _, prop, what = parts
+        return project.with_section("support", with_bolt_value(project.section("support"), prop, what, value))
     raise KeyError(key)
 
 

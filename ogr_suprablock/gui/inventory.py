@@ -32,6 +32,7 @@ MAPPED: dict[str, str] = {
     "joint_orientations": "joint_orientations_set",
     "joint_properties": "joint_properties_set",
     "joint_statistics": "joint_properties_set",
+    "bolt_statistics": "bolt_properties_set",  # review R01-31
     "show_mean_fs": "probabilistic_sample",
     "probabilistic_summary": "probabilistic_summary",
     # spec 013

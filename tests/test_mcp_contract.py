@@ -28,7 +28,9 @@ CHANGED = {"chart_cumulative": (("bins",), True), "chart_scatter": ((), True),
            "pressure_loads_set": (("slope_face", "upper_face"), True), "point_loads_set": (("loads",), True),
            "slope_geometry_set": (("upper_face",), False), "loads_get": ((), True), "support_get": ((), True),
            "project_new": ((), True),  # R01-25: a new project names its two joint properties
-           "joints_import": ((), True)}  # R01-19: the import says the files it reads
+           "joints_import": ((), True),  # R01-19: the import says the files it reads
+           # R01-31: the bolt properties say their statistics, and the examples give them and the spacing's
+           "bolt_properties_set": ((), True), "joint_orientations_set": ((), True)}
 
 
 def _without_added(name: str, tool: dict) -> dict:
