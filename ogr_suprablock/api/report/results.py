@@ -22,6 +22,7 @@ from ogr_suprablock.api.ops.results import (
     angle_limit_of,
     crack_note_of,
     favourable_names,
+    lower_limit_note_of,
     result_details,
     results_table,
     toppling_blocks,
@@ -154,6 +155,9 @@ def results_summary(ctx: Context) -> str | None:
             crack = crack_note_of(critical, ctx.t)  # R01-34, RF-2
             if crack:
                 body.append(html.paragraph(crack, "note"))
+            lower = lower_limit_note_of(critical, ctx.t)  # review R01-28, RF-2
+            if lower:
+                body.append(html.paragraph(lower, "note"))
         if probabilistic is not None:
             if found["infinite"]:
                 body.append(html.paragraph(t(RESULT_TEXTS[_counted("infinite", found["infinite"])]).format(
@@ -206,6 +210,8 @@ def block_data(ctx: Context, viewed: Mapping | None = None) -> str | None:
             body.append(html.paragraph(details["crack_note"], "note"))
         if details.get("waviness_note"):  # review R01-27, RF-4
             body.append(html.paragraph(details["waviness_note"], "note"))
+        if details.get("lower_limit_note"):  # review R01-28, RF-2
+            body.append(html.paragraph(details["lower_limit_note"], "note"))
         if analysis == "toppling":
             table = toppling_blocks(ctx.workspace, ctx.project_id, block, ctx.t)
             body.append(html.heading(3, table["title"]))

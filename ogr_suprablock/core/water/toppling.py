@@ -25,6 +25,11 @@ Each face gives one force with its point in the section (x horizontal into the s
 which the toppling takes among the external forces of the block (spec 006, RF-15). Everything is linear by pieces on
 a segment: the integrals are exact (the trapezoid, cut where the pressure is nil or where two laws cross).
 
+**When the water lifts a block** (review R01-28): the push of the water across the base of a block can be more than
+its weight presses it (a constant pressure p on a toe of height h: p > γ h cos α). Its base then opens and the
+strength max(0, c·A + N tan φ) is nil for any factor: the toppling stops at its lower limit, 0.1, and says which block
+and why (``lower_limit`` of the toppling).
+
 Units: lengths and coordinates in m, pressures in kPa, forces in kN per metre of slope.
 """
 

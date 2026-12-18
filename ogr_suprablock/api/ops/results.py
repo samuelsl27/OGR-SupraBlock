@@ -40,6 +40,7 @@ from ogr_suprablock.core.views.columns import (
     context,
     probabilistic_columns,
     rows,
+    mode_name,
     toppling_row_name,
     value,
 )
@@ -95,6 +96,18 @@ WAVINESS_TEXTS = {"note": "The shear strength includes the waviness: {faces}"}
 #: slice of slope one unit of length wide (the row of the joint gives the totals over the length of the analysis) and
 #: their areas those of the section (a text of the interface; ``{length}``: the symbol of the unit of length)
 TOPPLING_BLOCKS_NOTE = "Weights and forces of a slice of slope 1 {length} wide; areas in the section"
+
+#: review R01-28, RF-2: the sentence that says which block of a toppling joint fails at the lower limit of the factor of
+#: safety, in which mode and why, by the cause the core gives (``lower_limit``; texts of the interface, without units:
+#: the water by the ratio of its push on the base to that of the weight)
+LOWER_LIMIT_TEXTS = {
+    "water": "Block {block} fails ({mode}) even at the lower limit of the factor of safety, {lowest}: the water pushes "
+             "its base {ratio} times as hard as its weight presses it, and lifts it",
+    "lifted": "Block {block} fails ({mode}) even at the lower limit of the factor of safety, {lowest}: the forces on it "
+              "lift it off its base",
+    "strength": "Block {block} fails ({mode}) even at the lower limit of the factor of safety, {lowest}: it does not "
+                "stand with its strengths multiplied by {times}",
+}
 
 Translate = Callable[[str], str]
 
@@ -155,6 +168,23 @@ def waviness_note_of(analysis: str, row: Mapping, write: Callable[[float], str] 
     shown = [f"{translate(names[role]) if role in names else role}, i = {write(angle)}°"
              for role, angle in faces if angle]
     return translate(WAVINESS_TEXTS["note"]).format(faces="; ".join(shown)) if shown else ""
+
+
+def lower_limit_note_of(row: Mapping, translate: Translate | None = None) -> str:
+    """Review R01-28, RF-2: the sentence that says which block of the toppling joint of ``row`` fails at the lower limit
+    of the factor of safety, in which mode and why; empty when the joint is not at that limit (RF-3), or the row is of a
+    wedge, of a planar block or of a result saved before R01-28, which do not keep it."""
+
+    found = row.get("lower_limit")
+    if not found or found.get("cause") not in LOWER_LIMIT_TEXTS:
+        return ""
+    from ogr_suprablock.core.toppling.analysis import LOWEST
+
+    translate = translate or _same
+    ratio = found.get("uplift_ratio")
+    return translate(LOWER_LIMIT_TEXTS[found["cause"]]).format(
+        block=found["block"], mode=translate(mode_name(found["mode"])).lower(), lowest=f"{LOWEST:g}",
+        times=f"{1.0 / LOWEST:g}", ratio=f"{ratio:.2f}" if ratio is not None else "")
 
 
 def _views(project) -> Views:
@@ -396,7 +426,9 @@ def result_details(workspace: Workspace, project_id: str, analysis: str, block_i
             "crack_outside": bool(row.get("crack_outside")), "crack_note": crack_note_of(row, translate),
             # review R01-27, RF-4: the strength of the faces in contact includes their waviness, with its angles
             "waviness_note": waviness_note_of(analysis, row, lambda angle: cell(
-                column("planar", "waviness"), angle, project.units, decimals, translate)[1], translate)}
+                column("planar", "waviness"), angle, project.units, decimals, translate)[1], translate),
+            # review R01-28, RF-2: at the lower limit of the toppling, which block fails, how and why
+            "lower_limit_note": lower_limit_note_of(row, translate)}
 
 
 def toppling_blocks(workspace: Workspace, project_id: str, orientation_id: int | None = None,

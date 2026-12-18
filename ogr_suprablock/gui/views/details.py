@@ -68,6 +68,11 @@ class DetailsPanel(QWidget):
         self.waviness_note.setObjectName("waviness_note")
         self.waviness_note.setWordWrap(True)
         self.waviness_note.hide()
+        # review R01-28, RF-2: at the lower limit of the toppling, which block fails, how and why
+        self.lower_limit_note = QLabel()
+        self.lower_limit_note.setObjectName("lower_limit_note")
+        self.lower_limit_note.setWordWrap(True)
+        self.lower_limit_note.hide()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(2, 2, 2, 2)
         layout.addWidget(self.heading)
@@ -77,6 +82,7 @@ class DetailsPanel(QWidget):
         layout.addWidget(self.angle_limit)
         layout.addWidget(self.crack_note)
         layout.addWidget(self.waviness_note)
+        layout.addWidget(self.lower_limit_note)
         self.retranslate()
 
     def retranslate(self) -> None:
@@ -103,6 +109,8 @@ class DetailsPanel(QWidget):
         self.crack_note.setVisible(bool(self.crack_note.text()))
         self.waviness_note.setText(details.get("waviness_note", "") if details else "")
         self.waviness_note.setVisible(bool(self.waviness_note.text()))
+        self.lower_limit_note.setText(details.get("lower_limit_note", "") if details else "")
+        self.lower_limit_note.setVisible(bool(self.lower_limit_note.text()))
         self._filter(self.search.text())
 
     def _filter(self, text: str) -> None:

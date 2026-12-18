@@ -205,6 +205,8 @@ def used_keys() -> set[str]:
     keys |= set(result_ops.CRACK_TEXTS.values())
     # review R01-27, RF-4: the sentence that says the shear strength includes the waviness
     keys |= set(result_ops.WAVINESS_TEXTS.values()) | {result_ops.TOPPLING_BLOCKS_NOTE}  # and RF-5
+    # review R01-28, RF-2: the sentences that say why a toppling joint is at the lower limit
+    keys |= set(result_ops.LOWER_LIMIT_TEXTS.values())
     # review R01-23, RF-4: the titles of the dimensions of the 2D section
     keys |= dimension_titles()
     return keys

@@ -8,7 +8,10 @@
 > seguir investigando y, a la vista de lo averiguado, decidió llevarlo a una spec aparte (decisión 1). El
 > resto de la clarificación está en «Decisiones de la reevaluación». **Cambiada por R01-25 (2026-12-16)**: con la longitud automática
 > el talud tiene 25 m (RF-16): las cargas y los bulones se reparten en esa longitud y los volúmenes y pesos totales son
-> los de 25 m; las fuerzas por bloque siguen por metro.
+> los de 25 m; las fuerzas por bloque siguen por metro. **Cambiada por R01-28 (2026-12-18)**: cuando el FS de una junta
+> es el límite inferior (0,1), la fila guarda qué bloque falla, en qué modo y por qué (`lower_limit`: el agua lo levanta
+> de su base, otras fuerzas lo levantan o no se sostiene con sus resistencias por 10), y los detalles, el informe y la
+> ayuda de la barra lo dicen. Ningún FS cambia; el fichero no cambia.
 
 ## Dependencias
 
