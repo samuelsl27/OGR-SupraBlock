@@ -19,6 +19,8 @@ OWN_TOOLS = ("server_info", "job_get", "job_cancel", "job_list")
 #: the arguments a later change added to a tool, by its name: the rest of the tool stays as it was (R01-04: the limit of
 #: the angle of Barton-Bandis among the project settings; R01-13: the full range of the factor of safety)
 ADDED = {"settings_set": ("barton_bandis_limit",), "chart_cumulative": ("full_range",), "chart_scatter": ("full_range",)}
+#: the tools a later change added (R01-35: the critical tension crack of a planar block); the rest stay as they were
+NEW_TOOLS = ("critical_crack",)
 #: the arguments whose schema a later change rewrote, and whether it rewrote the description of the tool, by its name
 #: (R01-13: the cumulative plot is drawn at every value by default, its intervals, ``bins``, are optional; the scatter
 #: and the cumulative plots say the range of the factor of safety they show at first; R01-25: the pressures and the point
@@ -84,6 +86,9 @@ def test_rf3_the_tools_and_the_guide_are_those_of_spec_017_but_the_texts_of_the_
     assert now["resources"] == saved["resources"]
     before = {tool["name"]: tool for tool in saved["tools"]}
     after = {tool["name"]: tool for tool in now["tools"]}
+    assert all(name in after for name in NEW_TOOLS)
+    assert all(after[name]["annotations"].get("openWorldHint") is False for name in NEW_TOOLS)
+    after = {name: tool for name, tool in after.items() if name not in NEW_TOOLS}
     assert sorted(after) == sorted(before) and len(after) == 85
     for name, tool in after.items():
         tool = _without_changed(name, _without_added(name, tool))

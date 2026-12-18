@@ -756,9 +756,11 @@ class ViewsController(QObject):
             name = found["name"]
             fields = {k: Term(v) if k in name.get("terms", ()) else v for k, v in name["fields"].items()}
             label = Said(name["code"], fields).render(tr)
+            lowest = found.get("minimum")  # review R01-35, RF-3 (a sweep of before has none)
             curves.append(Curve(label, unit_symbol(units, quantity, power), [convert(v) for v in found["values"]],
                                 list(found["fs"]), list(found["states"]), [convert(v) for v in found["crossings"]],
-                                convert(found["from"]), convert(found["to"])))
+                                convert(found["from"]), convert(found["to"]),
+                                None if lowest is None else (convert(lowest["value"]), float(lowest["fs"]))))
         analysis = result["analysis"]
         name = analysis_name(analysis)
         title, swapped = titles(curves[0].label if len(curves) == 1 else None, name, tr)

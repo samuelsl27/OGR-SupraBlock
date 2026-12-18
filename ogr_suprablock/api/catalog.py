@@ -47,7 +47,7 @@ KINDS: dict[str, str] = {
     "quick_filter_apply": "edit", "result_filter_export": "file", "result_filter_import": "edit",
     "display_options_set": "edit",
     "sensitivity_variables": "read", "sensitivity_run": "edit", "sensitivity_table": "read",
-    "sensitivity_export": "file",
+    "sensitivity_export": "file", "critical_crack": "edit",
     "random_variables": "read", "probabilistic_summary": "read", "probabilistic_sample": "read",
     "bench_get": "read", "bench_set": "edit", "bench_table": "read",
     "chart_variables": "read", "chart_histogram": "read", "chart_scatter": "read", "chart_cumulative": "read",
@@ -64,7 +64,7 @@ KINDS: dict[str, str] = {
 DESTRUCTIVE = ("project_close", "phreatic_surface_delete")
 
 #: decision 16: what may take long (a job of the MCP server)
-LONG = ("compute", "sensitivity_run", "batch_run")
+LONG = ("compute", "sensitivity_run", "batch_run", "critical_crack")  # R01-35: ~90 calculations of a block
 
 #: files the walk reads that no step writes
 FILES: dict[str, str] = {
@@ -183,6 +183,10 @@ EXAMPLES: tuple[tuple[str, dict], ...] = (
     ("sensitivity_run", {"analysis": "wedge", "variables": [{"variable": "slope.face.dip", "from": 55.0, "to": 75.0}],
                          "intervals": 4}),
     ("sensitivity_export", {"chart": "{previous}", "path": "{folder}/sensitivity.csv"}),
+    # review R01-35: the critical tension crack of the planar block, then the slope without crack again
+    ("slope_geometry_set", {"tension_crack": {"exists": True, "dip": 90.0, "dip_direction": 185.0, "distance": 2.0}}),
+    ("critical_crack", {"set_distance": True}),
+    ("slope_geometry_set", {"tension_crack": {"exists": False}}),
     # spec 015: the mode filter and the scaling
     ("mode_filter_get", {}),
     ("mode_filter_set", {"applied": True, "stable": False}),
@@ -269,6 +273,8 @@ PARAMETERS: dict[str, str] = {
                  "units.",
     "intervals": "The number of intervals of the sweep.",
     "save": "Keep the sweep in the project (one step of the history).",
+    "set_distance": "Put the distance found in the model as that of the tension crack (one step «Slope geometry»; "
+                    "the crack is the slope's, so it moves for the wedges too).",
     "chart": "A chart as the chart_* or sensitivity_run call gave it.",
     "variable": "The variable plotted (chart_variables lists them; «fs» the factor of safety).",
     "bins": "The number of intervals of the chart.",

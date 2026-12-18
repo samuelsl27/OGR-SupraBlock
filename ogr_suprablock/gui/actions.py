@@ -117,6 +117,10 @@ ACTIONS: tuple[ActionSpec, ...] = (
     # spec 011: the sensitivity analysis (RF-1)
     ActionSpec("sensitivity", "Sensitivity Analysis…", "analysis", "",
                "Vary data between two values and draw the factor of safety of the block in view", separator_before=True),
+    # review R01-35: the critical tension crack of the planar block in view (RF-1, RF-5)
+    ActionSpec("critical_crack", "Critical Tension Crack…", "analysis", "",
+               "Find the distance of the tension crack from the crest that gives the lowest factor of safety of the "
+               "planar block in view"),
     # spec 015: the scaling of the blocks (RF-7)
     ActionSpec("scale_block", "Scale Block…", "analysis", "",
                "Scale the blocks of the active view down to the trace length, persistence, volume or weight seen"),

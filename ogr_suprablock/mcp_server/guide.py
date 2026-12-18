@@ -39,8 +39,8 @@ Rules that change the number:
 - The seismic load is a fraction of g (seismic_load_set horizontal=0.1: horizontal, towards the slope).
 - The required support pressure brings the block to the design factor of safety (settings_set design_fs).
 - Every edit is computed at once by this server (compute=false to leave it; compute to compute).
-- compute, sensitivity_run and batch_run may answer a job: poll job_get, stop with job_cancel (it stops
-  only what you started, never a calculation of the user).
+- compute, sensitivity_run, critical_crack and batch_run may answer a job: poll job_get, stop with
+  job_cancel (it stops only what you started, never a calculation of the user).
 Every edit is one undo step (undo, redo, history). If the OGR SupraBlock window is open, the calls act
 on ITS projects: the user sees each change and can undo it; server_info says where calls go.
 Files are read from any folder and written only inside the working folder (server_info «workdir»).
@@ -84,7 +84,8 @@ quantity, units|project_id, to='units'|'internal')` converts when you need it.
   definition, toppling block generation and model, probabilistic analysis and its samples), `mode_filter_set`
   (with `minimum`: a minimum volume in m3 and weight in kN, `{"weight": {"active": true, "value": 1}}`; the wedges and
   planar blocks under it are left out and count as valid blocks that do not fail), `scale_set`, `bench_set`
-  (persistence and bench design), `sensitivity_run`.
+  (persistence and bench design), `sensitivity_run`, `critical_crack` (the distance of the tension crack that gives
+  the lowest factor of safety of a planar block, with its dip as it is; `set_distance` puts it in the model).
 
 ## Results
 * `results_table(analysis)`: the rows (one per block) with their columns and units, the critical block and the least
@@ -95,7 +96,7 @@ quantity, units|project_id, to='units'|'internal')` converts when you need it.
   `report_save` (HTML), `geometry_export` (DXF or OBJ).
 
 ## Long calculations
-compute, sensitivity_run and batch_run answer their result when they end within 2 s; otherwise
+compute, sensitivity_run, critical_crack and batch_run answer their result when they end within 2 s; otherwise
 `{job_id, state: 'running'}`. `job_get(job_id)` gives the state (running, done, failed, cancelled), the progress and,
 at the end, the result or the error; `job_cancel` stops it (the results stay as they were). It stops only what the
 agent started: a calculation the user started in the window goes on.

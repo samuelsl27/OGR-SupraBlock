@@ -69,6 +69,7 @@ MAPPED: dict[str, str] = {
     "kinematic_limits": "display_options_set",
     # spec 011
     "sensitivity": "sensitivity_run",
+    "critical_crack": "critical_crack",  # review R01-35
     # spec 014 (the chart orders of spec 011 serve any chart)
     "histogram": "chart_histogram",
     "scatter_plot": "chart_scatter",

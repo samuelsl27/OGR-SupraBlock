@@ -179,6 +179,19 @@ ES: dict[str, str] = {
         "La grieta de tracción no alcanza las cuñas de los pares de juntas {pairs}: se calculan sin ella",
     "The tension crack does not reach the planar blocks of the joints {joints}: they are computed without it":
         "La grieta de tracción no alcanza los bloques planos de las juntas {joints}: se calculan sin ella",
+    # review R01-35: the critical tension crack
+    "The slope has no tension crack: tick «Tension crack exists» in «Slope > Geometry…» to search the distance that "
+    "gives the lowest factor of safety":
+        "El talud no tiene grieta de tracción: marca «Hay grieta de tracción» en «Talud > Geometría…» para buscar la "
+        "distancia que da el FS mínimo",
+    "No distance of the tension crack forms the planar block of joint {joint} with the crack through it: there is no "
+    "critical crack to search":
+        "Ninguna distancia de la grieta de tracción forma el bloque plano de la junta {joint} con la grieta dentro: no "
+        "hay grieta crítica que buscar",
+    "The factor of safety of the planar block of joint {joint} does not depend on the distance of the tension crack "
+    "(FS {fs}): no distance gives a lower one":
+        "El FS del bloque plano de la junta {joint} no depende de la distancia de la grieta de tracción (FS {fs}): "
+        "ninguna distancia da uno menor",
     # the support (spec 009)
     "{path}: at least one bolt property is needed": "{path}: hace falta al menos una propiedad de bulón",
     "{path}: there is no bolt property «{key}»": "{path}: no hay ninguna propiedad de bulón «{key}»",

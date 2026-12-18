@@ -139,7 +139,8 @@ class MainWindow(QMainWindow):
                    getattr(self, "views_dialog", None), getattr(self, "contour_dialog", None),
                    getattr(self, "sensitivity_dialog", None), getattr(self, "chart_dialog", None),
                    getattr(self, "summary_dialog", None), getattr(self, "report_window", None),  # spec 016
-                   getattr(self, "batch_dialog", None))  # spec 017
+                   getattr(self, "batch_dialog", None),  # spec 017
+                   getattr(self, "critical_crack_dialog", None))  # review R01-35
         # a dialog deletes itself when it closes: what is left of it is no open dialog
         return any(dialog is not None and isValid(dialog) and dialog.isVisible() for dialog in dialogs)
 
@@ -1788,6 +1789,87 @@ class MainWindow(QMainWindow):
 
     # -------------------------------------------------------- the sensitivity analysis (spec 011)
 
+    # -------------------------------------------------------- the critical tension crack (review R01-35)
+
+    def _critical_crack_reason(self) -> str:
+        """Why the critical tension crack cannot be searched now, or an empty text (RF-5, B6)."""
+
+        views = self.views
+        if self.probabilistic():  # as the sensitivity analysis (spec 011, RF-18)
+            return tr("Only in a deterministic analysis")
+        if not self.document.project.section("slope").tension_crack.exists:
+            return tr("Tick «Tension crack exists» in «Slope > Geometry…» first")
+        if "planar" not in views.tabs:
+            return tr("The planar failure is not computed: tick it in «Analysis > Project Settings…»")
+        if views.current("planar") is None:
+            return tr("Compute first: the results in view do not belong to the model")
+        if views.viewed_row("planar") is None:
+            return tr("The planar analysis has no block in view")
+        return ""
+
+    def do_critical_crack(self):
+        """Search in the background, with progress and Cancel, the critical crack of the planar block in view (RF-1),
+        and show it in a dialog that can put it in the model (RF-2). Gives the dialog, or None."""
+
+        from ogr_coreblock.units import Quantity
+        from ogr_coreblock.units.display import write
+
+        from ogr_suprablock.api.ops.results import decimals_of
+        from ogr_suprablock.api.ops.sensitivity import block_title, shown, unit_symbol
+        from ogr_suprablock.gui.critical_crack_dialog import CriticalCrackDialog
+
+        reason = self._critical_crack_reason()
+        if reason:
+            self.statusBar().showMessage(reason, 8000)
+            return None
+        row = self.views.viewed_row("planar")
+
+        def search(progress):
+            return call(self.app.workspace, "critical_crack", project_id=self.project_id, block_id=row["id"],
+                        progress=progress)
+
+        try:
+            found = run_task(self, search, tr("Critical Tension Crack"))
+        except TaskCancelled:
+            self.statusBar().showMessage(tr("The search of the critical tension crack was cancelled: nothing has "
+                                            "changed"), 10000)
+            return None
+        except ProjectError as error:
+            self.statusBar().showMessage(text_of(error.said), 10000)
+            return None
+        project = self.document.project
+        units, decimals = project.units, decimals_of(project)
+        symbol = unit_symbol(units, "length")
+
+        def length(value: float) -> str:
+            return f"{write(shown(value, 'length', units), decimals.of(Quantity.LENGTH), '')} {symbol}".strip()
+
+        fs_places = decimals.of(Quantity.SAFETY_FACTOR)
+        lines = []
+        if found["distance"] is not None:
+            lines.append(tr("Distance from crest: {distance}").format(distance=length(found["distance"])))
+        if found["fs"] is not None:
+            lines.append(tr("Factor of safety: {fs}").format(fs=write(found["fs"], fs_places, "")))
+        if found["reason"] is not None:
+            lines.append(text_of(said_of(found["reason"])))
+        lines.append(tr("Searched from {start} to {end} behind the crest, with the dip of the crack and the rest of "
+                        "the model as they are").format(start=length(found["range"][0]),
+                                                        end=length(found["range"][1])))
+        crack = project.section("slope").tension_crack
+        note = tr("The tension crack is the slope's: its distance changes for the wedges too. It now is {distance}") \
+            .format(distance=length(crack.distance))
+        dialog = CriticalCrackDialog(block_title("planar", row, tr), lines, note, found["distance"], self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.used.connect(self.use_critical_crack)
+        self.critical_crack_dialog = dialog
+        dialog.open()
+        return dialog
+
+    def use_critical_crack(self, distance: float) -> None:
+        """RF-2: the distance found becomes that of the crack, one step «Slope geometry»; then compute and show."""
+
+        self.apply_slope("slope_geometry_set", {"tension_crack": {"distance": float(distance)}})
+
     def chart_actions(self) -> list:
         """The orders of a chart, for the bar and the context menu of its tab (RF-14)."""
 
@@ -1813,6 +1895,8 @@ class MainWindow(QMainWindow):
         actions = self.actions_by_key
         reason = self._sensitivity_reason(self.views.state.active)
         gate(actions["sensitivity"], not reason, reason)
+        reason = self._critical_crack_reason()  # review R01-35, RF-5
+        gate(actions["critical_crack"], not reason, reason)
         # spec 012, RF-5, RF-16, RF-19: what only a probabilistic analysis has
         probabilistic = self.probabilistic()
         only = tr("Only in a probabilistic analysis: choose it in «Project Settings > Statistics»")
