@@ -47,6 +47,7 @@ from ogr_suprablock.i18n import (
 )
 
 GUI = Path(__file__).resolve().parent.parent / "ogr_suprablock" / "gui"
+SECTION_2D = GUI.parent / "core" / "views" / "section2d.py"
 
 #: texts of the census that are not interface, each with its reason
 EXCEPTIONS = {("main_window.py", "do_{}"): "the name of the method of an action, not a text",
@@ -104,7 +105,22 @@ SAME = {
     "Swellex": "the name of a type of bolt, the same in both languages (spec 016)",
     "A4": "the name of a size of paper (spec 016)",
     "N/A": "«not applicable», the same in both languages (spec 017)",
+    "{name}: {poles}, {sets}, {user}": "punctuation between a name and three translated counts (review R01-23)",
 }
+
+
+def dimension_titles() -> set[str]:
+    """Review R01-23, RF-4: the titles of the dimensions of the 2D section, read from its source. They reach ``tr()``
+    as a variable (``section_view``), so the census of the window does not see them: «Distance to Crest» and «Upper
+    Face Height» went out in English in the Spanish window."""
+
+    import re
+
+    source = SECTION_2D.read_text(encoding="utf-8")
+    titles = set(re.findall(r'Dimension\("\w+", "([^"]+)"', source))
+    for chosen in re.findall(r'title = "([^"]+)" if .* else "([^"]+)"', source):  # chosen by the analysis
+        titles |= set(chosen)
+    return titles
 
 
 def used_keys() -> set[str]:
@@ -186,6 +202,8 @@ def used_keys() -> set[str]:
                                                      for n in names.values()}
     # R01-34: the sentence that says the tension crack does not reach a block
     keys |= set(result_ops.CRACK_TEXTS.values())
+    # review R01-23, RF-4: the titles of the dimensions of the 2D section
+    keys |= dimension_titles()
     return keys
 
 
@@ -201,6 +219,16 @@ def test_every_text_has_its_spanish_and_no_key_is_left_over():
     assert sorted(set(spanish()) - used_keys()) == []
     assert texts.identical_translations(spanish(), SAME) == []
     assert install() == []  # OGR-GUI's Spanish is left as it is
+
+
+def test_every_dimension_of_the_2d_section_reads_in_spanish():
+    """Review R01-23, RF-4."""
+
+    titles = dimension_titles()
+    assert {"Distance to Crest", "Upper Face Height", "Wedge Height", "Slope Angle"} <= titles, titles
+    table = {**package_translations("es"), **spanish()}
+    assert texts.missing_translations(titles, table) == []
+    assert table["Upper Face Height"] == "Altura de la cara superior"
 
 
 def test_no_key_is_in_two_dictionaries():

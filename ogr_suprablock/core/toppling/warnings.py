@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from typing import Mapping, Sequence
 
-from ogr_suprablock.core.messages import Said, say
+from ogr_suprablock.core.messages import Said, in_samples, say
 
 #: code → the template of a group of several joints
 GROUPS: dict[str, str] = {
@@ -92,6 +92,6 @@ def toppling_warnings(data: Mapping | None) -> list[Said]:
         else:
             said = Said(code, dict(group["fields"][0]))
         if group["samples"] and total:
-            said = say("toppling.in_samples", message=said, count=len(group["samples"]), total=int(total))
+            said = say(in_samples(total), message=said, count=len(group["samples"]), total=int(total))
         out.append(said)
     return out

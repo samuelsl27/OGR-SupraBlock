@@ -148,8 +148,20 @@ ES.update({
                 "válidos que no fallan",
     "Blocks smaller than the minimum size (valid, not failing)":
         "Bloques menores que el tamaño mínimo (válidos, que no fallan)",
+    # review R01-23, RF-3: the same two notes for one block
+    "1 block is stable whatever the forces (FS ∞): it is counted as stable and kept out of the statistics of the "
+    "factor of safety":
+        "1 bloque es estable sean cuales sean las fuerzas (FS ∞): cuenta como estable y queda fuera de las "
+        "estadísticas del factor de seguridad",
+    "1 block smaller than the minimum size is left out of these results: it counts as a valid block that does not "
+    "fail":
+        "1 bloque menor que el tamaño mínimo queda fuera de estos resultados: cuenta como un bloque válido que no "
+        "falla",
     "Blocks scaled to: {limits}": "Bloques escalados a: {limits}",
     "Sampling: {method}, {samples} samples, seed {seed}": "Muestreo: {method}, {samples} muestras, semilla {seed}",
+    "Sampling: {method}, 1 sample, seed {seed}": "Muestreo: {method}, 1 muestra, semilla {seed}",  # R01-23, RF-3
+    "The block of least factor of safety of {total}; the whole table is exported to CSV or Excel":
+        "El bloque de menor factor de seguridad de {total}; la tabla completa se exporta a CSV o Excel",
     "Mean FS (finite factors)": "FS medio (factores finitos)",
     "Standard deviation of FS (finite factors)": "Desviación típica del FS (factores finitos)",
     # the scaling and the forces that are favourable
@@ -222,7 +234,8 @@ ES.update({
     "A comment to put in the report": "Un comentario para el informe", "After:": "Después de:", "Text:": "Texto:",
     "Write the comment first": "Escriba antes el comentario",
     "The report was not made again: cancelled": "El informe no se ha rehecho: cancelado",
-    "{pages} pages": "{pages} páginas", "{title} — page {page}": "{title} — página {page}",
+    "{pages} pages": "{pages} páginas", "1 page": "1 página",  # «1 page»: review R01-23, RF-3
+    "{title} — page {page}": "{title} — página {page}",
     "Report written to {path}": "Informe escrito en {path}", "A4": "A4",
     "Barton-Bandis angle limited to 70°": "Ángulo de Barton-Bandis limitado a 70°",  # R01-04
 })

@@ -197,14 +197,21 @@ RESULT_TEXTS: dict[str, str] = {
     "block_data": "{analysis} Analysis Current Block Data - Block {block}",
     "table_of": "{analysis}: table of blocks",
     "table_rows": "The {shown} blocks of least factor of safety of {total}; the whole table is exported to CSV or Excel",
+    "table_rows_one": "The block of least factor of safety of {total}; the whole table is exported to CSV or Excel",
     "filter": "Result filter applied: {name}",
     "mode_filter": "Failure mode filter applied: it excludes {modes}",
     # review R01-12, RF-2: the blocks under the minimum size
     "minimum_size": "{count} blocks smaller than the minimum size are left out of these results: they count as valid "
                     "blocks that do not fail",
+    # review R01-23, RF-3: the same two notes for one block
+    "infinite_one": "1 block is stable whatever the forces (FS ∞): it is counted as stable and kept out of the "
+                    "statistics of the factor of safety",
+    "minimum_size_one": "1 block smaller than the minimum size is left out of these results: it counts as a valid "
+                        "block that does not fail",
     "discarded": "Blocks smaller than the minimum size (valid, not failing)",
     "scaling": "Blocks scaled to: {limits}",
     "sampling": "Sampling: {method}, {samples} samples, seed {seed}",
+    "sampling_one": "Sampling: {method}, 1 sample, seed {seed}",  # review R01-23, RF-3
     "generated": "Blocks generated", "valid": "Valid blocks", "failed_blocks": "Failed blocks",
     "mean_fs": "Mean FS (finite factors)", "std_fs": "Standard deviation of FS (finite factors)",
     "reliability": "Reliability index (normal)",

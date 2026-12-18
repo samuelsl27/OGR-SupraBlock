@@ -352,8 +352,11 @@ def test_the_dialog_sets_the_minimum_and_the_status_bar_says_how_many():
 
 def test_the_report_says_the_minimum_and_how_many_it_leaves_out():
     project = _with_minimum(default_project("metric_kpa"), volume=300.0)
-    for language, row, text, note in (("en", "Minimum block size", "volume: 300", "smaller than the minimum size"),
-                                      ("es", "Tamaño mínimo del bloque", "volumen: 300", "menores que el tamaño mínimo")):
+    # one block left out: its note in the singular (review R01-23, RF-3; it said «1 blocks smaller…»)
+    for language, row, text, note in (("en", "Minimum block size", "volume: 300",
+                                       "1 block smaller than the minimum size"),
+                                      ("es", "Tamaño mínimo del bloque", "volumen: 300",
+                                       "1 bloque menor que el tamaño mínimo")):
         workspace, pid = _computed(project)
         html = _report(workspace, pid, language)["html"]
         rows = {}

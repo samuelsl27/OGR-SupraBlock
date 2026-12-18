@@ -152,6 +152,7 @@ MESSAGES: dict[str, str] = {
                                      "to the joint of each sample, not the overall base inclination of the slope "
                                      "({given}°)",
     "toppling.in_samples": "{message} (in {count} of {total} samples)",
+    "toppling.in_samples_one": "{message} (in {count} of 1 sample)",  # review R01-23, RF-3
     # the blocks the tension crack does not reach, computed without it (review R01-34, RF-2)
     "crack.outside.wedges": "The tension crack does not reach the wedges of the pairs of joints {pairs}: they are "
                            "computed without it",
@@ -390,6 +391,12 @@ class Said(_Said):
     that a message read back from a result (``Said(code, fields)``) is written with this program's templates."""
 
     catalogue: Messages | None = field(default=CATALOGUE, compare=False, repr=False)
+
+
+def in_samples(total) -> str:
+    """Review R01-23, RF-3: the code of «(in N of M samples)», in the singular for a run of one sample."""
+
+    return "toppling.in_samples_one" if int(total) == 1 else "toppling.in_samples"
 
 
 def say(code: str, **fields) -> Said:

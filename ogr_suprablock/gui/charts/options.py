@@ -21,7 +21,7 @@ from dataclasses import dataclass, field, replace
 from ogr_ui.i18n import tr
 from ogr_ui.numbers import read_number
 from ogr_ui.themes import theme_color
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -47,6 +47,8 @@ PALETTES: dict[str, tuple[str, tuple[str, ...]]] = {
 MARKERS = ("o", "s", "^", "D", "v", "P", "X", "*")
 #: the most data that can carry their label (more would not be read)
 MOST_LABELS = 200
+#: the least width of the options panel, in pixels (spec 014): its content asks for more in any language
+LEAST_WIDTH = 210
 
 
 @dataclass
@@ -184,14 +186,16 @@ class OptionsPanel(QWidget):
         column.addWidget(self.swap)
         column.addWidget(self.reason)
         column.addStretch(1)
-        scroll = QScrollArea()
+        # review R01-23, RF-5: as wide as its content in the language shown, scrolled only up and down (a maximum of
+        # 300 px cut the Spanish one, 322 px wide, and put a horizontal bar under it)
+        self._inner = inner
+        self._scroll = scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(inner)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(scroll)
-        self.setMinimumWidth(210)
-        self.setMaximumWidth(300)
         for box in (self.legend, self.labels, self.markers, self.grid, self.tips, self.swap, self.x_log, self.y_log,
                     self.x_reverse, self.y_reverse):
             box.toggled.connect(self._edited)
@@ -201,6 +205,24 @@ class OptionsPanel(QWidget):
             box.editingFinished.connect(self._edited)
         self.retranslate()
         self.set_options(self._options)
+
+    def _fit_width(self) -> None:
+        """Review R01-23, RF-5: the width the content asks for in the language and the letter shown, with room for the
+        vertical bar, which may come; never less than :data:`LEAST_WIDTH`."""
+
+        scroll = self._scroll
+        self.ensurePolished()  # the hints of the children in the style and the letter they will be shown with
+        room = scroll.verticalScrollBar().sizeHint().width() + 2 * scroll.frameWidth()
+        self.setFixedWidth(max(LEAST_WIDTH, self._inner.sizeHint().width() + room))
+
+    def showEvent(self, event) -> None:  # noqa: N802 (Qt API): the style of the window it is shown in
+        self._fit_width()
+        super().showEvent(event)
+
+    def changeEvent(self, event) -> None:  # noqa: N802 (Qt API): another letter or style asks for another width
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange) and hasattr(self, "_inner"):
+            self._fit_width()
 
     # ---- the options
     def options(self) -> ChartOptions:
@@ -293,6 +315,7 @@ class OptionsPanel(QWidget):
         for box in (self.x_reverse, self.y_reverse):
             box.setText(tr("Reverse"))
         self.swap.setText(tr("Swap axes"))
+        self._fit_width()
 
 
 def positive(values) -> bool:
