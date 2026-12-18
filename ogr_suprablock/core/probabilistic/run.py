@@ -102,19 +102,23 @@ def evaluate_samples(project, analysis: str, names: Sequence[str], values: Seque
 def run(project, analysis: str, cancelled: Callable[[], bool] = lambda: False,
         progress: Callable[[int, int], None] | None = None, count: int | None = None) -> dict:
     """The probabilistic result of ``analysis`` for ``project`` (its seed constant: the host of the calculation gives
-    the one chosen, :func:`chosen_seed`). ``count``: the processes (``pool.workers()`` by default)."""
+    the one chosen, :func:`chosen_seed`). ``count``: the processes (``pool.workers()`` by default).
+
+    ``probabilistic.notes``: what the processes said, each once (review R01-26: the samples, or those of the bench
+    design, computed in this process, and why); empty when they gave everything back."""
 
     from ogr_suprablock.core.probabilistic.pool import evaluate
     from ogr_suprablock.core.project.compute import ANALYSES, CalculationCancelled
 
     _PHASE["value"] = analysis
+    notes: list = []
     try:
         samples = draw(project)
         mean_model = sample_project(project, (), ())
         if cancelled():
             raise CalculationCancelled()
         mean = ANALYSES[analysis].compute(mean_model, cancelled, None)
-        found = evaluate(project, analysis, samples.names, samples.values, cancelled, progress, count)
+        found = evaluate(project, analysis, samples.names, samples.values, cancelled, progress, count, notes)
         bench = None
         from ogr_suprablock.core.bench.model import design_on
 
@@ -122,10 +126,11 @@ def run(project, analysis: str, cancelled: Callable[[], bool] = lambda: False,
             from ogr_suprablock.core.bench.design import run_bench
 
             _PHASE["value"] = f"{analysis}.bench"
-            bench = run_bench(project, analysis, cancelled, progress, count)
+            bench = run_bench(project, analysis, cancelled, progress, count, notes)
     finally:
         _PHASE["value"] = ""
     data = assemble(analysis, mean, samples, found)
+    data["probabilistic"]["notes"] = [said.as_dict() for said in notes]
     if bench is not None:
         data["bench"] = bench
     return data

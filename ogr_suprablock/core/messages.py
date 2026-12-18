@@ -282,6 +282,11 @@ MESSAGES: dict[str, str] = {
     "probabilistic.only_deterministic": "Only in a deterministic analysis",
     "probabilistic.not_probabilistic": "The analysis is not probabilistic",
     "probabilistic.no_result": "{analysis}: there is no probabilistic result of the model",
+    # review R01-26, RF-1, RF-2: the samples the processes did not give back, computed in this process
+    "processes.unguarded": "The processes of the calculation run again the script that started it ({script}), which "
+                           "does not keep its code under «if __name__ == \"__main__\":»: the samples were computed in "
+                           "this process, one after another",
+    "processes.stopped": "A process of the calculation stopped ({reason}): its samples were computed in this process",
     "probabilistic.no_sample": "There is no sample {sample}: the samples go from 1 to {samples}",
     "probabilistic.property": "Joint property «{name}» · {what}",
     "probabilistic.point_load": "Point load {number} · magnitude",

@@ -180,6 +180,8 @@ def current_data(document, analysis: str) -> Mapping:
 
     state = document.state_of(analysis) if analysis in ANALYSES else None
     result = document.results.get(analysis)
+    if state is State.FAILED and result is not None and result.error is not None:
+        raise ApiError(result.error)  # review R01-26, RF-4: why it failed, not that there is no result
     if state is not State.CURRENT or result is None or result.data is None:
         raise ApiError(say("views.no_result", analysis=Term(NAMES.get(analysis, analysis))))
     return result.data

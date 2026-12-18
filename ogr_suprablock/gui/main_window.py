@@ -356,6 +356,13 @@ class MainWindow(QMainWindow):
         toppling = document.results.get("toppling")
         if states.get("toppling") is State.CURRENT and toppling is not None and toppling.data:
             notes += [text_of(said) for said in toppling_warnings(toppling.data)]
+        # review R01-26, RF-5: the samples computed in this process because the processes did not start or stopped,
+        # said once although the three failures say it
+        from ogr_suprablock.core.probabilistic.pool import processes_notes
+
+        for key, found in document.results.items():
+            if states.get(key) is State.CURRENT and found is not None and found.data:
+                notes += [text for text in (text_of(said) for said in processes_notes(found.data)) if text not in notes]
         # R01-34, RF-2: the wedges and planar blocks the tension crack does not reach, computed without it, said once
         for key in ("wedge", "planar"):
             found = document.results.get(key)
