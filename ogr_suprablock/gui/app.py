@@ -373,6 +373,7 @@ class SupraBlockApp:
         for window in self.windows():
             window.set_toolbar_icons()  # R01-15, RF-5: an icon keeps the colours of the theme it was built with
             window.set_status_icons()  # review R01-23, RF-1: the icons of the failures too
+            window.views.refresh_stereonet()  # review R01-24, RF-3: its colours, readable on the new canvas
         self._restack(front)
 
     def change_language(self, code: str) -> None:
