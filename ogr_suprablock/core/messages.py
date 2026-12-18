@@ -91,8 +91,11 @@ MESSAGES: dict[str, str] = {
                             "of the wedge behind it, with no rock in front",
     "wedge.basal_needs_limits": "With a basal joint the slope length and the bench width must be given: "
                                 "without them the wedges grow without limit",
+    # review R01-21: no longer said (the crack is taken with a basal joint); kept for the results saved with it
     "wedge.basal_with_crack": "With a basal joint the tension crack is not considered yet: take it away or "
                               "compute the tetrahedral wedge",
+    "wedge.basal_crack_no_point": "Joints {first} and {second} with the basal joint B{basal}: the tension crack cannot "
+                                  "be placed, because joint 1 and the basal joint do not meet on the slope face",
     "wedge.basal_no_wedge": "Joints {first} and {second} with the basal joint B{basal} form no removable wedge",
     # the planar blocks (spec 005, RF-2, RF-4, RF-14)
     "planar.no_daylight": "Joint {joint} forms no planar block: it does not daylight on the slope face (it dips "

@@ -87,6 +87,10 @@ ES: dict[str, str] = {
         "límite",
     "With a basal joint the tension crack is not considered yet: take it away or compute the tetrahedral wedge":
         "Con junta basal la grieta de tracción todavía no se considera: quítala o calcula la cuña tetraédrica",
+    "Joints {first} and {second} with the basal joint B{basal}: the tension crack cannot be placed, because joint 1 "
+    "and the basal joint do not meet on the slope face":
+        "Juntas {first} y {second} con la junta basal B{basal}: la grieta de tracción no se puede situar, porque la "
+        "junta 1 y la junta basal no se cortan en la cara del talud",
     "Joints {first} and {second} with the basal joint B{basal} form no removable wedge":
         "Las juntas {first} y {second} con la junta basal B{basal} no forman ninguna cuña removible",
     # the planar blocks (spec 005)

@@ -94,13 +94,15 @@ def test_the_shape_of_the_block_moves_the_result():
     assert "basal" in basal["sliding_on"] and basal["faces"][2]["role"] == "basal"
 
 
-def test_a_basal_wedge_needs_the_length_and_the_bench_width_and_no_crack():
+def test_a_basal_wedge_needs_the_length_and_the_bench_width():
     for slope, code in ((with_group(Slope(), "face", use_default_length=True), "wedge.basal_needs_limits"),
-                        (with_group(Slope(), "upper_face", use_default_bench_width=True), "wedge.basal_needs_limits"),
-                        (replace(Slope(), tension_crack=TensionCrack(True, 70.0, 165.0, 3.0)), "wedge.basal_with_crack")):
+                        (with_group(Slope(), "upper_face", use_default_bench_width=True), "wedge.basal_needs_limits")):
         data = wedge_results(slope, default_joints(), BASAL)
         assert data["wedges"] == [] and data["reason"]["code"] == code
         assert {s["reason"]["code"] for s in data["skipped"]} == {code}
+    # review R01-21: a tension crack is no longer refused (``test_wedge_basal_crack``)
+    data = wedge_results(replace(Slope(), tension_crack=TensionCrack(True, 70.0, 165.0, 3.0)), default_joints(), BASAL)
+    assert data["wedges"] and "wedge.basal_with_crack" not in {s["reason"]["code"] for s in data["skipped"]}
 
 
 def test_each_orientation_of_the_basal_joint_set_is_tried_with_each_pair():
