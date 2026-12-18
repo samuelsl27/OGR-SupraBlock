@@ -34,6 +34,15 @@ ES: dict[str, str] = {
     "waviness": "ondulación",
     "water pressure": "presión del agua",
     "spacing": "espaciado",
+    # review R01-31, RF-2: the parameters of a bolt property
+    "Bolt property «{name}» · {what}": "Propiedad de bulón «{name}» · {what}",
+    "force": "fuerza",
+    "tensile capacity": "capacidad a tracción",
+    "plate capacity": "capacidad de la placa",
+    "anchor capacity": "capacidad del anclaje",
+    "bond strength": "adherencia",
+    "bonded length": "longitud adherida",
+    "shear capacity": "capacidad a corte",
     # the messages (RF-3, RF-16)
     "{path}: the block has no variable «{found}»": "{path}: el bloque no tiene la variable «{found}»",
     "{path}: «from» and «to» must be different": "{path}: «desde» y «hasta» tienen que ser distintos",

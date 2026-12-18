@@ -159,6 +159,9 @@ ACTIONS: tuple[ActionSpec, ...] = (
     # spec 009: the support (RF-23)
     ActionSpec("bolt_properties", "Bolt Properties…", "support", "",
                "Types of bolt, their capacities, active or passive, efficiency and shear"),
+    # review R01-31, RF-4: the distributions of the parameters of the bolt properties, as «Joint Statistics…»
+    ActionSpec("bolt_statistics", "Bolt Statistics…", "support", "",
+               "The distributions of the capacities of every bolt property in use, in one table"),
     ActionSpec("bolt_patterns", "Bolt Patterns…", "support", "",
                "Patterns of bolts on the slope face or the upper face, and the optimization of their spacing",
                separator_before=True),

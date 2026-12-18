@@ -30,6 +30,7 @@ ES: dict[str, str] = {
     "There is no sample {sample}: the samples go from 1 to {samples}":
         "No hay muestra {sample}: las muestras van de 1 a {samples}",
     "Joint property «{name}» · {what}": "Propiedad de junta «{name}» · {what}",
+    "Joint set «{name}» · spacing": "Familia «{name}» · espaciado",  # review R01-31, RF-1
     "Point load {number} · magnitude": "Carga puntual {number} · magnitud",
     "Joint {number} · {what}": "Junta {number} · {what}",
     "Basal joint B{row} · {what}": "Junta basal B{row} · {what}",
@@ -64,6 +65,21 @@ ES: dict[str, str] = {
     "Force magnitude": "Magnitud de la fuerza",
     "Joint Statistics": "Estadística de juntas",
     "Joint Statistics…": "Estadística de juntas…",
+    # review R01-31, RF-4: the table of the bolts
+    "Bolt Statistics…": "Estadística de bulones…",
+    "Bolt Statistics": "Estadística de bulones",
+    "The distributions of the capacities of every bolt property in use, in one table":
+        "Las distribuciones de las capacidades de cada propiedad de bulón en uso, en una tabla",
+    "The variables of the bolt properties in use. The mean is the value of each parameter, given in «Support > Bolt "
+    "Properties…»; the minimum and the maximum are relative to it. A value reaches every bolt of its property.":
+        "Las variables de las propiedades de bulón en uso. La media es el valor de cada parámetro, que se da en "
+        "«Sostenimiento > Propiedades de bulón…»; el mínimo y el máximo son relativos a ella. Un valor llega a todos "
+        "los bulones de su propiedad.",
+    "Give it in «Support > Bolt Properties…»": "Se da en «Sostenimiento > Propiedades de bulón…»",
+    "No bolt property in use has a parameter that can vary: give a pattern or a spot bolt a property that is not "
+    "user-defined":
+        "Ninguna propiedad de bulón en uso tiene un parámetro que pueda variar: da a una malla o a un bulón suelto una "
+        "propiedad que no sea definida por el usuario",
     "The distributions of the parameters of every joint property, in one table":
         "Las distribuciones de los parámetros de todas las propiedades de junta, en una tabla",
     "The variables of the joint properties. The mean is the value of each parameter, given in «Joints > "

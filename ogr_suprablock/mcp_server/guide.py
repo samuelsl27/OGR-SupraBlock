@@ -72,10 +72,14 @@ quantity, units|project_id, to='units'|'internal')` converts when you need it.
 * Joints (`joint_orientations_set`, `joint_properties_set`, `joint_orientation_set` for one joint, `joints_import` from
   a CSV table or a stereonet project): joint sets, each with its orientations (dip, dip_direction, property), its
   planar and toppling settings (lateral limits, spacing, base property); the joint properties (strength model and parameters, waviness, water);
-  the basal joint set.
+  the basal joint set. In a probabilistic analysis the spacing of a set takes a distribution
+  (`toppling.spacing_distribution`), sampled once per sample for all its joints.
 * Water (`phreatic_surface_set`, `water_pressure`), loads (`pressure_loads_set`, `seismic_load_set`, `point_loads_set`,
   `force_application_set`), support (`bolt_properties_set`, `bolt_patterns_set` with its optimization,
-  `spot_bolts_set`, `shotcrete_set`).
+  `spot_bolts_set`, `shotcrete_set`). A bolt property in use takes distributions of the parameters of its type
+  (`statistics.distributions`: `tensile_capacity`, `plate_capacity`, `anchor_capacity`, `bond_strength`,
+  `bonded_length`, `shear_capacity`), which reach all its bolts; they are also variables of `sensitivity_run`
+  (`bolt.<key>.<parameter>`). A set or a property given without them keeps the ones it had.
 * Analyses: `settings_set` (failures, design factor of safety and standard, wedge shape, planar orientation
   definition, toppling block generation and model, probabilistic analysis and its samples), `mode_filter_set`
   (with `minimum`: a minimum volume in m3 and weight in kN, `{"weight": {"active": true, "value": 1}}`; the wedges and

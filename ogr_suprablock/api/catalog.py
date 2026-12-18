@@ -79,7 +79,8 @@ _PROPERTY = {"key": "p1", "name": "Joint property 1", "colour": "#e69f00", "mode
              "waviness": 0.0, "water": {"apply": True, "pressure": 0.0},
              "statistics": {"distributions": {}, "correlate": False, "correlation": -0.5}}
 _FAMILY = {"key": "f1", "name": "Joint set 1", "colour": "#e69f00", "included": True,
-           "planar": {"lateral_limits": 20.0}, "toppling": {"spacing": 2.4, "lateral_limits": 30.0, "base_property": "p1"},
+           "planar": {"lateral_limits": 20.0},
+           "toppling": {"spacing": 2.4, "lateral_limits": 30.0, "base_property": "p1", "spacing_distribution": None},
            "statistics": {"method": "dip_dip_direction", "fisher_option": "std"},
            "orientations": [{"dip": d, "dip_direction": a, "property": "p1", "statistics": None}
                             for d, a in ((45.0, 125.0), (70.0, 225.0), (30.0, 185.0), (60.0, 5.0))]}
@@ -91,7 +92,10 @@ _BOLT = {"key": "b1", "name": "Bolt property 1", "colour": "#0072b2", "kind": "s
                         "split_set": [100.0, 50.0, 0.0, 30.0, None, 10.0],
                         "swellex": [100.0, 50.0, 0.0, 120.0, None, 10.0],
                         "user_defined": [0.0, 0.0, 0.0, 0.0, None, 0.0]},
-         "table": [], "active": True, "use_efficiency": True, "efficiency": "cosine", "use_shear": False}
+         "table": [], "active": True, "use_efficiency": True, "efficiency": "cosine", "use_shear": False,
+         # review R01-31: the force of the simple bolt, random in a probabilistic analysis
+         "statistics": {"distributions": {"tensile_capacity": {"kind": "normal", "std": 20.0, "relative_minimum": 60.0,
+                                                               "relative_maximum": 60.0}}}}
 
 EXAMPLES: tuple[tuple[str, dict], ...] = (
     # spec 001: projects, settings, history, calculation

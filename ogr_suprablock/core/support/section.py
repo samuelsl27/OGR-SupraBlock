@@ -5,7 +5,8 @@
 Written in the order of the dialogs, in internal units::
 
     {"bolt_properties": [{"key", "name", "colour", "kind", "parameters": {kind: [6 numbers]}, "table": [[d, c], …],
-                          "active", "use_efficiency", "efficiency", "use_shear"}, …],
+                          "active", "use_efficiency", "efficiency", "use_shear",
+                          "statistics": {"distributions": {parameter: distribution}}}, …],
      "patterns": [{"property", "length", "orientation", "trend", "plunge", "face", "horizontal_spacing",
                    "vertical_spacing", "horizontal_offset", "vertical_offset", "optimize", "layout", "interval",
                    "ratio"}, …],
@@ -14,8 +15,10 @@ Written in the order of the dialogs, in internal units::
 
 The bonded length of a bolt bonded along its whole length is infinite: the file writes it ``null`` (strict JSON).
 The fingerprint of the model leaves out what no result uses: names and colours, the shotcrete not applied, the
-spacing of an optimized pattern (the optimization finds it) and the optimization of one that is not. The section
-appeared in format version 9: a file of an earlier version takes the defaults, without support (``fileformat``).
+spacing of an optimized pattern (the optimization finds it) and the optimization of one that is not, and the
+distributions of the bolt properties (review R01-31: the fingerprint of the probabilistic analysis takes them). The
+section appeared in format version 9: a file of an earlier version takes the defaults, without support
+(``fileformat``); the statistics of the properties, in version 21.
 """
 
 from __future__ import annotations
@@ -26,6 +29,7 @@ from typing import Any, Mapping
 from ogr_coreblock.support.properties import BONDED_LENGTH
 
 from ogr_suprablock.core.messages import TYPE_NAMES, FieldError, Term
+from ogr_suprablock.core.probabilistic.distribution import read_distributions, write_distributions
 from ogr_suprablock.core.project.sections import (
     expect_bool,
     expect_choice,
@@ -35,6 +39,7 @@ from ogr_suprablock.core.project.sections import (
     register,
 )
 from ogr_suprablock.core.support.model import (
+    BOLT_DISTRIBUTED,
     CHOICES,
     FIELDS,
     KINDS,
@@ -48,7 +53,7 @@ from ogr_suprablock.core.support.model import (
 
 _KEYS = ("bolt_properties", "patterns", "spot_bolts", "shotcrete")
 _PROPERTY = ("key", "name", "colour", "kind", "parameters", "table", "active", "use_efficiency", "efficiency",
-             "use_shear")
+             "use_shear", "statistics")
 
 
 def _list(data: Any, path: str) -> list:
@@ -103,10 +108,13 @@ def _read_property(data: Any, path: str) -> BoltProperty:
         if len(items) != 2:
             raise FieldError("field.count", where, count=2, found=len(items))
         table.append((expect_number(items[0], f"{where}[0]"), expect_number(items[1], f"{where}[1]")))
+    statistics = expect_object(given["statistics"], f"{path}.statistics", ("distributions",))  # review R01-31
     return BoltProperty(texts["key"], texts["name"], texts["colour"], kind, values, tuple(table),
                         expect_bool(given["active"], f"{path}.active"),
                         expect_bool(given["use_efficiency"], f"{path}.use_efficiency"), efficiency,
-                        expect_bool(given["use_shear"], f"{path}.use_shear"))
+                        expect_bool(given["use_shear"], f"{path}.use_shear"),
+                        read_distributions(statistics["distributions"], f"{path}.statistics.distributions",
+                                           BOLT_DISTRIBUTED))
 
 
 def _write_property(prop: BoltProperty) -> dict:
@@ -114,7 +122,8 @@ def _write_property(prop: BoltProperty) -> dict:
             "parameters": {key: [None if slot == BONDED_LENGTH and math.isinf(v) else float(v)
                                  for slot, v in enumerate(prop.parameters[key])] for key in KINDS},
             "table": [[float(d), float(c)] for d, c in prop.table], "active": bool(prop.active),
-            "use_efficiency": bool(prop.use_efficiency), "efficiency": prop.efficiency, "use_shear": bool(prop.use_shear)}
+            "use_efficiency": bool(prop.use_efficiency), "efficiency": prop.efficiency, "use_shear": bool(prop.use_shear),
+            "statistics": {"distributions": write_distributions(prop.distributions)}}
 
 
 class SupportSection:
@@ -150,7 +159,7 @@ class SupportSection:
     def fingerprint_data(self, value: Support) -> dict:
         data = self.write(value)
         for prop in data["bolt_properties"]:
-            del prop["name"], prop["colour"]
+            del prop["name"], prop["colour"], prop["statistics"]
         for pattern in data["patterns"]:
             if pattern["optimize"]:
                 del pattern["horizontal_spacing"], pattern["vertical_spacing"]
@@ -171,11 +180,27 @@ class SupportSection:
         for key, change in changes.items():
             if key == "shotcrete" and isinstance(change, Mapping):
                 data[key] = {**data[key], **change}
+            elif key == "bolt_properties" and isinstance(change, (list, tuple)):
+                data[key] = [kept_bolt_statistics(value, item) for item in change]
             elif key in ("bolt_properties", "patterns", "spot_bolts") and isinstance(change, (list, tuple)):
                 data[key] = [dict(item) if isinstance(item, Mapping) else item for item in change]
             else:
                 data[key] = change  # an unknown key or a group of the wrong type: read() names it
         return self.read(data, path)
+
+
+def kept_bolt_statistics(support: Support, item: Any) -> Any:
+    """``item`` (a bolt property as the file writes it) with the statistics of the property of its key in ``support``
+    (or none) when it does not give them (review R01-31: the common editor of bolt properties of OGR-CoreBlock 016b
+    knows nothing of them, and applying it does not wipe them)."""
+
+    if not isinstance(item, Mapping):
+        return item
+    item = dict(item)
+    if "statistics" not in item:
+        found = support.property(item.get("key"))
+        item["statistics"] = {"distributions": write_distributions(found.distributions) if found is not None else {}}
+    return item
 
 
 SUPPORT = SupportSection()

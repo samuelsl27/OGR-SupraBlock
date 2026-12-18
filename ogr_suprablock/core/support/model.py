@@ -25,10 +25,11 @@ from dataclasses import dataclass, field, replace
 from typing import Mapping
 
 import numpy as np
-from ogr_coreblock.support import BOLT_PARAMETER_SLOTS, BOLT_TYPES, BoltType, EfficiencyMethod
+from ogr_coreblock.support import BOLT_PARAMETER_SLOTS, BOLT_PARAMETERS, BOLT_TYPES, BoltType, EfficiencyMethod
 from ogr_coreblock.support.properties import BONDED_LENGTH, SHEAR, bad_parameters, bad_table
 
 from ogr_suprablock.core.messages import FieldError
+from ogr_suprablock.core.probabilistic.distribution import Pairs, pairs
 from ogr_suprablock.core.slope.model import AZIMUTH, NOT_NEGATIVE, POSITIVE, Field, Rule
 
 #: the types of bolt by their keys (OGR-CoreBlock 008), in the order of ``BoltType``
@@ -73,7 +74,9 @@ class BoltProperty:
     going back keeps them), the ``table`` distance (m) – capacity (kN) of a user-defined bolt, whether it is
     ``active`` (else passive), whether it uses its orientation efficiency and by which method, and whether it uses
     its shear capacity. The defaults are those of the common editor of OGR-CoreBlock 016b: mechanically anchored,
-    active, with the cosine efficiency, without shear."""
+    active, with the cosine efficiency, without shear. In a probabilistic analysis, the ``distributions`` of its
+    parameters by their key (``tensile_capacity``…, those of ``BOLT_PARAMETERS``; review R01-31, RF-3): kept for all,
+    sampled for those :func:`bolt_variables` gives."""
 
     key: str
     name: str
@@ -85,6 +88,10 @@ class BoltProperty:
     use_efficiency: bool = True
     efficiency: str = "cosine"
     use_shear: bool = False
+    distributions: Pairs = ()
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "distributions", pairs(self.distributions))  # sorted, without «none»
 
     @property
     def bolt_type(self) -> BoltType:
@@ -109,6 +116,59 @@ class BoltProperty:
         if self.table:
             out[:len(self.table)] = self.table
         return out
+
+
+#: the keys of the parameters of a bolt that take a distribution (review R01-31): those of OGR-CoreBlock 008
+BOLT_DISTRIBUTED: tuple[str, ...] = tuple(p.key for p in BOLT_PARAMETERS)
+#: the quantity of each unit of ``BOLT_PARAMETERS`` (a name of OGR-CoreBlock 012)
+_QUANTITY_OF_UNIT = {"kN": "force", "kN/m": "force_per_length", "m": "length"}
+
+
+@dataclass(frozen=True)
+class BoltVariable:
+    """A parameter of a bolt property that is a variable (review R01-31, RF-2, RF-3): its slot in the six, its key, its
+    quantity and its value."""
+
+    slot: int
+    key: str
+    quantity: str
+    value: float
+
+
+def bolt_variables(prop: BoltProperty) -> tuple[BoltVariable, ...]:
+    """The parameters of ``prop`` that are variables of the sensitivity and of the probabilistic analysis (review
+    R01-31, RF-2, RF-3): the capacities of its type (``BOLT_TYPES[…].slots`` of OGR-CoreBlock 008), its shear capacity
+    when it uses it, the bonded length only when finite (a bolt bonded along its whole length has no mean to vary);
+    none of a user-defined bolt, given by its table. As the help of the program of reference says of the bolts in a
+    probabilistic analysis; never the orientation nor the efficiency method."""
+
+    kind = prop.bolt_type
+    slots = list(BOLT_TYPES[kind].slots)
+    if prop.use_shear and kind not in (BoltType.SIMPLE, BoltType.USER_DEFINED) and SHEAR not in slots:
+        slots.append(SHEAR)
+    values = prop.values()
+    out = []
+    for slot in slots:
+        value = float(values[slot])
+        if slot == BONDED_LENGTH and not math.isfinite(value):
+            continue
+        info = BOLT_PARAMETERS[slot]
+        out.append(BoltVariable(slot, info.key, _QUANTITY_OF_UNIT[info.unit], value))
+    return tuple(out)
+
+
+def with_bolt_value(support: "Support", key: str, what: str, value: float) -> "Support":
+    """``support`` with the parameter ``what`` (a key of ``BOLT_PARAMETERS``) of the bolt property ``key`` at ``value``,
+    for its type: every bolt of that property takes it (review R01-31, plan, decisions 6 to 8)."""
+
+    slot = BOLT_DISTRIBUTED.index(what)
+    properties = list(support.bolt_properties)
+    for i, prop in enumerate(properties):
+        if prop.key == key:
+            values = list(prop.parameters[prop.kind])
+            values[slot] = float(value)
+            properties[i] = replace(prop, parameters={**prop.parameters, prop.kind: tuple(values)})
+    return replace(support, bolt_properties=tuple(properties))
 
 
 def default_property() -> BoltProperty:
@@ -206,6 +266,13 @@ class Support:
 
         return (tuple(i for i, p in enumerate(self.patterns, start=1) if p.property == key),
                 tuple(i for i, b in enumerate(self.spot_bolts, start=1) if b.property == key))
+
+    def used_properties(self) -> tuple[BoltProperty, ...]:
+        """The properties some pattern or spot bolt uses, in their order (review R01-31: only their parameters are
+        variables)."""
+
+        used = {p.property for p in self.patterns} | {b.property for b in self.spot_bolts}
+        return tuple(p for p in self.bolt_properties if p.key in used)
 
 
 def _number(name: str, rule: Rule, quantity: str) -> Field:

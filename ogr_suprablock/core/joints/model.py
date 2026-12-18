@@ -124,7 +124,8 @@ class Orientation:
 class Family:
     """A joint set: ``key``, ``name``, ``colour``, whether it is ``included`` in the analysis, its
     lateral limits of planar sliding (degrees), its spacing (m), lateral limits (degrees) and base
-    property for toppling, its ``orientations``, and how they vary in a probabilistic analysis (spec 012, RF-3)."""
+    property for toppling, its ``orientations``, and how they vary in a probabilistic analysis (spec 012, RF-3); and
+    the distribution of its spacing (review R01-31, RF-1: one value per sample for all its joints; None: fixed)."""
 
     key: str
     name: str
@@ -137,6 +138,7 @@ class Family:
     orientations: tuple[Orientation, ...] = ()
     statistics: str = DIP_DIP_DIRECTION
     fisher_option: str = FISHER_STD
+    spacing_stats: Distribution | None = None
 
 
 def default_basal(properties) -> Family:

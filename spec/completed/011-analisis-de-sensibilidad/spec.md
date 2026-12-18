@@ -2,7 +2,10 @@
 
 > Estado: hecha (2026-12-11), con el OK de la propietaria a la demostración. La propietaria pidió
 > reevaluarla contra el código y la bibliografía, planificarla y hacer todas sus tareas en una vez; las dudas que
-> ninguna fuente resolvía las contestó ella el mismo día (decisiones 1, 2 y 3).
+> ninguna fuente resolvía las contestó ella el mismo día (decisiones 1, 2 y 3). **Cambiada por R01-31 (2026-12-18)**:
+> las variables `bolt.<clave>.<parámetro>` (los parámetros de cada propiedad de bulón en uso), al final de la lista de
+> cada bloque; a diferencia de una propiedad de junta, el valor llega a todos los bulones de la propiedad, y cada punto
+> toma el sostenimiento resuelto una vez con ese valor (RF-4, RF-7).
 
 ## Dependencias
 

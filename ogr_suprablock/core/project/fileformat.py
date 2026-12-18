@@ -68,8 +68,9 @@ SUFFIX = ".ogrsb"
 #: of the report; 16: spec 018 adds the toppling model, the intact rock, two ratios of the point of application and two
 #: colours of the toppling modes; 17: R01-04 adds the limit of the angle of Barton-Bandis; 18: R01-30 adds the percent
 #: filled of the groundwater and the place of its peak pressure; 19: R01-12 adds the minimum size of the blocks; 20: R01-25
-#: adds the orientation of the pressures and the point loads)
-CURRENT_VERSION = 20
+#: adds the orientation of the pressures and the point loads; 21: R01-31 adds the distribution of the spacing of each
+#: joint set and the distributions of each bolt property)
+CURRENT_VERSION = 21
 
 
 def _version_1_to_2(document: dict) -> dict:
@@ -406,6 +407,28 @@ def _version_19_to_20(document: dict) -> dict:
     return document
 
 
+def _version_20_to_21(document: dict) -> dict:
+    """R01-31, RF-5: a file of version 20 had no distribution of the spacing of a joint set nor of the parameters of a
+    bolt property: they open without any (nothing was sampled; the fingerprints do not change)."""
+
+    model = document.get("model")
+    if not isinstance(model, dict):
+        return document
+    model = dict(model)
+    joints = model.get("joints")
+    if isinstance(joints, dict) and isinstance(joints.get("families"), list):
+        model["joints"] = {**joints, "families": [
+            {**f, "toppling": {**f["toppling"], "spacing_distribution": f["toppling"].get("spacing_distribution")}}
+            if isinstance(f, dict) and isinstance(f.get("toppling"), dict) else f for f in joints["families"]]}
+    support = model.get("support")
+    if isinstance(support, dict) and isinstance(support.get("bolt_properties"), list):
+        model["support"] = {**support, "bolt_properties": [
+            {**p, "statistics": p.get("statistics", {"distributions": {}})} if isinstance(p, dict) else p
+            for p in support["bolt_properties"]]}
+    document["model"] = model
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3, 3: _version_3_to_4,
                                                  4: _version_4_to_5, 5: _version_5_to_6, 6: _version_6_to_7,
@@ -414,7 +437,8 @@ MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version
                                                  12: _version_12_to_13, 13: _version_13_to_14,
                                                  14: _version_14_to_15, 15: _version_15_to_16,
                                                  16: _version_16_to_17, 17: _version_17_to_18,
-                                                 18: _version_18_to_19, 19: _version_19_to_20}
+                                                 18: _version_18_to_19, 19: _version_19_to_20,
+                                                 20: _version_20_to_21}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")

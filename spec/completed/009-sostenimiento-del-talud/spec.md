@@ -3,7 +3,10 @@
 > Estado: hecha (2026-12-11), con el OK de la propietaria a la demostración. La propietaria pidió reevaluarla,
 > planificarla y hacer todas sus tareas en una vez. **Cambiada por R01-25 (2026-12-16)**: con «normal a la cara», el diálogo enseña en gris
 > la dirección e inmersión que toma el bulón (RF-5, RF-9), y «Sostenimiento > Colocar bulón suelto» pone uno donde se
-> hace clic en la cara del talud o en la superior de una vista 3D (RF-9).
+> hace clic en la cara del talud o en la superior de una vista 3D (RF-9). **Cambiada por R01-31 (2026-12-18)**: los
+> parámetros de cada propiedad de bulón en uso (las capacidades de su tipo, la de corte si la usa, la longitud adherida
+> finita) son variables de sensibilidad y aleatorias, y su valor llega a todos sus bulones; «Sostenimiento > Estadística
+> de bulones…» da sus distribuciones, que la propiedad guarda en `statistics` (formato 21).
 
 ## Dependencias
 

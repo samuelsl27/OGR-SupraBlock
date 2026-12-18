@@ -7,7 +7,8 @@ The range of each variable is divided into the number of intervals; at each of t
 with that datum changed (the project is an immutable value: the one given never changes, RF-13) is computed by the
 analysis of the block with the options its ``compute`` gives (the settings, the water, the loads, the support), for the
 joints of the block only. The support whose spacing is optimized is resolved once, with the model given, and stays
-the same at every point.
+the same at every point; with a variable of a bolt property (review R01-31, RF-2), each point takes that support with
+the parameter changed.
 
 Each point says its state: ``ok`` with its factor of safety; ``none`` when the block is not formed; ``invalid`` when
 the value is outside the range of its datum (an open end, the friction angle at 90°: RF-10); ``stable`` when the block
@@ -94,6 +95,18 @@ def evaluate(project, block: Block, support) -> tuple[float | None, str]:
     return float(fs), OK
 
 
+def _support_at(support, key: str, value: float):
+    """The support resolved once (spec 011), with the parameter of a bolt property at ``value`` when ``key`` is one
+    (review R01-31, plan, decision 7)."""
+
+    if not key.startswith("bolt."):
+        return support
+    from ogr_suprablock.core.support.model import with_bolt_value
+
+    _, prop, what = key.split(".")
+    return with_bolt_value(support, prop, what, value)
+
+
 def crossings(xs: Sequence[float], fs: Sequence[float | None], level: float) -> list[float]:
     """The values at which a curve crosses ``level``: linear between two consecutive points with a value (RF-9)."""
 
@@ -142,7 +155,7 @@ def sweep(project, block: Block, rows: Sequence[Row], intervals: int = DEFAULT_I
             if cancelled():
                 raise CalculationCancelled()
             if var.valid(x):
-                value, state = evaluate(apply(project, var.key, x), block, support)
+                value, state = evaluate(apply(project, var.key, x), block, _support_at(support, var.key, x))
             else:
                 value, state = None, INVALID
             fs.append(value)
