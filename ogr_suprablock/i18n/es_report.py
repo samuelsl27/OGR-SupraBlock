@@ -137,6 +137,8 @@ ES.update({
         "estadísticas del factor de seguridad",
     "{analysis} Analysis Current Block Data - Block {block}": "Datos del bloque visto del análisis de {lower} - "
     "bloque {block}",
+    "{analysis} Analysis Current Block Data - Joint {joint} (ID {block})": "Datos del bloque visto del análisis de "
+    "{lower} - junta {joint} (ID {block})",
     "{analysis}: table of blocks": "{analysis}: tabla de bloques",
     "The {shown} blocks of least factor of safety of {total}; the whole table is exported to CSV or Excel":
         "Los {shown} bloques de menor factor de seguridad de {total}; la tabla completa se exporta a CSV o Excel",

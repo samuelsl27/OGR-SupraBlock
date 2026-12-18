@@ -8,6 +8,13 @@
 > Desde OGR-CoreBlock `v0.1.12` (2026-12-16) encuadra la vista del núcleo (`frame="all"` y sus dos órdenes,
 > «Encuadrar todo» y «Encuadrar»); el programa ya no encuadra por su cuenta. **Cambiada por R01-18 (2026-12-16)**:
 > el dibujo de la superficie freática deja de pedir puntos en la barra al acabar y los redondea (RF-26).
+> **Cambiada por R01-27 (2026-12-18)**: una fila del vuelco se nombra por su junta con el ID de su fila, «Joint 17
+> (ID 3)» / «Junta 17 (ID 3)», en el pie de la vista, la barra, la ayuda bajo el puntero y la ventana de bloques del
+> vuelco (RF-25), que dice además que pesos y fuerzas son los de una rebanada de talud de una unidad de longitud; lo
+> favorable de los detalles (RF-17) sin el código de la guía; las columnas de resistencia a corte de la cuña y la plana
+> dicen en la ayuda de su cabecera y de su nombre que incluyen el término de la ondulación σn·tan i y los valores de
+> cálculo de la norma, y los detalles, cuando una cara en contacto tiene ondulación, su ángulo (las caras de la cuña
+> guardan su ondulación en el resultado; el fichero no cambia).
 
 ## Dependencias
 

@@ -195,6 +195,8 @@ RESULT_TEXTS: dict[str, str] = {
     "infinite": "{count} blocks are stable whatever the forces (FS ∞): they are counted as stable and kept out of "
                 "the statistics of the factor of safety",
     "block_data": "{analysis} Analysis Current Block Data - Block {block}",
+    # review R01-27, RF-1: a row of the toppling is a joint, named by its number with the ID of its row
+    "block_data_toppling": "{analysis} Analysis Current Block Data - Joint {joint} (ID {block})",
     "table_of": "{analysis}: table of blocks",
     "table_rows": "The {shown} blocks of least factor of safety of {total}; the whole table is exported to CSV or Excel",
     "table_rows_one": "The block of least factor of safety of {total}; the whole table is exported to CSV or Excel",

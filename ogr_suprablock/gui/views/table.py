@@ -70,9 +70,11 @@ class ResultsModel(QAbstractTableModel):
         return 0 if parent.isValid() else len(self.columns)
 
     def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):  # noqa: N802 (Qt API)
-        if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole and \
-                section < len(self.columns):
-            return self.columns[section]["header"]
+        if orientation == Qt.Orientation.Horizontal and section < len(self.columns):
+            if role == Qt.ItemDataRole.DisplayRole:
+                return self.columns[section]["header"]
+            if role == Qt.ItemDataRole.ToolTipRole:  # review R01-27, RF-3: what the value includes
+                return self.columns[section].get("note") or None
         return None
 
     def row_id(self, row: int):
@@ -390,12 +392,17 @@ class TopplingDetails(QDialog):
         self.view.setSortingEnabled(True)
         self.view.setAlternatingRowColors(True)
         self.title = QLabel()
+        # review R01-27, RF-5: the weights and forces are those of a slice of slope one unit of length wide
+        self.note = QLabel()
+        self.note.setObjectName("toppling_note")
+        self.note.setWordWrap(True)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         self.export = buttons.addButton(tr("Export…"), QDialogButtonBox.ButtonRole.ActionRole)
         self.export.clicked.connect(self.export_requested)
         buttons.rejected.connect(self.close)
         layout = QVBoxLayout(self)
         layout.addWidget(self.title)
+        layout.addWidget(self.note)
         layout.addWidget(self.view, 1)
         layout.addWidget(buttons)
 
@@ -409,10 +416,12 @@ class TopplingDetails(QDialog):
         self.setWindowTitle(tr("Toppling Block Details"))
         self.model.set_table(table)
         if table is not None:
-            self.title.setText(tr("Toppling joint {id} (joint {joint}): one row per block from the toe").format(
-                id=table["orientation"], joint=table["joint"]))
+            # review R01-27, RF-1: «Joint 17 (ID 3)», not «toppling joint 3»
+            self.title.setText(tr("{name}: one row per block from the toe").format(name=table["name"]))
         else:
             self.title.setText(message)
+        self.note.setText(table["note"] if table is not None else "")
+        self.note.setVisible(table is not None)
         self.export.setEnabled(table is not None)
 
 

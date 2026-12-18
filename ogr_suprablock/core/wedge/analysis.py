@@ -416,6 +416,11 @@ def _measure(group: list[_Candidate], slope: Slope, geometry, joints: Joints, nu
                                  numbers, water, water_force_design[n], loads, bolted, shotcreted, bool(held[i]))
             # R01-04, RF-2: the joints whose angle of Barton-Bandis passes 70°
             out[n]["angle_above_70"] = [roles[faces[j]] for j in range(k) if above[i, j]]
+            # review R01-27, RF-4: the waviness of each face, that of its property in this calculation (a sample's
+            # in a probabilistic one), as the row of a planar block keeps its own; its strength includes it
+            wavy = {roles[faces[j]]: float(waviness[i * k + j]) for j in range(k)}
+            for face in out[n]["faces"]:
+                face["waviness"] = wavy.get(face["role"], 0.0)
     return out
 
 

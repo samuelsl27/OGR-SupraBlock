@@ -32,7 +32,7 @@ from ogr_suprablock.api.ops import call
 from ogr_suprablock.core.messages import ProjectError, Said
 from ogr_suprablock.core.project.document import State
 from ogr_suprablock.core.views import filters as view_filters
-from ogr_suprablock.core.views.columns import context, rows
+from ogr_suprablock.core.views.columns import context, rows, toppling_row_name
 from ogr_suprablock.gui.charts.tab import CHART_TAB
 from ogr_suprablock.gui.views.analysis_tab import AllAnalyses, AnalysisTab
 from ogr_suprablock.gui.views.common import (ALL_EXCLUDED, ANALYSES, SENSITIVITY_TAB, analysis_name, fs_title, is_dry,
@@ -370,17 +370,22 @@ class ViewsController(QObject):
 
         return full_row(self.document().project, data, analysis, row)
 
-    def _footer(self, analysis: str) -> str:
-        block_id = self.state.viewed.get(analysis)
-        if block_id is None:
+    def _footer(self, analysis: str, row) -> str:
+        if row is None:
             return ""
-        return tr("Joint {id}").format(id=block_id) if analysis == "toppling" else tr("Block {id}").format(id=block_id)
+        if analysis == "toppling":  # review R01-27, RF-1: the joint by its number, not by its row
+            return toppling_row_name(row).render(tr)
+        return tr("Block {id}").format(id=row["id"])
 
     def _tip(self, analysis: str, row) -> str:
         if row is None:
             return ""
         mode = self.views().display["data_tips"]
-        name = tr("{analysis} block {id}").format(analysis=analysis_name(analysis), id=row["id"])
+        if analysis == "toppling":  # review R01-27, RF-1: a row of the toppling is a joint
+            name = tr("{analysis} joint {joint} (ID {id})").format(analysis=analysis_name(analysis),
+                                                                    joint=row["joint"], id=row["id"])
+        else:
+            name = tr("{analysis} block {id}").format(analysis=analysis_name(analysis), id=row["id"])
         if mode != "max":
             return name
         parts = [name, tr("FS {fs}").format(fs=self.write(row["fs"], "safety_factor"))
@@ -406,7 +411,7 @@ class ViewsController(QObject):
         project = self.project_for(analysis, row)
         title = self._title(analysis)
         message = self._message(analysis)
-        footer = self._footer(analysis) if row is not None else ""
+        footer = self._footer(analysis, row)
         data3d = None
         solid = None
         tab = self.tabs.get(analysis)
@@ -538,10 +543,15 @@ class ViewsController(QObject):
         analysis = self.state.active
         block_id = self.state.viewed.get(analysis)
         viewing = window.status_slot("viewing")
-        if analysis in ANALYSES and block_id is not None:
-            text = tr("Viewing: {analysis} joint {id}") if analysis == "toppling" else \
-                tr("Viewing: {analysis} block {id}")
-            viewing.setText(text.format(analysis=analysis_name(analysis).lower(), id=block_id))
+        row = self.viewed_row(analysis) if analysis == "toppling" else None
+        if analysis in ANALYSES and block_id is not None and (analysis != "toppling" or row is not None):
+            name = analysis_name(analysis).lower()
+            if row is not None:  # review R01-27, RF-1: the joint by its number, with the ID of its row
+                text = tr("Viewing: {analysis} joint {joint} (ID {id})").format(analysis=name, joint=row["joint"],
+                                                                               id=block_id)
+            else:
+                text = tr("Viewing: {analysis} block {id}").format(analysis=name, id=block_id)
+            viewing.setText(text)
             viewing.setVisible(True)
         else:
             viewing.setVisible(False)

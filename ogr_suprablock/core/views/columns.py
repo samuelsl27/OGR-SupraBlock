@@ -49,14 +49,16 @@ class Text:
 @dataclass(frozen=True)
 class Column:
     """``key`` (stable: files, filters and the API name it), ``title`` (English, a key of ``tr()``; the unit is added
-    by whoever shows it), ``quantity`` (one of :data:`QUANTITIES`), whether it is shown ``default``, and ``read``
-    (row, context) → value."""
+    by whoever shows it), ``quantity`` (one of :data:`QUANTITIES`), whether it is shown ``default``, ``read``
+    (row, context) → value, and ``note``: what the value includes when its title does not say it (English, a key of
+    ``tr()``; review R01-27, RF-3), empty for most."""
 
     key: str
     title: str
     quantity: str
     read: Callable[[Mapping, Mapping], Any]
     default: bool = False
+    note: str = ""
 
     @property
     def numeric(self) -> bool:
@@ -121,8 +123,26 @@ def _joint_text(row, _context, role: str):
     return Text("Joint {number}", {"number": joints[index]}) if len(joints) > index else None
 
 
+#: review R01-27, RF-3: the shear strength of a face is that of the strength model of its joint plus the waviness term
+#: σn·tan i (Miller 1988; OGR-CoreBlock 005 adds it to any model), divided by the factors of the standard (OGR-CoreBlock
+#: 009): the one that enters the equilibrium. The reference programs write it without the waviness
+STRENGTH_NOTE = ("The shear strength of the joint model plus the waviness term σn·tan i, with the design values of the "
+                 "standard, if any")
+
+
 def _single_joint(row, _context):
     return Text("Joint {number}", {"number": row["joint"]})
+
+
+#: review R01-27, RF-1: a row of the toppling is a joint, named by its number in the table of joints with the ID of its
+#: row beside it (in a probabilistic result several rows are the same joint in different samples); a key of ``tr()``
+TOPPLING_ROW = "Joint {joint} (ID {id})"
+
+
+def toppling_row_name(row: Mapping) -> Text:
+    """The name of a row of the toppling, «Joint 17 (ID 3)» (review R01-27, RF-1)."""
+
+    return Text(TOPPLING_ROW, {"joint": row["joint"], "id": row["id"]})
 
 
 #: the parameter of the scaling of the user that governs a block (spec 015, RF-15), by its key: the text of the column
@@ -167,9 +187,12 @@ def _wedge_columns() -> tuple[Column, ...]:
         c("stress_joint_1", "Normal Stress (Joint 1)", "stress", _face("joint_1", "normal_stress")),
         c("stress_joint_2", "Normal Stress (Joint 2)", "stress", _face("joint_2", "normal_stress")),
         c("stress_basal", "Normal Stress (Basal Joint)", "stress", _face("basal", "normal_stress")),
-        c("strength_joint_1", "Shear Strength (Joint 1)", "stress", _face("joint_1", "shear_strength")),
-        c("strength_joint_2", "Shear Strength (Joint 2)", "stress", _face("joint_2", "shear_strength")),
-        c("strength_basal", "Shear Strength (Basal Joint)", "stress", _face("basal", "shear_strength")),
+        c("strength_joint_1", "Shear Strength (Joint 1)", "stress", _face("joint_1", "shear_strength"),
+          note=STRENGTH_NOTE),
+        c("strength_joint_2", "Shear Strength (Joint 2)", "stress", _face("joint_2", "shear_strength"),
+          note=STRENGTH_NOTE),
+        c("strength_basal", "Shear Strength (Basal Joint)", "stress", _face("basal", "shear_strength"),
+          note=STRENGTH_NOTE),
         c("driving_force", "Driving Force", "force", _get("driving_force"), True),
         c("resisting_force", "Resisting Force", "force", _get("resisting_force"), True),
         c("required_pressure", "Required Support Pressure", "stress", _get("required_pressure"), True),
@@ -233,7 +256,7 @@ def _planar_columns() -> tuple[Column, ...]:
         c("crack_length", "Tension Crack Length", "length", _get("crack_length")),
         c("normal_force", "Normal Force", "force", _get("normal_force")),
         c("normal_stress", "Normal Stress", "stress", _get("normal_stress")),
-        c("shear_strength", "Shear Strength", "stress", _get("shear_strength")),
+        c("shear_strength", "Shear Strength", "stress", _get("shear_strength"), note=STRENGTH_NOTE),
         c("driving_force", "Driving Force", "force", _get("driving_force"), True),
         c("resisting_force", "Resisting Force", "force", _get("resisting_force"), True),
         c("required_pressure", "Required Support Pressure", "stress", _get("required_pressure"), True),
@@ -342,7 +365,7 @@ def probabilistic_columns(data: Mapping | None, translate: Callable[[str], str] 
 
 
 #: every text a cell may hold (the keys of :class:`Text`), for the test of texts (rule 2)
-TEXTS = ("Joint {number}", "Basal joint {number}", "Yes", "No", *_TYPES.values(), *_MODES.values(),
+TEXTS = ("Joint {number}", "Basal joint {number}", TOPPLING_ROW, "Yes", "No", *_TYPES.values(), *_MODES.values(),
          *SCALING_NAMES.values(), *_KINDS.values(), HELD_TEXT)
 
 

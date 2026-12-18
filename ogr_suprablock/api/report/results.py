@@ -189,19 +189,27 @@ def block_data(ctx: Context, viewed: Mapping | None = None) -> str | None:
             block = data.get("critical")
             details = result_details(ctx.workspace, ctx.project_id, analysis, block, ctx.t)
         name = _name(ctx, analysis)
-        body.append(html.heading(2, t(RESULT_TEXTS["block_data"]).format(analysis=name, lower=name.lower(), block=block)))
+        row = next((r for r in _rows_of(analysis, data) if r.get("id") == block), {})
+        if analysis == "toppling" and "joint" in row:  # review R01-27, RF-1: a row of the toppling is a joint
+            heading = t(RESULT_TEXTS["block_data_toppling"]).format(analysis=name, lower=name.lower(),
+                                                                    joint=row["joint"], block=block)
+        else:
+            heading = t(RESULT_TEXTS["block_data"]).format(analysis=name, lower=name.lower(), block=block)
+        body.append(html.heading(2, heading))
         rows = [(f"{item['name']} ({item['unit']})" if item["unit"] else item["name"], item["text"])
                 for item in details["items"]]
         body.append(html.pairs(rows))
-        row = next((r for r in _rows_of(analysis, data) if r.get("id") == block), {})
         body.append(html.paragraph(favourable_line(ctx, row), "note"))
         if details.get("angle_limit"):  # R01-04, RF-2
             body.append(html.paragraph(details["angle_limit"], "note"))
         if details.get("crack_note"):  # R01-34, RF-2
             body.append(html.paragraph(details["crack_note"], "note"))
+        if details.get("waviness_note"):  # review R01-27, RF-4
+            body.append(html.paragraph(details["waviness_note"], "note"))
         if analysis == "toppling":
             table = toppling_blocks(ctx.workspace, ctx.project_id, block, ctx.t)
             body.append(html.heading(3, table["title"]))
+            body.append(html.paragraph(table["note"], "note"))  # review R01-27, RF-5
             body.append(ctx.grid([c["header"] for c in table["columns"]], [r["texts"] for r in table["rows"]],
                                   numbers=tuple(range(1, len(table["columns"])))))
     return "".join(body) or None

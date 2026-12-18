@@ -40,6 +40,7 @@ from ogr_suprablock.core.views.columns import (
     context,
     probabilistic_columns,
     rows,
+    toppling_row_name,
     value,
 )
 from ogr_suprablock.core.views.filters import (
@@ -86,6 +87,15 @@ ANGLE_TEXTS = {"limited": "Barton-Bandis angle limited to 70° on: {faces}",
 #: without it (a text of the interface)
 CRACK_TEXTS = {"outside": "The tension crack does not reach this block: it is computed without it"}
 
+#: review R01-27, RF-4: the sentence that says the shear strength of a block includes the waviness of its faces in
+#: contact, each with its angle (a text of the interface)
+WAVINESS_TEXTS = {"note": "The shear strength includes the waviness: {faces}"}
+
+#: review R01-27, RF-5: the blocks of a toppling joint are those of its section: their weights and forces are those of a
+#: slice of slope one unit of length wide (the row of the joint gives the totals over the length of the analysis) and
+#: their areas those of the section (a text of the interface; ``{length}``: the symbol of the unit of length)
+TOPPLING_BLOCKS_NOTE = "Weights and forces of a slice of slope 1 {length} wide; areas in the section"
+
 Translate = Callable[[str], str]
 
 
@@ -124,6 +134,27 @@ def crack_note_of(row: Mapping, translate: Translate | None = None) -> str:
     does (or the row is of a result saved before R01-34, or of the toppling, which has no crack)."""
 
     return (translate or _same)(CRACK_TEXTS["outside"]) if row.get("crack_outside") else ""
+
+
+def waviness_note_of(analysis: str, row: Mapping, write: Callable[[float], str] = lambda a: f"{a:g}",
+                     translate: Translate | None = None) -> str:
+    """Review R01-27, RF-4: the sentence that says the shear strength of the faces in contact of a wedge or a planar
+    block includes their waviness (the term σn·tan i; Miller 1988), each named as in the note of Barton-Bandis with its
+    angle written by ``write``; empty when none has any (or the row is of the toppling, which has no such column, or
+    of a wedge saved before R01-27, whose faces do not keep it)."""
+
+    translate = translate or _same
+    if analysis == "planar":
+        faces = [("joint", row.get("waviness"))] if (row.get("normal_force") or 0.0) > 0.0 else []
+    elif analysis == "wedge":
+        faces = [(f.get("role"), f.get("waviness")) for f in row.get("faces", ())
+                 if (f.get("normal_force") or 0.0) > 0.0]
+    else:
+        return ""
+    names = ANGLE_FACE_NAMES[analysis]
+    shown = [f"{translate(names[role]) if role in names else role}, i = {write(angle)}°"
+             for role, angle in faces if angle]
+    return translate(WAVINESS_TEXTS["note"]).format(faces="; ".join(shown)) if shown else ""
 
 
 def _views(project) -> Views:
@@ -255,7 +286,9 @@ def _table(project, analysis: str, table_rows: list[Mapping], keys: list[str], t
         out_rows.append({"id": row.get("id", row.get("index")), "cells": [c[0][i] for c in columns_cells],
                          "texts": [c[1][i] for c in columns_cells]})
     return {"units": units, "columns": [{"key": c.key, "title": translate(c.title), "unit": unit_of(c, units),
-                                         "header": header_of(c, units, translate), "quantity": c.quantity}
+                                         "header": header_of(c, units, translate), "quantity": c.quantity,
+                                         # review R01-27, RF-3: what the value includes, empty for most
+                                         "note": translate(c.note) if c.note else ""}
                                         for c in cols],
             "rows": out_rows}
 
@@ -336,7 +369,7 @@ def _find(data: Mapping, analysis: str, block_id) -> Mapping:
 def result_details(workspace: Workspace, project_id: str, analysis: str, block_id: int | None = None,
                    translate: Translate | None = None) -> dict:
     """RF-17: every datum of a block (the critical one by default), with its name, its value, its text and its unit,
-    and what in it is favourable (B11)."""
+    and what in it is favourable: the forces that can only raise its factor of safety."""
 
     translate = translate or _same
     document = workspace.get(project_id)
@@ -350,7 +383,8 @@ def result_details(workspace: Workspace, project_id: str, analysis: str, block_i
     for col in COLUMNS[analysis] + probabilistic_columns(data, translate):  # spec 012: the sample and its values
         v, text = cell(col, value(col, row, ctx), project.units, decimals, translate)
         items.append({"key": col.key, "name": translate(col.title), "value": v, "text": text,
-                      "unit": unit_of(col, project.units)})
+                      "unit": unit_of(col, project.units),
+                      "note": translate(col.note) if col.note else ""})  # review R01-27, RF-3
     return {"analysis": analysis, "block": block_id, "items": items, "favourable": list(row.get("favourable", ())),
             # R01-04, RF-2: the joints whose angle of Barton-Bandis passes 70°, whether it is limited and the sentence
             # that says so, empty without any (not in the text above, which is the contract of the MCP server, spec 019)
@@ -359,7 +393,10 @@ def result_details(workspace: Workspace, project_id: str, analysis: str, block_i
             "angle_limit": angle_limit_of(analysis, data, row, translate),
             # R01-34, RF-2: the tension crack does not reach the block, computed without it, and the sentence that says
             # so, empty when it does
-            "crack_outside": bool(row.get("crack_outside")), "crack_note": crack_note_of(row, translate)}
+            "crack_outside": bool(row.get("crack_outside")), "crack_note": crack_note_of(row, translate),
+            # review R01-27, RF-4: the strength of the faces in contact includes their waviness, with its angles
+            "waviness_note": waviness_note_of(analysis, row, lambda angle: cell(
+                column("planar", "waviness"), angle, project.units, decimals, translate)[1], translate)}
 
 
 def toppling_blocks(workspace: Workspace, project_id: str, orientation_id: int | None = None,
@@ -381,6 +418,11 @@ def toppling_blocks(workspace: Workspace, project_id: str, orientation_id: int |
     keys = [c.key for c in COLUMNS["toppling_blocks"]]
     table = _table(project, "toppling_blocks", list(orientation["blocks"]), keys, translate, {})
     return {"orientation": orientation_id, "joint": orientation["joint"], "title": translate(TITLES["toppling_blocks"]),
+            # review R01-27, RF-1: the joint by its number in the table of joints, with the ID of its row
+            "name": toppling_row_name(orientation).render(translate),
+            # review R01-27, RF-5: per unit length of slope
+            "note": translate(TOPPLING_BLOCKS_NOTE).format(
+                length=unit_systems.system(project.units).symbol(Quantity.LENGTH)),
             **table}
 
 
