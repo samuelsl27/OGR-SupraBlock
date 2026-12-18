@@ -207,9 +207,22 @@ def field_of(group: str, name: str) -> Field:
     return next(f for f in FIELDS[group] if f.name == name)
 
 
+def turned_upper_face(dip: float, dip_direction: float) -> tuple[float, float] | None:
+    """The upper face written with a negative dip, as this program writes it (review R01-29, RF-1): the same plane with
+    the dip positive and the dip direction turned 180° (a plane of dip −δ towards α is that of dip δ towards α + 180°).
+    None when there is nothing to turn: a dip from 0°, below −90° (no plane), or a dip direction out of 0–360°."""
+
+    if not -90.0 <= dip < 0.0 or not math.isfinite(dip_direction):
+        return None
+    if AZIMUTH.problem(dip_direction, "") is not None:
+        return None
+    return -dip, (dip_direction + 180.0) % 360.0
+
+
 def check_slope(slope: Slope, path: str = "model.slope") -> None:
     """RF-16: every number in its range, the hidden ones too (a datum kept beside an unticked box
-    comes back when it is ticked). The first problem is raised, named by its path."""
+    comes back when it is ticked). The first problem is raised, named by its path. A negative dip of the upper face
+    says how it is written (review R01-29, RF-1b)."""
 
     for i, value in enumerate(slope.origin):
         if not math.isfinite(value):
@@ -222,6 +235,11 @@ def check_slope(slope: Slope, path: str = "model.slope") -> None:
             value: Any = getattr(values, f.name)
             if not math.isfinite(value):
                 raise FieldError("field.not_finite", f"{path}.{group}.{f.name}", found=f"{value}")
+            if group == "upper_face" and f.name == "dip":
+                turned = turned_upper_face(value, values.dip_direction)
+                if turned is not None:
+                    raise FieldError("field.upper_dip_negative", f"{path}.{group}.{f.name}", found=f"{value:g}",
+                                     dip=f"{turned[0]:g}", direction=f"{turned[1]:g}")
             problem = f.rule.problem(value, f"{path}.{group}.{f.name}")
             if problem is not None:
                 raise problem

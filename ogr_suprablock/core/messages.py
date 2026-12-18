@@ -56,6 +56,10 @@ MESSAGES: dict[str, str] = {
     "field.between_open": "{path}: the value must be greater than {low} and less than {high}, not {found}",
     "field.positive": "{path}: the value must be greater than 0, not {found}",
     "field.not_negative": "{path}: the value must be 0 or greater, not {found}",
+    # review R01-29, RF-1b: how an upper face that goes down away from the crest is written
+    "field.upper_dip_negative": "{path}: the value must be from 0 to 90, not {found}; an upper face that goes down "
+                                "away from the crest is written with a positive dip and the dip direction turned "
+                                "180°: {dip}° towards {direction}°",
     "field.count": "{path}: expected {count} numbers, found {found}",
     "field.from_below": "{path}: the value must be from {low} and less than {high}, not {found}",
     "field.colour": "{path}: «{found}» is not a colour written #rrggbb",

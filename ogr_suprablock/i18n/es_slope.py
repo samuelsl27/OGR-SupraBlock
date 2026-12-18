@@ -56,6 +56,12 @@ ES: dict[str, str] = {
     "Tension crack": "Grieta de tracción",
     "Origin": "Origen",
     "{field}: {reason}": "{field}: {reason}",
+    # review R01-29, RF-1: a negative dip of the upper face
+    "{field}: {reason}; an upper face that goes down away from the crest is written with a positive dip and the dip "
+    "direction turned 180°: {dip} towards {direction}":
+        "{field}: {reason}; una cara superior que baja alejándose de la cresta se escribe con el buzamiento en positivo "
+        "y la dirección de buzamiento girada 180°: {dip} hacia {direction}",
+    "Use {dip} towards {direction}": "Usar {dip} hacia {direction}",
     # spec 018, RF-3: the intact rock of the block flexure toppling
     "Shear strength of the intact rock (Mohr-Coulomb)": "Resistencia al corte de la roca intacta (Mohr-Coulomb)",
 }

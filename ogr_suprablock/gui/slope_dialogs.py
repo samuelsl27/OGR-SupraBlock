@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QHBoxLayout,
     QLabel,
+    QPushButton,
     QSizePolicy,
     QTabWidget,
     QVBoxLayout,
@@ -35,12 +36,13 @@ from ogr_coreblock.ui.editors.fields import ValueBox
 from ogr_coreblock.ui.editors.model import Units
 from ogr_coreblock.units import Quantity
 from ogr_ui.i18n import tr
+from ogr_ui.numbers import read_number
 from ogr_ui.themes import current_theme, theme_color
 from ogr_suprablock.api import units as unit_systems
 from ogr_suprablock.core.messages import ProjectError
 from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.probabilistic.distribution import of as distribution_of
-from ogr_suprablock.core.slope.model import DISTRIBUTED, Slope, field_of
+from ogr_suprablock.core.slope.model import DISTRIBUTED, Slope, field_of, turned_upper_face
 from ogr_suprablock.core.slope.section import SLOPE
 
 QUANTITIES = {"angle": Quantity.ANGLE, "length": Quantity.LENGTH, "area": Quantity.AREA,
@@ -78,6 +80,20 @@ def _number_box(group: str, name: str, units: Units, value: float) -> ValueBox:
     box.set_internal(value)
     box.setObjectName(f"{group}.{name}")
     return box
+
+
+def _written(box: ValueBox, units: Units, quantity: Quantity) -> float | None:
+    """The number written in ``box`` (shown in ``units``), in the internal unit, whether in its range or not; None if
+    it is not a number. The box gives only the values of its range (``internal_value``)."""
+
+    text = box.lineEdit().text()
+    if box.suffix() and text.endswith(box.suffix()):
+        text = text[:-len(box.suffix())]
+    try:
+        number = read_number(text.strip())
+    except ValueError:
+        return None
+    return units.internal(number, quantity)
 
 
 def _heading(text: str) -> QLabel:
@@ -395,6 +411,31 @@ class SlopeGeometryEditor(QWidget):
         upper = self._group(fields, tr("Upper face"))
         self._number(upper, "upper_face", "dip", tr("Dip"))
         self._number(upper, "upper_face", "dip_direction", tr("Dip direction"))
+        # review R01-29, RF-1: a negative dip written is offered turned. The button takes no focus, so a click does not
+        # take the focus out of the box (which, with OGR-CoreBlock v0.1.17, puts back the value before: RF-2, asked of
+        # the core); hidden, it keeps its height (R01-15: the dialog does not change height)
+        self._negative_upper: float | None = None
+        self.turn_button = QPushButton()
+        self.turn_button.setObjectName("turn_upper_face")
+        self.turn_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        policy = self.turn_button.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)
+        policy.setHorizontalPolicy(QSizePolicy.Policy.Maximum)
+        self.turn_button.setSizePolicy(policy)
+        # a text from the start: the height it keeps hidden is that of the button with its text
+        self.turn_button.setText(tr("Use {dip} towards {direction}").format(
+            dip=self.units.text(90.0, Quantity.ANGLE), direction=self.units.text(0.0, Quantity.ANGLE)))
+        self.turn_button.setVisible(False)
+        self.turn_button.clicked.connect(self.turn_upper_face)
+        # in a holder always shown: a form drops the spacing of a row whose field is hidden
+        holder = QWidget()
+        holder_layout = QHBoxLayout(holder)
+        holder_layout.setContentsMargins(0, 0, 0, 0)
+        holder_layout.addWidget(self.turn_button)
+        holder_layout.addStretch(1)
+        upper.addRow("", holder)
+        # out of its range neither the value nor (from −10 to −5) the reason of the box change: its text is followed
+        self.boxes["upper_face.dip"].lineEdit().textChanged.connect(self._changed)
         self._check(upper, "upper_face", "use_default_bench_width", tr("Use default bench width"))
         self._number(upper, "upper_face", "bench_width", tr("Bench width"))
 
@@ -520,6 +561,43 @@ class SlopeGeometryEditor(QWidget):
                 angle=self.units.text(geometry.face_angle, Quantity.ANGLE)))
         else:
             self.facing.setText("")
+        turned = self._turned_upper_face()
+        self.turn_button.setVisible(turned is not None)
+        if turned is not None:
+            self.turn_button.setText(tr("Use {dip} towards {direction}").format(
+                dip=self.units.text(turned[0], Quantity.ANGLE), direction=self.units.text(turned[1], Quantity.ANGLE)))
+
+    # ---- a negative dip of the upper face (review R01-29, RF-1)
+    def _turned_upper_face(self) -> tuple[float, float] | None:
+        """The upper face turned, when a negative dip is written in its box: the dip positive and the dip direction
+        turned 180° (``turned_upper_face``); None otherwise.
+
+        The negative written is remembered: with OGR-CoreBlock v0.1.17 the box puts back the value it had when the
+        focus leaves it, without saying it (its reason stays). While the box says a reason and shows a value of its
+        range, that is the value put back, and the negative written is still the datum (RF-2, asked of the core)."""
+
+        box = self.boxes["upper_face.dip"]
+        written = _written(box, self.units, Quantity.ANGLE)
+        reason = box.invalid_reason()
+        if written is not None and -90.0 <= written < 0.0:
+            self._negative_upper = written
+        elif not reason or written is None or not 0.0 <= written <= 90.0:
+            self._negative_upper = None
+        direction = self.boxes["upper_face.dip_direction"]
+        if self._negative_upper is None or direction.invalid_reason():
+            return None
+        return turned_upper_face(self._negative_upper, direction.internal_value())
+
+    def turn_upper_face(self) -> None:
+        """Write the upper face turned in its two boxes (review R01-29, RF-1)."""
+
+        turned = self._turned_upper_face()
+        if turned is None:
+            return
+        self._negative_upper = None
+        self.boxes["upper_face.dip"].set_internal(turned[0])
+        self.boxes["upper_face.dip_direction"].set_internal(turned[1])
+        self._changed()
 
     def _enable(self, key: str, on: bool, reason: str) -> None:
         widget = self.boxes.get(key) or self.checks[key]
@@ -535,8 +613,15 @@ class SlopeGeometryEditor(QWidget):
     def _box_reason(self) -> str:
         for key, box in self.boxes.items():
             reason = box.invalid_reason()
-            if reason:
-                return tr("{field}: {reason}").format(field=self.labels[key], reason=reason)
+            if not reason:
+                continue
+            turned = self._turned_upper_face() if key == "upper_face.dip" else None
+            if turned is not None:  # review R01-29, RF-1: how it is written
+                return tr("{field}: {reason}; an upper face that goes down away from the crest is written with a "
+                          "positive dip and the dip direction turned 180°: {dip} towards {direction}").format(
+                    field=tr("Upper face dip"), reason=reason, dip=self.units.text(turned[0], Quantity.ANGLE),
+                    direction=self.units.text(turned[1], Quantity.ANGLE))
+            return tr("{field}: {reason}").format(field=self.labels[key], reason=reason)
         return ""
 
     # ---- what the dialog asks
