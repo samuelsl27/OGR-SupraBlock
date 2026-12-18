@@ -3,10 +3,10 @@
 """The details of the block in view and the legend (spec 010, RF-17, RF-18).
 
 The details: every datum of the block in a table (name, value, unit) with a filter by text, and what in it is
-favourable (B11), where the angle of Barton-Bandis passes 70° (R01-04, RF-2) and whether the tension crack does not
-reach the block (R01-34, RF-2). The legend: the toppling modes with their colours and letters, the failure modes of the
-bolts with their colours and the scale of the water pressure, chosen with a selector; each part says when it does not
-apply.
+favourable (B11), where the angle of Barton-Bandis passes 70° (R01-04, RF-2), whether the tension crack does not
+reach the block (R01-34, RF-2) and whether the shear strength includes the waviness (review R01-27, RF-4). The legend:
+the toppling modes with their colours and letters, the failure modes of the bolts with their colours and the scale of
+the water pressure, chosen with a selector; each part says when it does not apply.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ def favourable_text(keys) -> str:
     from ogr_suprablock.api.ops.results import favourable_names
 
     found = favourable_names(keys, tr)
-    return tr("Favourable to the block (B11): {items}").format(items=", ".join(found)) if found else ""
+    return tr("Favourable to the block: {items}").format(items=", ".join(found)) if found else ""
 
 
 class DetailsPanel(QWidget):
@@ -63,6 +63,11 @@ class DetailsPanel(QWidget):
         self.crack_note.setObjectName("crack_note")
         self.crack_note.setWordWrap(True)
         self.crack_note.hide()
+        # review R01-27, RF-4: the shear strength includes the waviness of the faces in contact
+        self.waviness_note = QLabel()
+        self.waviness_note.setObjectName("waviness_note")
+        self.waviness_note.setWordWrap(True)
+        self.waviness_note.hide()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(2, 2, 2, 2)
         layout.addWidget(self.heading)
@@ -71,6 +76,7 @@ class DetailsPanel(QWidget):
         layout.addWidget(self.favourable)
         layout.addWidget(self.angle_limit)
         layout.addWidget(self.crack_note)
+        layout.addWidget(self.waviness_note)
         self.retranslate()
 
     def retranslate(self) -> None:
@@ -84,6 +90,8 @@ class DetailsPanel(QWidget):
         for row, item in enumerate(items):
             for col, text in enumerate((item["name"], item["text"], item["unit"])):
                 cell = QTableWidgetItem(text)
+                if col == 0 and item.get("note"):  # review R01-27, RF-3: what the value includes
+                    cell.setToolTip(item["note"])
                 if col == 1:
                     cell.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                 self.table.setItem(row, col, cell)
@@ -93,6 +101,8 @@ class DetailsPanel(QWidget):
         self.angle_limit.setVisible(bool(self.angle_limit.text()))
         self.crack_note.setText(details.get("crack_note", "") if details else "")
         self.crack_note.setVisible(bool(self.crack_note.text()))
+        self.waviness_note.setText(details.get("waviness_note", "") if details else "")
+        self.waviness_note.setVisible(bool(self.waviness_note.text()))
         self._filter(self.search.text())
 
     def _filter(self, text: str) -> None:

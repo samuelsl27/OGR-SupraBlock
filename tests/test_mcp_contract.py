@@ -30,7 +30,9 @@ CHANGED = {"chart_cumulative": (("bins",), True), "chart_scatter": ((), True),
            "project_new": ((), True),  # R01-25: a new project names its two joint properties
            "joints_import": ((), True),  # R01-19: the import says the files it reads
            # R01-31: the bolt properties say their statistics, and the examples give them and the spacing's
-           "bolt_properties_set": ((), True), "joint_orientations_set": ((), True)}
+           "bolt_properties_set": ((), True), "joint_orientations_set": ((), True),
+           # R01-27: the details of a block no longer end in an internal code
+           "result_details": ((), True)}
 
 
 def _without_added(name: str, tool: dict) -> dict:

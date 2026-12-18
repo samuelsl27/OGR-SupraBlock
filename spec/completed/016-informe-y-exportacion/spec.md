@@ -6,7 +6,10 @@
 > revisión de los ficheros dejó pendiente (decisiones 13–15). **Cambiada por R01-10 (2026-12-16)**: en un análisis
 > probabilístico, «Project Settings» da las variables aleatorias con su distribución y las correlaciones; las tablas
 > que no caben se parten por columnas, sin cortar palabras ni juntar números; sin códigos internos; ningún título solo
-> al pie de una página; la ventana del informe dice que lo prepara (RF-19 a RF-23).
+> al pie de una página; la ventana del informe dice que lo prepara (RF-19 a RF-23). **Cambiada por R01-27
+> (2026-12-18)**: los datos del bloque del vuelco se titulan con la junta y el ID de su fila («… - Joint 17 (ID 3)»),
+> con la nota de la rebanada de talud bajo su tabla de bloques, y los de la cuña y la plana dicen, si una cara en
+> contacto tiene ondulación, que su resistencia la incluye y con qué ángulo.
 
 ## Dependencias
 

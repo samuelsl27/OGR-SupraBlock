@@ -140,6 +140,7 @@ def used_keys() -> set[str]:
     keys |= set(SUPPORT_CHOICES.values()) | {BOLT_PROPERTIES_STEP, PATTERNS_STEP, SPOT_BOLTS_STEP, SHOTCRETE_STEP}  # 009
     # spec 010: the titles and texts of the columns, the quick filter
     keys |= {c.title for cs in view_columns.COLUMNS.values() for c in cs} | set(view_columns.TEXTS) | {QuickFilter.name}
+    keys |= {c.note for cs in view_columns.COLUMNS.values() for c in cs if c.note}  # review R01-27, RF-3
     keys |= set(result_ops.TITLES.values()) | {"∞ (stable)", "(filtered)", result_ops.COLUMNS_STEP,
                                                 result_ops.FILTERS_STEP, result_ops.DISPLAY_STEP}
     keys |= set(display_names.DECIMAL_NAMES.values()) | set(display_names.COLOUR_NAMES.values())
@@ -202,6 +203,8 @@ def used_keys() -> set[str]:
                                                      for n in names.values()}
     # R01-34: the sentence that says the tension crack does not reach a block
     keys |= set(result_ops.CRACK_TEXTS.values())
+    # review R01-27, RF-4: the sentence that says the shear strength includes the waviness
+    keys |= set(result_ops.WAVINESS_TEXTS.values()) | {result_ops.TOPPLING_BLOCKS_NOTE}  # and RF-5
     # review R01-23, RF-4: the titles of the dimensions of the 2D section
     keys |= dimension_titles()
     return keys

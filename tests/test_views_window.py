@@ -97,7 +97,8 @@ def test_each_view_has_its_title_its_block_and_the_active_one_its_frame():
             assert pane.data().blocks and pane.view is not None
             assert pane.property("active") and not views.all.panes["planar"].property("active")
             toppling = views.all.panes["toppling"]
-            assert toppling.footer.text() == "Joint 1" and len(toppling.data().blocks) > 1
+            # review R01-27, RF-1: the row 1 of the toppling is joint 4 (60/005), named by its number and its ID
+            assert toppling.footer.text() == "Joint 4 (ID 1)" and len(toppling.data().blocks) > 1
 
 
 def test_a_click_makes_a_view_active_and_a_double_click_opens_its_tab():
