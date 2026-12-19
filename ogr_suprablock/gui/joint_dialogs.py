@@ -50,6 +50,7 @@ from ogr_suprablock.core.joints.combinations import combinations
 from ogr_suprablock.core.joints.model import LATERAL_LIMITS, MODEL_KEYS, Family, Joints, Orientation, new_family
 from ogr_suprablock.core.joints.section import JOINTS
 from ogr_suprablock.core.slope.model import POSITIVE
+from ogr_suprablock.gui import analysis_off
 from ogr_suprablock.gui.slope_dialogs import units_of
 from ogr_suprablock.gui.steady_dialogs import SteadyEditorDialog
 
@@ -75,22 +76,56 @@ def _heading(text: str = "") -> QLabel:
     return label
 
 
-def combinations_text(result, joints: Joints) -> str:
-    """How many combinations each failure tries (RF-17)."""
+def combinations_text(result, joints: Joints, analyses=None) -> str:
+    """How many combinations each failure tries (RF-17); an analysis off (``analyses``: those on, all when None) says
+    it is not analysed instead of counting (review R01-40, RF-2)."""
 
+    on = analysis_off.on(analyses)
     count = sum(len(f.orientations) for f in joints.families if f.included)
     # review R01-23, RF-3: «1 pair», «of 1 orientation»
     pairs = len(result.wedge)
-    wedge = tr("Wedge: 1 pair") if pairs == 1 else tr("Wedge: {pairs} pairs").format(pairs=pairs)
-    if result.reference is None:
+    if "wedge" not in on:
+        wedge = tr("Wedge: not analysed")
+    else:
+        wedge = tr("Wedge: 1 pair") if pairs == 1 else tr("Wedge: {pairs} pairs").format(pairs=pairs)
+    if result.reference is None and {"planar", "toppling"} <= on:
         return wedge + " · " + tr("Planar and toppling: none, the slope has no direction")
-    if count == 1:
+    if "planar" not in on:
+        planar = tr("Planar: not analysed")
+    elif result.reference is None:
+        planar = tr("Planar: none, the slope has no direction")
+    elif count == 1:
         planar = tr("Planar: {tried} of 1 orientation").format(tried=len(result.planar))
-        toppling = tr("Toppling: {tried} of 1 orientation").format(tried=len(result.toppling))
     else:
         planar = tr("Planar: {tried} of {count} orientations").format(tried=len(result.planar), count=count)
+    if "toppling" not in on:
+        toppling = tr("Toppling: not analysed")
+    elif result.reference is None:
+        toppling = tr("Toppling: none, the slope has no direction")
+    elif count == 1:
+        toppling = tr("Toppling: {tried} of 1 orientation").format(tried=len(result.toppling))
+    else:
         toppling = tr("Toppling: {tried} of {count} orientations").format(tried=len(result.toppling), count=count)
     return " · ".join((wedge, planar, toppling))
+
+
+def not_tried(result, analyses=None) -> list[tuple[str, str, str]]:
+    """The rows of «Show what is not tried»: (failure, joints, why), only of the analyses on (``analyses``, all when
+    None; review R01-40, RF-2)."""
+
+    on = analysis_off.on(analyses)
+    rows = []
+    for key, failure, items in (("wedge", tr("Wedge"), result.wedge_skipped),
+                                ("planar", tr("Planar"), result.planar_skipped),
+                                ("toppling", tr("Toppling"), result.toppling_skipped)):
+        if key in on:
+            rows += [(failure, ", ".join(str(n) for n in skipped.joints), skipped.reason.render(tr))
+                     for skipped in items]
+    # the problems of the direction of the slope are those of the planar failure and the toppling
+    failures = ", ".join(name for key, name in (("planar", tr("Planar")), ("toppling", tr("Toppling"))) if key in on)
+    if failures:
+        rows += [(failures, "", problem.render(tr)) for problem in result.problems]
+    return rows
 
 
 # ------------------------------------------------------------ the orientations (RF-1 to RF-5b, RF-7, RF-17)
@@ -105,15 +140,18 @@ class JointOrientationsEditor(QWidget):
     joint, and the basal joint set is shown last in the list (spec 004, RF-18): never deleted, excluded,
     renamed nor moved, each with its reason. :meth:`values` gives the sets (and the basal joint set) as
     the API takes them. In a probabilistic analysis the table shows the statistics of the set shown (spec 012, RF-3,
-    RF-20: ``set_statistics`` of the common table); the rows keep theirs in a deterministic one."""
+    RF-20: ``set_statistics`` of the common table); the rows keep theirs in a deterministic one. ``analyses``: the
+    analyses on (all when None): the settings of the planar failure and of the toppling are grey with theirs off, the
+    basal joint set is out of the analysis with the wedge off, and the summary does not count them (review R01-40)."""
 
     changed = Signal()
     COMMANDS = ("add", "delete", "move_up", "move_down", "import")
 
     def __init__(self, joints: dict, units: str, slope, parent=None, basal: bool = False,
-                 probabilistic: bool = False) -> None:
+                 probabilistic: bool = False, analyses=None) -> None:
         super().__init__(parent)
         self.probabilistic = probabilistic
+        self.analyses = analysis_off.on(analyses)
         held = JOINTS.read(joints, "joints")
         self.units = units_of(units)
         self.properties = held.properties
@@ -171,6 +209,9 @@ class JointOrientationsEditor(QWidget):
         self.planar_group = planar
         form = QFormLayout(planar)
         form.addRow(tr("Sliding joint lateral limits:"), self.planar_limits)
+        # review R01-40, RF-1: a note in each group while its analysis is off (fixed while the dialog is open)
+        self.planar_note = self._off_note("planar")
+        form.addRow(self.planar_note)
         toppling = QGroupBox(tr("Toppling analysis settings"))
         self.toppling_group = toppling
         form = QFormLayout(toppling)
@@ -187,6 +228,8 @@ class JointOrientationsEditor(QWidget):
             form.addRow(tr("Joint spacing:"), self.spacing)
         form.addRow(tr("Toppling joint lateral limits:"), self.toppling_limits)
         form.addRow(tr("Base joint property:"), self.base)
+        self.toppling_note = self._off_note("toppling")
+        form.addRow(self.toppling_note)
         settings = QHBoxLayout()
         settings.addWidget(planar, 1)
         settings.addWidget(toppling, 1)
@@ -234,6 +277,15 @@ class JointOrientationsEditor(QWidget):
         self._fill_list()
         self._select(0)
 
+    def _off_note(self, key: str) -> QLabel:
+        """The note of a group whose analysis is off (review R01-40, RF-1)."""
+
+        note = QLabel(analysis_off.reason(key))
+        note.setWordWrap(True)
+        note.setStyleSheet(f"color: {theme_color('muted')};")
+        note.setVisible(key not in self.analyses)
+        return note
+
     # ---- texts
     def retranslate(self) -> None:
         texts = {"add": tr("Add"), "delete": tr("Delete"), "move_up": tr("Move up"), "move_down": tr("Move down"),
@@ -260,7 +312,9 @@ class JointOrientationsEditor(QWidget):
                 item.setToolTip(tr("Not in the analysis: its joints are not tried"))
             self.list.addItem(item)
         if self.show_basal:
-            self.list.addItem(QListWidgetItem(swatch(self.basal.colour), tr("Basal joint set")))
+            item = QListWidgetItem(swatch(self.basal.colour), tr("Basal joint set"))
+            self.list.addItem(item)
+            self._mark_basal(item)
         if 0 <= current < self.list.count():
             self.list.setCurrentRow(current)
         self.list.blockSignals(blocked)
@@ -273,6 +327,7 @@ class JointOrientationsEditor(QWidget):
     def _refresh_item(self, index: int) -> None:
         if self.show_basal and index == len(self.families):
             self.list.item(index).setIcon(swatch(self.basal.colour))
+            self._mark_basal(self.list.item(index))
             return
         family = self.families[index]
         item = self.list.item(index)
@@ -282,6 +337,18 @@ class JointOrientationsEditor(QWidget):
         font.setItalic(not family.included)
         item.setFont(font)
         item.setToolTip("" if family.included else tr("Not in the analysis: its joints are not tried"))
+
+    def _mark_basal(self, item: QListWidgetItem) -> None:
+        """With the wedge off, the basal joint set is out of the analysis as an excluded set; its orientations are still
+        edited (review R01-40, RF-1)."""
+
+        if "wedge" in self.analyses:
+            return
+        item.setText(tr("{name} (not in the analysis)").format(name=tr("Basal joint set")))
+        font = QFont(item.font())
+        font.setItalic(True)
+        item.setFont(font)
+        item.setToolTip(analysis_off.reason("wedge"))
 
     def current_index(self) -> int:
         return self._index
@@ -305,11 +372,16 @@ class JointOrientationsEditor(QWidget):
         family = self.basal if basal else self.families[row]
         # the basal joint set keeps its name, is always in the analysis and has no planar nor toppling
         # settings (spec 004, RF-18): the fields are off and say why (B6)
-        for widget, reason in ((self.name, tr("The basal joint set is not renamed")),
-                               (self.planar_group, tr("The basal joint set only forms wedges")),
-                               (self.toppling_group, tr("The basal joint set only forms wedges"))):
-            widget.setEnabled(not basal)
-            _say(widget, reason if basal else "")
+        widget = self.name
+        widget.setEnabled(not basal)
+        _say(widget, tr("The basal joint set is not renamed") if basal else "")
+        # review R01-40, RF-1: a group is grey too with its analysis off; the reason of the basal joint set first (it is
+        # that of the set shown)
+        for widget, key in ((self.planar_group, "planar"), (self.toppling_group, "toppling")):
+            used = key in self.analyses
+            widget.setEnabled(used and not basal)
+            _say(widget, tr("The basal joint set only forms wedges") if basal else
+                 "" if used else analysis_off.reason(key))
         self._loading = True
         self.name.setText(tr("Basal joint set") if basal else family.name)
         self.colour.set_colour(family.colour)
@@ -544,15 +616,10 @@ class JointOrientationsEditor(QWidget):
             self.details.clear()
             return
         self.result = combinations(self.slope, joints)
-        self.summary.setText(combinations_text(self.result, joints))
+        self.summary.setText(combinations_text(self.result, joints, self.analyses))
         self.details.clear()
-        for failure, items in ((tr("Wedge"), self.result.wedge_skipped), (tr("Planar"), self.result.planar_skipped),
-                               (tr("Toppling"), self.result.toppling_skipped)):
-            for skipped in items:
-                QTreeWidgetItem(self.details, [failure, ", ".join(str(n) for n in skipped.joints),
-                                               skipped.reason.render(tr)])
-        for problem in self.result.problems:
-            QTreeWidgetItem(self.details, [tr("Planar") + ", " + tr("Toppling"), "", problem.render(tr)])
+        for row in not_tried(self.result, self.analyses):  # review R01-40, RF-2: only of the analyses on
+            QTreeWidgetItem(self.details, list(row))
 
 
 def _row_of(orientation: Orientation):
@@ -581,11 +648,13 @@ def _orientation_of(row) -> Orientation:
 
 
 def open_orientations(window, got: dict, slope, basal: bool = False,
-                      probabilistic: bool = False) -> SteadyEditorDialog:
+                      probabilistic: bool = False, analyses=None) -> SteadyEditorDialog:
     """The dialog of «Joints > Orientations…» over the joints the API gave; with ``basal``, the basal
-    joint set too (spec 004, RF-18); with ``probabilistic``, the statistics of the orientations (spec 012)."""
+    joint set too (spec 004, RF-18); with ``probabilistic``, the statistics of the orientations (spec 012);
+    ``analyses``, those on (review R01-40)."""
 
-    editor = JointOrientationsEditor(got["joints"], got["units"], slope, basal=basal, probabilistic=probabilistic)
+    editor = JointOrientationsEditor(got["joints"], got["units"], slope, basal=basal, probabilistic=probabilistic,
+                                     analyses=analyses)
     return SteadyEditorDialog(editor, lambda: tr("Joint orientations"), window)
 
 

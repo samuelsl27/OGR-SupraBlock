@@ -833,6 +833,11 @@ class MainWindow(QMainWindow):
     #: more samples than these ask first (spec 012, casos límite), with the time a sample takes on one process
     MANY_SAMPLES, SECONDS_PER_SAMPLE = 100_000, 0.03
 
+    def active_analyses(self) -> tuple[str, ...]:
+        """The analyses on in the settings: the dialogs grey the data only the others use (review R01-40, RF-1)."""
+
+        return tuple(self.document.project.section("settings").active())
+
     def probabilistic(self) -> bool:
         """Whether the analysis of the project is probabilistic (spec 012)."""
 
@@ -859,7 +864,8 @@ class MainWindow(QMainWindow):
 
         self._open_slope(lambda got: SlopeGeometryEditor(got["slope"], got["units"],
                                                          probabilistic=got["probabilistic"],
-                                                         swept=got["bench_design"]),
+                                                         swept=got["bench_design"],
+                                                         analyses=self.active_analyses()),
                          lambda: tr("Slope Geometry"), "slope_geometry_set")
 
     def do_slope_properties(self) -> None:
@@ -869,7 +875,8 @@ class MainWindow(QMainWindow):
         # spec 018, RF-3: the intact rock only with the block flexure toppling
         flexure = self.document.project.section("settings").toppling_model == "block_flexure"
         self._open_slope(lambda got: SlopePropertiesEditor(got["slope"], got["units"], got["water"],
-                                                           probabilistic=got["probabilistic"], flexure=flexure),
+                                                           probabilistic=got["probabilistic"], flexure=flexure,
+                                                           analyses=self.active_analyses()),
                          lambda: tr("Slope Properties"), "slope_properties_set")
 
     def _open_slope(self, make, title, operation: str) -> None:
@@ -1052,9 +1059,11 @@ class MainWindow(QMainWindow):
         from ogr_suprablock.gui.load_dialogs import ForceApplicationEditor
 
         flexure = self.document.project.section("settings").toppling_model == "block_flexure"  # spec 018, RF-4
+        # review R01-40, RF-1: only the toppling uses the point of application
+        toppling = "toppling" in self.active_analyses()
         self._open_loads(lambda got, units: ForceApplicationEditor(got["loads"], units,
                                                                    probabilistic=self.probabilistic(),
-                                                                   flexure=flexure),
+                                                                   flexure=flexure, toppling=toppling),
                          lambda: tr("Point of Force Application"), "force_application_set")
 
     def _open_loads(self, make, title, operation: str) -> None:
@@ -1208,7 +1217,8 @@ class MainWindow(QMainWindow):
         if got is not None:
             project = self.document.project
             basal = project.section("settings").block_shape == "basal_joint"  # spec 004, RF-18
-            self._open_joints(open_orientations(self, got, project.section("slope"), basal, self.probabilistic()),
+            self._open_joints(open_orientations(self, got, project.section("slope"), basal, self.probabilistic(),
+                                                analyses=self.active_analyses()),
                               "joint_orientations_set")
 
     def do_joint_properties(self) -> None:

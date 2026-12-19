@@ -65,6 +65,7 @@ from ogr_suprablock.core.loads.model import (
 )
 from ogr_suprablock.core.loads.section import LOADS
 from ogr_suprablock.core.messages import ProjectError
+from ogr_suprablock.gui import analysis_off
 from ogr_suprablock.gui.water_dialogs import _enable, _heading, text_of
 
 QUANTITIES = {"angle": Quantity.ANGLE, "stress": Quantity.STRESS, "force": Quantity.FORCE, "length": Quantity.LENGTH,
@@ -415,9 +416,11 @@ RATIOS = (("sliding", "Sliding block point"), ("shearing", "Shearing block point
 class ForceApplicationEditor(_Editor):
     """«Point of Force Application»: the ratio of a sliding block above and, for the block flexure toppling, those of a
     shearing and of a flexural block (spec 018, RF-4: grey, saying why, with the block toppling, ``flexure`` False); in
-    a probabilistic analysis with the buttons of their distributions (spec 012, RF-2)."""
+    a probabilistic analysis with the buttons of their distributions (spec 012, RF-2). Only the toppling uses them:
+    with ``toppling`` False all three are grey with its reason, and a note says it (review R01-40, RF-1)."""
 
-    def __init__(self, loads: dict, units, parent=None, probabilistic: bool = False, flexure: bool = False) -> None:
+    def __init__(self, loads: dict, units, parent=None, probabilistic: bool = False, flexure: bool = False,
+                 toppling: bool = True) -> None:
         super().__init__(parent)
         self.units = units
         self.loads = LOADS.read(loads, "loads")
@@ -425,16 +428,24 @@ class ForceApplicationEditor(_Editor):
         self.flexure = flexure
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
+        # review R01-40, RF-1: with the toppling off, said above the ratios (fixed while the dialog is open)
+        off = analysis_off.reason("toppling")
+        self.toppling_note = QLabel(off)
+        self.toppling_note.setWordWrap(True)
+        self.toppling_note.setStyleSheet(f"color: {theme_color('muted')};")
+        self.toppling_note.setVisible(not toppling)
+        layout.addWidget(self.toppling_note)
         form = QFormLayout()
         layout.addLayout(form)
         why = tr("Only the block flexure toppling uses it: choose it in «Project Settings > Toppling»")
         for name, label in RATIOS:
             box = self._number(form, name, "application", name, tr(label), getattr(self.loads.application, name),
                                in_form=not probabilistic)
-            used = name == "sliding" or flexure
+            used = toppling and (name == "sliding" or flexure)
+            reason = "" if used else why if toppling else off  # the toppling off first
             box.setEnabled(used)
-            box.setToolTip("" if used else why)
-            box.setProperty("disabled_reason", "" if used else why)
+            box.setToolTip(reason)
+            box.setProperty("disabled_reason", reason)
             if probabilistic and used:  # their distributions only where they are used (spec 012, RF-2)
                 from ogr_suprablock.core.probabilistic.distribution import of
                 from ogr_suprablock.gui.probabilistic.distribution import beside

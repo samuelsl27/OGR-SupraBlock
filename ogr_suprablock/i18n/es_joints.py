@@ -60,6 +60,12 @@ ES: dict[str, str] = {
     "Planar: {tried} of {count} orientations": "Plana: {tried} de {count} orientaciones",
     "Toppling: {tried} of {count} orientations": "Vuelco: {tried} de {count} orientaciones",
     "Planar and toppling: none, the slope has no direction": "Plana y vuelco: ninguna, el talud no tiene dirección",
+    # review R01-40, RF-2: an analysis off is not counted
+    "Wedge: not analysed": "Cuña: no se analiza",
+    "Planar: not analysed": "Plana: no se analiza",
+    "Toppling: not analysed": "Vuelco: no se analiza",
+    "Planar: none, the slope has no direction": "Plana: ninguna, el talud no tiene dirección",
+    "Toppling: none, the slope has no direction": "Vuelco: ninguna, el talud no tiene dirección",
     "The combinations are counted once every joint set in the analysis has orientations":
         "Las combinaciones se cuentan cuando todas las familias del análisis tienen orientaciones",
     "Show what is not tried": "Ver lo que no se prueba",
