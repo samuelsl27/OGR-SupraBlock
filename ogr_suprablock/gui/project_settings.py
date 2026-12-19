@@ -39,7 +39,6 @@ from PySide6.QtWidgets import (
 )
 
 from ogr_coreblock.design import NONE, STANDARDS, DesignStandard
-from ogr_ui.dialog_size import open_at_content_size
 from ogr_ui.i18n import tr
 from ogr_ui.themes import theme_color
 from ogr_suprablock.api import units as unit_systems
@@ -538,7 +537,11 @@ class ProjectSettingsDialog(QDialog):
         layout.addLayout(body, 1)
         layout.addWidget(self.buttons)
         self._check()
-        open_at_content_size(self, QSize(520, 340))
+        # review R01-39: the pages scroll instead of growing the dialog (choosing a standard added rows and moved OK);
+        # imported here, as the editors: it brings those of OGR-CoreBlock with it (spec 001, start)
+        from ogr_suprablock.gui.steady_dialogs import hold_buttons
+
+        self.scroll = hold_buttons(self, self.stack, QSize(520, 340))
 
     def page(self, title: str) -> QWidget | None:
         return next((p for p in self.pages if p.title == title), None)
