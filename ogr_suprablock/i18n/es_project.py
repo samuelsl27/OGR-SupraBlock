@@ -13,6 +13,17 @@ ES: dict[str, str] = {
     "Analysis": "Análisis",
     "Analyses": "Análisis",
     "Analyses to compute:": "Análisis que se calculan:",
+    # review R01-40, RF-1: a datum only the analyses off use
+    "Only the toppling analysis uses it: tick «Toppling» in «Project Settings > Analysis»":
+        "Solo lo usa el análisis de vuelco: marca «Vuelco» en «Ajustes del proyecto > Análisis»",
+    "Only the planar analysis uses it: tick «Planar» in «Project Settings > Analysis»":
+        "Solo lo usa el análisis plano: marca «Plana» en «Ajustes del proyecto > Análisis»",
+    "Only the wedge analysis uses it: tick «Wedge» in «Project Settings > Analysis»":
+        "Solo lo usa el análisis de cuña: marca «Cuña» en «Ajustes del proyecto > Análisis»",
+    "Only the wedge and planar analyses use it: tick «Wedge» or «Planar» in «Project Settings > Analysis»":
+        "Solo lo usan los análisis de cuña y plano: marca «Cuña» o «Plana» en «Ajustes del proyecto > Análisis»",
+    "Only the wedge analysis uses it: tick «Wedge» in «Analysis»":
+        "Solo lo usa el análisis de cuña: marca «Cuña» en «Análisis»",
     "OK": "Aceptar",
     "Defaults…": "Por defecto…",
     "Make current settings the default": "Hacer de estos los valores por defecto",

@@ -192,7 +192,8 @@ class AnalysisPage(QWidget):
 
 class WedgePage(QWidget):
     """The shape of the block of the wedge analysis and the socket wedges (spec 004, RF-1): the box is
-    off, saying why, but with a basal joint."""
+    off, saying why, but with a basal joint. Both are grey, saying why, while the wedge analysis is not ticked in
+    «Analysis» (review R01-40, RF-1), as the page «Toppling»."""
 
     title = "Wedge"
     changed = Signal()
@@ -210,6 +211,7 @@ class WedgePage(QWidget):
                               "basal joint set appears in «Joints > Orientations…»."))
         self.note.setWordWrap(True)
         layout.addRow("", self.note)
+        self.on = True
         self.shape.currentIndexChanged.connect(self._gate)
         self.shape.currentIndexChanged.connect(self.changed)
         self.sockets.toggled.connect(self.changed)
@@ -218,10 +220,27 @@ class WedgePage(QWidget):
     def has_fields(self) -> bool:
         return "wedge" in ANALYSES
 
+    def link(self, pages) -> None:
+        """Enabled while «Wedge» is ticked in «Analysis» (B6; review R01-40, RF-1)."""
+
+        analysis = next((p for p in pages if isinstance(p, AnalysisPage)), None)
+        box = analysis.boxes.get("wedge") if analysis is not None else None
+        if box is not None:
+            box.toggled.connect(self.gate)
+            self.gate(box.isChecked())
+
+    def gate(self, on: bool) -> None:
+        self.on = on
+        self._gate()
+
     def _gate(self, *_args) -> None:
+        off = "" if self.on else tr("Only the wedge analysis uses it: tick «Wedge» in «Analysis»")
+        self.shape.setEnabled(self.on)
+        self.shape.setToolTip(off)
+        self.shape.setProperty("disabled_reason", off)
         basal = self.shape.currentData() == "basal_joint"
-        self.sockets.setEnabled(basal)
-        reason = "" if basal else tr("Only with a basal joint: a tetrahedral wedge always reaches the crest")
+        self.sockets.setEnabled(self.on and basal)
+        reason = off or ("" if basal else tr("Only with a basal joint: a tetrahedral wedge always reaches the crest"))
         self.sockets.setToolTip(reason)
         self.sockets.setProperty("disabled_reason", reason)
         self.note.setVisible(basal)

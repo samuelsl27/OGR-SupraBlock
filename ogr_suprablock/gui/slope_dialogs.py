@@ -43,6 +43,7 @@ from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.probabilistic.distribution import of as distribution_of
 from ogr_suprablock.core.slope.model import DISTRIBUTED, Slope, field_of, turned_upper_face
 from ogr_suprablock.core.slope.section import SLOPE
+from ogr_suprablock.gui import analysis_off
 
 QUANTITIES = {"angle": Quantity.ANGLE, "length": Quantity.LENGTH, "area": Quantity.AREA,
               "unit_weight": Quantity.UNIT_WEIGHT, "coordinate": Quantity.COORDINATE, "stress": Quantity.STRESS}
@@ -86,6 +87,15 @@ def _heading(text: str) -> QLabel:
     font = label.font()
     font.setBold(True)
     label.setFont(font)
+    return label
+
+
+def _note(text: str) -> QLabel:
+    """A short note in the muted colour, under the data it speaks of (review R01-40, RF-1)."""
+
+    label = QLabel(text)
+    label.setWordWrap(True)
+    label.setStyleSheet(f"color: {theme_color('muted')};")
     return label
 
 
@@ -339,13 +349,19 @@ class _Pointer(QObject):
 class SlopeGeometryEditor(QWidget):
     """The fields of «Slope Geometry» on the left, the figure on the right. ``slope`` is what
     ``slope_get`` gives (written, internal units) and ``units`` the key of the project's system. In a probabilistic
-    analysis (spec 012, RF-2) each datum that takes a distribution has its button beside it."""
+    analysis (spec 012, RF-2) each datum that takes a distribution has its button beside it. ``analyses``: the analyses
+    on (all when None); the overall base inclination, which only the toppling uses, and the tension crack, which only
+    the wedge and the planar failure use, are grey with the analyses that use them off (review R01-40, RF-1)."""
 
     changed = Signal()
 
-    def __init__(self, slope: dict, units: str, parent=None, probabilistic: bool = False, swept: bool = False) -> None:
+    def __init__(self, slope: dict, units: str, parent=None, probabilistic: bool = False, swept: bool = False,
+                 analyses=None) -> None:
         super().__init__(parent)
         self.units = units_of(units)
+        #: review R01-40, RF-1: whether an analysis that uses the base and the crack is on
+        self.base_used = analysis_off.used(analyses, "toppling")
+        self.crack_used = analysis_off.used(analyses, "wedge", "planar")
         self.slope = SLOPE.read(slope, "slope")
         self.probabilistic = probabilistic
         #: key → the button of the distribution of that datum (spec 012)
@@ -422,6 +438,11 @@ class SlopeGeometryEditor(QWidget):
 
         base = self._group(fields, tr("Overall base inclination (for toppling)"))
         self._number(base, "base", "inclination", tr("Inclination"))
+        # review R01-40, RF-1: said under it while the toppling is off (the settings do not change with the dialog open)
+        self.base_note = _note(analysis_off.reason("toppling"))
+        self.base_note.setObjectName("base_note")
+        self.base_note.setVisible(not self.base_used)
+        base.addRow("", self.base_note)
 
         crack_box = QCheckBox(tr("Tension crack exists"))
         crack_box.setChecked(self.slope.tension_crack.exists)
@@ -440,6 +461,10 @@ class SlopeGeometryEditor(QWidget):
         self._number(crack, "tension_crack", "distance", tr("Distance from crest"))
         self._check(crack, "tension_crack", "use_minimum_area", tr("Define minimum area"))
         self._number(crack, "tension_crack", "minimum_area", tr("Minimum area"))
+        self.crack_note = _note(analysis_off.reason("wedge", "planar"))  # review R01-40, RF-1
+        self.crack_note.setObjectName("crack_note")
+        self.crack_note.setVisible(not self.crack_used)
+        crack.addRow("", self.crack_note)
         #: spec 013, RF-17: with the bench design on, the dip of the face and the bench width are not sampled
         self.swept_note = None
         if probabilistic and swept:
@@ -522,13 +547,21 @@ class SlopeGeometryEditor(QWidget):
                      tr("Untick «Use default length» to give a length"))
         self._enable("upper_face.bench_width", not checked["upper_face.use_default_bench_width"],
                      tr("Untick «Use default bench width» to give a bench width"))
+        # review R01-40, RF-1: the data only analyses off use are grey, saying which ones use them; their value is kept
+        self._enable("base.inclination", self.base_used, analysis_off.reason("toppling"))
         crack = checked["tension_crack.exists"]
-        for key in ("tension_crack.dip", "tension_crack.dip_direction", "tension_crack.distance",
-                    "tension_crack.use_minimum_area"):
-            self._enable(key, crack, tr("Tick «Tension crack exists» to define the crack"))
-        self._enable("tension_crack.minimum_area", crack and checked["tension_crack.use_minimum_area"],
-                     tr("Tick «Tension crack exists» and «Define minimum area» to give a minimum area")
-                     if not crack else tr("Tick «Define minimum area» to give a minimum area"))
+        crack_keys = ("tension_crack.dip", "tension_crack.dip_direction", "tension_crack.distance",
+                      "tension_crack.use_minimum_area")
+        if not self.crack_used:
+            for key in ("tension_crack.exists", *crack_keys, "tension_crack.minimum_area"):
+                self._enable(key, False, analysis_off.reason("wedge", "planar"))
+        else:
+            self._enable("tension_crack.exists", True, "")
+            for key in crack_keys:
+                self._enable(key, crack, tr("Tick «Tension crack exists» to define the crack"))
+            self._enable("tension_crack.minimum_area", crack and checked["tension_crack.use_minimum_area"],
+                         tr("Tick «Tension crack exists» and «Define minimum area» to give a minimum area")
+                         if not crack else tr("Tick «Define minimum area» to give a minimum area"))
         self.figure.set_state(checked["face.overhanging"], crack)
         geometry = None
         if not self._box_reason():
@@ -652,12 +685,14 @@ class SlopePropertiesEditor(QWidget):
     rock of the block flexure toppling (spec 018, RF-3: grey, saying why, with the block toppling, ``flexure`` False),
     and the water of the slope on the page «Water Parameters» (spec 007, RF-22; as the reference, capture 043).
     ``water`` is what ``slope_get`` gives; one step «Slope properties» takes both. In a probabilistic analysis the unit
-    weight, the rock and the water have the buttons of their distributions (spec 012, RF-2)."""
+    weight, the rock and the water have the buttons of their distributions (spec 012, RF-2). ``analyses``: the analyses
+    on (all when None): with the toppling off the rock says it, and with the wedge and the planar failure off, the
+    water of the crack (review R01-40, RF-1)."""
 
     changed = Signal()
 
     def __init__(self, slope: dict, units: str, water: dict | None = None, parent=None,
-                 probabilistic: bool = False, flexure: bool = False) -> None:
+                 probabilistic: bool = False, flexure: bool = False, analyses=None) -> None:
         super().__init__(parent)
         from ogr_suprablock.core.water.model import Water
         from ogr_suprablock.core.water.section import WATER
@@ -693,10 +728,13 @@ class SlopePropertiesEditor(QWidget):
         page.addWidget(_heading(tr("Shear strength of the intact rock (Mohr-Coulomb)")))
         rock = QFormLayout()
         page.addLayout(rock)
+        # review R01-40, RF-1: with the toppling off, its reason first (it is the one to settle first)
+        toppling = analysis_off.used(analyses, "toppling")
+        flexure = flexure and toppling
         self.flexure = flexure
         self.rock: dict[str, ValueBox] = {}
         why = "" if flexure else tr("Only the block flexure toppling uses it: choose it in «Project Settings > "
-                                    "Toppling»")
+                                    "Toppling»") if toppling else analysis_off.reason("toppling")
         for name, label in ROCK_FIELDS:
             box = _number_box("material", name, self.units, getattr(current.material, name))
             box.valueChanged.connect(self.changed)
@@ -724,7 +762,8 @@ class SlopePropertiesEditor(QWidget):
         page.addStretch(1)
         self.tabs.addTab(material, tr("Material Strength"))
         self.water = WaterEditor(water if water is not None else WATER.write(Water()), self.units,
-                                 current.tension_crack.exists, probabilistic=probabilistic)
+                                 current.tension_crack.exists, probabilistic=probabilistic,
+                                 crack_used=analysis_off.used(analyses, "wedge", "planar"))
         self.water.changed.connect(self.changed)
         self.tabs.addTab(self.water, tr("Water Parameters"))
 

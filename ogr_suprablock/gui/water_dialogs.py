@@ -57,6 +57,7 @@ from ogr_suprablock.core.water.model import (
     field_of,
 )
 from ogr_suprablock.core.water.section import WATER
+from ogr_suprablock.gui import analysis_off
 
 QUANTITIES = {"coordinate": Quantity.COORDINATE, "unit_weight": Quantity.UNIT_WEIGHT, "stress": Quantity.STRESS,
               "": Quantity.DIMENSIONLESS}
@@ -108,15 +109,19 @@ NOTE_FIRST_WIDTH = 200
 class WaterEditor(QWidget):
     """«Water Parameters» of the slope. ``water`` is what ``slope_get`` gives (written, internal units), ``units`` the
     project's :class:`Units` and ``crack`` whether the slope has a tension crack. In a probabilistic analysis the
-    elevations and Hu have the buttons of their distributions (spec 012, RF-2)."""
+    elevations and Hu have the buttons of their distributions (spec 012, RF-2). ``crack_used``: whether an analysis
+    that uses the crack (the wedge or the planar failure) is on; if not, its water is grey saying so (review R01-40,
+    RF-1)."""
 
     changed = Signal()
 
-    def __init__(self, water: dict, units, crack: bool = True, parent=None, probabilistic: bool = False) -> None:
+    def __init__(self, water: dict, units, crack: bool = True, parent=None, probabilistic: bool = False,
+                 crack_used: bool = True) -> None:
         super().__init__(parent)
         self.units = units
         self.water = WATER.read(water, "water")
         self.crack = crack
+        self.crack_used = crack_used
         self.probabilistic = probabilistic
         #: key → the button of the distribution of that datum (spec 012)
         self.distributions: dict = {}
@@ -229,8 +234,11 @@ class WaterEditor(QWidget):
                     tr("Only the methods «Elevation», «Water surface» and «Percent filled» use it"))
         for widget in (self.boxes["groundwater.percent"], self.peak):  # review R01-30, RF-7
             _enable(widget, method == PERCENT_FILLED, tr("Only the method «Percent filled» uses it"))
-        if not self.crack:
-            reason = tr("The slope has no tension crack: define it in «Slope > Geometry…»")
+        if not self.crack_used or not self.crack:
+            if not self.crack_used:  # review R01-40, RF-1: the analyses first, then the crack
+                reason = analysis_off.reason("wedge", "planar")
+            else:
+                reason = tr("The slope has no tension crack: define it in «Slope > Geometry…»")
             _enable(self.crack_apply, False, reason)
             _enable(self.boxes["tension_crack.pressure"], False, reason)
         else:
