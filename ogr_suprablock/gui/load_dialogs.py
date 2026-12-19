@@ -414,10 +414,11 @@ RATIOS = (("sliding", "Sliding block point"), ("shearing", "Shearing block point
 
 
 class ForceApplicationEditor(_Editor):
-    """«Point of Force Application»: the ratio of a sliding block above and, for the block flexure toppling, those of a
-    shearing and of a flexural block (spec 018, RF-4: grey, saying why, with the block toppling, ``flexure`` False); in
-    a probabilistic analysis with the buttons of their distributions (spec 012, RF-2). Only the toppling uses them:
-    with ``toppling`` False all three are grey with its reason, and a note says it (review R01-40, RF-1)."""
+    """«Point of Force Application»: the ratios of a sliding, a shearing and a flexural block above, which only the block
+    flexure toppling uses (spec 018, RF-4; review R01-41, RF-5: the block toppling pushes a sliding block at the step
+    and a third of its height): grey, saying why, with the block toppling, ``flexure`` False; in a probabilistic
+    analysis with the buttons of their distributions (spec 012, RF-2). Only the toppling uses them: with ``toppling``
+    False all three are grey with its reason, and a note says it (review R01-40, RF-1)."""
 
     def __init__(self, loads: dict, units, parent=None, probabilistic: bool = False, flexure: bool = False,
                  toppling: bool = True) -> None:
@@ -441,7 +442,7 @@ class ForceApplicationEditor(_Editor):
         for name, label in RATIOS:
             box = self._number(form, name, "application", name, tr(label), getattr(self.loads.application, name),
                                in_form=not probabilistic)
-            used = toppling and (name == "sliding" or flexure)
+            used = toppling and flexure  # R01-41, RF-5: the sliding one too
             reason = "" if used else why if toppling else off  # the toppling off first
             box.setEnabled(used)
             box.setToolTip(reason)
@@ -458,11 +459,10 @@ class ForceApplicationEditor(_Editor):
                 form.addRow(tr(label), row)
             elif probabilistic:
                 form.addRow(tr(label), box)
-        note = QLabel(tr("Toppling: the ratio of the height of the joint with the block above at which a block that "
-                         "slides, shears or bends pushes the one below, from 0.5 to 1. A toppling block pushes at the "
-                         "top of the joint. The ratios of shearing and flexural blocks are those of the block flexure "
-                         "toppling, where the ratio is of the height of the block that pushes, up to the top of the "
-                         "one below."))
+        note = QLabel(tr("Block flexure toppling: the ratio of the height of the block above at which a block that "
+                         "slides, shears or bends pushes the one below, from 0.5 to 1, up to the top of the one below. "
+                         "A toppling block pushes at the top of the joint. In the block toppling a sliding block pushes "
+                         "at the step plus a third of its height, within the joint, and these ratios are not used."))
         note.setWordWrap(True)
         note.setStyleSheet(f"color: {theme_color('muted')};")
         layout.addWidget(note)

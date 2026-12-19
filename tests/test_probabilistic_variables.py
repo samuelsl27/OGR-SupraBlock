@@ -57,9 +57,10 @@ def test_each_datum_of_the_slope_the_water_and_the_loads_is_a_variable_only_when
     project = _with(project, "water", groundwater=replace(water.groundwater, method=ELEVATION),
                     ponded=replace(water.ponded, apply=True))
     assert _keys(project) == ["water.ponded.elevation", "water.groundwater.elevation", "water.groundwater.hu"]
+    # R01-41, RF-5: the ratio of a sliding block is the block flexure toppling's only (spec 018 samples it)
     project = _with(_project(), "loads", point_loads=(PointLoad(magnitude=10.0, distribution=NORMAL), PointLoad()),
                     distributions={"application.sliding": Distribution("uniform", 0, 0.05, 0.05)})
-    assert _keys(project) == ["loads.application.sliding", "loads.point_loads.0.magnitude"]
+    assert _keys(project) == ["loads.point_loads.0.magnitude"]
 
 
 def test_a_distribution_without_spread_is_no_variable_and_a_bad_one_is_said():

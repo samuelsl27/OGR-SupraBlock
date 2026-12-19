@@ -71,9 +71,10 @@ NAMES: dict[str, tuple[str, str]] = {
     "slope.material.rock_cohesion": ("sensitivity.rock_cohesion", "stress"),
     "slope.material.rock_tensile_strength": ("sensitivity.rock_tensile_strength", "stress"),
 }
-#: the data only the block flexure toppling uses (spec 018): they are sampled only with it (rule 7)
+#: the data only the block flexure toppling uses (spec 018; R01-41, RF-5, the ratio of a sliding block): they are sampled
+#: only with it (rule 7)
 FLEXURE_ONLY = ("material.rock_friction_angle", "material.rock_cohesion", "material.rock_tensile_strength",
-                "application.shearing", "application.flexural")
+                "application.sliding", "application.shearing", "application.flexural")
 
 
 @dataclass(frozen=True)

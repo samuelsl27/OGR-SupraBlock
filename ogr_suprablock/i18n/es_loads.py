@@ -73,14 +73,15 @@ ES: dict[str, str] = {
     # spec 018, RF-4
     "Shearing block point": "Punto del bloque que rompe por corte",
     "Flex block point": "Punto del bloque que flecta",
-    "Toppling: the ratio of the height of the joint with the block above at which a block that slides, shears or "
-    "bends pushes the one below, from 0.5 to 1. A toppling block pushes at the top of the joint. The ratios of "
-    "shearing and flexural blocks are those of the block flexure toppling, where the ratio is of the height of the "
-    "block that pushes, up to the top of the one below.":
-        "Vuelco: la fracción de la altura de la junta con el bloque de arriba a la que un bloque que desliza, rompe "
-        "por corte o flecta empuja al de abajo, de 0,5 a 1. Un bloque que vuelca empuja en lo alto de la junta. Las "
-        "de los bloques que rompen por corte y que flectan son las del vuelco con flexión, donde la fracción es de la "
-        "altura del bloque que empuja, sin pasar de lo alto del de abajo.",
+    # R01-41, RF-5: the ratios are the block flexure toppling's only
+    "Block flexure toppling: the ratio of the height of the block above at which a block that slides, shears or "
+    "bends pushes the one below, from 0.5 to 1, up to the top of the one below. A toppling block pushes at the top of "
+    "the joint. In the block toppling a sliding block pushes at the step plus a third of its height, within the "
+    "joint, and these ratios are not used.":
+        "Vuelco con flexión: la fracción de la altura del bloque de arriba a la que un bloque que desliza, rompe por "
+        "corte o flecta empuja al de abajo, de 0,5 a 1, sin pasar de lo alto del de abajo. Un bloque que vuelca "
+        "empuja en lo alto de la junta. En el vuelco de bloques, un bloque que desliza empuja a la altura del escalón "
+        "más un tercio de la suya, dentro de la junta, y estas fracciones no se usan.",
     "Only the block flexure toppling uses it: choose it in «Project Settings > Toppling»":
         "Solo lo usa el vuelco con flexión: elígelo en «Ajustes del proyecto > Vuelco»",
     # the point loads (RF-11, RF-14)

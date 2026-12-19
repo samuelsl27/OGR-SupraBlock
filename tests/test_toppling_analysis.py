@@ -186,17 +186,21 @@ def test_the_generation_moves_the_number():
     assert goodman["generation"] == GOODMAN_BRAY and abs(goodman["min_fs"] - equal) > 1e-3
 
 
-def test_a_sliding_block_pushes_the_one_below_at_its_ratio():
-    """RF-12: in problem 9d at its limit the blocks above the toe slide, and each pushes the one below at 0.75 of
-    the height of their contact; another ratio moves the force that block needs not to topple."""
+def test_a_sliding_block_pushes_the_one_below_at_the_step_and_a_third_of_its_height():
+    """RF-12, changed by R01-41 (RF-4): in problem 9d at its limit the blocks above the toe slide, and each pushes the
+    one below at b + yₙ₊₁/3 above its base (b the step, yₙ₊₁ the height of the sliding block), within their contact; the
+    ratio of the point of application is the block flexure toppling's only, and moves nothing here."""
 
     joints = toppling_joints(((70.0, 180.0),), 15.0, prop("p1", 40.0, 10.0))
     blocks = toppling_results(PROBLEM_9, joints)["orientations"][0]["blocks"]
     assert blocks[1]["mode"] == "sliding"
-    _close(blocks[0]["thrust_ratio"], 0.75, 1e-12)
+    step = 15.0 * _tan(36.0 - 20.0)
+    expected = min(step + blocks[1]["height"] / 3.0, blocks[0]["height"])
+    _close(blocks[0]["thrust_height"], expected, 1e-12)
+    _close(blocks[0]["thrust_ratio"], expected / blocks[0]["height"], 1e-12)
     other = toppling_results(PROBLEM_9, joints, TopplingOptions(sliding_point=1.0))["orientations"][0]["blocks"]
-    _close(other[0]["thrust_ratio"], 1.0, 1e-12)
-    assert abs(other[0]["toppling_force"] - blocks[0]["toppling_force"]) > 1.0
+    assert other[0]["thrust_height"] == blocks[0]["thrust_height"]
+    assert other[0]["toppling_force"] == blocks[0]["toppling_force"]
 
 
 def test_the_design_standard_divides_the_strength_and_says_over_design():

@@ -137,13 +137,18 @@ def test_the_seismic_load_gives_its_coefficients():
     assert _keys(by_trend, block)[-2:] == ["loads.seismic.coefficient", "slope.material.unit_weight"]
 
 
+def _flexure(project):
+    return project.with_section("settings", replace(project.section("settings"), toppling_model="block_flexure"))
+
+
 def test_the_toppling_joint_has_its_spacing_its_base_and_the_point_of_application():
     project = default_project("metric_kpa")
     keys = _keys(project, Block("toppling", joint=4))
     base = [f"base.4.{k}" for k in MOHR_COULOMB]
+    # R01-41, RF-5: the ratio of a sliding block only with the block flexure toppling, the only one that uses it
     assert keys == SLOPE + ["slope.base.inclination"] + _joint(4, ["joint.4.spacing"]) + base + \
-        ["loads.application.sliding", "slope.material.unit_weight"]
-    found = {v.key: v for v in variables(project, Block("toppling", joint=4))}
+        ["slope.material.unit_weight"]
+    found = {v.key: v for v in variables(_flexure(project), Block("toppling", joint=4))}
     assert found["joint.4.spacing"].current == 2.4 and found["joint.4.spacing"].quantity == "length"
     assert found["base.4.cohesion"].name.english == "Base of joint 4 · cohesion"
     assert not found["slope.base.inclination"].valid(0.0) and not found["slope.base.inclination"].valid(90.0)
@@ -258,6 +263,6 @@ def test_the_range_proposed_around_the_value():
     low, high = propose(found["loads.seismic.horizontal"])
     assert abs(low - 0.05) < 1e-12 and abs(high - 0.15) < 1e-12
     assert propose(found["loads.seismic.vertical"]) == (0.0, 0.1)
-    toppling = {v.key: v for v in variables(project, Block("toppling", joint=4))}
+    toppling = {v.key: v for v in variables(_flexure(project), Block("toppling", joint=4))}  # R01-41, RF-5
     assert propose(toppling["joint.4.dip_direction"]) == (0.0, 15.0)
     assert propose(toppling["loads.application.sliding"]) == (0.5, 1.0)

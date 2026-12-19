@@ -154,14 +154,18 @@ def test_every_load_moves_the_factor_of_safety_of_the_toppling():
 
 
 def test_the_ratio_of_the_point_of_application_comes_from_the_loads():
-    """RF-16 (rule 7): in problem 9d the ratio of the loads moves the force the toe needs, as spec 006's option."""
+    """RF-16, changed by R01-41 (RF-5; rule 7): in problem 9d the ratio of the loads of a sliding block moves the factor
+    of the block flexure toppling, as spec 006's option; in the block toppling a sliding block pushes at the step and a
+    third of its height whatever the ratio, so it moves nothing there."""
 
     joints = toppling_joints(((70.0, 180.0),), 15.0, prop("p1", 40.0, 10.0))
-    blocks = toppling_results(PROBLEM_9, joints, TopplingOptions(loads=Loads()))["orientations"][0]["blocks"]
-    other = toppling_results(PROBLEM_9, joints, TopplingOptions(loads=Loads(application=Application(1.0))))
-    other = other["orientations"][0]["blocks"]
-    assert abs(blocks[0]["thrust_ratio"] - 0.75) < 1e-12 and abs(other[0]["thrust_ratio"] - 1.0) < 1e-12
-    assert abs(other[0]["toppling_force"] - blocks[0]["toppling_force"]) > 1.0
+
+    def factor(model, ratio):
+        options = TopplingOptions(model=model, loads=Loads(application=Application(ratio)))
+        return toppling_results(PROBLEM_9, joints, options)["min_fs"]
+
+    assert abs(factor("block_flexure", 1.0) - factor("block_flexure", 0.75)) > 0.01
+    assert factor("block", 1.0) == factor("block", 0.75)
 
 
 def test_each_block_gives_its_load_forces_and_the_favourable_ones_are_said():

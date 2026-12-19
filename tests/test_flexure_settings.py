@@ -219,14 +219,15 @@ def test_display_options_made_the_default_before_spec_018_keep_the_rest():
 
 
 def test_the_rock_and_the_ratios_are_variables_with_the_flexure():
-    """Spec 011 (RF-5) and spec 012 (RF-2): only with the block flexure, which is the only one they move (rule 7)."""
+    """Spec 011 (RF-5) and spec 012 (RF-2): only with the block flexure, which is the only one they move (rule 7); the
+    ratio of a sliding block too (R01-41, RF-5)."""
 
     from ogr_suprablock.core.probabilistic.distribution import Distribution
     from ogr_suprablock.core.probabilistic.variables import random_variables
     from ogr_suprablock.core.sensitivity.variables import Block, variables
 
     new = {"slope.material.rock_friction_angle", "slope.material.rock_cohesion", "slope.material.rock_tensile_strength",
-           "loads.application.shearing", "loads.application.flexural"}
+           "loads.application.sliding", "loads.application.shearing", "loads.application.flexural"}
     project = default_project("metric_kpa")
     block = Block("toppling", joint=4)
     assert not new & {v.key for v in variables(project, block)}
@@ -241,12 +242,15 @@ def test_the_rock_and_the_ratios_are_variables_with_the_flexure():
     slope, loads = project.section("slope"), project.section("loads")
     project = project.with_section("settings", replace(project.section("settings"), probabilistic=True))
     project = project.with_section("slope", replace(slope, distributions={"material.rock_cohesion": normal}))
-    project = project.with_section("loads", replace(loads, distributions={"application.flexural":
-                                                                         Distribution("uniform", 0.0, 0.1, 0.05)}))
+    ratio = Distribution("uniform", 0.0, 0.1, 0.05)
+    project = project.with_section("loads", replace(loads, distributions={"application.flexural": ratio,
+                                                                         "application.sliding": ratio}))
     keys = [v.key for v in random_variables(project)[0]]
     assert "slope.material.rock_cohesion" not in keys and "loads.application.flexural" not in keys
+    assert "loads.application.sliding" not in keys
     keys = [v.key for v in random_variables(flexure(project))[0]]
     assert "slope.material.rock_cohesion" in keys and "loads.application.flexural" in keys
+    assert "loads.application.sliding" in keys
 
 
 def test_the_report_says_the_model_the_rock_and_the_ratios():

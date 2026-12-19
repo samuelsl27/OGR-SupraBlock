@@ -337,10 +337,9 @@ def _load_variables(loads, toppling: bool, flexure: bool = False) -> list[Variab
                     _load(loads, "seismic", "vertical", "sensitivity.seismic_vertical")]
         else:
             out.append(_load(loads, "seismic", "coefficient", "sensitivity.seismic_coefficient"))
-    if toppling:
-        out.append(_load(loads, "application", "sliding", "sensitivity.application"))
-    if flexure:  # spec 018, RF-15
-        out += [_load(loads, "application", "shearing", "sensitivity.application_shearing"),
+    if flexure:  # spec 018, RF-15; R01-41, RF-5: the sliding ratio too, which the block toppling does not use
+        out += [_load(loads, "application", "sliding", "sensitivity.application"),
+                _load(loads, "application", "shearing", "sensitivity.application_shearing"),
                 _load(loads, "application", "flexural", "sensitivity.application_flexural")]
     return out
 

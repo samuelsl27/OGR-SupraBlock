@@ -260,8 +260,9 @@ def test_the_point_of_force_application_is_grey_with_the_toppling_off():
             window.do_force_application()
             editor = window.load_dialog.editor
             if analyses["toppling"]:
-                assert editor.boxes["sliding"].isEnabled() and not editor.toppling_note.isVisibleTo(editor)
-                assert _grey(editor.boxes["shearing"], FLEXURE)
+                assert not editor.toppling_note.isVisibleTo(editor)
+                # R01-41, RF-5: the block toppling uses none of the ratios, the sliding one included
+                assert all(_grey(editor.boxes[n], FLEXURE) for n in ("sliding", "shearing", "flexural"))
             else:
                 assert all(_grey(editor.boxes[n], TOPPLING) for n in ("sliding", "shearing", "flexural")), analyses
                 assert editor.toppling_note.isVisibleTo(editor) and editor.toppling_note.text() == TOPPLING
