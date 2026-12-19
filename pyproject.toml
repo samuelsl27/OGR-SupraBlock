@@ -16,7 +16,7 @@ keywords = ["rock slope", "wedge failure", "planar failure", "toppling", "limit 
 dependencies = [
     # The shared rock-block core, with its widgets (PySide6, OGR-GUI, VTK).
     # Pinned to a tag (AGENTS.md); raised on purpose, in a commit of its own.
-    "ogr-coreblock[gui] @ git+https://github.com/samuelsl27/OGR-CoreBlock@v0.1.18",
+    "ogr-coreblock[gui] @ git+https://github.com/samuelsl27/OGR-CoreBlock@v0.1.19",
     "numpy>=1.26",
     "scipy>=1.11",
     "matplotlib>=3.8",
@@ -27,7 +27,9 @@ Homepage = "https://opengeorock.org"
 Repository = "https://github.com/samuelsl27/OGR-SupraBlock"
 
 [project.optional-dependencies]
-mcp = ["mcp>=2.1,<3"]
+# below 2.4: the SDK 2.4.0 no longer writes the "title" keys of the input schema of each tool, and the contract of
+# spec 017 (tests/data/mcp_contract_017.json) has them; as OGR-CoreBlock v0.1.19 does (owner, 2026-12-19)
+mcp = ["mcp>=2.1,<2.4"]
 # spec 016: an independent DXF reader for the tests of the 3D geometry (MIT, compatible with AGPL; the program writes
 # DXF without it)
 test = ["ezdxf>=1.1"]
