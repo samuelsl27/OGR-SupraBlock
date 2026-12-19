@@ -122,14 +122,15 @@ def build(project, analysis: str, row, views, title: str = "", tip: str = "", so
         for k, origins, vectors in geo.toppling_arrows(project, row, found):
             arrows.append(Arrows3D(f"{keys[k]}:loads", tr("Loads"), origins, vectors, colours["loads"], keys[k]))
         segments += _toppling_bolts(project, row, found, keys)
+    gap = _gap(project, points)
     if analysis != "toppling" or options3d["toppling_slope"] or row is None:
-        rock = geo.slope_polyhedron(project, points)
+        rock = geo.slope_polyhedron(project, points, inset=gap)
         found = _surface("slope", tr("Slope"), rock, colours["slope"], float(options3d["slope_opacity"]))
         if found is not None:
             surfaces.append(found)
     around = geo.Polyhedron(points, (), ()) if points is not None else None
     if options3d["phreatic_surface"]:
-        found = _surface("phreatic", tr("Phreatic surface"), geo.phreatic_sheet(project, around),
+        found = _surface("phreatic", tr("Phreatic surface"), geo.phreatic_sheet(project, around, drop=gap),
                          colours["phreatic_surface"], 0.35)
         if found is not None:
             surfaces.append(found)
@@ -139,6 +140,25 @@ def build(project, analysis: str, row, views, title: str = "", tip: str = "", so
             surfaces.append(found)
     front = (float(geometry.facing) + 180.0) % 360.0
     return View3DData(tuple(blocks), tuple(surfaces), tuple(segments), tuple(arrows), tuple(fields), front, title)
+
+
+#: review R01-38: the share of the diagonal of the drawn rock by which its face and its upper face are drawn inside it,
+#: and the phreatic surface lower. Where a face of a block lies in one of those planes, the view of OGR-CoreBlock 015
+#: ties their depths (it offsets every polygon alike) and the translucent rock veils the block in some pixels and not
+#: in others; set back, the block is in front. Relative, as the precision of the depths is (the view fits its clipping
+#: planes to what it holds); measured, 1/5000 already clears the faces at 1 to 1000 m; less than a pixel in a view of
+#: the whole rock. A compensation: it goes, back to 0, with the tag of OGR-CoreBlock that draws the surroundings behind
+#: the blocks (the request of R01-38); the computation, the 2D section and the export keep the exact geometry.
+GAP = 1e-3
+
+
+def _gap(project, points) -> float:
+    """The gap of :data:`GAP` (m) for the rock drawn round ``points``; 0 without a rock."""
+
+    rock = geo.slope_polyhedron(project, points)
+    if rock.empty:
+        return 0.0
+    return GAP * float(np.linalg.norm(rock.vertices.max(axis=0) - rock.vertices.min(axis=0)))
 
 
 def _bolts(key: str, row, solid: geo.Polyhedron) -> list:

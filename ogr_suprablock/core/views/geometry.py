@@ -243,10 +243,11 @@ def sliding_vector(row: Mapping) -> np.ndarray | None:
     return None
 
 
-def slope_polyhedron(project, around: np.ndarray | None = None) -> Polyhedron:
+def slope_polyhedron(project, around: np.ndarray | None = None, inset: float = 0.0) -> Polyhedron:
     """The rock of the slope as a solid to draw translucent (RF-6): its face, its upper face and its base, cut by
     vertical planes along the crest and behind it, wide enough to hold the points ``around`` (the block) with a margin;
-    without a block, two heights of slope either side and one behind the crest."""
+    without a block, two heights of slope either side and one behind the crest. ``inset`` (m): the face and the upper
+    face moved that much into the rock, for the 3D view only (review R01-38); 0, the exact rock."""
 
     slope = project.section("slope")
     geometry = slope_geometry(slope)
@@ -265,17 +266,18 @@ def slope_polyhedron(project, around: np.ndarray | None = None) -> Polyhedron:
     spaces = dict(geometry.half_spaces)
     roles = ["face", "upper_face", "base", "side", "side", "back"]
     normals = [spaces["face"][0], spaces["upper_face"][0], spaces["base"][0], crest, -crest, back]
-    ds = [spaces["face"][1], spaces["upper_face"][1], spaces["base"][1], float(crest @ origin + half),
-          float(-crest @ origin + half), float(back @ origin + behind)]
+    ds = [spaces["face"][1] - inset, spaces["upper_face"][1] - inset, spaces["base"][1],
+          float(crest @ origin + half), float(-crest @ origin + half), float(back @ origin + behind)]
     normals = np.array(normals, dtype=float)
     kinds = (FaceKind.FREE, FaceKind.FREE, FaceKind.CLIP, FaceKind.CLIP, FaceKind.CLIP, FaceKind.CLIP)
     result = block(normals[None], np.array(ds, dtype=float)[None], BlockLayout(kinds))
     return _from_result(result, tuple(roles), normals)
 
 
-def phreatic_sheet(project, around: Polyhedron | None = None) -> Polyhedron:
+def phreatic_sheet(project, around: Polyhedron | None = None, drop: float = 0.0) -> Polyhedron:
     """The phreatic surface (spec 007) extruded along the crest as a sheet to draw translucent (RF-27), its ends carried
-    on horizontally to the sides of the drawn slope; empty without one."""
+    on horizontally to the sides of the drawn slope; empty without one. ``drop`` (m): the sheet that much lower, for
+    the 3D view only (review R01-38); 0, at the levels given."""
 
     slope = project.section("slope")
     points = list(project.section("water").phreatic_surface)
@@ -297,7 +299,7 @@ def phreatic_sheet(project, around: Polyhedron | None = None) -> Polyhedron:
         line.insert(0, (low, line[0][1]))
     if line[-1][0] < high:
         line.append((high, line[-1][1]))
-    vertices = np.array([to_global(frame, x, z, y) for y in (-half, half) for x, z in line])
+    vertices = np.array([to_global(frame, x, z - drop, y) for y in (-half, half) for x, z in line])
     n = len(line)
     faces = tuple((i, i + 1, n + i + 1, n + i) for i in range(n - 1))
     return Polyhedron(vertices, faces, ("phreatic_surface",) * len(faces))
