@@ -118,8 +118,7 @@ def test_the_point_of_application_has_the_shearing_and_flexural_ratios():
         window.do_force_application()
         editor = window.load_dialog.editor
         assert [editor.boxes[k].internal_value() for k in ("sliding", "shearing", "flexural")] == [0.75, 0.75, 0.9]
-        assert editor.boxes["sliding"].isEnabled()
-        for key in ("shearing", "flexural"):
+        for key in ("sliding", "shearing", "flexural"):  # R01-41, RF-5: the sliding one too
             assert not editor.boxes[key].isEnabled() and editor.boxes[key].property("disabled_reason") == GREY
         window.load_dialog.reject()
         _flexure(window)

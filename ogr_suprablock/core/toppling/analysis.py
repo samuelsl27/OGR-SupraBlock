@@ -27,10 +27,13 @@ follows too (R01-01): without them a block that nothing pushes slid on a base th
 unloaded, and dragged the blocks below with it.
 
 The block is stable if neither force is positive (it passes 0 down), topples if the toppling one is the larger and
-slides otherwise. A block that topples pushes the one below at the top of their contact,
-one that slides at 0.75 of that height (the ratio of the point of application of the reference program;
-spec 008 makes it a datum of the loads, RF-16). The toe has no block below: its forces are those of a support on its face
-without shear (the toppling one over its height, for the report only).
+slides otherwise. A block that topples pushes the one below at the top of their contact; one that slides at the step
+and a third of its height above the base of the one below, b + yₙ₊₁/3, within their contact (R01-41, RF-4: the theory
+of toppling of the program of reference and its table of the blocks with 100 kPa of R01-33, all 48 blocks to 0.005 kN;
+Goodman and Bray (1976) leave the point of a sliding block to «any other reasonable assumption»). The ratio of the
+point of application (spec 008, RF-16) is the block flexure toppling's only (R01-41, RF-5). The toe has no block
+below: its forces are those of a support on its face without shear (the toppling one over its height, for the report
+only).
 
 **Block flexure toppling** (spec 018; Amini, Majdi and Veshadi 2012; R01-01): on a straight base perpendicular to the
 joint (``toppling_section(linear=True)``), the toe is of type 1 and the types alternate up the group (R01-01, RF-1). A
@@ -115,7 +118,8 @@ def brentq(*args, **kwargs):
 
 #: the limits of the factor of safety (the theory of toppling of the program of reference; decision 5)
 LOWEST, HIGHEST = 0.1, 25.0
-#: the ratio of the height at which a sliding block pushes the one below (RF-12)
+#: the ratio of the height at which a sliding block pushes the one below in the block flexure toppling (RF-12; spec 018;
+#: R01-41, RF-5: the block toppling pushes at the step and a third of the height of the sliding block)
 SLIDING_POINT = 0.75
 #: the ratios of the heights at which a shearing and a flexural block push the one below (spec 018, RF-9)
 SHEARING_POINT, FLEXURAL_POINT = 0.75, 0.9
@@ -145,8 +149,9 @@ Force = tuple[float, float, float, float]
 class TopplingOptions:
     """What the project settings give the analysis: the design standard of spec 004 (its RF-17) and the
     generation of the blocks (RF-1); the ratio of the point of application of a sliding block (RF-12; spec 008
-    makes it editable); and the external forces of each block, kN per metre, from the joint and its section:
-    where specs 007 (water), 008 (loads, seismic) and 009 (bolts) add theirs (RF-15); none by default."""
+    makes it editable), which only the block flexure toppling uses (R01-41, RF-5); and the external forces of each
+    block, kN per metre, from the joint and its section: where specs 007 (water), 008 (loads, seismic) and 009 (bolts)
+    add theirs (RF-15); none by default."""
 
     standard: DesignStandard = NONE
     generation: str = EQUAL_AREA
@@ -323,7 +328,7 @@ class _Blocks:
         step = self.section.step
         linear, cohesion, friction = joint.linear, joint.cohesion, joint.friction
         heights, tops, lowers = self.section.heights, self.top, self.lower
-        drives, alongs, acrosses, points = self.drive, self.along, self.across, self.points
+        drives, alongs, acrosses = self.drive, self.along, self.across
         above, above_mode = 0.0, STABLE
         # R01-33, RF-5: the tension of the base in a triangle, ½·σt·Δx at 2Δx/3, not divided by F
         resisting = base.tension * dx * 0.5 * 2.0 * dx / 3.0
@@ -334,8 +339,13 @@ class _Blocks:
         need = 0.0
         for i in range(hi, lo - 1, -1):
             top = tops[i] if i < hi else 0.0
-            # the push of the block above: at the top of the contact if it topples, at the ratio of its mode if not
-            height = points[above_mode] * top
+            # the push of the block above: at the top of the contact if it topples; if it slides, at the step and a third
+            # of its height, within the contact (R01-41, RF-4)
+            if above_mode == SLIDING:
+                height = step + heights[i + 1] / 3.0
+                height = height if height < top else top
+            else:
+                height = top
             if above > 0.0:
                 length = top - step
                 if linear:  # the line of Mohr-Coulomb down to 0 (``_Strength.shear``), written out: the hot loop

@@ -191,6 +191,8 @@ def test_the_reason_of_a_bad_datum_leaves_the_buttons_where_they_were():
         window = app.new_project()
         for name in ("do_slope_geometry", "do_slope_properties", "do_force_application", "do_joint_properties",
                      "do_bolt_properties"):
+            if name == "do_force_application":  # R01-41, RF-5: only the block flexure toppling uses its ratios
+                window.apply_settings({"toppling_model": "block_flexure"})
             dialog = _open(window, name)
             _shrink(dialog)
             before = _place(dialog)

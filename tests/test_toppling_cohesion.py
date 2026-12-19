@@ -12,9 +12,13 @@ The numbers are external (rule 1): the batch results of the program of reference
 with toppling joints 60/005 every 2.4 m (its planar tutorial 1 with a toppling joint), varying the cohesion of the joint
 and of the base, the friction and the bench width, and for three slopes with tension in the joints and the base; and its
 table of the blocks of the case of 100 kPa at its factor of safety (its forces in kN for 25 m of slope).
+
+The same table fixes where a sliding block pushes the one below (R01-41, RF-4): at the step and a third of its height.
 """
 
 from __future__ import annotations
+
+import math
 
 from ogr_suprablock.core.slope.model import Base, Material, Slope, SlopeFace, UpperFace
 from ogr_suprablock.core.toppling.analysis import STABLE, TOPPLING, SLIDING, toppling_results
@@ -119,6 +123,50 @@ def test_the_upper_blocks_with_100_kpa_as_the_table_of_the_program_of_reference(
         # the shear from the block above is the shear of the joint below that block
         above = blocks[index + 1]["joint_shear"] * length if index + 1 in blocks else 0.0
         assert abs(above - shear) < 0.02, (index, above, shear)
+
+
+#: the same table from the toe (block 1) to block 31: the blocks that slide at the limit, each pushing the one below
+TABLE_100_BELOW = {
+    1: (-5861.08, 0.0, SLIDING, 1416.64), 2: (-21209.86, 3374.18, SLIDING, 3382.12),
+    3: (-5178.51, 6751.38, SLIDING, 5271.56), 4: (-2035.53, 9912.11, SLIDING, 7084.95),
+    5: (-119.18, 12856.37, SLIDING, 8822.31), 6: (1376.55, 15584.15, SLIDING, 10483.63),
+    7: (2649.02, 18095.46, SLIDING, 12068.9), 8: (3770.21, 20390.3, SLIDING, 13578.14),
+    9: (4772.65, 22468.67, SLIDING, 15011.34), 10: (5673.19, 24330.56, SLIDING, 16368.5),
+    11: (6481.42, 25975.98, SLIDING, 17649.62), 12: (7203.22, 27404.93, SLIDING, 18854.7),
+    13: (7842.38, 28617.4, SLIDING, 19983.74), 14: (8401.46, 29613.4, SLIDING, 21036.74),
+    15: (8882.24, 30392.93, SLIDING, 22013.7), 16: (9286.0, 30955.99, SLIDING, 22914.62),
+    17: (9613.72, 31302.57, SLIDING, 23739.5), 18: (9866.09, 31432.68, SLIDING, 24488.34),
+    19: (10043.68, 31346.32, SLIDING, 25161.14), 20: (10146.9, 31043.48, SLIDING, 25757.9),
+    21: (10176.12, 30524.18, SLIDING, 26278.62), 22: (10131.59, 29788.39, SLIDING, 26723.31),
+    23: (10013.55, 28836.14, SLIDING, 27091.95), 24: (9822.18, 27667.41, SLIDING, 27384.55),
+    25: (9557.62, 26282.21, SLIDING, 27601.12), 26: (9220.0, 24680.54, SLIDING, 27741.64),
+    27: (8809.44, 22862.4, SLIDING, 27806.12), 28: (8326.02, 20827.78, SLIDING, 27794.57),
+    29: (7769.81, 18576.69, SLIDING, 27706.97), 30: (7140.89, 16109.12, SLIDING, 27543.34),
+    31: (6166.85, 13425.09, SLIDING, 26471.44)}
+
+
+def test_a_sliding_block_pushes_at_the_step_and_a_third_of_its_height_as_the_table_of_the_program_of_reference():
+    """R01-41, RF-4: below the upper blocks, every block slides at the limit, and each pushes the one below at
+    b + yₙ₊₁/3 above its base: the force the block below needs not to topple is then the one of the table, block by
+    block (before, at 0.75 of the height of their contact, it was off by up to 12 800 kN in 25 m on 31 blocks). The toe
+    is at the limit: its need not to slide is 0, sliding or stable."""
+
+    orientation = toppling_results(_slope(), _joints(100.0))["orientations"][0]
+    blocks = {b["index"]: b for b in orientation["blocks"]}
+    length = orientation["slope_length"]
+    for index, (topple, slide, mode, shear) in TABLE_100_BELOW.items():
+        block = blocks[index]
+        assert abs(block["toppling_force"] * length - topple) < 0.02, (index, block["toppling_force"] * length, topple)
+        assert abs(block["sliding_force"] * length - slide) < 0.02, (index, block["sliding_force"] * length, slide)
+        assert block["mode"] == mode or (index == 1 and block["mode"] == STABLE), (index, block["mode"], mode)
+        above = blocks[index + 1]["joint_shear"] * length
+        assert abs(above - shear) < 0.02, (index, above, shear)
+    # the height of the push of a sliding block on the one below: the step b = Δx tan(β − α) and a third of its height
+    step = 2.4 * math.tan(math.radians(36.0 - 30.0))
+    for index in range(1, 32):
+        assert blocks[index + 1]["mode"] == SLIDING
+        expected = min(step + blocks[index + 1]["height"] / 3.0, blocks[index]["height"])
+        assert abs(blocks[index]["thrust_height"] - expected) < 1e-9, (index, blocks[index]["thrust_height"], expected)
 
 
 def test_a_block_lifted_off_its_base_by_the_joint_below_has_no_base_strength():

@@ -135,7 +135,7 @@ def test_each_point_of_a_planar_block_and_of_a_toppling_joint_is_the_direct_calc
                                                          Row("slope.face.height", 10.0, 30.0)])
     _identical(_toppling_1(), Block("toppling", joint=2), [
         Row("slope.base.inclination", 30.0, 50.0), Row("base.2.cohesion", 0.0, 10.0),
-        Row("joint.2.spacing", 1.5, 3.0), Row("loads.application.sliding", 0.5, 1.0)])
+        Row("joint.2.spacing", 1.5, 3.0)])
 
 
 def test_a_point_without_block_or_out_of_range_has_no_value():

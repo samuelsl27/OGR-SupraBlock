@@ -328,7 +328,9 @@ PARAMETERS: dict[str, str] = {
     "coefficient": "The seismic coefficient along trend and plunge, a fraction of g.",
     "trend": "Trend in degrees from North (0 to 360).",
     "plunge": "Plunge in degrees below the horizontal.",
-    "sliding": "The height of the point of application of the forces on a sliding block, a fraction of its height.",
+    "sliding": "The height of the point of application of the forces on a sliding block, a fraction of its height; "
+               "only the block flexure toppling uses it (the block toppling pushes at the step and a third of the "
+               "height of the sliding block).",
     "shearing": "The height of the point of application on a shearing column (block flexure toppling), a fraction.",
     "flexural": "The height of the point of application on a flexural column (block flexure toppling), a fraction.",
     # shotcrete_set (spec 009)

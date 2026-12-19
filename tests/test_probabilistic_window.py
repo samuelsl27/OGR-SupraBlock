@@ -108,7 +108,8 @@ def test_the_buttons_of_the_distributions_only_in_probabilistic_and_their_value_
                                                    "groundwater.percent"}  # R01-30, RF-6
         window.slope_dialog.reject()
         window.do_force_application()
-        assert set(window.load_dialog.editor.distributions) == {"application.sliding"}
+        # R01-41, RF-5: the block toppling uses none of the ratios, so none has a distribution here
+        assert set(window.load_dialog.editor.distributions) == set()
         window.load_dialog.reject()
         window.do_point_loads()
         loads = window.load_dialog.editor

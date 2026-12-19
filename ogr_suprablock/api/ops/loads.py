@@ -99,9 +99,10 @@ def point_loads_set(workspace: Workspace, project_id: str, loads: Sequence[Mappi
 def force_application_set(workspace: Workspace, project_id: str, sliding: float | None = None,
                           distributions: Mapping[str, Any] | None = None, compute: bool | None = None,
                           shearing: float | None = None, flexural: float | None = None) -> dict:
-    """«Loading > Point of Force Application…» (RF-16): the ratio of the height of the joint at which a sliding block
-    pushes the one below, from 0.5 to 1, and, for the block flexure toppling, those of a shearing and of a flexural block
-    (spec 018, RF-4); the ratios not given keep their value; one step «Point of force application».
+    """«Loading > Point of Force Application…» (RF-16): the ratios of the height at which a sliding, a shearing and a
+    flexural block push the one below, from 0.5 to 1, which only the block flexure toppling uses (spec 018, RF-4;
+    review R01-41, RF-5: in the block toppling a sliding block pushes at the step and a third of its height); the
+    ratios not given keep their value; one step «Point of force application».
     ``distributions``: those of the ratios, ``{"application.sliding": distribution or None, …}`` (spec 012, RF-2)."""
 
     from ogr_suprablock.api.ops.slope import merged_distributions

@@ -34,7 +34,9 @@ CHANGED = {"chart_cumulative": (("bins",), True), "chart_scatter": ((), True),
            # R01-31: the bolt properties say their statistics, and the examples give them and the spacing's
            "bolt_properties_set": ((), True), "joint_orientations_set": ((), True),
            # R01-27: the details of a block no longer end in an internal code
-           "result_details": ((), True)}
+           "result_details": ((), True),
+           # R01-41: the ratio of a sliding block is the block flexure toppling's only
+           "force_application_set": (("sliding",), True)}
 
 
 def _without_added(name: str, tool: dict) -> dict:

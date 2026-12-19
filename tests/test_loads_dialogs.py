@@ -143,18 +143,21 @@ def test_the_seismic_dialog_turns_on_the_data_of_its_way():
 
 
 def test_the_point_of_application_dialog_keeps_its_ratio_between_half_and_one():
-    """RF-16."""
+    """RF-16, with the block flexure toppling, the only one that uses the ratios (R01-41, RF-5)."""
 
     with program() as app:
         window = app.new_project()
+        window.apply_settings({"toppling_model": "block_flexure"})
+        qapp().processEvents()
         window.do_force_application()
         dialog = window.load_dialog
+        assert dialog.editor.boxes["sliding"].isEnabled()
         _type(dialog.editor.boxes["sliding"], "0.4")
         assert not dialog.buttons.button(QDialogButtonBox.Ok).isEnabled()
         _type(dialog.editor.boxes["sliding"], "0.9")
         _ok(dialog)
         assert window.document.project.section("loads").application.sliding == 0.9
-        assert window.document.history.steps() == ["Point of force application"]
+        assert window.document.history.steps()[-1] == "Point of force application"  # after the settings
 
 
 # ------------------------------------------------------------ T11: the table of the point loads
