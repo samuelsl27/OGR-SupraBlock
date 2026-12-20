@@ -333,11 +333,10 @@ escalado, informe y exportación, API, MCP y lotes.
 ### Todavía no fiable: usar con cuidado
 
 Son los hallazgos abiertos de la Revisión 02 en la versión de este README.
-Los dos primeros dan un factor de seguridad **del lado inseguro**.
+El primero da un factor de seguridad **del lado inseguro**.
 
 | Situación | Qué pasa | Mientras se corrige |
 |---|---|---|
-| **Bulón suelto en el vuelco** con la cabeza cerca de la arista entre dos bloques | Se aplica al bloque bajo la cabeza, no al primero que atraviesa: hasta un **19,6 % más de FS** (0,888 en vez de 0,742) | No poner bulones sueltos cerca de la arista de dos bloques de vuelco; mejor mallas |
 | **Bulón más empinado que el plano de deslizamiento con la eficiencia de orientación apagada** | La tracción de un bulón que se acorta se aplica a favor del deslizamiento: FS 0,81 donde lo correcto es 0,49 | Dejar la eficiencia de orientación activada (lo de por defecto) |
 | **Mallas de bulones en el vuelco** | La referencia cuenta dos veces las columnas de los extremos del talud (publica 1,333; OGR SupraBlock da 1,290, del lado seguro); en dos mallas de prueba las filas se reparten entre bloques con otra regla, aún no identificada | Revisar la fuerza en cada bloque en el detalle del vuelco |
 | **Unidades imperiales con la longitud automática** | La longitud automática son 25 m, no 25 pies: volúmenes ×3,28 y, con cargas o bulones, otro FS | En proyectos imperiales, dar la longitud del talud |

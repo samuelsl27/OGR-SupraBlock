@@ -411,7 +411,8 @@ def toppling_section(project, orientation: Mapping) -> Section:
 def _toppling_bolts(project, geometry, orientation: Mapping, toe: Point) -> tuple[Bolt, ...]:
     """The bolts of a toppling joint (review R01-16, RF-2): each force of a bolt at its head (spec 009; the force at
     the other end of a couple is the same bolt), from the head along the direction of its pattern or spot bolt
-    projected on the section, as long as its projection (``core.support.toppling`` places them the same way)."""
+    projected on the section, as long as its projection (``core.support.toppling`` places them the same way). The
+    head is that of the result; a result without it (before R02-01) has the head as the point of the force."""
 
     found = {s.name: s for s in sources(project.section("support"), geometry)}
     back = np.asarray(geometry.back_vector, dtype=float)
@@ -422,7 +423,8 @@ def _toppling_bolts(project, geometry, orientation: Mapping, toe: Point) -> tupl
             if source is None or item.get("end") != "head":
                 continue
             b = np.asarray(source.direction, dtype=float)
-            head = (toe[0] + float(item["point"][0]), toe[1] + float(item["point"][1]))
+            px, pz = item.get("head", item["point"])
+            head = (toe[0] + float(px), toe[1] + float(pz))
             end = (head[0] + source.length * float(b @ back), head[1] + source.length * float(b[2]))
             out.append(Bolt(head, end, ""))
     return tuple(out)

@@ -19,12 +19,21 @@ crosses the base of the blocks, or, for a couple, where it leaves the block of i
 on the section of that of the bolt (x into the slope, z up; along the crest it does no work).
 
 **Where it acts** (R01-02). The head is on the surface of the slope: on the face, on the line of the face at its level
-H − h (h its height below the crest); on the upper face, d behind the crest horizontally. The force acts there, along
-the bolt, on the block under the head (⌊u / Δx⌋, u the head along the base of the blocks); its length, the bedrock and
-the end of a couple are measured from it. That is where the program of reference applies a bolt: its batch results of
-the toppling tutorial on slope design with one and two bolts, horizontal and inclined, come out to 1e-7 with it (1.0 to
-5.9 % apart with the head moved onto the top of the block, which this program did before), and its tutorial 4 of
-slopes with the pattern of 2 m (2.093) needs the block under the head, not the one the bolt enters first.
+H − h (h its height below the crest); on the upper face, d behind the crest horizontally. Its length, the bedrock and
+the end of a couple are measured from it. That is where the program of reference puts a bolt: its batch results of the
+toppling tutorial on slope design with one and two bolts, horizontal and inclined, come out to 1e-7 with it (1.0 to
+5.9 % apart with the head moved onto the top of the block, which this program did before).
+
+**Which block takes it** (R02-01). A row of a pattern acts on the block under its head (⌊u / Δx⌋, u the head along the
+base of the blocks): tutorial 4 of slopes with the pattern of 2 m (2.093) needs it. A spot bolt acts on the first block
+it enters from its head within its length (the block of the head when the head is inside one): the batch results of the
+program of reference for the spot bolt of that tutorial (its step 6, 0.740) moved down the face in 16 places all come
+out to 2e-4 with it (what is left is one translation of 2.4 mm of the line of the bolt in those models, the same in
+the 16: with it they agree to 1e-7), and up to 19.6 % apart (more factor of safety) with the block under the head. Why
+the program of reference takes a different block for a pattern and for a spot bolt, its help does not say. The force
+of a spot bolt is given where it enters that block, on the line of the bolt, so the section draws it on its block: the
+moments, and with them the factor of safety, are the same anywhere on that line. A spot bolt that enters no block
+within its length is left out, and the result says so.
 
 Units: lengths and coordinates in m, forces in kN per metre of slope.
 """
@@ -48,8 +57,9 @@ _TINY = 1e-9
 
 
 class BoltForce(NamedTuple):
-    """The force of a bolt on one block, kN/m: its pattern or spot bolt, its components in the section, its point and
-    whether it is at the head or, for a couple, at the end."""
+    """The force of a bolt on one block, kN/m: its pattern or spot bolt, its components in the section, its point,
+    whether it is at the head or, for a couple, at the end, and the head of the bolt in the section (where it is drawn
+    from; the point of a spot bolt is where it enters its block, R02-01)."""
 
     source: str
     fx: float
@@ -57,12 +67,15 @@ class BoltForce(NamedTuple):
     x: float
     z: float
     end: str
+    head: tuple[float, float]
 
 
 class TopplingBolts(NamedTuple):
-    """The forces of the bolts on each block of a joint."""
+    """The forces of the bolts on each block of a joint, and the numbers of the spot bolts that enter no block
+    (R02-01, RF-4)."""
 
     forces: list[list[BoltForce]]
+    ignored: list[int]
 
 
 def _head(section, face: str, distance: float) -> tuple[float, float] | None:
@@ -76,6 +89,34 @@ def _head(section, face: str, distance: float) -> tuple[float, float] | None:
         return max(z, 0.0) / math.tan(math.radians(section.face_angle)), max(z, 0.0)
     crest_x = section.height / math.tan(math.radians(section.face_angle))
     return crest_x + distance, section.height + distance * math.tan(math.radians(section.upper_angle))
+
+
+def _entry(section, head, direction, length: float, n: int) -> tuple[int, float] | None:
+    """The first block a spot bolt enters from its ``head`` along its ``direction`` in the section within its
+    ``length``, and the parameter t ≥ 0 at which it enters (0 when the head is inside it), or None (R02-01, RF-1, RF-4).
+    Block k is the rectangle k·Δx ≤ u ≤ (k + 1)·Δx, k·b ≤ v ≤ k·b + yₖ in the frame of the base (Goodman and Bray
+    1976); the bolt enters the one it goes into with a length that is not nil, so a head on the joint between two
+    blocks goes to the one it penetrates."""
+
+    a = math.radians(section.base_angle)
+    u0, v0 = head[0] * math.cos(a) + head[1] * math.sin(a), -head[0] * math.sin(a) + head[1] * math.cos(a)
+    du = direction[0] * math.cos(a) + direction[1] * math.sin(a)
+    dv = -direction[0] * math.sin(a) + direction[1] * math.cos(a)
+    dx = section.spacing
+    found = None
+    for k in range(n):
+        lo, hi = 0.0, length
+        for start, rate, low, high in ((u0, du, k * dx, (k + 1) * dx),
+                                       (v0, dv, section.base_level(k), section.top(k))):
+            if abs(rate) <= 1e-15:
+                if not low <= start <= high:
+                    lo, hi = 1.0, 0.0
+                continue
+            first, second = sorted(((low - start) / rate, (high - start) / rate))
+            lo, hi = max(lo, first), min(hi, second)
+        if hi - lo > _TINY * dx and (found is None or lo < found[1]):
+            found = (k, lo)
+    return found
 
 
 def _bedrock_at(section, t_values, head, direction, n: int):
@@ -131,9 +172,10 @@ def toppling_bolts(support: Support | None, section, geometry: SlopeGeometry, or
 
     count = len(section.heights)
     forces: list[list[BoltForce]] = [[] for _ in range(count)]
+    ignored: list[int] = []
     found = sources(support, geometry)
     if not found or count == 0:
-        return TopplingBolts(forces)
+        return TopplingBolts(forces, [])
     props = _design_properties(support, standard)
     back = np.asarray(geometry.back_vector, dtype=float)
     dx = section.spacing
@@ -153,17 +195,32 @@ def toppling_bolts(support: Support | None, section, geometry: SlopeGeometry, or
         if np.linalg.norm(planar) <= _TINY:
             continue
         kind, params, table, *_ = props[source.property]
-        for w, per_metre in source.rows(reach, length):
+        rows = source.rows(reach, length)
+        if source.single and not rows:  # below the toe or behind the last block (R02-01, RF-4)
+            ignored.append(source.number)
+        for w, per_metre in rows:
             head = _head(section, source.face, w * (down if source.face == SLOPE_FACE else behind))
             if head is None:
+                if source.single:
+                    ignored.append(source.number)
                 continue
-            # the block under the head, as the program of reference (R01-02)
-            u = head[0] * math.cos(a) + head[1] * math.sin(a)
-            i = int(math.floor(u / dx))
-            if i == count and u <= count * dx * (1.0 + _TINY):
-                i = count - 1
-            if not 0 <= i < count:
-                continue
+            if source.single:
+                # a spot bolt: the first block it enters from its head (R02-01, RF-1)
+                entered = _entry(section, head, planar, source.length, count)
+                if entered is None:
+                    ignored.append(source.number)
+                    continue
+                i, t_in = entered
+                point = (head[0] + t_in * planar[0], head[1] + t_in * planar[1])
+            else:
+                # a row of a pattern: the block under the head, as the program of reference (R01-02; R02-01, RF-2)
+                u = head[0] * math.cos(a) + head[1] * math.sin(a)
+                i = int(math.floor(u / dx))
+                if i == count and u <= count * dx * (1.0 + _TINY):
+                    i = count - 1
+                if not 0 <= i < count:
+                    continue
+                point = head
             t_rock = _bedrock_at(section, _crossings(section, head, planar, count), head, planar, count)
 
             def capacity(distance: float) -> float:
@@ -173,8 +230,8 @@ def toppling_bolts(support: Support | None, section, geometry: SlopeGeometry, or
 
             if t_rock is not None and t_rock <= source.length:
                 value = per_metre * capacity(t_rock)
-                forces[i].append(BoltForce(source.name, value * planar[0], value * planar[1], head[0], head[1],
-                                           "head"))
+                forces[i].append(BoltForce(source.name, value * planar[0], value * planar[1], point[0], point[1],
+                                           "head", head))
                 continue
             if not couple:
                 continue
@@ -187,6 +244,8 @@ def toppling_bolts(support: Support | None, section, geometry: SlopeGeometry, or
             du = planar[0] * math.cos(a) + planar[1] * math.sin(a)
             leave = ((i + 1) * dx - (head[0] * math.cos(a) + head[1] * math.sin(a))) / du if du > 0.0 else 0.0
             value = per_metre * capacity(leave)
-            forces[i].append(BoltForce(source.name, value * planar[0], value * planar[1], head[0], head[1], "head"))
-            forces[k].append(BoltForce(source.name, -value * planar[0], -value * planar[1], end[0], end[1], "end"))
-    return TopplingBolts(forces)
+            forces[i].append(BoltForce(source.name, value * planar[0], value * planar[1], point[0], point[1], "head",
+                                       head))
+            forces[k].append(BoltForce(source.name, -value * planar[0], -value * planar[1], end[0], end[1], "end",
+                                       head))
+    return TopplingBolts(forces, ignored)

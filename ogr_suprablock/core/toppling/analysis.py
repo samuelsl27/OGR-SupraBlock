@@ -668,9 +668,10 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
                 "water_forces": [{"face": w.face, "force": [w.fx, w.fz], "point": [w.x, w.z]} for w in water[i]],
                 # the forces of the loads (spec 008, RF-19): the kind, the force and its point in the section
                 "load_forces": [{"kind": f.kind, "force": [f.fx, f.fz], "point": [f.x, f.z]} for f in loads.forces[i]],
-                # the forces of the bolts (spec 009, RF-19): the pattern or spot bolt, the force, its point and end
-                "bolt_forces": [{"source": f.source, "force": [f.fx, f.fz], "point": [f.x, f.z], "end": f.end}
-                                for f in bolts.forces[i]]}
+                # the forces of the bolts (spec 009, RF-19): the pattern or spot bolt, the force, its point and end,
+                # and the head of the bolt (R02-01, RF-3: a spot bolt's point is where it enters this block)
+                "bolt_forces": [{"source": f.source, "force": [f.fx, f.fz], "point": [f.x, f.z], "end": f.end,
+                                 "head": list(f.head)} for f in bolts.forces[i]]}
         column = blocks.columns[i] if flexure else None
         data["column"] = column  # spec 018, RF-11: of type 1 (block) or 2 (flexural), with the block flexure
         if i in rows:
@@ -737,6 +738,9 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
     warnings = []
     if loads.ignored:
         warnings.append(say("loads.point_off_blocks", joint=number, rows=", ".join(str(r) for r in loads.ignored)))
+    if bolts.ignored:  # R02-01, RF-4: the spot bolts that enter no block
+        warnings.append(say("support.spot_bolt_off_blocks", joint=number,
+                            bolts=", ".join(str(b) for b in bolts.ignored)))
     if upslope:
         warnings.append(say("toppling.upslope", joint=number))
     given = float(slope.base.inclination)
@@ -759,6 +763,7 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
         "blocks": out_blocks, "thrust_line": thrust_line,
         "favourable": favoured,
         "upslope_toppling": upslope, "ignored_point_loads": loads.ignored,
+        "ignored_spot_bolts": bolts.ignored,  # R02-01, RF-4
         "warnings": [w.as_dict() for w in warnings],
         "angle_above_70": [role for role in ("joint", "base") if role in above],  # R01-04, RF-2
         "lower_limit": lower_limit,  # review R01-28, RF-2, RF-3
