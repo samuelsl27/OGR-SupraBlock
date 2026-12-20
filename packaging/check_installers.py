@@ -254,17 +254,43 @@ def open_like_a_double_click(project: Path, exe: Path, timeout: float = 90) -> N
                 check(Path(image).resolve() == exe.resolve(), f"the double click ran the installed program ({image})")
                 check(True, f"its window opened the project: {title!r}")
                 ctypes.windll.user32.PostMessageW(hwnd, 0x0010, 0, 0)  # WM_CLOSE: an unchanged project closes
-                for _ in range(60):
-                    if not any(h == hwnd for h, _ in _windows_titled()):
-                        return
-                    time.sleep(0.5)
+                # the process, not only its window: one still letting VTK go keeps its files in use, and the
+                # installer that comes next cannot replace them (GitHub Actions, run 50631904322)
+                if wait_for_exit(pid, 60):
+                    check(True, "the program closed with its window")
+                    return
                 subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True)
+                check(wait_for_exit(pid, 30), "the program did not close in 60 s: ended")
                 return
         time.sleep(0.5)
     raise CheckFailed(f"no window titled {project.name} … {APP} within {timeout:.0f} s")
 
 
 # ------------------------------------------------------------------ install / uninstall
+
+
+def wait_for_exit(pid: int, seconds: float) -> bool:
+    """Whether the process ``pid`` ended within ``seconds`` (or was gone already)."""
+
+    synchronize = 0x00100000
+    handle = ctypes.windll.kernel32.OpenProcess(synchronize, False, pid)
+    if not handle:
+        return True
+    try:
+        return ctypes.windll.kernel32.WaitForSingleObject(handle, int(seconds * 1000)) == 0  # WAIT_OBJECT_0
+    finally:
+        ctypes.windll.kernel32.CloseHandle(handle)
+
+
+def log_tail(log: Path, lines: int = 25) -> str:
+    """The end of an installer's log, to say why it failed."""
+
+    if not log.is_file():
+        return f"(no log at {log})"
+    raw = log.read_bytes()
+    text = raw.decode("utf-16", errors="replace") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else \
+        raw.decode("utf-8", errors="replace")
+    return "\n".join(text.splitlines()[-lines:])
 
 
 def run(command: list[str], what: str, expect_ok: bool = True) -> int:
@@ -351,13 +377,17 @@ def _newer(version: str) -> str:
 
 def check_exe(setup: Path, scope: str, version: str, work: Path) -> None:
     print(f"\n{setup.name} ({scope})")
-    check(install_exe(setup, scope, work / "exe-install.log") == 0, "silent install")
+    first = work / "exe-install.log"
+    code = install_exe(setup, scope, first)
+    check(code == 0, "silent install" + ("" if code == 0 else f" (exit code {code})\n" + log_tail(first)))
     exe = check_installed(scope, version, ui_language())  # Inno follows the language of the interface (RF-8)
     build.self_test(exe)
     check(True, "installed program passes --self-test")
     open_like_a_double_click(make_project(work), exe)
     # RF-12: the same AppId again is the same entry
-    check(install_exe(setup, scope, work / "exe-again.log") == 0, "installed again over itself")
+    again = work / "exe-again.log"
+    code = install_exe(setup, scope, again)
+    check(code == 0, f"installed again over itself (exit code {code})" + ("" if code == 0 else "\n" + log_tail(again)))
     check(len(uninstall_entries(scope)) == 1, "still one uninstall entry (RF-12)")
     # RF-13: pretend a newer version is installed; the installer must refuse
     key = f"{UNINSTALL}\\{INNO_GUID}_is1"
