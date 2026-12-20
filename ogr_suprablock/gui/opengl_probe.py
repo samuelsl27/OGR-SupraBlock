@@ -40,6 +40,13 @@ def probe_main(report_path: str) -> int:
 
     from contextlib import redirect_stdout
 
+    if sys.platform == "win32":
+        # if VTK brings the child down (no OpenGL 3.2), it ends at once: without Windows' error report, which keeps
+        # a crashed process alive for a while with its files in use (an installer could not replace them, GitHub
+        # Actions, 2026-12-20). SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX
+        import ctypes
+
+        ctypes.windll.kernel32.SetErrorMode(0x0001 | 0x0002 | 0x8000)
     from ogr_coreblock.ui.view3d import scene
 
     with open(report_path, "w", encoding="utf-8") as out, redirect_stdout(out):
