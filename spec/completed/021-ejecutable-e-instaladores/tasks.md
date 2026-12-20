@@ -22,9 +22,12 @@
     (ejecuciones 50631904322 y 50633219915): esperar a que termine el proceso del programa, no solo su ventana, y a
     que no quede ninguno; y que el hijo de la prueba, si VTK lo tumba, termine al momento, sin el informe de errores
     de Windows, que lo retenía con los archivos en uso.
-- [ ] **T7** Publicar: merge a `main`, push, etiqueta `v0.1.0`; el workflow comprueba los instaladores en los dos
+- [x] **T7** Publicar: merge a `main`, push, etiqueta `v0.1.0`; el workflow comprueba los instaladores en los dos
   modos y crea la release — RF-2, RF-17
   - Hecho cuando: la release v0.1.0 existe en GitHub con los tres archivos y sus notas.
+  - Hecho el 2026-12-20: ejecución 50636966329 (etiqueta `v0.1.0` sobre `4a5d52c`), en verde; la release
+    <https://github.com/samuelsl27/OGR-SupraBlock/releases/tag/v0.1.0> con el `-setup.exe` (120 MB), el `.msi`
+    (144 MB) y el `.zip` (192 MB) y las notas de `docs/changelog/CHANGELOG_v0.1.0.md`.
 
 ## Validación (2026-12-20)
 
@@ -57,7 +60,7 @@ Hallazgos de la validación, resueltos:
 | RF | Test o comprobación | Resultado |
 |---|---|---|
 | RF-1 | `test_packaging.py::test_rf1_the_version_is_written_once_and_the_package_takes_it` | Cumple |
-| RF-2 | `test_packaging.py::test_rf2_rf3_the_release_workflow_gates`; la release v0.1.0 (T7) | Cumple en el workflow; la release, en T7 |
+| RF-2 | `test_packaging.py::test_rf2_rf3_the_release_workflow_gates`; la release v0.1.0 (T7, ejecución 50636966329) | Cumple |
 | RF-3 | `test_packaging.py::test_rf3_the_tag_must_be_the_package_version` | Cumple |
 | RF-4 | `test_packaging.py::test_rf4_rf6_…`; el `.zip` abierto a mano (captura) | Cumple |
 | RF-5 | `test_packaging.py::test_rf5_*` (desde el código, en su propio proceso; un fallo dicho sin ocultar los demás; el caso validado) | Cumple |
