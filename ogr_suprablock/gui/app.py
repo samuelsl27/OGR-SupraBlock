@@ -32,6 +32,7 @@ from ogr_suprablock.api.ops import call
 from ogr_suprablock.api.workspace import Workspace
 from ogr_suprablock.core.messages import ProjectError, say
 from ogr_suprablock.gui import questions, theme, window_places
+from ogr_suprablock.gui.app_icon import app_icon
 from ogr_suprablock.gui.main_window import MainWindow, text_of
 
 APPLICATION = "OGR SupraBlock"
@@ -82,6 +83,8 @@ class SupraBlockApp:
     def __init__(self, qapp, prefs: Preferences | None = None) -> None:
         self.qapp = qapp
         self.prefs = prefs or preferences()
+        # spec 020, RF-3: the program's icon for every window and dialog, those without a parent too
+        qapp.setWindowIcon(app_icon())
         # the window decides when to compute (quick here, long in the background: RF-22)
         self.workspace = Workspace(auto_compute=False)
         install_progress_phases()

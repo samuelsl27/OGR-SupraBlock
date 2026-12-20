@@ -34,6 +34,7 @@ from ogr_suprablock.core.toppling.warnings import toppling_warnings
 from ogr_suprablock.core.water.model import project_water_problems
 from ogr_suprablock.gui import questions
 from ogr_suprablock.gui.actions import ACTIONS, ICONS, TOOLBAR, gate, menus_in_use
+from ogr_suprablock.gui.app_icon import app_icon
 from ogr_suprablock.gui.history_dialog import HistoryDialog, step_names
 from ogr_suprablock.gui.joint_panel import JointPanel
 from ogr_suprablock.gui.project_settings import ProjectSettingsDialog
@@ -77,6 +78,9 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.app = app
         self.project_id = project_id
+        # spec 020, RF-3: the program's icon also in a window built without the controller of python -m (its dialogs
+        # and the report window take their parent's)
+        self.setWindowIcon(app_icon())
         #: True while the controller closes this window itself (exit, a new language): no question
         self.closing_quietly = False
         self.actions_by_key: dict[str, QAction] = {}

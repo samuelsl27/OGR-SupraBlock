@@ -34,6 +34,9 @@ mcp = ["mcp>=2.1,<2.4"]
 # spec 016: an independent DXF reader for the tests of the 3D geometry (MIT, compatible with AGPL; the program writes
 # DXF without it)
 test = ["ezdxf>=1.1"]
+# spec 021: the tool that freezes the executable (GPL-2.0 with a distribution exception, compatible with AGPL; as OGR
+# Data and OGR FEM2D). Not needed to run the program.
+build = ["pyinstaller>=6.16"]
 
 [project.scripts]
 ogr-suprablock = "ogr_suprablock.__main__:main"
@@ -46,3 +49,7 @@ version = { attr = "ogr_suprablock.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["ogr_suprablock*"]
+
+[tool.setuptools.package-data]
+# spec 020, RF-1: the icon set of the suite, as it comes (also what the executable carries: packaging/build.py)
+ogr_suprablock = ["gui/icons/app/*.png", "gui/icons/app/*.ico", "gui/icons/app/*.svg"]

@@ -14,9 +14,9 @@ familias de juntas, con agua, cargas, sismo, sostenimiento y análisis de
 sensibilidad, probabilístico, de persistencia y de diseño de banco. Escrito en
 Python, legible, probado y libre.
 
-[![estado](https://img.shields.io/badge/estado-en%20desarrollo%20(0.0.0)-orange)](#dónde-es-fiable-y-dónde-todavía-no)
-[![tests](https://img.shields.io/badge/tests-1517%20pasan-brightgreen)](#tests)
-[![specs](https://img.shields.io/badge/specs-18%20de%2019%20hechas-blue)](#cómo-se-construye)
+[![estado](https://img.shields.io/badge/versi%C3%B3n-0.1.0-orange)](#dónde-es-fiable-y-dónde-todavía-no)
+[![tests](https://img.shields.io/badge/tests-1546%20pasan-brightgreen)](#tests)
+[![specs](https://img.shields.io/badge/specs-20%20de%2021%20hechas-blue)](#cómo-se-construye)
 [![validación](https://img.shields.io/badge/FS%20publicados-164%20de%20164-brightgreen)](#validación)
 [![licencia](https://img.shields.io/badge/licencia-AGPL--3.0--or--later-blue)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.11%2B-informational)](#desde-el-código-fuente)
@@ -27,7 +27,8 @@ Python, legible, probado y libre.
 [Qué hace](#qué-hace-ogr-suprablock) ·
 [Validación](#validación) ·
 [Fiabilidad](#dónde-es-fiable-y-dónde-todavía-no) ·
-[Instalar](#desde-el-código-fuente) ·
+[Descargar](#descarga) ·
+[Desde el código](#desde-el-código-fuente) ·
 [Tests](#tests) ·
 [Licencia](#licencia)
 
@@ -356,8 +357,8 @@ desde una gráfica y modelos de ejemplo.
 
 **Y en general:**
 
-- **No hay versión publicada**: la versión es 0.0.0, no hay instaladores y se
-  ejecuta desde el código fuente.
+- **Versión 0.1.0**, la primera publicada, con instaladores solo para Windows
+  ([Descarga](#descarga)); en macOS y Linux se ejecuta desde el código fuente.
 - **Fuera de alcance** en la serie 0.x: la rotura circular y general de
   taludes (es OGR Slip2D), el análisis tenso-deformacional del macizo (OGR
   FEM2D) y los desprendimientos.
@@ -368,6 +369,40 @@ desde una gráfica y modelos de ejemplo.
 Como dice la licencia, **no hay garantía**: contrasta los resultados con un
 cálculo independiente antes de basar un diseño en ellos. Un proyecto lo firma
 una persona, no un programa.
+
+---
+
+## Descarga
+
+Programas listos para usar en Windows, sin instalar Python, en la
+**[página de versiones](https://github.com/samuelsl27/OGR-SupraBlock/releases/latest)**:
+
+| Sistema | Archivo | Cómo se abre |
+|---|---|---|
+| Windows 10/11 (x64) | `OGR-SupraBlock-<versión>-windows-x64-setup.exe` | Ejecútalo: el asistente pregunta *Instalar solo para mí* (sin permisos de administrador) o *para todos los usuarios* |
+| Windows 10/11 (x64) | `OGR-SupraBlock-<versión>-windows-x64.msi` | El mismo instalador para despliegues: `msiexec /i … /qn` instala para todos (`MSIINSTALLPERUSER=1`, para el usuario actual) |
+| Windows 10/11 (x64) | `OGR-SupraBlock-<versión>-windows-x64.zip` | Portátil: descomprímelo y abre `OGR SupraBlock.exe` |
+
+Instalado con el `.exe` o con el `.msi` (uno de los dos, no ambos), OGR
+SupraBlock aparece en el menú Inicio, los proyectos `.ogrsb` se abren con
+doble clic y se desinstala desde *Configuración → Aplicaciones*, conservando
+tus proyectos y tus ajustes. El asistente sale en español si Windows está en
+español y en inglés en cualquier otro caso.
+
+Los programas no están firmados: la primera vez Windows SmartScreen pide
+confirmación (*Más información → Ejecutar de todas formas*). El `README.txt`
+de cada uno lo explica. La API de Python, el servidor MCP y el cálculo por
+lotes se instalan desde el código fuente (abajo); macOS y Linux, desde el
+código fuente por ahora.
+
+Para compilarlos: `python -m pip install -e ".[build]"` y después
+`python packaging/build.py` (congela el programa con PyInstaller, pasa su
+autocomprobación, `--self-test`, y deja el `.zip` y los dos instaladores en
+`build/release/`, con [Inno Setup 6](https://jrsoftware.org/isinfo.php) y
+[WiX Toolset 7.0.1](https://wixtoolset.org):
+`dotnet tool install --global wix --version 7.0.1`);
+`python packaging/check_installers.py --scope user` los instala, los comprueba
+y los desinstala.
 
 ---
 
@@ -431,8 +466,8 @@ clave), toda acción se alcanza desde un menú y desde el buscador de órdenes,
 todo fichero Python lleva su cabecera SPDX de licencia, y ningún fichero
 versionado nombra al programa de referencia ni a su empresa.
 
-En este commit: **1517 tests pasan, 0 fallan**, 1 se salta a propósito (solo
-corre si el núcleo instalado no es el fijado), en 189 ficheros; unas 45 000
+En este commit: **1546 tests pasan, 0 fallan**, 1 se salta a propósito (solo
+corre si el núcleo instalado no es el fijado), en 191 ficheros; unas 45 000
 líneas de programa y 38 000 de tests; la suite entera tarda unos 10 minutos
 con 8 procesos en el PC de desarrollo.
 
@@ -456,11 +491,14 @@ con 8 procesos en el PC de desarrollo.
 | `ogr_suprablock/core/project/` | Modelo del proyecto, fichero `.ogrsb`, deshacer, el anfitrión de los análisis (spec 001) |
 | `ogr_suprablock/api/` | Operaciones con nombre sin ventana, lotes y exportaciones (specs 016, 017) |
 | `ogr_suprablock/mcp_server/` | Servidor MCP (el de OGR CoreBlock): una herramienta por operación (specs 017, 019) |
-| `ogr_suprablock/gui/` | Ventana PySide6, diálogos y vistas; `actions.py` es la tabla de todas las acciones y menús |
+| `ogr_suprablock/gui/` | Ventana PySide6, diálogos y vistas; `actions.py` es la tabla de todas las acciones y menús; el icono y la autocomprobación (specs 020, 021) |
 | `ogr_suprablock/i18n/` | Diccionarios en español y el traductor, sin Qt |
 | `tests/` | Un fichero por área, ayudantes y una muestra de cada versión del formato |
 | `spec/` | Constitución y especificaciones; las hechas, en `spec/completed/` |
 | `docs/images/` | Las capturas de este README |
+| `docs/changelog/` | Las notas de cada versión |
+| `packaging/` | El ejecutable y los instaladores de Windows: `build.py`, `check_installers.py`, `windows/` (spec 021) |
+| `.github/workflows/release.yml` | La publicación, con una etiqueta `vX.Y.Z` (spec 021) |
 
 Las capas van en un solo sentido: `core → api → {gui, mcp_server}`; el núcleo
 no importa Qt ni VTK. Lo que es igual en un talud y en un túnel no se escribe
@@ -498,6 +536,8 @@ de la propietaria.
 | 017 | API, MCP y lotes | 2026-12-13 |
 | 018 | Vuelco por flexión | abierta (implementada y validada; ver arriba) |
 | 019 | La automatización común con OGR CoreBlock | 2026-12-14 |
+| 020 | El icono del programa | 2026-12-20 |
+| 021 | Primera versión (v0.1.0) con el ejecutable y los instaladores de Windows | 2026-12-20 |
 
 Desde entonces, los 41 hallazgos de la Revisión 01 han cambiado las
 especificaciones que tocaban (cada cambio está escrito en su especificación y

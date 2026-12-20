@@ -13,9 +13,9 @@ computed together on one model of the slope and its joint sets, with water,
 loads, seismic, rock support, sensitivity, probabilistic, persistence and
 bench-design analyses. Written in Python, readable, tested and free.
 
-[![status](https://img.shields.io/badge/status-in%20development%20(0.0.0)-orange)](#where-it-is-reliable-and-where-not-yet)
-[![tests](https://img.shields.io/badge/tests-1517%20passing-brightgreen)](#tests)
-[![specs](https://img.shields.io/badge/specs-18%20of%2019%20done-blue)](#how-it-is-built)
+[![status](https://img.shields.io/badge/version-0.1.0-orange)](#where-it-is-reliable-and-where-not-yet)
+[![tests](https://img.shields.io/badge/tests-1546%20passing-brightgreen)](#tests)
+[![specs](https://img.shields.io/badge/specs-20%20of%2021%20done-blue)](#how-it-is-built)
 [![validation](https://img.shields.io/badge/published%20FS-164%20of%20164-brightgreen)](#validation)
 [![licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.11%2B-informational)](#from-the-source-code)
@@ -26,7 +26,8 @@ bench-design analyses. Written in Python, readable, tested and free.
 [What it does](#what-ogr-suprablock-does) ·
 [Validation](#validation) ·
 [Reliability](#where-it-is-reliable-and-where-not-yet) ·
-[Install](#from-the-source-code) ·
+[Download](#download) ·
+[From source](#from-the-source-code) ·
 [Tests](#tests) ·
 [Licence](#licence)
 
@@ -342,8 +343,8 @@ viewing a block from a chart and example models.
 
 **And in general:**
 
-- There is **no release**: the version is 0.0.0, there are no installers and
-  it runs from the source code.
+- **Version 0.1.0**, the first one released, with installers for Windows only
+  ([Download](#download)); macOS and Linux run it from the source code.
 - **Out of scope** in the 0.x series: circular and general slope failure (that
   is OGR Slip2D), stress-strain analysis of the rock mass (OGR FEM2D) and
   rockfall.
@@ -354,6 +355,39 @@ viewing a block from a chart and example models.
 As the licence says, **there is no warranty**: check the results against an
 independent calculation before basing a design on them. A project is signed
 by a person, not by a program.
+
+---
+
+## Download
+
+Ready-to-run programs for Windows, without installing Python, on the
+**[releases page](https://github.com/samuelsl27/OGR-SupraBlock/releases/latest)**:
+
+| System | File | How to start it |
+|---|---|---|
+| Windows 10/11 (x64) | `OGR-SupraBlock-<version>-windows-x64-setup.exe` | Run it: the wizard asks *Install for me only* (no administrator rights) or *for all users* |
+| Windows 10/11 (x64) | `OGR-SupraBlock-<version>-windows-x64.msi` | The same installer for deployments: `msiexec /i … /qn` installs for all users (`MSIINSTALLPERUSER=1`, for the current user) |
+| Windows 10/11 (x64) | `OGR-SupraBlock-<version>-windows-x64.zip` | Portable: unzip it and open `OGR SupraBlock.exe` |
+
+Installed with the `.exe` or the `.msi` (one of the two, not both), OGR
+SupraBlock appears in the Start menu, `.ogrsb` projects open with a double
+click and it is uninstalled from *Settings → Apps*, keeping your projects and
+settings. The wizard is in Spanish when Windows is in Spanish and in English
+otherwise.
+
+The programs are not signed: the first time, Windows SmartScreen asks for
+confirmation (*More info → Run anyway*). The `README.txt` of each one explains
+it. The Python API, the MCP server and the batch calculation are installed
+from the source code (below); macOS and Linux, from the source code for now.
+
+To build them: `python -m pip install -e ".[build]"` and then
+`python packaging/build.py` (it freezes the program with PyInstaller, runs its
+self-test, `--self-test`, and builds the `.zip` and both installers in
+`build/release/`, with [Inno Setup 6](https://jrsoftware.org/isinfo.php) and
+[WiX Toolset 7.0.1](https://wixtoolset.org):
+`dotnet tool install --global wix --version 7.0.1`);
+`python packaging/check_installers.py --scope user` installs them, checks them
+and uninstalls them.
 
 ---
 
@@ -414,8 +448,8 @@ every action is reachable from a menu and from the command search, every
 Python file carries its SPDX licence header, and no versioned file names the
 reference program or its company.
 
-At this commit: **1517 tests passed, 0 failed**, 1 skipped on purpose (it only
-runs when the installed core is not the pinned one), in 189 files; about
+At this commit: **1546 tests passed, 0 failed**, 1 skipped on purpose (it only
+runs when the installed core is not the pinned one), in 191 files; about
 45,000 lines of program and 38,000 of tests; the full suite takes about 10
 minutes with 8 processes on the development PC.
 
@@ -439,11 +473,14 @@ minutes with 8 processes on the development PC.
 | `ogr_suprablock/core/project/` | Project model, `.ogrsb` file, undo, the host of the analyses (spec 001) |
 | `ogr_suprablock/api/` | Named operations without a window, batch and exports (specs 016, 017) |
 | `ogr_suprablock/mcp_server/` | MCP server (OGR CoreBlock's): one tool per operation (specs 017, 019) |
-| `ogr_suprablock/gui/` | PySide6 window, dialogs and views; `actions.py` is the table of every action and menu |
+| `ogr_suprablock/gui/` | PySide6 window, dialogs and views; `actions.py` is the table of every action and menu; the icon and the self-test (specs 020, 021) |
 | `ogr_suprablock/i18n/` | Spanish dictionaries and the translator, without Qt |
 | `tests/` | One file per area, helpers, a sample of each project format version |
 | `spec/` | Constitution and the specifications, done ones in `spec/completed/` |
 | `docs/images/` | The captures of this README |
+| `docs/changelog/` | The notes of each release |
+| `packaging/` | The Windows executable and installers: `build.py`, `check_installers.py`, `windows/` (spec 021) |
+| `.github/workflows/release.yml` | The release, on a tag `vX.Y.Z` (spec 021) |
 
 Layers go one way: `core → api → {gui, mcp_server}`; the core imports neither
 Qt nor VTK. What is the same in a slope and in a tunnel is not written here:
@@ -480,6 +517,8 @@ each requirement to its test. Each phase waits for the owner's approval.
 | 017 | API, MCP and batch | 2026-12-13 |
 | 018 | Block-flexure toppling | open (implemented and validated; see above) |
 | 019 | The automation common with OGR CoreBlock | 2026-12-14 |
+| 020 | The program's icon | 2026-12-20 |
+| 021 | First release (v0.1.0) with the Windows executable and installers | 2026-12-20 |
 
 Since then, the 41 findings of Review 01 changed the specifications they
 touched (each change is written in its specification and in

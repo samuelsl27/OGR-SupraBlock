@@ -1,0 +1,63 @@
+# Tareas 021 — Primera versión (v0.1.0) con ejecutable e instaladores de Windows
+
+> En orden. Cada una deja la suite en verde.
+
+- [x] **T1** Versión 0.1.0 y extra `build` — RF-1
+  - Hecho cuando: `test_rf1_*` de `test_packaging.py` en verde.
+- [x] **T2** La autocomprobación (`gui/selftest.py`, `--self-test` en `__main__`) — RF-5
+  - Hecho cuando: `test_rf5_*` en verde; pasa desde el código.
+- [x] **T3** `build.py`, `launcher.py` y `ogr-suprablock.spec`: congelar, autocomprobar fuera del código y el `.zip`
+  con sus documentos — RF-4, RF-6, RF-18
+  - Hecho cuando: el ejecutable pasa `--self-test` (`frozen: true`) y se abre a mano en este PC con su icono.
+- [x] **T4** Los instaladores: `.iss`, `.wxs`, `.wxl`, `msi_tools.py`, `branding.py` — RF-7 a RF-16, RF-18
+  - Hecho cuando: los tests de Inno, WiX, idioma e imágenes en verde; los dos instaladores compilados.
+- [x] **T5** `check_installers.py` y los dos instaladores comprobados en este PC para el usuario actual — RF-17
+  - Hecho cuando: `check_installers.py --scope user` termina con «all checks passed».
+- [x] **T6** El workflow de release, las notas de la v0.1.0 y las descargas de los README — RF-2, RF-3, RF-19
+  - Hecho cuando: `test_rf2_*`, `test_rf3_*` y `test_rf19_*` en verde; la suite entera en verde.
+- [ ] **T7** Publicar: merge a `main`, push, etiqueta `v0.1.0`; el workflow comprueba los instaladores en los dos
+  modos y crea la release — RF-2, RF-17
+  - Hecho cuando: la release v0.1.0 existe en GitHub con los tres archivos y sus notas.
+
+## Validación (2026-12-20)
+
+Suite entera (`tests/_runner.py`, sin `--dev-core`, núcleo `v0.1.19` instalado, en paralelo): **Passed: 1546
+Failed: 0 Skipped: 1** (el omitido es el del runner con `--dev-core`); los 26 tests de tiempos, al final y solos,
+pasaron.
+
+En este PC (Windows 11 en español con el formato regional en inglés, Python 3.12.16, PyInstaller 6.22.3, Inno Setup 6,
+WiX 7.0.1): `build.py` congeló el programa (565 MB en la carpeta), su autocomprobación pasó congelada (`frozen: true`:
+cuña de Hoek y Bray FS 1,7506, 200 muestras en 2 procesos iguales a las de uno, proyecto, iconos, ventana con su vista
+3D y PDF de 8 páginas) y salieron el `.zip` (192 MB), el `-setup.exe` (121 MB) y el `.msi` (144 MB).
+`check_installers.py --scope user`, desde una consola normal: «all checks passed» con los dos instaladores.
+
+Hallazgos de la validación, resueltos:
+
+- La primera congelación no abría la ventana: `ogr_coreblock.ui` busca `pyvistaqt` con `find_spec` y nadie lo importa
+  antes; lo encontró la autocomprobación. Va en los módulos ocultos del `.spec`.
+- El `.msi` sale en el idioma que Windows Installer toma para el usuario (`UserLanguageID`, su formato regional), no en
+  el de la interfaz: en este PC, inglés. Es de Windows Installer (el `.msi` de OGR Data hace lo mismo); RF-8 lo dice y
+  `check_installers.py` comprueba esa regla. `TRANSFORMS=:3082` lo fuerza en español (comprobado).
+- Una consola dentro de un contenedor de aplicación (la de la app de escritorio de Claude) ve su propia copia de
+  `HKCU\Software\Classes` y de `%LOCALAPPDATA%`: el `.msi`, que escribe el servicio de Windows Installer, parecía no
+  dejar la asociación. Desde una consola normal la deja y la quita bien; el docstring de `check_installers.py` lo
+  avisa.
+
+| RF | Test o comprobación | Resultado |
+|---|---|---|
+| RF-1 | `test_packaging.py::test_rf1_the_version_is_written_once_and_the_package_takes_it` | Cumple |
+| RF-2 | `test_packaging.py::test_rf2_rf3_the_release_workflow_gates`; la release v0.1.0 (T7) | Cumple en el workflow; la release, en T7 |
+| RF-3 | `test_packaging.py::test_rf3_the_tag_must_be_the_package_version` | Cumple |
+| RF-4 | `test_packaging.py::test_rf4_rf6_…`; el `.zip` abierto a mano (captura) | Cumple |
+| RF-5 | `test_packaging.py::test_rf5_*` (desde el código, en su propio proceso; un fallo dicho sin ocultar los demás; el caso validado) | Cumple |
+| RF-6 | `build.py` (autocomprobación congelada fuera del código) | Cumple |
+| RF-7, RF-15 | `test_packaging.py::test_rf7_rf15_*`; `check_installers.py --scope user` | Cumple (para todos los usuarios: el workflow) |
+| RF-8 | `test_packaging.py::test_rf8_*`; `check_installers.py` (el `.exe` en español, el `.msi` en el idioma de `UserLanguageID`) | Cumple |
+| RF-9, RF-10 | `test_packaging.py::test_rf9_*`; `check_installers.py` | Cumple |
+| RF-11 | `test_packaging.py::test_rf11_rf14_*`; `check_installers.py` (doble clic en un `.ogrsb` en una carpeta con «ñ») | Cumple |
+| RF-12, RF-13 | `test_packaging.py::test_rf12_rf13_*`; `check_installers.py` (reinstalar, actualizar a 0.1.1, rechazar 0.1.0 sobre 0.1.1 y sobre 99.0.0) | Cumple |
+| RF-14 | `check_installers.py` (sin restos; los ajustes intactos) | Cumple |
+| RF-16 | `test_packaging.py::test_rf16_*`; captura del asistente del `.msi` con el icono | Cumple |
+| RF-17 | `check_installers.py --scope user` en este PC; los dos modos en el workflow | Cumple |
+| RF-18 | `test_packaging.py::test_rf18_*`; `check_installers.py` (los tres documentos junto al programa) | Cumple |
+| RF-19 | `test_packaging.py::test_rf19_both_readmes_say_what_to_download` | Cumple |
