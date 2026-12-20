@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
 """``python -m ogr_suprablock [files…]``: open the program (spec 001, RF-5, RF-13, RF-14, RF-33), with the channel of
-the MCP server (spec 017, RF-8).
+the MCP server (spec 017, RF-8), its own taskbar identity on Windows (spec 020, RF-4) and the self-test of an
+executable (spec 021, RF-5).
 
 With the program already open for this user, the files (or a new project, with none) go to it and
 this process ends (RF-14). Otherwise: the language and the theme of the last session, then the files
 given or the default project (RF-5). ``--batch …`` computes projects in a batch without a window (spec 017, RF-18).
+``--self-test REPORT.json`` checks, without a screen, what a frozen program can lose (spec 021, RF-5).
 
 ``OGR_SUPRABLOCK_QUIT_AFTER_SHOW`` (tests only): quit as soon as the first window is shown and print
 the seconds since the start, for the timing test of the start (plan, «Rendimiento»).
@@ -26,7 +28,18 @@ def main(argv: list[str] | None = None) -> int:
         from ogr_suprablock.api.batch_cli import main as batch
 
         return batch(args[1:])
+    if args[:1] == ["--self-test"]:  # spec 021, RF-5: before the single instance, so it never goes to an open program
+        from ogr_suprablock.gui.selftest import self_test_main
+
+        if len(args) != 2:
+            print("usage: ogr-suprablock --self-test REPORT.json", file=sys.stderr)
+            return 2
+        return self_test_main(args[1])
     files = [a for a in args if not a.startswith("-")]
+
+    from ogr_suprablock.gui.app_icon import set_windows_app_id
+
+    set_windows_app_id()  # spec 020, RF-4: before the first window, so the taskbar groups them as ours
 
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QApplication

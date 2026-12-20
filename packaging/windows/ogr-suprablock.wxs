@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena -->
+<!--
+  Windows Installer package of OGR SupraBlock (spec 021), for WiX Toolset v7, as OGR Data's (its spec 044).
+  Build it through packaging/build.py, once per language (en-US.wxl, es-ES.wxl) with the same ProductCode;
+  build.py embeds the Spanish one in the English package as a language transform (msi_tools.py, RF-8).
+  Variables: AppVersion, ProductCode, UpgradeCode, Language, SourceDir (the staged folder of the portable .zip),
+  IconFile, LicenseRtf, BannerBmp and DialogBmp (RF-16, packaging/windows/branding.py).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <!-- RF-7: one package for both modes; WixUI_Advanced asks "all users / just for you" -->
+  <Package Name="OGR SupraBlock"
+           Manufacturer="Samuel Sáez López (UPCT)"
+           Version="$(var.AppVersion)"
+           ProductCode="$(var.ProductCode)"
+           UpgradeCode="$(var.UpgradeCode)"
+           Language="$(var.Language)"
+           Scope="perUserOrMachine"
+           Compressed="yes">
+
+    <SummaryInformation Description="OGR SupraBlock $(var.AppVersion)" />
+
+    <!-- RF-12, RF-13: a new version replaces the old one; never over a newer one.
+         IgnoreLanguage: the installed copy is English or Spanish (the language transform), and an
+         upgrade must find it whatever language Windows had when it was installed -->
+    <MajorUpgrade DowngradeErrorMessage="!(loc.NewerInstalled)" IgnoreLanguage="yes" />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="OGRSupraBlock.ico" SourceFile="$(var.IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="OGRSupraBlock.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://opengeorock.org" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/samuelsl27/OGR-SupraBlock/issues" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/samuelsl27/OGR-SupraBlock/releases" />
+
+    <!-- RF-7, RF-15: WixUI_Advanced's scope dialog; without a UI, all users -->
+    <Property Id="ApplicationFolderName" Value="OGR SupraBlock" />
+    <Property Id="WixAppFolder" Value="WixPerMachineFolder" />
+    <!-- the per-user folder Windows uses for programs (WixUI_Advanced's own is LocalAppData\Apps) -->
+    <SetProperty Id="WixPerUserFolder" Value="[LocalAppDataFolder]Programs\[ApplicationFolderName]"
+                 After="WixSetDefaultPerUserFolder" Sequence="both" />
+    <ui:WixUI Id="WixUI_Advanced" />
+    <!-- RF-18: the AGPL in the wizard -->
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+    <!-- RF-16: the program's icon instead of WiX's default pictures -->
+    <WixVariable Id="WixUIBannerBmp" Value="$(var.BannerBmp)" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(var.DialogBmp)" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="APPLICATIONFOLDER" Name="OGR SupraBlock" />
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="OGR SupraBlock" Description="!(loc.MainFeatureDescription)"
+             Level="1" AllowAbsent="no" ConfigurableDirectory="APPLICATIONFOLDER">
+      <ComponentGroupRef Id="ProgramFiles" />
+      <ComponentRef Id="MainExecutable" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <!-- RF-10: off unless chosen (Custom) or asked for (ADDLOCAL=DesktopShortcut) -->
+    <Feature Id="DesktopShortcut" Title="!(loc.DesktopShortcutTitle)"
+             Description="!(loc.DesktopShortcutDescription)" Level="2">
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+
+    <!-- every file of the staged folder but the executable, which carries the association -->
+    <ComponentGroup Id="ProgramFiles" Directory="APPLICATIONFOLDER">
+      <Files Include="$(var.SourceDir)\**">
+        <Exclude Files="$(var.SourceDir)\OGR SupraBlock.exe" />
+      </Files>
+    </ComponentGroup>
+
+    <!-- RF-11, RF-14: .ogrsb opens with the program ("OGR SupraBlock.exe" "%1");
+         HKCR goes to HKLM for all users and to HKCU for one; uninstalling removes it -->
+    <Component Id="MainExecutable" Directory="APPLICATIONFOLDER">
+      <File Id="MainExe" Source="$(var.SourceDir)\OGR SupraBlock.exe" KeyPath="yes" />
+      <ProgId Id="OGRSupraBlock.Project" Description="!(loc.ProjectFileType)" Icon="MainExe" IconIndex="0"
+              Advertise="no">
+        <Extension Id="ogrsb">
+          <Verb Id="open" TargetFile="MainExe" Argument="&quot;%1&quot;" />
+        </Extension>
+      </ProgId>
+      <RegistryValue Root="HKCR" Key=".ogrsb\OpenWithProgids" Name="OGRSupraBlock.Project" Value="" Type="string" />
+      <RegistryValue Root="HKCR" Key="Applications\OGR SupraBlock.exe\SupportedTypes" Name=".ogrsb" Value=""
+                     Type="string" />
+    </Component>
+
+    <!-- RF-9. The key path is not the settings' key (HKCU\Software\OpenGeoRock Suite\OGR SupraBlock, RF-14):
+         uninstalling removes only this one -->
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut">
+        <Shortcut Id="StartMenu" Name="OGR SupraBlock" Target="[#MainExe]" WorkingDirectory="APPLICATIONFOLDER" />
+        <RegistryValue Root="HKMU" Key="Software\OpenGeoRock\OGR SupraBlock Installer" Name="StartMenuShortcut"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcut">
+        <Shortcut Id="Desktop" Name="OGR SupraBlock" Target="[#MainExe]" WorkingDirectory="APPLICATIONFOLDER" />
+        <RegistryValue Root="HKMU" Key="Software\OpenGeoRock\OGR SupraBlock Installer" Name="DesktopShortcut"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+  </Package>
+</Wix>

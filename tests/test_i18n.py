@@ -49,6 +49,9 @@ from ogr_suprablock.i18n import (
 GUI = Path(__file__).resolve().parent.parent / "ogr_suprablock" / "gui"
 SECTION_2D = GUI.parent / "core" / "views" / "section2d.py"
 
+#: the texts of the report of the self-test of an executable, a JSON file for the build (spec 021)
+_SELF_TEST = "the report of the self-test, a JSON file for the build, not the interface (spec 021)"
+
 #: texts of the census that are not interface, each with its reason
 EXCEPTIONS = {("main_window.py", "do_{}"): "the name of the method of an action, not a text",
               ("main_window.py", "{}_icon"): "the key of a place of the status bar (spec 010)",
@@ -65,7 +68,18 @@ EXCEPTIONS = {("main_window.py", "do_{}"): "the name of the method of an action,
               ("bench/dialog.py", "persistence.{}"): "the key of the datum of a button (spec 013)",
               ("bench/dialog.py", "design.{}"): "the key of a box of the dialog (spec 013)",
               ("load_dialogs.py", "application.{}"): "the key of the datum of a button (spec 018)",
-              ("slope_dialogs.py", "material.{}"): "the key of the datum of a button (spec 018)"}
+              ("slope_dialogs.py", "material.{}"): "the key of the datum of a button (spec 018)",
+              ("app_icon.py", "ogr-suprablock-{}.png"): "the name of a file of the icon (spec 020)",
+              ("selftest.py", "P{}"): "the name of a joint property of the case of the self-test (spec 021)",
+              ("selftest.py", "p{}"): "the id of a joint property of the case of the self-test (spec 021)",
+              ("selftest.py", "{} = {} (Hoek and Bray {} ± {})"): _SELF_TEST,
+              ("selftest.py", "mode {} (sliding on both joints)"): _SELF_TEST,
+              ("selftest.py", "V = {} m³, FS = {}, {}"): _SELF_TEST,
+              ("selftest.py", "{} samples in {} processes, the same as in one"): _SELF_TEST,
+              ("selftest.py", "{}, {} bytes"): _SELF_TEST,
+              ("selftest.py", "{} files"): _SELF_TEST,
+              ("selftest.py", "{}, 3D view {}x{}"): _SELF_TEST,
+              ("selftest.py", "{} pages, {} bytes"): _SELF_TEST}
 #: entries that are the same in both languages, each a decision
 SAME = {
     "{name}[*] — OGR SupraBlock": "the name of the project and of the program",
