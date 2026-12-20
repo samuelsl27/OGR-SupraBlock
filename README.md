@@ -320,11 +320,10 @@ charts, mode filter and scaling, report and export, API, MCP and batch.
 ### Not yet reliable: use with care
 
 These are the open findings of Review 02 in the version of this README. The
-first two give a factor of safety **on the unsafe side**.
+first one gives a factor of safety **on the unsafe side**.
 
 | Situation | What happens | Until it is fixed |
 |---|---|---|
-| **Spot bolt in toppling** with its head near the edge between two blocks | The bolt is applied to the block under its head, not to the first block it crosses: up to **19.6 % more FS** (0.888 instead of 0.742) | Do not place spot bolts near the edge of two toppling blocks; prefer patterns |
 | **Bolt steeper than the sliding plane with the orientation efficiency turned off** | The tension of a shortening bolt is applied in favour of sliding: FS 0.81 where 0.49 is right | Keep the orientation efficiency on (the default) |
 | **Bolt patterns in toppling** | The reference counts twice the columns at the ends of the slope (it publishes 1.333, OGR SupraBlock gives 1.290, on the safe side); in two test meshes the rows are shared between blocks by a different, still unidentified rule | Check the force on each block in the toppling details |
 | **Imperial units with the automatic length** | The automatic slope length is 25 m, not 25 ft: volumes ×3.28 and, with loads or bolts, a different FS | In imperial projects, give the slope length |

@@ -609,7 +609,9 @@ def toppling_bolts(project, orientation: Mapping, blocks: list[TopplingBlock]) -
     """The bolts of a toppling joint in 3D (review R01-17, RF-1, RF-2, decision 6): one for each force of a bolt at its
     head (spec 009; the force at the other end of a couple is the same bolt), in the section half way along the
     crest, from its head along the direction of its pattern or spot bolt as long as it (as the section draws it, review
-    R01-16), with its plate where its line leaves the block (:func:`bolt_plate`)."""
+    R01-16), with its plate where its line leaves the block (:func:`bolt_plate`). The plate is sought from the point
+    of the force: a spot bolt whose head is outside the block that takes it is drawn from where it enters that block
+    (R02-01, RF-3); a result without the head (before R02-01) has it as the point."""
 
     from ogr_suprablock.core.support.layout import sources
 
@@ -624,9 +626,11 @@ def toppling_bolts(project, orientation: Mapping, blocks: list[TopplingBlock]) -
             if source is None or item.get("end") != "head":
                 continue
             px, pz = (float(c) for c in item["point"])
-            head = to_global(frame, toe_x + px, toe_z + pz)
+            hx, hz = (float(c) for c in item.get("head", item["point"]))
+            point = to_global(frame, toe_x + px, toe_z + pz)
+            head = to_global(frame, toe_x + hx, toe_z + hz)
             direction = np.asarray(source.direction, dtype=float)
-            bolts.append((k, head, direction, head + direction * float(source.length)))
+            bolts.append((k, point, direction, head + direction * float(source.length)))
     if not bolts:
         return []
     side = plate_side([block_size(blocks[k].polyhedron) for k, *_ in bolts], [b[1] for b in bolts])

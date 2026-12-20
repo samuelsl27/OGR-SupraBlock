@@ -160,10 +160,19 @@ ES: dict[str, str] = {
         "La norma de diseño «{standard}» anula la carga sísmica: su coeficiente parcial es 0",
     "Joint {joint}: the point loads {rows} fall on no toppling block and are left out of its toppling":
         "Junta {joint}: las cargas puntuales {rows} no caen sobre ningún bloque de vuelco y no entran en su vuelco",
+    # R02-01, RF-4
+    "Joint {joint}: the spot bolts {bolts} enter no toppling block along their length and are left out of its "
+    "toppling":
+        "Junta {joint}: los bulones sueltos {bolts} no entran en ningún bloque de vuelco en su longitud y quedan fuera "
+        "de su vuelco",
     # review R01-36, RF-2: the same warnings once for several joints or samples
     "The blocks of joints {joints} may topple upslope": "Los bloques de las juntas {joints} pueden volcar talud arriba",
     "Joints {joints}: the point loads {rows} fall on no toppling block and are left out of their toppling":
         "Juntas {joints}: las cargas puntuales {rows} no caen sobre ningún bloque de vuelco y no entran en su vuelco",
+    "Joints {joints}: the spot bolts {bolts} enter no toppling block along their length and are left out of their "
+    "toppling":
+        "Juntas {joints}: los bulones sueltos {bolts} no entran en ningún bloque de vuelco en su longitud y quedan "
+        "fuera de su vuelco",
     "Joints {joints}: the block flexure toppling takes a straight base perpendicular to each joint, not the overall "
     "base inclination of the slope ({given}°)":
         "Juntas {joints}: el vuelco con flexión toma una base recta perpendicular a cada junta, no la inclinación "
