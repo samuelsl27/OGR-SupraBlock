@@ -256,11 +256,14 @@ def open_like_a_double_click(project: Path, exe: Path, timeout: float = 90) -> N
                 ctypes.windll.user32.PostMessageW(hwnd, 0x0010, 0, 0)  # WM_CLOSE: an unchanged project closes
                 # the process, not only its window: one still letting VTK go keeps its files in use, and the
                 # installer that comes next cannot replace them (GitHub Actions, run 50631904322)
-                if wait_for_exit(pid, 60):
-                    check(True, "the program closed with its window")
-                    return
-                subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True)
-                check(wait_for_exit(pid, 30), "the program did not close in 60 s: ended")
+                if not wait_for_exit(pid, 60):
+                    subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True)
+                    check(wait_for_exit(pid, 30), "the program did not close in 60 s: ended")
+                check(True, "the program closed with its window")
+                # and every process of it: the child that asks whether VTK paints (spec 021, RF-20) may still be
+                # ending, and it would keep the files in use too (run 50633219915)
+                left = wait_for_no_program(exe, 60)
+                check(not left, f"no process of the program left ({left})")
                 return
         time.sleep(0.5)
     raise CheckFailed(f"no window titled {project.name} … {APP} within {timeout:.0f} s")
@@ -280,6 +283,35 @@ def wait_for_exit(pid: int, seconds: float) -> bool:
         return ctypes.windll.kernel32.WaitForSingleObject(handle, int(seconds * 1000)) == 0  # WAIT_OBJECT_0
     finally:
         ctypes.windll.kernel32.CloseHandle(handle)
+
+
+def program_processes(exe: Path) -> list[int]:
+    """The processes running ``exe`` (by its file name, as the Restart Manager of an installer finds them)."""
+
+    done = subprocess.run(["tasklist", "/FO", "CSV", "/NH", "/FI", f"IMAGENAME eq {exe.name}"],
+                          capture_output=True, text=True)
+    pids = []
+    for line in done.stdout.splitlines():
+        fields = [f.strip('"') for f in line.split('","')]
+        if len(fields) > 1 and fields[0].strip('"').lower() == exe.name.lower() and fields[1].isdigit():
+            pids.append(int(fields[1]))
+    return pids
+
+
+def wait_for_no_program(exe: Path, seconds: float) -> list[int]:
+    """Wait until no process runs ``exe``; end what is left after ``seconds``. Returns those it had to end."""
+
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if not program_processes(exe):
+            return []
+        time.sleep(1)
+    left = program_processes(exe)
+    for pid in left:
+        subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True)
+    for pid in left:
+        wait_for_exit(pid, 30)
+    return left
 
 
 def log_tail(log: Path, lines: int = 25) -> str:
