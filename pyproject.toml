@@ -12,7 +12,8 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "AGPL-3.0-or-later"
 authors = [{ name = "Samuel Sáez López" }]
-keywords = ["rock slope", "wedge failure", "planar failure", "toppling", "limit equilibrium", "bench design"]
+keywords = ["rock slope", "slope stability", "wedge failure", "planar failure", "toppling", "limit equilibrium",
+            "kinematic analysis", "stereonet", "rock bolts", "probabilistic analysis", "bench design", "geotechnical"]
 dependencies = [
     # The shared rock-block core, with its widgets (PySide6, OGR-GUI, VTK).
     # Pinned to a tag (AGENTS.md); raised on purpose, in a commit of its own.

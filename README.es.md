@@ -1,28 +1,599 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
+<div align="center">
+
 # OGR SupraBlock
 
-Programa de escritorio de la suite [OpenGeoRock](https://opengeorock.org) para
-el análisis de estabilidad de **taludes rocosos** frente a rotura **plana**, en **cuña** y por **vuelco**, calculadas a la vez sobre un único modelo de talud y familias de juntas, con agua, cargas, sismo, sostenimiento, análisis de sensibilidad, probabilístico, persistencia y diseño de banco.
+### de la suite **OpenGeoRock**
 
-Se apoya en **OGR CoreBlock** (núcleo compartido de bloques de roca) y en
-**OGR GUI** (interfaz común de la suite).
+**Software geotécnico de código abierto, hecho a la vista.**
 
-> **Estado:** en desarrollo. La spec 001 (ventana, fichero de proyecto y
-> esqueleto) está implementada; las roturas llegan con las specs 004–006. El
-> trabajo está definido en `spec/` y se hace spec a spec, con cada una aprobada.
+Estabilidad de taludes rocosos frente a rotura **plana**, en **cuña** y por
+**vuelco**, calculadas a la vez sobre un único modelo del talud y de sus
+familias de juntas, con agua, cargas, sismo, sostenimiento y análisis de
+sensibilidad, probabilístico, de persistencia y de diseño de banco. Escrito en
+Python, legible, probado y libre.
 
-Para abrirlo: `python -m ogr_suprablock [proyecto.ogrsb …]`. Hasta que OGR
-CoreBlock publique la v0.1.0, contra el árbol del núcleo: los comandos están en
-[`AGENTS.md`](AGENTS.md).
+[![estado](https://img.shields.io/badge/estado-en%20desarrollo%20(0.0.0)-orange)](#dónde-es-fiable-y-dónde-todavía-no)
+[![tests](https://img.shields.io/badge/tests-1517%20pasan-brightgreen)](#tests)
+[![specs](https://img.shields.io/badge/specs-18%20de%2019%20hechas-blue)](#cómo-se-construye)
+[![validación](https://img.shields.io/badge/FS%20publicados-164%20de%20164-brightgreen)](#validación)
+[![licencia](https://img.shields.io/badge/licencia-AGPL--3.0--or--later-blue)](LICENSE)
+[![python](https://img.shields.io/badge/python-3.11%2B-informational)](#desde-el-código-fuente)
 
-Sin ventana (spec 017): todo lo que hace la ventana es una operación de la API, en unidades internas (kN, kPa, m,
-kN/m³, grados), desde Python (`from ogr_suprablock.api.client import Api`), desde un agente de IA por el servidor
-MCP (`ogr-suprablock-mcp --workdir carpeta`, con el extra `[mcp]`: lee de cualquier carpeta y solo escribe dentro
-de esa; con el programa abierto, sus llamadas actúan sobre sus ventanas, se deshacen con Ctrl+Z y esperan a que
-acabe el cálculo del usuario, que el agente no puede cancelar) y en lote sobre proyectos guardados, que no se cambian
-(`ogr-suprablock-batch proyecto.ogrsb carpeta/ --output resultados --format xlsx`, o *Archivo > Cálculo por
-lotes…*).
+[English](README.md) · **Español**
 
-El contrato de trabajo está en [`AGENTS.md`](AGENTS.md) y la constitución en
-[`spec/constitution/`](spec/constitution/).
+[opengeorock.org](https://opengeorock.org) ·
+[Qué hace](#qué-hace-ogr-suprablock) ·
+[Validación](#validación) ·
+[Fiabilidad](#dónde-es-fiable-y-dónde-todavía-no) ·
+[Instalar](#desde-el-código-fuente) ·
+[Tests](#tests) ·
+[Licencia](#licencia)
 
-Licencia AGPL-3.0-or-later. © 2026 Samuel Sáez López (UPCT).
+<img src="docs/images/all-analyses-es.png" alt="La pestaña «Todos los análisis» de un talud de cantera: la cuña crítica (FS 1,249), el bloque plano (FS 1,117) y las columnas de vuelco (FS 0,705) del mismo talud y las mismas juntas, lado a lado en 3D, con la tabla de juntas a la derecha y los resultados de la cuña debajo" width="900">
+
+</div>
+
+---
+
+## Por qué existe
+
+Casi todos los programas de los que depende un ingeniero geotécnico son
+cerrados, caros y opacos: una caja negra en el centro de decisiones sobre
+canteras, cortas, desmontes y presas. Cuando una cuña sale con un factor de
+seguridad de 1,3, no hay forma de leer *por qué*.
+
+OpenGeoRock rehace esas herramientas a la vista: un núcleo de cálculo en
+Python, una interfaz de escritorio y una batería de tests que cualquiera puede
+revisar. Los resultados se comprueban en lugar de creerse.
+
+**OGR SupraBlock** es el programa de taludes rocosos de la familia de bloques
+de la suite. Las tres roturas cinemáticas de un talud rocoso diaclasado se
+suelen calcular en tres programas distintos; aquí se calculan **a la vez sobre
+el mismo modelo**: una geometría del talud, una tabla de familias de juntas,
+una condición de agua, unas cargas y un sostenimiento alimentan el bloque
+plano, todas las cuñas y las columnas de vuelco, y la ventana enseña los tres
+factores de seguridad lado a lado. Cada cálculo se contrasta con un caso
+publicado, una solución cerrada o un caso de verificación, nunca con una
+instantánea de lo que imprime hoy el código.
+
+---
+
+## Qué hace OGR SupraBlock
+
+### El talud
+
+- **Cara del talud** (buzamiento, dirección de buzamiento, altura, en
+  extraplomo o no, longitud dada o automática), **cara superior** (ascendente o
+  cayendo hacia atrás, ancho de berma dado o automático), la **inclinación
+  general de la base** de las columnas de vuelco y una **grieta de tracción**
+  opcional (orientación y distancia a la cresta, o la **grieta crítica**:
+  *Análisis → Grieta crítica…* busca la distancia que da el menor factor de
+  seguridad).
+- Peso específico de la roca y, para el vuelco por flexión, la resistencia de
+  la roca intacta (rozamiento, cohesión, resistencia a tracción).
+- **Unidades**: seis sistemas, métricos con kPa, MPa o toneladas e imperiales
+  con tons, ksf o psf; el proyecto guarda los valores en SI y los enseña en sus
+  unidades.
+- **Factor de seguridad de diseño** y **normas de diseño**: Eurocódigo 7
+  (DA1-C1, DA1-C2, DA2, DA3), BS 8006-1:2010 (taludes reforzados) y
+  coeficientes parciales del usuario, cada uno con el texto de lo que
+  multiplica.
+
+### Juntas
+
+- Una tabla de **familias de juntas**, cada una con sus orientaciones, su
+  color y las opciones de cada rotura (límites laterales de la plana y del
+  vuelco, espaciado de las columnas de vuelco y la propiedad de su base), y una
+  **familia basal** opcional para las cuñas que se apoyan en un tercer plano.
+- **Propiedades de junta**: Mohr-Coulomb, Barton-Bandis (con el tope de 70°) y
+  curva potencial, ondulación y agua.
+- Cada par de juntas se prueba como cuña y cada junta dentro de sus límites
+  laterales como bloque plano y como familia de vuelco; lo que no se prueba
+  dice por qué.
+- **Importación** de juntas de una tabla CSV (buzamiento y dirección, rumbo y
+  buzamiento, o el polo) o del proyecto de un programa de redes
+  estereográficas, contando polos, familias y planos repetidos y diciendo qué
+  deja fuera.
+
+<img src="docs/images/stereonet-es.png" alt="La pestaña de la estereográfica: círculos máximos de la cara del talud, la cara superior y las cuatro juntas, las direcciones de deslizamiento de la cuña y del bloque plano, los límites laterales de la plana y del vuelco, las roturas marcadas en rojo y una leyenda con cada plano y su resultado" width="860">
+
+### Rotura en cuña
+
+Cuñas tetraédricas y cuñas sobre una **junta basal** (pentaédricas, con o sin
+cuñas de zócalo), con o sin grieta de tracción, berma y longitud del talud.
+Para cada cuña: factor de seguridad, modo de rotura (deslizamiento sobre una
+junta, sobre las dos, caída), volumen, peso, áreas y fuerzas normales de cada
+cara, fuerzas motora y resistente y la **presión de sostenimiento necesaria**
+para el factor de seguridad de diseño.
+
+<img src="docs/images/wedge-es.png" alt="La pestaña Cuña de un talud de 25 m con agua al 50 % y una malla de bulones: la cuña en 3D con sus bulones y la sección 2D con los bulones, la fuerza del agua, la fuerza motora, el peso y las cotas (FS 0,953 para un FS de diseño de 1,5)" width="860">
+
+### Rotura plana
+
+Bloques planos por metro o de longitud dada, con grieta de tracción (dada o
+crítica), persistencia y la elección de buzamiento real o aparente. Los mismos
+resultados que en la cuña, más la altura del bloque y el diagrama de fuerzas
+en sección.
+
+<img src="docs/images/planar-es.png" alt="La pestaña Plana: un talud de 30 m a 60° que desliza sobre un plano de estratificación a 35° con una grieta de tracción a 6 m de la cresta, agua al 60 % y un coeficiente sísmico de 0,1; la sección 2D enseña el agua, el sismo, la fuerza motora y el peso (FS 0,613)" width="860">
+
+### Rotura por vuelco
+
+- **Vuelco de bloques** por el método de equilibrio límite de Goodman y Bray
+  (1976), con sus extensiones para cohesión y tracción en las juntas y en la
+  base, resistencia no lineal (Barton-Bandis, curva potencial), agua, cargas,
+  sismo y bulones; los bloques se generan por áreas iguales o como lo hacen
+  Goodman y Bray.
+- **Vuelco por flexión de bloques** (ver las
+  [notas de fiabilidad](#dónde-es-fiable-y-dónde-todavía-no)).
+- La ventana **Detalle de los bloques de vuelco** da, bloque a bloque desde el
+  pie, el tipo, el modo, las fuerzas que impiden el vuelco y el deslizamiento,
+  la fuerza transmitida, la altura del empuje y las fuerzas normal y cortante
+  en la base, y dice qué bloque falla, en qué modo y por qué cuando el
+  resultado llega al límite inferior.
+
+<img src="docs/images/toppling-es.png" alt="La pestaña Vuelco: columnas de vuelco en 3D sobre la base general y la sección 2D con cada bloque, la altura del talud, el ancho de berma, el espaciado de los bloques y la inclinación de la base (FS 0,772)" width="860">
+
+<img src="docs/images/toppling-blocks-es.png" alt="La ventana Detalle de los bloques de vuelco: una fila por bloque desde el pie con su altura, área, peso, factor de seguridad, modo (pie que desliza, grupo que vuelca) y las fuerzas entre bloques" width="860">
+
+### Agua
+
+Seco, **nivel freático por cota**, una **superficie freática** dibujada en la
+sección 2D, **presión dada** por propiedad de junta, **por llenado** (cuña y
+plana), agua embalsada delante de la cara y agua en la grieta de tracción, con
+su peso específico y el coeficiente de presión intersticial donde se aplica.
+Los contornos de presión se pueden dibujar sobre las caras de los bloques.
+
+### Cargas y sostenimiento
+
+- **Cargas**: presión sobre la cara del talud o la cara superior, **cargas
+  puntuales**, **sismo** (coeficientes horizontal y vertical, por dirección e
+  inmersión o como vector) y el punto de aplicación de las fuerzas en el
+  vuelco.
+- **Sostenimiento**: mallas de bulones en la cara del talud o la superior,
+  bulones sueltos colocados tecleando dos distancias o con un clic en 3D,
+  **gunita** y **siete tipos de bulón** (fuerza simple, de anclaje mecánico,
+  barra cementada, cable, split set, swellex y de usuario), activos o pasivos,
+  con eficiencia de orientación por coseno, lineal o binaria y cortante
+  opcional, el diagrama de capacidad a lo largo del bulón y la **optimización
+  del espaciado de la malla** para el factor de seguridad de diseño.
+
+<img src="docs/images/bolt-properties-es.png" alt="El diálogo Propiedades de bulón: tipo de bulón, aplicación de la fuerza, eficiencia de orientación, capacidades a tracción, de placa y de anclaje, y el diagrama de capacidad a lo largo de un bulón de 15 m" width="760">
+
+### Sensibilidad, probabilístico y diseño de banco
+
+- **Sensibilidad**: un dato del talud, de las juntas, del agua o de las
+  propiedades de bulón barrido en un rango, para el bloque crítico o uno
+  elegido; cada curva marca su punto más bajo y el valor con el que se alcanza
+  el factor de seguridad de diseño.
+- **Análisis probabilístico**: variables aleatorias para las orientaciones
+  (Fisher o por buzamiento y dirección), la resistencia, el peso específico, el
+  agua, el espaciado del vuelco y las capacidades de los bulones; muestreo por
+  hipercubo latino o Monte Carlo con semilla fija o aleatoria, en procesos
+  paralelos; probabilidad de rotura (y de no alcanzar el FS de diseño), índice
+  de fiabilidad, el bloque de FS medio y las muestras en una tabla.
+- **Persistencia y diseño de banco**: persistencia y longitud de traza de las
+  juntas, y el diseño de banco por ángulo de la cara del banco, con la
+  probabilidad de rotura de cada celda y un aviso donde una celda tiene menos de
+  30 bloques.
+
+<img src="docs/images/histogram-es.png" alt="Un análisis probabilístico de la cuña con bulones con 2000 muestras por hipercubo latino: el histograma del factor de seguridad con la normal que mejor se ajusta, el FS de diseño de 1,5 marcado y la estadística (media 0,962, desviación típica 0,079, probabilidad de FS menor que 1,5 = 1,0, índice de fiabilidad)" width="860">
+
+<img src="docs/images/sensitivity-es.png" alt="Un análisis de sensibilidad de la cuña de la cantera: el factor de seguridad frente al porcentaje del rango del buzamiento de la cara, su dirección y la altura del talud, cada curva con su punto más bajo en la leyenda y la línea del FS de diseño" width="860">
+
+### Vistas, gráficas e informe
+
+**Todos los análisis** y una pestaña por rotura, cada una con su vista 3D
+(cámara, encuadre, opacidad, aristas, el bloque sacado del talud, filtros de
+modos y de datos), la sección 2D con cotas y fuerzas, el detalle del
+resultado y la tabla de todos los bloques con filtros, columnas a elegir y
+exportación a CSV o Excel. La **estereográfica** con los límites cinemáticos;
+**histogramas**, gráficas de **dispersión** y **acumuladas** con ajuste de
+distribuciones; el **filtro de modos** con un volumen o un peso mínimo, y el
+**escalado** de un bloque a lo que se ve en el campo.
+
+Un **informe** en el idioma del programa (u otro) y en las unidades del
+proyecto: portada, resumen, ajustes, talud, juntas, agua, cargas,
+sostenimiento, resumen de resultados, datos de cada bloque, la tabla de
+bloques y figuras; se guarda en PDF o HTML autónomo, se imprime o se copia. La
+geometría 3D sale a **DXF** u **OBJ** y todo el resultado a un libro de Excel.
+
+<img src="docs/images/report-es.png" alt="El Generador de informes: el índice de navegación, la portada del informe con las tres roturas en 3D y las opciones de visibilidad de secciones y de diseño" width="860">
+
+### Y además
+
+Interfaz en **español e inglés**, temas claro y oscuro, **deshacer y rehacer**
+con un historial por el que saltar, un buscador de órdenes que llega a todas
+las acciones, una ventana por proyecto, un fichero de proyecto `.ogrsb` en
+JSON legible que guarda los resultados, y las 21 versiones del formato
+abriendo todavía.
+
+### Desde Python, desde un agente de IA, por lotes
+
+Cada operación de la ventana es una operación de una **API de Python sin
+ventana** (82 operaciones, en kN, kPa, m, kN/m³ y grados):
+
+```python
+from ogr_suprablock.api.client import Api
+
+api = Api()
+p = api.project_new()["project_id"]                  # el proyecto por defecto
+api.slope_geometry_set(p, face={"dip": 70.0, "height": 20.0})
+api.seismic_load_set(p, horizontal=0.1)
+for analysis in ("wedge", "planar", "toppling"):
+    print(analysis, round(api.results_table(p, analysis=analysis)["min_fs"], 3))
+api.project_save(p, path="talud.ogrsb")
+print(api.help("bolt_patterns_set"))                 # cada operación se documenta sola
+```
+
+El **servidor MCP** (el extra `[mcp]`) da a un agente de IA una herramienta
+por operación. Con el programa abierto, el agente trabaja sobre *sus*
+ventanas: el usuario ve cada cambio y lo deshace con Ctrl+Z. Lee de cualquier
+carpeta y solo escribe dentro de la de trabajo; sus llamadas esperan mientras
+el usuario calcula, y su cancelar nunca para el cálculo del usuario.
+
+```bash
+ogr-suprablock-mcp --workdir carpeta/de/proyectos
+```
+
+**Archivo → Cálculo por lotes…** (o la línea de órdenes) calcula proyectos
+guardados sin cambiarlos y escribe sus resultados en Excel o CSV:
+
+```bash
+ogr-suprablock-batch talud1.ogrsb proyectos/ --output resultados --format xlsx
+```
+
+---
+
+## Validación
+
+### Cada cálculo contra una referencia externa
+
+Los tests comparan números con **casos publicados, soluciones cerradas y
+casos de verificación**, nunca con una instantánea de lo que da el propio
+programa: una instantánea congela el error que pueda haber. La referencia de
+comportamiento es un programa comercial de taludes rocosos (y los tres
+programas anteriores a los que sustituyó, uno por rotura), cuyos manuales de
+verificación, tutoriales y teoría se leen pero no se publican ni se nombran
+(regla del proyecto); sus números se transcriben a los tests con su fuente.
+Las fórmulas se citan por su fuente científica original.
+
+| Qué | Referencia | Resultado |
+|---|---|---|
+| Cuñas | Hoek y Bray (1981); Priest (1993); Kovari y Fritz (1976); Kumsar, Aydan y Ulusay (2000); el manual de verificación de cuñas | lo publicado |
+| Bloques planos | Hoek (2007), Priest (1993), Miller (1988), Sharma et al. (18 taludes), Froldi (84 factores), el talud de Lakhwar y el resto del manual de verificación de rotura plana | lo publicado |
+| Vuelco de bloques | Goodman y Bray (1976), ejemplos 1 y 2; Alejano y Alonso; los problemas del manual de verificación de vuelco (Barton-Bandis, cohesión, taludes empinados y de bloques que deslizan) | lo publicado |
+| Vuelco por flexión | 22 problemas de verificación del programa de referencia; las ecuaciones de Aydan et al. (1989); resultados de elementos finitos | 21 problemas a 1e-7, uno al 3 %; elementos finitos a menos del 4,1 % de media |
+| Agua | los manuales de verificación (Sau Mau Ping, Mayuyama, Priest, Froldi, Lakhwar) y un tutorial de agua a 15 cifras | lo publicado |
+| Cargas, sismo y sostenimiento | los manuales de verificación de cuñas, de rotura plana y de taludes; salidas por lotes de la referencia con 15 cifras | 1e-9 relativo |
+| Sensibilidad | Miller (1988): FS frente a la altura (1,519, 1,395, 1,253, 1,158) | ±0,001 |
+| Probabilístico | dos tutoriales, Monte Carlo e hipercubo latino | PF 0,345 / 0,237 / 0,242 frente a 0,344 / 0,236 / 0,244 |
+| Diseño de banco | tres tutoriales, leídos en sus gráficas | dentro de la lectura |
+| Informe y lotes | el informe del proyecto por defecto (0,989, 1,213, 0,850); cada columna de los resultados por lotes de un tutorial | iguales |
+| API, ventana, MCP y lotes | el mismo proyecto calculado por los cuatro caminos | idénticos |
+| Formato de proyecto | un fichero de cada una de las 21 versiones del formato | abren todos |
+
+### Dos revisiones independientes contra el programa de referencia
+
+Además de los tests, el programa se ha revisado dos veces contra el programa
+de referencia instalado en el PC de desarrollo, calculando los dos los mismos
+modelos: la **Revisión 01** (2026-12-14) y la **Revisión 02** (2026-12-19 y
+20). Durante una revisión no se cambia código: cada una mide una versión y
+acaba en especificaciones escritas. Los 41 hallazgos de la Revisión 01 están
+todos resueltos y en `main`; la Revisión 02 midió ese `main` y sus 27
+hallazgos están abiertos ([siguiente sección](#dónde-es-fiable-y-dónde-todavía-no)).
+
+| Revisión 02 (`main` 3f96ab2) | Comparado | OGR SupraBlock coincide |
+|---|---|---|
+| Factores de seguridad publicados en los manuales de verificación de los programas anteriores de plana y cuña | 164 | **164** (el propio programa de referencia: 122) |
+| Factores de seguridad publicados en los tutoriales | 65 | 57; los otros 8 explicados (valores redondeados, el valor de otro paso, resultados de fuera del equilibrio límite) |
+| Todas las columnas de resultados de 315 modelos de ejemplo, campo a campo con la referencia | 10 278 campos | 9 523; el resto son diferencias de convenio, defectos de la propia referencia o los hallazgos abiertos de abajo |
+| Ejemplos tecleados a mano en los dos programas, con capturas y tablas exportadas | 65 | todos explicados, bloque a bloque en el vuelco |
+| Probabilístico (500 muestras de Monte Carlo) | PF de las tres roturas | 0,345 / 0,237 / 0,242 frente a 0,344 / 0,236 / 0,244 |
+
+Donde los dos programas no coinciden, la revisión encontró varias veces el
+error en la referencia: no aplica el Eurocódigo 7 a los bulones simples, a las
+cargas puntuales ni al vuelco (OGR SupraBlock da los valores publicados);
+aplica bulones que no cortan el bloque; deja fuera de equilibrio el bloque del
+pie de un vuelco con agua; no forma bloque cuando la grieta nace en la cresta;
+y se cerró dos veces durante la revisión. OGR SupraBlock no falló en ningún
+caso.
+
+---
+
+## Dónde es fiable, y dónde todavía no
+
+**Lo hecho.** Dieciocho de las diecinueve especificaciones de la serie 0.x
+están implementadas y validadas, cada una con la aprobación de la
+propietaria: ventana y fichero de proyecto, talud, juntas, cuña, plana y
+vuelco de bloques, agua, cargas, sostenimiento, vistas, sensibilidad,
+probabilístico, persistencia y diseño de banco, gráficas, filtro de modos y
+escalado, informe y exportación, API, MCP y lotes.
+
+### Fiable
+
+- **Cuña, plana y vuelco de bloques, en seco o con agua, cargas y sismo**: da
+  todos los factores de seguridad publicados que se pueden comparar (164 de
+  164 en los manuales de verificación), con las fuerzas y la geometría de cada
+  bloque.
+- El **vuelco por flexión** reproduce los problemas de verificación del
+  programa de referencia y queda a menos del 4,1 % de los elementos finitos de
+  media.
+- Los coeficientes parciales del **Eurocódigo 7 y de BS 8006**, aplicados a
+  cada fuerza que nombra la norma.
+- **Bulones y gunita en cuñas y bloques planos** con la eficiencia de
+  orientación activada (lo de por defecto), optimización del espaciado
+  incluida.
+- **Análisis probabilístico y de sensibilidad**: las probabilidades de rotura
+  coinciden con la referencia dentro del error del muestreo.
+
+### Todavía no fiable: usar con cuidado
+
+Son los hallazgos abiertos de la Revisión 02 en la versión de este README.
+Los dos primeros dan un factor de seguridad **del lado inseguro**.
+
+| Situación | Qué pasa | Mientras se corrige |
+|---|---|---|
+| **Bulón suelto en el vuelco** con la cabeza cerca de la arista entre dos bloques | Se aplica al bloque bajo la cabeza, no al primero que atraviesa: hasta un **19,6 % más de FS** (0,888 en vez de 0,742) | No poner bulones sueltos cerca de la arista de dos bloques de vuelco; mejor mallas |
+| **Bulón más empinado que el plano de deslizamiento con la eficiencia de orientación apagada** | La tracción de un bulón que se acorta se aplica a favor del deslizamiento: FS 0,81 donde lo correcto es 0,49 | Dejar la eficiencia de orientación activada (lo de por defecto) |
+| **Mallas de bulones en el vuelco** | La referencia cuenta dos veces las columnas de los extremos del talud (publica 1,333; OGR SupraBlock da 1,290, del lado seguro); en dos mallas de prueba las filas se reparten entre bloques con otra regla, aún no identificada | Revisar la fuerza en cada bloque en el detalle del vuelco |
+| **Unidades imperiales con la longitud automática** | La longitud automática son 25 m, no 25 pies: volúmenes ×3,28 y, con cargas o bulones, otro FS | En proyectos imperiales, dar la longitud del talud |
+| **Vuelco con FS > 1** | El modo de cada bloque depende del peso específico; falta el último bloque bajo la berma. El FS es correcto, los volúmenes por modo no | Leer el FS, no los volúmenes por modo |
+| **Agua en el vuelco** | La fuerza normal por bloque difiere hasta un 14 % de la referencia (el FS un 0,06 %); en estudio | — |
+| **Un bulón que no corta ningún bloque** | Bien no se aplica, pero nada lo dice | Comprobar la longitud del bulón con el bloque |
+| **Cuñas casi sin volumen** | Su FS no tiene tope (hasta 896, donde la referencia corta en 100) y las descartadas no se cuentan | Filtrarlas con el volumen o el peso mínimo |
+| **Vuelco por flexión** (spec 018) | Usa el momento resistente de la referencia, calibrado y documentado como tal; la especificación sigue abierta hasta contrastar el artículo completo de Aydan et al. (1989) | Tomarlo como calibrado, no como independiente |
+| **Optimización de mallas de bulones** | Correcta pero lenta: 2,5–3 minutos por paso | — |
+
+Aún no está (previsto como especificaciones): el diagrama de fuerza de cada
+bulón sobre el modelo, el sostenimiento de cada bloque en la ventana y el
+informe, cargas y sostenimiento como variables aleatorias, el agua embalsada
+que entra por las juntas, la resistencia a corte aleatoria, importar juntas
+de versiones antiguas del programa de redes estereográficas, ver un bloque
+desde una gráfica y modelos de ejemplo.
+
+**Y en general:**
+
+- **No hay versión publicada**: la versión es 0.0.0, no hay instaladores y se
+  ejecuta desde el código fuente.
+- **Fuera de alcance** en la serie 0.x: la rotura circular y general de
+  taludes (es OGR Slip2D), el análisis tenso-deformacional del macizo (OGR
+  FEM2D) y los desprendimientos.
+- Los 26 tests de tiempos miden el tiempo real contra límites fijados en el PC
+  de desarrollo; con la máquina muy cargada, los más justos pueden fallar. Van
+  al final de la suite, solos.
+
+Como dice la licencia, **no hay garantía**: contrasta los resultados con un
+cálculo independiente antes de basar un diseño en ellos. Un proyecto lo firma
+una persona, no un programa.
+
+---
+
+## Desde el código fuente
+
+Python **3.11 o posterior** y **git**. El núcleo compartido `ogr-coreblock` se
+instala desde su repositorio de GitHub en la etiqueta que fija
+`pyproject.toml` (hoy `v0.1.19`), así que la instalación necesita acceso a ese
+repositorio.
+
+```bash
+git clone https://github.com/samuelsl27/OGR-SupraBlock.git
+cd OGR-SupraBlock
+python -m venv .venv
+.venv/bin/python -m pip install -e ".[mcp]"        # Windows: .venv\Scripts\python
+.venv/bin/python -m ogr_suprablock                 # la ventana (opcional: proyecto.ogrsb …)
+.venv/bin/ogr-suprablock-mcp --workdir proyectos   # el servidor MCP
+```
+
+Lo que trae: **OGR CoreBlock** (`ogr-coreblock`, el núcleo compartido con el
+programa subterráneo: geometría de bloques, cinemática, resistencia de juntas,
+factor de seguridad, bulones, estereográfica, estadística, el widget 3D de
+bloques), **OGR GUI** (`ogr-gui`, la apariencia común de la suite), PySide6,
+VTK (pyvista), NumPy, SciPy y matplotlib. No depende de `ogr-core`.
+
+---
+
+## Tests
+
+```bash
+QT_QPA_PLATFORM=offscreen python tests/_runner.py
+```
+
+En PowerShell: `$env:QT_QPA_PLATFORM='offscreen'; .venv\Scripts\python tests\_runner.py`.
+
+- El proyecto usa **su propio runner** (el de OGR CoreBlock,
+  `ogr_coreblock.testing.runner`, preparado en `tests/_runner.py`): **no hace
+  falta pytest**. Los tests son `tests/test_<área>.py` con funciones `test_*`
+  sin argumentos.
+- `QT_QPA_PLATFORM=offscreen` hace falta porque los tests de la interfaz
+  construyen ventanas Qt reales, vistas 3D incluidas, que nunca llegan a la
+  pantalla.
+- Corre en paralelo por defecto (la mitad de los procesadores lógicos), en
+  serie cada 100 commits (`--serial`, `--parallel`, `-j N`); los tests de
+  tiempos (`TIMED`) van al final, solos.
+- Cada corrida empieza con `tree:` y `shared:` y **se niega** (código 2) si el
+  núcleo instalado no es la versión que fija `pyproject.toml`. `--dev-core`
+  con `PYTHONPATH` apuntando a un árbol de OGR-CoreBlock prueba un cambio del
+  núcleo sin publicar; lo dice con `DEV CORE` y nunca vale como evidencia de
+  una versión.
+- Las preferencias van a una carpeta de la corrida (`OGR_SETTINGS_DIR`), y cada
+  test deja como estaba lo que cambia: idioma, tema, ajustes, semillas,
+  cachés.
+- Los tests que leen los ficheros de ejemplo del propio programa de
+  referencia se saltan, diciendo por qué, donde esos ficheros privados no
+  están; los números transcritos a los tests corren en todas partes.
+
+Además de los números, la suite hace cumplir las reglas del proyecto: todo
+texto visible pasa por `tr()` con su entrada en español (y no sobra ninguna
+clave), toda acción se alcanza desde un menú y desde el buscador de órdenes,
+todo fichero Python lleva su cabecera SPDX de licencia, y ningún fichero
+versionado nombra al programa de referencia ni a su empresa.
+
+En este commit: **1517 tests pasan, 0 fallan**, 1 se salta a propósito (solo
+corre si el núcleo instalado no es el fijado), en 189 ficheros; unas 45 000
+líneas de programa y 38 000 de tests; la suite entera tarda unos 10 minutos
+con 8 procesos en el PC de desarrollo.
+
+---
+
+## Estructura
+
+| Ruta | Contenido |
+|---|---|
+| `ogr_suprablock/core/slope/` | Geometría del talud, grieta, berma (spec 002) |
+| `ogr_suprablock/core/joints/` | Familias, propiedades, combinaciones, importación (spec 003) |
+| `ogr_suprablock/core/wedge/` | Rotura en cuña (spec 004) |
+| `ogr_suprablock/core/planar/` | Rotura plana (spec 005) |
+| `ogr_suprablock/core/toppling/` | Vuelco de bloques y por flexión (specs 006, 018) |
+| `ogr_suprablock/core/water/`, `loads/`, `support/` | Agua, cargas y sostenimiento (specs 007–009) |
+| `ogr_suprablock/core/views/`, `charts/`, `modes/`, `scale/` | Vistas, gráficas, filtro de modos y escalado (specs 010, 014, 015) |
+| `ogr_suprablock/core/sensitivity/` | Análisis de sensibilidad (spec 011) |
+| `ogr_suprablock/core/probabilistic/` | Análisis probabilístico (spec 012) |
+| `ogr_suprablock/core/bench/` | Persistencia y diseño de banco (spec 013) |
+| `ogr_suprablock/core/report/`, `summary/` | Informe y resumen del proyecto (spec 016) |
+| `ogr_suprablock/core/project/` | Modelo del proyecto, fichero `.ogrsb`, deshacer, el anfitrión de los análisis (spec 001) |
+| `ogr_suprablock/api/` | Operaciones con nombre sin ventana, lotes y exportaciones (specs 016, 017) |
+| `ogr_suprablock/mcp_server/` | Servidor MCP (el de OGR CoreBlock): una herramienta por operación (specs 017, 019) |
+| `ogr_suprablock/gui/` | Ventana PySide6, diálogos y vistas; `actions.py` es la tabla de todas las acciones y menús |
+| `ogr_suprablock/i18n/` | Diccionarios en español y el traductor, sin Qt |
+| `tests/` | Un fichero por área, ayudantes y una muestra de cada versión del formato |
+| `spec/` | Constitución y especificaciones; las hechas, en `spec/completed/` |
+| `docs/images/` | Las capturas de este README |
+
+Las capas van en un solo sentido: `core → api → {gui, mcp_server}`; el núcleo
+no importa Qt ni VTK. Lo que es igual en un talud y en un túnel no se escribe
+aquí: es de OGR CoreBlock.
+
+---
+
+## Cómo se construye
+
+Desarrollo guiado por especificaciones
+([hello-sdd](https://github.com/mouredev/hello-sdd)), como el resto de la
+suite: cada función es una especificación escrita con requisitos en forma
+EARS, un plan, tareas pequeñas con los tests primero y un informe de
+validación que lleva cada requisito a su test. Cada fase espera la aprobación
+de la propietaria.
+
+| Spec | Qué | Hecha |
+|---|---|---|
+| 001 | Ventana, proyecto `.ogrsb` y esqueleto | 2026-12-08 |
+| 002 | Geometría del talud | 2026-12-08 |
+| 003 | Familias de juntas | 2026-12-08 |
+| 004 | Rotura en cuña | 2026-12-08 |
+| 005 | Rotura plana | 2026-12-08 |
+| 006 | Vuelco de bloques | 2026-12-10 |
+| 007 | Agua | 2026-12-11 |
+| 008 | Cargas | 2026-12-11 |
+| 009 | Sostenimiento del talud | 2026-12-11 |
+| 010 | Vistas y resultados | 2026-12-11 |
+| 011 | Análisis de sensibilidad | 2026-12-11 |
+| 012 | Análisis probabilístico | 2026-12-11 |
+| 013 | Persistencia y diseño de banco | 2026-12-12 |
+| 014 | Gráficas | 2026-12-12 |
+| 015 | Filtro de modos y escala | 2026-12-12 |
+| 016 | Informe y exportación | 2026-12-13 |
+| 017 | API, MCP y lotes | 2026-12-13 |
+| 018 | Vuelco por flexión | abierta (implementada y validada; ver arriba) |
+| 019 | La automatización común con OGR CoreBlock | 2026-12-14 |
+
+Desde entonces, los 41 hallazgos de la Revisión 01 han cambiado las
+especificaciones que tocaban (cada cambio está escrito en su especificación y
+en [`spec/constitution/roadmap.md`](spec/constitution/roadmap.md)). Las
+especificaciones están en [`spec/completed/`](spec/completed/).
+
+---
+
+## La suite
+
+OGR SupraBlock es de la familia **Block** de OpenGeoRock:
+
+| Programa | Alcance |
+|---|---|
+| OGR CoreBlock | Núcleo compartido de los programas de bloques |
+| **OGR SupraBlock** | Taludes rocosos: rotura plana, en cuña y por vuelco |
+| OGR InfraBlock | Cuñas alrededor de excavaciones subterráneas |
+
+El resto de la suite: OGR Slip2D (estabilidad de taludes 2D, filtración por
+elementos finitos y análisis probabilístico), OGR Data (propiedades de
+materiales), OGR FEM2D (elementos finitos elastoplásticos 2D), y OGR Slip3D y
+OGR FEM3D, previstos.
+
+---
+
+## Contribuir
+
+Lee [`AGENTS.md`](AGENTS.md) antes de cambiar nada: stack, órdenes, las diez
+reglas, el flujo de trabajo y lo que no se hace; y la constitución en
+[`spec/constitution/`](spec/constitution/). La primera regla es la que más
+importa: **el trabajo numérico se valida contra algo externo**, nunca contra
+una instantánea de lo que da hoy. La contribución más valiosa es un caso de
+validación: un talud rocoso cuyo factor de seguridad conozcas por una
+publicación, otro programa o un cálculo a mano.
+
+El código hecho con ayuda de IA se acepta con el mismo criterio que el resto:
+si no sabes explicar por qué está una línea, no la envíes.
+
+---
+
+## Licencia
+
+**GNU Affero General Public License v3.0 o posterior** (AGPL-3.0-or-later). El
+texto completo está en [`LICENSE`](LICENSE).
+
+En la práctica:
+
+- Puedes usar OGR SupraBlock libremente, **también en trabajos profesionales
+  de ingeniería**, y cobrar ese trabajo sin pagar ni publicar nada.
+- Si lo **modificas** y dejas que otros usen tu versión **a distancia por
+  una red** (un servicio web o SaaS), tienes que ofrecerles el código de tu
+  versión.
+- **No hay garantía de ningún tipo.** Los resultados se contrastan con
+  cálculos independientes antes de basar nada en ellos.
+
+Todo fichero Python lleva su identificador SPDX, y un test falla si falta
+alguno.
+
+---
+
+## Equipo
+
+**Samuel Sáez López**: autor, titular del copyright y mantenedor. Ingeniero de
+minas y doctorando en la **Universidad Politécnica de Cartagena (UPCT)**, en
+el programa *Tecnología y Modelización en Ingeniería Civil, Minera y
+Ambiental*.
+
+**Prof. Emilio Trigueros Tornero**: director académico de la investigación
+doctoral en la UPCT y colaborador en la dirección científica del proyecto.
+
+Colaboradores: **Universidad Politécnica de Cartagena** (marco académico) e
+**IMGA S.L.P.**, Ingeniería Minera, Geológica y Ambiental (colaborador
+profesional).
+
+---
+
+## Cómo citarlo
+
+```bibtex
+@software{ogr_suprablock,
+  author  = {Sáez López, Samuel},
+  title   = {{OGR SupraBlock}: open-source rock slope stability against
+             planar, wedge and toppling failure ({OpenGeoRock} suite)},
+  year    = {2026},
+  url     = {https://github.com/samuelsl27/OGR-SupraBlock},
+  note    = {Universidad Politécnica de Cartagena. AGPL-3.0-or-later}
+}
+```
+
+---
+
+<div align="center">
+
+**[opengeorock.org](https://opengeorock.org)**
+
+© 2026 Samuel Sáez López, Universidad Politécnica de Cartagena ·
+AGPL-3.0-or-later
+
+</div>

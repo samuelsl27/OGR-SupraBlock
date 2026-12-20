@@ -1,59 +1,580 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
+<div align="center">
+
 # OGR SupraBlock
 
-Desktop program of the [OpenGeoRock](https://opengeorock.org) suite for
-rock slope stability against **planar**, **wedge** and **toppling** failure, computed together on one slope and joint-set model, with water, loads, seismic, rock support, sensitivity, probabilistic, persistence and bench-design analyses.
+### part of the **OpenGeoRock** suite
 
-It builds on **OGR CoreBlock** (the shared rock-block core) and **OGR GUI**
-(the suite's common interface).
+**Open-source geotechnical software, built in the open.**
 
-> **Status:** in development. Spec 001 (window, project file and skeleton) is
-> implemented; the failures arrive with specs 004–006. The work is defined in
-> `spec/` and done one approved specification at a time (spec-driven
-> development).
+Rock slope stability against **planar**, **wedge** and **toppling** failure,
+computed together on one model of the slope and its joint sets, with water,
+loads, seismic, rock support, sensitivity, probabilistic, persistence and
+bench-design analyses. Written in Python, readable, tested and free.
 
-## Running it
+[![status](https://img.shields.io/badge/status-in%20development%20(0.0.0)-orange)](#where-it-is-reliable-and-where-not-yet)
+[![tests](https://img.shields.io/badge/tests-1517%20passing-brightgreen)](#tests)
+[![specs](https://img.shields.io/badge/specs-18%20of%2019%20done-blue)](#how-it-is-built)
+[![validation](https://img.shields.io/badge/published%20FS-164%20of%20164-brightgreen)](#validation)
+[![licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
+[![python](https://img.shields.io/badge/python-3.11%2B-informational)](#from-the-source-code)
 
-```bash
-python -m ogr_suprablock [project.ogrsb …]
-```
+**English** · [Español](README.es.md)
 
-Until OGR CoreBlock publishes v0.1.0, run it against the core's tree: see the
-commands in [`AGENTS.md`](AGENTS.md).
+[opengeorock.org](https://opengeorock.org) ·
+[What it does](#what-ogr-suprablock-does) ·
+[Validation](#validation) ·
+[Reliability](#where-it-is-reliable-and-where-not-yet) ·
+[Install](#from-the-source-code) ·
+[Tests](#tests) ·
+[Licence](#licence)
 
-## Without the window: Python, MCP and batch (spec 017)
+<img src="docs/images/all-analyses-en.png" alt="The «All Analyses» tab of a quarry slope: the critical wedge (FS 1.249), the planar block (FS 1.117) and the toppling columns (FS 0.705) of the same slope and joint sets, side by side in 3D, with the joint table at the right and the wedge results below" width="900">
 
-Everything the window does is an operation of the API, in internal units (kN, kPa, m, kN/m³, degrees):
+</div>
+
+---
+
+## Why it exists
+
+Almost every program a geotechnical engineer depends on is closed, expensive
+and opaque: a black box at the centre of decisions about quarries, open pits,
+road cuts and dams. When a wedge comes out with a factor of safety of 1.3,
+there is no way to read *why*.
+
+OpenGeoRock rebuilds those tools in the open: a computation core in plain
+Python, a desktop interface and a test suite anyone can inspect. Results can
+be checked instead of believed.
+
+**OGR SupraBlock** is the rock-slope program of the suite's rock-block family.
+The three kinematic failures of a jointed rock slope are usually computed in
+three separate programs; here they are computed **at once on the same model**:
+one slope geometry, one table of joint sets, one water condition, one set of
+loads and one support layout feed the planar block, every wedge and the
+toppling columns, and the window shows the three factors of safety side by
+side. Every calculation is checked against a published case, a closed-form
+solution or a verification case, never against a snapshot of what the code
+prints today.
+
+---
+
+## What OGR SupraBlock does
+
+### The slope
+
+- **Slope face** (dip, dip direction, height, overhanging or not, length given
+  or automatic), **upper face** (positive or falling back, bench width given or
+  automatic), the **overall base inclination** of the toppling columns and an
+  optional **tension crack** (orientation and distance to the crest, or the
+  **critical crack**: *Analysis → Critical Crack…* finds the distance that
+  gives the lowest factor of safety).
+- Unit weight of the rock and, for flexural toppling, the strength of the
+  intact rock (friction, cohesion, tensile strength).
+- **Units**: six systems, metric with kPa, MPa or tonnes and imperial with
+  tons, ksf or psf; a project keeps its values in SI internally and shows them
+  in its own units.
+- **Design factor of safety** and **design standards**: Eurocode 7 (DA1-C1,
+  DA1-C2, DA2, DA3), BS 8006-1:2010 (reinforced slopes) and user-defined
+  partial factors, each with the text of what it multiplies.
+
+### Joints
+
+- A table of **joint sets**, each with its orientations, colour and the
+  options of each failure (lateral limits of planar and toppling, spacing of
+  the toppling columns and the property of their base), and an optional
+  **basal joint set** for wedges that rest on a third plane.
+- **Joint properties**: Mohr-Coulomb, Barton-Bandis (with the 70° cap) and
+  power-curve strength, waviness and water.
+- Every pair of joints is tried as a wedge, every joint within its lateral
+  limits as a planar block and as a toppling set; what is not tried says why
+  (*Results → «See what is not tested»*).
+- **Import** of joints from a CSV table (dip and dip direction, strike and dip,
+  or the pole) or from a stereonet program's project, with the count of poles,
+  sets and repeated planes and what was left out.
+
+<img src="docs/images/stereonet-en.png" alt="The stereonet tab: great circles of the slope face, the upper face and the four joints, the sliding directions of the wedge and the planar block, the lateral limits of planar and toppling failure, the failures circled in red and a legend with each plane and its result" width="860">
+
+### Wedge failure
+
+Tetrahedral wedges and wedges on a **basal joint** (pentahedral, with or
+without socket wedges), with or without tension crack, bench and slope
+length. For each wedge: factor of safety, failure mode (sliding on one joint,
+on both, falling), volume, weight, the areas and normal forces of every face,
+driving and resisting forces and the **support pressure needed** for the
+design factor of safety.
+
+<img src="docs/images/wedge-en.png" alt="The Wedge tab of a 25 m slope with groundwater at 50 % and a pattern of rock bolts: the wedge in 3D with its bolts, and the 2D section with the bolts, the water force, the driving force, the weight and the dimensions (FS 0.953 for a design FS of 1.5)" width="860">
+
+### Planar failure
+
+Planar blocks per metre or of a given length, with tension crack (given or
+critical), persistence and the choice of true or apparent dip. Same results
+as the wedge, plus block height and the force diagram in section.
+
+<img src="docs/images/planar-en.png" alt="The Planar tab: a 30 m slope at 60° sliding on a bedding plane at 35° with a tension crack 6 m behind the crest, groundwater at 60 % and a seismic coefficient of 0.1; the 2D section shows the water, seismic, driving and weight forces (FS 0.613)" width="860">
+
+### Toppling failure
+
+- **Block toppling** by the limit-equilibrium method of Goodman and Bray
+  (1976), with its extensions for cohesion and tension in the joints and the
+  base, non-linear strength (Barton-Bandis, power curve), water, loads, seismic
+  and bolts; the blocks are generated by equal area or as Goodman and Bray do.
+- **Block-flexure toppling** (see the
+  [reliability notes](#where-it-is-reliable-and-where-not-yet)).
+- The **toppling block details** window gives, block by block from the toe,
+  the type, mode, forces to prevent toppling and sliding, transmitted force,
+  height of the thrust and normal and shear force on the base, and says which
+  block fails, in what mode and why when the result reaches the lower limit.
+
+<img src="docs/images/toppling-en.png" alt="The Toppling tab: 3D toppling columns over the overall base and the 2D section with each block, the slope height, bench width, block spacing and base inclination (FS 0.772)" width="860">
+
+<img src="docs/images/toppling-blocks-en.png" alt="The toppling block details window: one row per block from the toe with its height, area, weight, factor of safety, mode (sliding toe, toppling group) and the forces between blocks" width="860">
+
+### Water
+
+Dry, **water table by elevation**, a **phreatic surface** drawn in the 2D
+section, **custom pressure** per joint property, **percent filled** (wedge and
+planar), ponded water in front of the face and water in the tension crack,
+with its unit weight and the pore-pressure coefficient where it applies. Water
+contours can be drawn over the block faces.
+
+### Loads and support
+
+- **Loads**: pressure on the slope face or the upper face, **point loads**,
+  **seismic** load (horizontal and vertical coefficients, by trend and plunge or
+  as a vector) and the application point of the forces in toppling.
+- **Rock support**: bolt patterns on the slope face or the upper face, spot
+  bolts placed by typing two distances or with a click in 3D, **shotcrete** and
+  **seven bolt types** (simple bolt force, mechanically anchored, grouted
+  dowel, cable bolt, split set, swellex, user-defined), active or passive, with
+  cosine, linear or binary orientation efficiency and optional shear, the capacity
+  diagram along the bolt, and the **optimization of the pattern spacing** for
+  the design factor of safety.
+
+<img src="docs/images/bolt-properties-en.png" alt="The Bolt properties dialog: bolt type, force application, orientation efficiency, tensile, plate and anchor capacities, and the tensile capacity diagram along a 15 m bolt" width="760">
+
+### Sensitivity, probabilistic and bench design
+
+- **Sensitivity**: a datum of the slope, the joints, the water or the bolt
+  properties swept over a range, for the critical block or a chosen
+  one; each curve marks its lowest point and the value at which the design
+  factor of safety is reached.
+- **Probabilistic analysis**: random variables for orientations (Fisher or by
+  dip and dip direction), strength, unit weight, water, toppling spacing and
+  bolt capacities; Latin hypercube or Monte Carlo sampling with a
+  fixed or random seed, in parallel processes; probability of failure (and of
+  not reaching the design factor of safety), reliability index, the block of
+  mean FS, and the samples as a table.
+- **Persistence and bench design**: joint persistence and trace length, and
+  the bench design by bench face angle, with the probability of failure of
+  each cell and a warning where a cell has fewer than 30 blocks.
+
+<img src="docs/images/histogram-en.png" alt="A probabilistic analysis of the bolted wedge with 2000 Latin-hypercube samples: the histogram of the factor of safety with its best-fit normal distribution, the design FS of 1.5 marked, and the statistics (mean 0.962, standard deviation 0.079, probability of FS below 1.5 = 1.0, reliability index)" width="860">
+
+<img src="docs/images/sensitivity-en.png" alt="A sensitivity analysis of the quarry wedge: the factor of safety against the percent of range of the slope face dip, its dip direction and the slope height, each curve with its lowest point in the legend and the design FS line" width="860">
+
+### Views, charts and report
+
+**All Analyses** and one tab per failure, each with its 3D view (camera,
+framing, opacity, edges, the block moved out of the slope, filters of modes
+and data), the 2D section with dimensions and forces, the result details and
+the table of every block with filters, chosen columns and export to CSV or
+Excel. The **stereonet** with kinematic limits; **histograms**, **scatter** and
+**cumulative** plots with distribution fitting; the **mode filter** with a
+minimum volume or weight, and the **scaling** of a block to what is seen in the
+field.
+
+A **report** in the program's language (or another) and the project's units:
+cover, summary, settings, slope, joints, water, loads, support, results
+summary, data of each block, the table of blocks and figures; saved as PDF or
+self-contained HTML, printed or copied. The 3D geometry goes to **DXF** or
+**OBJ**, the whole result to an Excel workbook.
+
+<img src="docs/images/report-en.png" alt="The Report Generator: a navigation index, the cover page of the report with the three failures in 3D, and the options of section visibility and design" width="860">
+
+### And also
+
+**Spanish / English** interface, light and dark themes, **undo and redo** with
+a history to jump through, a command search that reaches every action, one
+window per project, a project file `.ogrsb` in plain JSON that keeps the
+results, and the 21 versions of the format still opening.
+
+### From Python, from an AI agent, in batches
+
+Every operation of the window is an operation of a **Python API without a
+window** (82 operations, values in kN, kPa, m, kN/m³ and degrees):
 
 ```python
 from ogr_suprablock.api.client import Api
 
 api = Api()
-p = api.project_new()["project_id"]
-api.slope_geometry_set(p, face={"dip": 60.0, "height": 20.0})
+p = api.project_new()["project_id"]                  # the default project
+api.slope_geometry_set(p, face={"dip": 70.0, "height": 20.0})
 api.seismic_load_set(p, horizontal=0.1)
-print(api.results_table(p, analysis="wedge")["min_fs"])
-print(api.help("joint_orientation_set"))
+for analysis in ("wedge", "planar", "toppling"):
+    print(analysis, round(api.results_table(p, analysis=analysis)["min_fs"], 3))
+api.project_save(p, path="slope.ogrsb")
+print(api.help("bolt_patterns_set"))                 # every operation documents itself
 ```
 
-An AI agent reaches the same operations through the MCP server (`pip install "ogr-suprablock[mcp]"`):
+The **MCP server** (the `[mcp]` extra) gives an AI agent one tool per
+operation. If the program is open, the agent works on *its* windows: the user
+sees every edit and undoes it with Ctrl+Z. It reads files from any folder and
+writes only inside the working folder; its calls wait while the user computes,
+and its cancel never stops the user's calculation.
 
 ```bash
-ogr-suprablock-mcp --workdir path/to/projects      # stdio; reads anywhere, writes only inside --workdir
+ogr-suprablock-mcp --workdir path/to/projects
 ```
 
-With the program open, the agent's calls act on its windows, and Ctrl+Z undoes them; while you compute, they wait,
-and the agent's cancel never stops your calculation. A batch of saved projects
-(also *File > Batch Compute…*) writes their results to Excel or CSV without changing them:
+**File → Batch Compute…** (or the command line) computes saved projects
+without changing them and writes their results to Excel or CSV:
 
 ```bash
 ogr-suprablock-batch slope1.ogrsb projects/ --output results --format xlsx
 ```
 
-## For contributors
+---
 
-Read [`AGENTS.md`](AGENTS.md) (in Spanish) before changing anything, and the
-constitution in [`spec/constitution/`](spec/constitution/).
+## Validation
 
-## License
+### Each calculation against an external reference
 
-AGPL-3.0-or-later. © 2026 Samuel Sáez López (UPCT).
+The tests check numbers against **published cases, closed-form solutions and
+verification cases**, never against a snapshot of the program's own output: a
+snapshot locks in whatever bug may be there. The behaviour reference is a
+commercial rock-slope program (and the three older programs it replaced, one
+for each failure) whose verification manuals, tutorials and theory are read
+but not published or named (a rule of the project); their numbers are
+transcribed into the tests with their source. Formulas are cited by their
+original scientific source.
+
+| What | Reference | Result |
+|---|---|---|
+| Wedges | Hoek and Bray (1981); Priest (1993); Kovari and Fritz (1976); Kumsar, Aydan and Ulusay (2000); the verification manual of wedges | as published |
+| Planar blocks | Hoek (2007), Priest (1993), Miller (1988), Sharma et al. (18 slopes), Froldi (84 factors), Lakhwar slope and the rest of the verification manual of planar sliding | as published |
+| Block toppling | Goodman and Bray (1976), examples 1 and 2; Alejano and Alonso; the problems of the verification manual of toppling (Barton-Bandis, cohesion, steep and sliding slopes) | as published |
+| Block-flexure toppling | 22 verification problems of the reference program; the equations of Aydan et al. (1989); finite-element results | 21 problems to 1e-7, one to 3 %; finite elements within 4.1 % on average |
+| Water | the verification manuals (Sau Mau Ping, Mount Mayuyama, Priest, Froldi, Lakhwar) and a water tutorial to 15 digits | as published |
+| Loads, seismic and support | the verification manuals of wedges, planar sliding and slopes; batch outputs of the reference with 15 digits | 1e-9 relative |
+| Sensitivity | Miller (1988): FS against the height (1.519, 1.395, 1.253, 1.158) | ±0.001 |
+| Probabilistic | two tutorials, Monte Carlo and Latin hypercube | PF 0.345 / 0.237 / 0.242 against 0.344 / 0.236 / 0.244 |
+| Bench design | three tutorials, read from their charts | within the reading |
+| Report and batch | the report of the default project (0.989, 1.213, 0.850); every column of the batch results of a tutorial | equal |
+| API, window, MCP and batch | the same project computed by the four routes | identical |
+| Project format | one sample file of each of the 21 format versions | all open |
+
+### Two independent reviews against the reference program
+
+Besides the tests, the program was reviewed twice against the reference
+program installed on the development PC, running both on the same models:
+**Review 01** (2026-12-14) and **Review 02** (2026-12-19 and 20). No code was
+changed during a review: each one measures a version and ends in written
+specifications. The 41 findings of Review 01 are all resolved and in `main`;
+Review 02 measured that `main` and its 27 findings are open
+([next section](#where-it-is-reliable-and-where-not-yet)).
+
+| Review 02 (`main` 3f96ab2) | Compared | OGR SupraBlock agrees |
+|---|---|---|
+| Factors of safety published in the verification manuals of the older planar and wedge programs | 164 | **164** (the reference program itself: 122) |
+| Factors of safety published in the tutorials | 65 | 57; the other 8 explained (rounded values, another step's value, results from outside limit equilibrium) |
+| Every result column of 315 example models, field by field with the reference | 10 278 fields | 9 523; the rest are differences of convention, of the reference's own defects or of the open findings below |
+| Examples typed by hand in both programs, with captures and exported tables | 65 | all explained, block by block in toppling |
+| Probabilistic (500 Monte Carlo samples) | PF of three failures | 0.345 / 0.237 / 0.242 against 0.344 / 0.236 / 0.244 |
+
+Where the two programs disagree, the review found the reference to be wrong
+in several cases: it does not apply Eurocode 7 to simple bolts, point loads
+or toppling (OGR SupraBlock gives the published values); it applies bolts that
+do not cross the block; it leaves the toe block of a toppling slope out of
+equilibrium with water; it forms no block when the tension crack starts at
+the crest; and it crashed twice during the review. OGR SupraBlock did not
+fail in any case.
+
+---
+
+## Where it is reliable, and where not yet
+
+**What is done.** Eighteen of the nineteen specifications of the 0.x series
+are implemented and validated, each with the owner's approval: window and
+project file, slope, joints, wedge, planar and block toppling, water, loads,
+support, views, sensitivity, probabilistic, persistence and bench design,
+charts, mode filter and scaling, report and export, API, MCP and batch.
+
+### Reliable
+
+- **Wedge, planar and block toppling, dry or with water, loads and seismic**:
+  every published factor of safety that can be compared is reproduced (164 of
+  164 in the verification manuals), with the forces and geometry of each
+  block.
+- **Block-flexure toppling** reproduces the verification problems of the
+  reference program and stays within 4.1 % of finite elements on average.
+- **Eurocode 7 and BS 8006** partial factors, applied to every force the
+  standard names.
+- **Bolts and shotcrete on wedges and planar blocks** with orientation
+  efficiency on (the default), including the optimization of the spacing.
+- **Probabilistic and sensitivity analyses**: the probabilities of failure
+  agree with the reference within the sampling error.
+
+### Not yet reliable: use with care
+
+These are the open findings of Review 02 in the version of this README. The
+first two give a factor of safety **on the unsafe side**.
+
+| Situation | What happens | Until it is fixed |
+|---|---|---|
+| **Spot bolt in toppling** with its head near the edge between two blocks | The bolt is applied to the block under its head, not to the first block it crosses: up to **19.6 % more FS** (0.888 instead of 0.742) | Do not place spot bolts near the edge of two toppling blocks; prefer patterns |
+| **Bolt steeper than the sliding plane with the orientation efficiency turned off** | The tension of a shortening bolt is applied in favour of sliding: FS 0.81 where 0.49 is right | Keep the orientation efficiency on (the default) |
+| **Bolt patterns in toppling** | The reference counts twice the columns at the ends of the slope (it publishes 1.333, OGR SupraBlock gives 1.290, on the safe side); in two test meshes the rows are shared between blocks by a different, still unidentified rule | Check the force on each block in the toppling details |
+| **Imperial units with the automatic length** | The automatic slope length is 25 m, not 25 ft: volumes ×3.28 and, with loads or bolts, a different FS | In imperial projects, give the slope length |
+| **Toppling with FS > 1** | The failure mode of each block depends on the unit weight; the last block under the bench is missing. The FS is right, the volumes per mode are not | Read the FS, not the volumes per mode |
+| **Water in toppling** | The normal force per block differs up to 14 % from the reference (the FS by 0.06 %); under investigation | — |
+| **A bolt that crosses no block** | It is rightly not applied, but nothing says so | Check the bolt length against the block |
+| **Wedges of almost no volume** | Their FS is not capped (up to 896, where the reference caps at 100) and the discarded ones are not reported | Filter them with the minimum volume or weight |
+| **Block-flexure toppling** (spec 018) | It uses the resisting moment of the reference, calibrated, documented as such; the specification stays open until the full paper of Aydan et al. (1989) is checked | Treat it as calibrated, not as independent |
+| **Optimization of bolt patterns** | Correct but slow: 2.5–3 minutes per step | — |
+
+Not there yet (planned as specifications): the force diagram on each bolt in
+the model, the support of each block in the window and the report, loads and
+support as random variables, ponded water entering the joints, random shear
+strength, importing joints from older versions of the stereonet program,
+viewing a block from a chart and example models.
+
+**And in general:**
+
+- There is **no release**: the version is 0.0.0, there are no installers and
+  it runs from the source code.
+- **Out of scope** in the 0.x series: circular and general slope failure (that
+  is OGR Slip2D), stress-strain analysis of the rock mass (OGR FEM2D) and
+  rockfall.
+- The 26 timing tests measure wall time against limits set on the development
+  PC; with the machine heavily loaded, the tightest ones can fail. They run at
+  the end of the suite, on their own.
+
+As the licence says, **there is no warranty**: check the results against an
+independent calculation before basing a design on them. A project is signed
+by a person, not by a program.
+
+---
+
+## From the source code
+
+Python **3.11 or newer** and **git**. The shared core `ogr-coreblock` is
+installed from its GitHub repository at the tag that `pyproject.toml` pins
+(today `v0.1.19`), so the install needs access to that repository.
+
+```bash
+git clone https://github.com/samuelsl27/OGR-SupraBlock.git
+cd OGR-SupraBlock
+python -m venv .venv
+.venv/bin/python -m pip install -e ".[mcp]"        # Windows: .venv\Scripts\python
+.venv/bin/python -m ogr_suprablock                 # the window (optionally: project.ogrsb …)
+.venv/bin/ogr-suprablock-mcp --workdir projects    # the MCP server
+```
+
+What it brings: **OGR CoreBlock** (`ogr-coreblock`, the core shared with the
+underground program: block geometry, kinematics, joint strength, factor of
+safety, bolts, stereonet, statistics, the 3D block widget), **OGR GUI**
+(`ogr-gui`, the suite's common look), PySide6, VTK (pyvista), NumPy, SciPy and
+matplotlib. It does not depend on `ogr-core`.
+
+---
+
+## Tests
+
+```bash
+QT_QPA_PLATFORM=offscreen python tests/_runner.py
+```
+
+In PowerShell: `$env:QT_QPA_PLATFORM='offscreen'; .venv\Scripts\python tests\_runner.py`.
+
+- The project uses **its own runner** (OGR CoreBlock's
+  `ogr_coreblock.testing.runner`, set up by `tests/_runner.py`): **pytest is not
+  needed**. Test files are `tests/test_<area>.py` with argument-less `test_*`
+  functions.
+- `QT_QPA_PLATFORM=offscreen` is needed because the interface tests build real
+  Qt windows, 3D views included, that never reach a screen.
+- It runs in parallel by default (half the logical processors), in series
+  every 100 commits (`--serial`, `--parallel`, `-j N`); the timing tests
+  (`TIMED`) run at the end, on their own.
+- Each run starts with `tree:` and `shared:` and **refuses** (exit code 2) if
+  the installed core is not the version `pyproject.toml` pins.
+  `--dev-core` with `PYTHONPATH` pointing at an OGR-CoreBlock tree tests an
+  unreleased change of the core; it says `DEV CORE` and is never evidence for
+  a version.
+- Preferences go to a folder of the run (`OGR_SETTINGS_DIR`), and every test
+  puts back what it changes: language, theme, settings, seeds, caches.
+- The tests that read the reference program's own example files are skipped,
+  saying why, where those private files are not present; the numbers
+  transcribed into the tests run everywhere.
+
+Besides the numbers, the suite enforces the project's rules: every visible
+text goes through `tr()` with its Spanish entry (and no key is left over),
+every action is reachable from a menu and from the command search, every
+Python file carries its SPDX licence header, and no versioned file names the
+reference program or its company.
+
+At this commit: **1517 tests passed, 0 failed**, 1 skipped on purpose (it only
+runs when the installed core is not the pinned one), in 189 files; about
+45,000 lines of program and 38,000 of tests; the full suite takes about 10
+minutes with 8 processes on the development PC.
+
+---
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `ogr_suprablock/core/slope/` | Slope geometry, tension crack, bench (spec 002) |
+| `ogr_suprablock/core/joints/` | Joint sets, properties, combinations, import (spec 003) |
+| `ogr_suprablock/core/wedge/` | Wedge failure (spec 004) |
+| `ogr_suprablock/core/planar/` | Planar failure (spec 005) |
+| `ogr_suprablock/core/toppling/` | Block and block-flexure toppling (specs 006, 018) |
+| `ogr_suprablock/core/water/`, `loads/`, `support/` | Water, loads and support (specs 007–009) |
+| `ogr_suprablock/core/views/`, `charts/`, `modes/`, `scale/` | Views, charts, mode filter and scaling (specs 010, 014, 015) |
+| `ogr_suprablock/core/sensitivity/` | Sensitivity analysis (spec 011) |
+| `ogr_suprablock/core/probabilistic/` | Probabilistic analysis (spec 012) |
+| `ogr_suprablock/core/bench/` | Persistence and bench design (spec 013) |
+| `ogr_suprablock/core/report/`, `summary/` | Report and project summary (spec 016) |
+| `ogr_suprablock/core/project/` | Project model, `.ogrsb` file, undo, the host of the analyses (spec 001) |
+| `ogr_suprablock/api/` | Named operations without a window, batch and exports (specs 016, 017) |
+| `ogr_suprablock/mcp_server/` | MCP server (OGR CoreBlock's): one tool per operation (specs 017, 019) |
+| `ogr_suprablock/gui/` | PySide6 window, dialogs and views; `actions.py` is the table of every action and menu |
+| `ogr_suprablock/i18n/` | Spanish dictionaries and the translator, without Qt |
+| `tests/` | One file per area, helpers, a sample of each project format version |
+| `spec/` | Constitution and the specifications, done ones in `spec/completed/` |
+| `docs/images/` | The captures of this README |
+
+Layers go one way: `core → api → {gui, mcp_server}`; the core imports neither
+Qt nor VTK. What is the same in a slope and in a tunnel is not written here:
+it belongs to OGR CoreBlock.
+
+---
+
+## How it is built
+
+Spec-driven development
+([hello-sdd](https://github.com/mouredev/hello-sdd)), like the rest of the
+suite: every feature is a written specification with requirements in EARS
+form, a plan, small tasks with tests first, and a validation report that maps
+each requirement to its test. Each phase waits for the owner's approval.
+
+| Spec | What | Done |
+|---|---|---|
+| 001 | Window, `.ogrsb` project and skeleton | 2026-12-08 |
+| 002 | Slope geometry | 2026-12-08 |
+| 003 | Joint sets | 2026-12-08 |
+| 004 | Wedge failure | 2026-12-08 |
+| 005 | Planar failure | 2026-12-08 |
+| 006 | Block toppling | 2026-12-10 |
+| 007 | Water | 2026-12-11 |
+| 008 | Loads | 2026-12-11 |
+| 009 | Slope support | 2026-12-11 |
+| 010 | Views and results | 2026-12-11 |
+| 011 | Sensitivity analysis | 2026-12-11 |
+| 012 | Probabilistic analysis | 2026-12-11 |
+| 013 | Persistence and bench design | 2026-12-12 |
+| 014 | Charts | 2026-12-12 |
+| 015 | Mode filter and scaling | 2026-12-12 |
+| 016 | Report and export | 2026-12-13 |
+| 017 | API, MCP and batch | 2026-12-13 |
+| 018 | Block-flexure toppling | open (implemented and validated; see above) |
+| 019 | The automation common with OGR CoreBlock | 2026-12-14 |
+
+Since then, the 41 findings of Review 01 changed the specifications they
+touched (each change is written in its specification and in
+[`spec/constitution/roadmap.md`](spec/constitution/roadmap.md)). The
+specifications are in Spanish, in [`spec/completed/`](spec/completed/).
+
+---
+
+## The suite
+
+OGR SupraBlock belongs to the **Block** family of OpenGeoRock:
+
+| Program | Scope |
+|---|---|
+| OGR CoreBlock | Shared core of the rock-block programs |
+| **OGR SupraBlock** | Rock slopes: planar, wedge and toppling failure |
+| OGR InfraBlock | Wedges around underground excavations |
+
+The rest of the suite: OGR Slip2D (2D slope stability, finite-element seepage
+and probabilistic analysis), OGR Data (material properties), OGR FEM2D (2D
+elastoplastic finite elements), and OGR Slip3D and OGR FEM3D, planned.
+
+---
+
+## Contributing
+
+Read [`AGENTS.md`](AGENTS.md) (in Spanish) before changing anything: stack,
+commands, the ten rules, the workflow and what not to do; and the
+constitution in [`spec/constitution/`](spec/constitution/). The first rule
+matters most: **numerical work is validated against something external**,
+never against a snapshot of the current output. The most valuable
+contribution is a validation case: a rock slope whose factor of safety you
+know from a publication, another program or a hand calculation.
+
+AI-assisted code is accepted by the same standard as everything else: if you
+cannot explain why a line is there, do not submit it.
+
+---
+
+## Licence
+
+**GNU Affero General Public License v3.0 or later** (AGPL-3.0-or-later). The
+full text is in [`LICENSE`](LICENSE).
+
+In practice:
+
+- You may use OGR SupraBlock freely, **including for professional engineering
+  work**, and bill that work without paying or publishing anything.
+- If you **modify** it and let others use your version **remotely over a
+  network** (a web service or SaaS), you must offer them the source of your
+  version.
+- **There is no warranty of any kind.** Results must be checked against
+  independent calculations before anything is based on them.
+
+Every Python file carries its SPDX identifier, and a test fails if any is
+missing.
+
+---
+
+## Team
+
+**Samuel Sáez López**: author, copyright holder and maintainer. Mining
+engineer and PhD candidate at the **Universidad Politécnica de Cartagena
+(UPCT)**, in the *Technology and Modelling in Civil, Mining and Environmental
+Engineering* programme.
+
+**Prof. Emilio Trigueros Tornero**: academic supervisor of the doctoral
+research at UPCT and collaborator in the scientific direction of the project.
+
+Collaborators: **Universidad Politécnica de Cartagena** (academic framework)
+and **IMGA S.L.P.**, Ingeniería Minera, Geológica y Ambiental (professional
+collaborator).
+
+---
+
+## Citing
+
+```bibtex
+@software{ogr_suprablock,
+  author  = {Sáez López, Samuel},
+  title   = {{OGR SupraBlock}: open-source rock slope stability against
+             planar, wedge and toppling failure ({OpenGeoRock} suite)},
+  year    = {2026},
+  url     = {https://github.com/samuelsl27/OGR-SupraBlock},
+  note    = {Universidad Politécnica de Cartagena. AGPL-3.0-or-later}
+}
+```
+
+---
+
+<div align="center">
+
+**[opengeorock.org](https://opengeorock.org)**
+
+© 2026 Samuel Sáez López, Universidad Politécnica de Cartagena ·
+AGPL-3.0-or-later
+
+</div>
