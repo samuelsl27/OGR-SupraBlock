@@ -207,9 +207,11 @@ Lista de comprobación (se marca al validar):
   y «ñ»), con los dos instaladores.
 - [x] Las dos desinstalaciones dejan la carpeta del programa vacía, quitan la
   asociación y dejan los ajustes intactos.
-- [ ] Las instalaciones para todos los usuarios y el asistente en inglés se
+- [x] Las instalaciones para todos los usuarios y el asistente en inglés se
   comprueban en GitHub Actions (Windows en inglés, con permisos de
-  administrador).
+  administrador): ejecución 50634220604, los dos instaladores en los dos
+  modos, en inglés, y en un Windows sin OpenGL 3.2 (RF-20: la vista 3D lo
+  dice y el programa no se cierra).
 
 ## Casos límite
 

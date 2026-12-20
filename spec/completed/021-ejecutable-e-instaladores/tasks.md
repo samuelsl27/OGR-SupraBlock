@@ -18,6 +18,10 @@
 - [x] **T8** RF-20: la prueba de OpenGL del programa congelado en un proceso hijo (`gui/opengl_probe.py`,
   `--opengl-probe`), la autocomprobación sin OpenGL 3.2 y la petición a OGR-CoreBlock — RF-20
   - Hecho cuando: `test_rf20_*` en verde; el workflow, a mano, pasa en el Windows de GitHub.
+  - Hecho el 2026-12-20: ejecución 50634220604, a mano, en verde. Por el camino, dos arreglos de la comprobación
+    (ejecuciones 50631904322 y 50633219915): esperar a que termine el proceso del programa, no solo su ventana, y a
+    que no quede ninguno; y que el hijo de la prueba, si VTK lo tumba, termine al momento, sin el informe de errores
+    de Windows, que lo retenía con los archivos en uso.
 - [ ] **T7** Publicar: merge a `main`, push, etiqueta `v0.1.0`; el workflow comprueba los instaladores en los dos
   modos y crea la release — RF-2, RF-17
   - Hecho cuando: la release v0.1.0 existe en GitHub con los tres archivos y sus notas.
@@ -58,14 +62,14 @@ Hallazgos de la validación, resueltos:
 | RF-4 | `test_packaging.py::test_rf4_rf6_…`; el `.zip` abierto a mano (captura) | Cumple |
 | RF-5 | `test_packaging.py::test_rf5_*` (desde el código, en su propio proceso; un fallo dicho sin ocultar los demás; el caso validado) | Cumple |
 | RF-6 | `build.py` (autocomprobación congelada fuera del código) | Cumple |
-| RF-7, RF-15 | `test_packaging.py::test_rf7_rf15_*`; `check_installers.py --scope user` | Cumple (para todos los usuarios: el workflow) |
+| RF-7, RF-15 | `test_packaging.py::test_rf7_rf15_*`; `check_installers.py --scope user` aquí y `--scope machine` en el workflow (ejecución 50634220604) | Cumple |
 | RF-8 | `test_packaging.py::test_rf8_*`; `check_installers.py` (el `.exe` en español, el `.msi` en el idioma de `UserLanguageID`) | Cumple |
 | RF-9, RF-10 | `test_packaging.py::test_rf9_*`; `check_installers.py` | Cumple |
 | RF-11 | `test_packaging.py::test_rf11_rf14_*`; `check_installers.py` (doble clic en un `.ogrsb` en una carpeta con «ñ») | Cumple |
 | RF-12, RF-13 | `test_packaging.py::test_rf12_rf13_*`; `check_installers.py` (reinstalar, actualizar a 0.1.1, rechazar 0.1.0 sobre 0.1.1 y sobre 99.0.0) | Cumple |
 | RF-14 | `check_installers.py` (sin restos; los ajustes intactos) | Cumple |
 | RF-16 | `test_packaging.py::test_rf16_*`; captura del asistente del `.msi` con el icono | Cumple |
-| RF-17 | `check_installers.py --scope user` en este PC; los dos modos en el workflow | Cumple |
+| RF-17 | `check_installers.py --scope user` en este PC; los dos modos en el workflow (ejecución 50634220604: «all checks passed» para todos los usuarios y para el usuario actual) | Cumple |
 | RF-18 | `test_packaging.py::test_rf18_*`; `check_installers.py` (los tres documentos junto al programa) | Cumple |
 | RF-19 | `test_packaging.py::test_rf19_both_readmes_say_what_to_download` | Cumple |
-| RF-20 | `test_packaging.py::test_rf20_*`; el ejecutable congelado en el Windows de GitHub Actions, sin OpenGL 3.2 (T8) | Cumple en los tests; el workflow, en T8 |
+| RF-20 | `test_packaging.py::test_rf20_*`; el ejecutable congelado e instalado en el Windows de GitHub Actions, sin OpenGL 3.2: «3D view loaded, not drawn» y ningún proceso que quede (ejecución 50634220604) | Cumple |
