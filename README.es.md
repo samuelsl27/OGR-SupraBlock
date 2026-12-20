@@ -15,7 +15,7 @@ sensibilidad, probabilístico, de persistencia y de diseño de banco. Escrito en
 Python, legible, probado y libre.
 
 [![estado](https://img.shields.io/badge/versi%C3%B3n-0.1.0-orange)](#dónde-es-fiable-y-dónde-todavía-no)
-[![tests](https://img.shields.io/badge/tests-1546%20pasan-brightgreen)](#tests)
+[![tests](https://img.shields.io/badge/tests-1549%20pasan-brightgreen)](#tests)
 [![specs](https://img.shields.io/badge/specs-20%20de%2021%20hechas-blue)](#cómo-se-construye)
 [![validación](https://img.shields.io/badge/FS%20publicados-164%20de%20164-brightgreen)](#validación)
 [![licencia](https://img.shields.io/badge/licencia-AGPL--3.0--or--later-blue)](LICENSE)
@@ -466,7 +466,7 @@ clave), toda acción se alcanza desde un menú y desde el buscador de órdenes,
 todo fichero Python lleva su cabecera SPDX de licencia, y ningún fichero
 versionado nombra al programa de referencia ni a su empresa.
 
-En este commit: **1546 tests pasan, 0 fallan**, 1 se salta a propósito (solo
+En este commit: **1549 tests pasan, 0 fallan**, 1 se salta a propósito (solo
 corre si el núcleo instalado no es el fijado), en 191 ficheros; unas 45 000
 líneas de programa y 38 000 de tests; la suite entera tarda unos 10 minutos
 con 8 procesos en el PC de desarrollo.

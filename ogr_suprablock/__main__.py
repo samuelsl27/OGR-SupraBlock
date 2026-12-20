@@ -7,7 +7,8 @@ executable (spec 021, RF-5).
 With the program already open for this user, the files (or a new project, with none) go to it and
 this process ends (RF-14). Otherwise: the language and the theme of the last session, then the files
 given or the default project (RF-5). ``--batch …`` computes projects in a batch without a window (spec 017, RF-18).
-``--self-test REPORT.json`` checks, without a screen, what a frozen program can lose (spec 021, RF-5).
+``--self-test REPORT.json`` checks, without a screen, what a frozen program can lose (spec 021, RF-5);
+``--opengl-probe REPORT`` is the child a frozen program asks whether VTK paints here (spec 021, RF-20).
 
 ``OGR_SUPRABLOCK_QUIT_AFTER_SHOW`` (tests only): quit as soon as the first window is shown and print
 the seconds since the start, for the timing test of the start (plan, «Rendimiento»).
@@ -28,6 +29,10 @@ def main(argv: list[str] | None = None) -> int:
         from ogr_suprablock.api.batch_cli import main as batch
 
         return batch(args[1:])
+    if args[:1] == ["--opengl-probe"] and len(args) == 2:  # spec 021, RF-20: the child a frozen program asks
+        from ogr_suprablock.gui.opengl_probe import probe_main
+
+        return probe_main(args[1])
     if args[:1] == ["--self-test"]:  # spec 021, RF-5: before the single instance, so it never goes to an open program
         from ogr_suprablock.gui.selftest import self_test_main
 

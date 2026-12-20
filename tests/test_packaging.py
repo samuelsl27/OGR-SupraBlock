@@ -416,6 +416,62 @@ def test_rf16_both_installers_use_the_images():
     assert variables["WixUIBannerBmp"] == "$(var.BannerBmp)" and variables["WixUIDialogBmp"] == "$(var.DialogBmp)"
 
 
+# ------------------------------------------------------------ RF-20: OpenGL asked to a child in a frozen program
+
+_NO_GL = "import sys; open(sys.argv[1], 'w').write('VTK has no OpenGL 3.2 off screen here\\n'); sys.exit(1)"
+
+
+def _asked(command):
+    """What ``opengl_probe.check`` says as a frozen program with ``command`` as its child, and whether painting is
+    then allowed; everything put back after (rule 5)."""
+
+    from ogr_coreblock.ui.view3d.scene import rendering_allowed, set_rendering_allowed
+
+    from ogr_suprablock.gui import opengl_probe
+
+    before = rendering_allowed()
+    opengl_probe.forget()
+    try:
+        answer = opengl_probe.check(frozen=True, command=command)
+        return answer, rendering_allowed(), opengl_probe.check(frozen=True, command=["no-such-program"])
+    finally:
+        set_rendering_allowed(before)
+        opengl_probe.forget()
+
+
+def test_rf20_outside_a_frozen_program_nothing_is_asked_nor_changed():
+    from ogr_coreblock.ui.view3d.scene import rendering_allowed
+
+    from ogr_suprablock.gui import opengl_probe
+
+    before = rendering_allowed()
+    assert opengl_probe.check(frozen=False, command=["no-such-program"]) is None
+    assert rendering_allowed() == before
+
+
+def test_rf20_a_child_that_cannot_paint_forbids_painting_and_says_why_once():
+    answer, allowed, again = _asked([sys.executable, "-c", _NO_GL])
+    assert answer == (False, "VTK has no OpenGL 3.2 off screen here") and allowed is False
+    assert again == answer  # asked once per process
+    answer, allowed, _ = _asked([sys.executable, "-c", "import os; os._exit(5)"])  # it ends without a word
+    assert answer[0] is False and "5" in answer[1] and allowed is False
+
+
+def test_rf20_the_child_of_the_program_says_what_the_core_says_here():
+    """The program's own child (``--opengl-probe``) runs the core's test: on this computer it answers as the core's
+    child does, and painting stays allowed when it can paint."""
+
+    from ogr_coreblock.ui.view3d.scene import rendering_available, rendering_reason
+
+    answer, allowed, _ = _asked([sys.executable, "-m", "ogr_suprablock", "--opengl-probe"])
+    assert answer[0] == rendering_available(), (answer, rendering_reason())
+    assert allowed is answer[0]
+    main = (ROOT / "ogr_suprablock" / "__main__.py").read_text(encoding="utf-8")
+    assert main.index('"--opengl-probe"') < main.index("single_instance.forward")
+    controller = (ROOT / "ogr_suprablock" / "gui" / "views" / "controller.py").read_text(encoding="utf-8")
+    assert controller.count("opengl_probe.check()") == 2  # before VTK, in the thread and on the window's own load
+
+
 # ------------------------------------------------------------ RF-19: the downloads in the READMEs
 
 

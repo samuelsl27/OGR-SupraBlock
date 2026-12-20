@@ -148,6 +148,14 @@ Instaladores:
 - **RF-19** (ubicuo): EL SISTEMA tendrá una sección de descargas en los dos
   README, que dice qué archivo elegir, que no están firmados y qué aviso dará
   SmartScreen.
+- **RF-20** (no deseado): SI el equipo no da OpenGL 3.2 (una máquina virtual,
+  un escritorio remoto, un Windows sin controlador de la tarjeta gráfica),
+  ENTONCES EL SISTEMA congelado abrirá igual y la vista 3D dirá por qué no
+  dibuja, como la instalación con pip, en vez de cerrarse. (Cambio del
+  2026-12-20, al validar en GitHub Actions: el ejecutable se cerraba al pintar
+  la vista 3D en su Windows sin OpenGL 3.2. Decisión de la propietaria del
+  2026-12-20: copia local en SupraBlock hasta que OGR-CoreBlock lo haga, y
+  petición a OGR-CoreBlock.)
 
 ## Requisitos no funcionales
 
@@ -229,6 +237,8 @@ Lista de comprobación (se marca al validar):
   con pip (`ogr-suprablock-mcp`, `ogr-suprablock-batch`).
 - Actualización automática o aviso de versión nueva; publicar en PyPI.
 - Correr la suite de tests en la integración continua.
+- Dar OpenGL por software (Mesa) al ejecutable para que dibuje la vista 3D en un
+  equipo sin OpenGL 3.2: RF-20 solo evita que se cierre y dice por qué.
 
 ## Criterios de finalización
 
