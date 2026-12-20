@@ -18,6 +18,7 @@
 | **Inno Setup y WiX como en OGR Data** (`.iss` en UTF-8 con BOM, `.wxs`, `.wxl`, `msi_tools.py` y `branding.py` adaptados), con identificadores propios: `AppId` `AC7F554F-…`, `UpgradeCode` `4485EA44-…` (y el espacio de nombres del `ProductCode` de cada versión), `ProgId` `OGRSupraBlock.Project`, extensión `.ogrsb`. | Compartir los de OGR Data: un instalador desinstalaría el otro programa. | RF-7 a RF-16 |
 | **`check_installers.py`** el de OGR Data con el título de la ventana de SupraBlock («nombre — OGR SupraBlock»), la clave de ajustes de `ogr_ui` (`OpenGeoRock Suite\OGR SupraBlock`), un proyecto calculado y guardado con la API, y una parada si el programa está abierto (el doble clic iría a él por la única instancia). | Cerrar el programa abierto: es del usuario. | RF-17 |
 | **El workflow de release solo en Windows y sin la suite**: etiqueta = versión y notas existentes; congela, autocomprueba, construye y comprueba los instaladores en los dos modos; publica solo con etiqueta. La suite se corre en el PC de desarrollo antes de la etiqueta (sus tests de validación leen `../Referencias/`, regla 9). | Correr la suite en la integración continua: fallarían los tests de validación sin sus casos, y saltarlos daría una suite verde que no valida nada. | RF-2, RF-3, RF-17 |
+| **RF-20, copia local de la prueba de OpenGL** (`gui/opengl_probe.py`): en un programa congelado, antes de importar la vista 3D (en el hilo de fondo y en la carga directa), el programa se lanza a sí mismo con `--opengl-probe INFORME`, que ejecuta la prueba de OGR-CoreBlock (`scene.PROBE`) y escribe lo que imprime (un `.exe` sin consola no tiene salida estándar); si no dice `ok`, `set_rendering_allowed(False)` y la vista dice por qué. Una vez por proceso. Fuera de un programa congelado no hace nada. Se quita cuando OGR-CoreBlock lo haga (petición del 2026-12-20). La autocomprobación, en un equipo sin OpenGL 3.2, comprueba que VTK carga y que la vista lo dice. | Arreglarlo en OGR-CoreBlock: es su sitio, pero no se toca desde aquí (AGENTS.md) y la release no puede esperar (decisión de la propietaria). Llevar Mesa en el ejecutable: 60 MB más y otro riesgo, para dibujar donde hoy no se dibuja con pip tampoco. | RF-20 |
 | **Python 3.12** en el workflow, el del PC de desarrollo. | 3.13, como OGR Data: el ejecutable publicado no sería el probado aquí. | RF-2 |
 
 ## Capas y archivos
@@ -27,6 +28,7 @@
 | — | `ogr_suprablock/__init__.py` | versión 0.1.0 |
 | — | `ogr_suprablock/__main__.py` | `--self-test` antes de la única instancia |
 | gui | `gui/selftest.py` (nuevo) | la autocomprobación |
+| gui | `gui/opengl_probe.py` (nuevo), `gui/views/controller.py` | la prueba de OpenGL del programa congelado (RF-20) |
 | — | `pyproject.toml` | extra `build` |
 | packaging | `build.py`, `launcher.py`, `ogr-suprablock.spec`, `check_installers.py`, `README.txt`, `THIRD-PARTY-NOTICES.md` (nuevos) | congelar, empaquetar, comprobar |
 | packaging | `windows/ogr-suprablock.iss`, `windows/ogr-suprablock.wxs`, `windows/en-US.wxl`, `windows/es-ES.wxl`, `windows/msi_tools.py`, `windows/branding.py` (nuevos) | los instaladores |
@@ -39,4 +41,6 @@
 su propio proceso y un fallo que se dice sin ocultar los demás (RF-5), lo que el `.spec` y el lanzador declaran (RF-4,
 RF-6), los documentos (RF-18), el guion de Inno y el paquete de WiX (RF-7 a RF-15, RF-18), la transformación de idioma
 del `.msi` (RF-8), las imágenes de los asistentes (RF-16) y las descargas de los README (RF-19). El ejecutable y los
-instaladores reales: `build.py` (RF-6) y `check_installers.py` (RF-17), en este PC y en el workflow.
+instaladores reales: `build.py` (RF-6) y `check_installers.py` (RF-17), en este PC y en el workflow. RF-20: el hijo
+que no dibuja (o que se cae sin decir nada) prohíbe pintar, una sola vez; el hijo del programa responde aquí lo mismo
+que el del núcleo; y, congelado, en el Windows sin OpenGL 3.2 de GitHub Actions.

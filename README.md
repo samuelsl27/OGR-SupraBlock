@@ -14,7 +14,7 @@ loads, seismic, rock support, sensitivity, probabilistic, persistence and
 bench-design analyses. Written in Python, readable, tested and free.
 
 [![status](https://img.shields.io/badge/version-0.1.0-orange)](#where-it-is-reliable-and-where-not-yet)
-[![tests](https://img.shields.io/badge/tests-1546%20passing-brightgreen)](#tests)
+[![tests](https://img.shields.io/badge/tests-1549%20passing-brightgreen)](#tests)
 [![specs](https://img.shields.io/badge/specs-20%20of%2021%20done-blue)](#how-it-is-built)
 [![validation](https://img.shields.io/badge/published%20FS-164%20of%20164-brightgreen)](#validation)
 [![licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
@@ -448,7 +448,7 @@ every action is reachable from a menu and from the command search, every
 Python file carries its SPDX licence header, and no versioned file names the
 reference program or its company.
 
-At this commit: **1546 tests passed, 0 failed**, 1 skipped on purpose (it only
+At this commit: **1549 tests passed, 0 failed**, 1 skipped on purpose (it only
 runs when the installed core is not the pinned one), in 191 files; about
 45,000 lines of program and 38,000 of tests; the full suite takes about 10
 minutes with 8 processes on the development PC.

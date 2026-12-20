@@ -13,8 +13,8 @@ Without a screen, it checks what a frozen executable can lose on the way:
   nothing of processes that did not start (spec 012; a frozen program has to start its processes itself);
 * ``project``: a project saved in a folder with spaces and an accent opens again with the same model (spec 001);
 * ``icons``: the icon set of spec 020;
-* ``window``: Qt's Spanish catalogue loads, and a project window opens with its views (the 3D view is VTK's) and
-  closes;
+* ``window``: Qt's Spanish catalogue loads, and a project window opens with its views (the 3D view is VTK's), draws
+  the 3D view and closes; on a computer without OpenGL 3.2, the view loads and says it cannot draw (RF-20);
 * ``report``: the report of the default project is written as a PDF (spec 016).
 
 It writes a JSON report and returns 0 when every check passes, 1 when one fails. The settings go to a temporary
@@ -132,6 +132,7 @@ def _check_window() -> str:
     from PySide6.QtCore import QLibraryInfo, QTranslator
     from PySide6.QtWidgets import QApplication
 
+    from ogr_suprablock.gui import opengl_probe
     from ogr_suprablock.gui.app import SupraBlockApp, preferences
     from ogr_suprablock.i18n import install
 
@@ -155,10 +156,18 @@ def _check_window() -> str:
         pane = next((p for p in window.views.panes() if p.view is not None), None)
         if pane is None:
             raise AssertionError("no 3D view in the window")
+        title = window.windowTitle()
+        from ogr_coreblock.ui.view3d.scene import rendering_available, rendering_reason
+
+        if not rendering_available():  # RF-20: a computer without OpenGL 3.2; the view says so instead of drawing
+            if "OpenGL 3.2" not in pane.view.canvas.message():
+                raise AssertionError("no OpenGL 3.2 here, and the 3D view does not say so")
+            answer = opengl_probe.check()
+            why = (answer[1] if answer else "") or rendering_reason()
+            return f"{title!r}, 3D view loaded, not drawn: no OpenGL 3.2 here ({why})"
         picture = pane.view.render_image(320, 240)
         if picture.isNull() or len({picture.pixel(x, y) for x in range(0, 320, 16) for y in range(0, 240, 16)}) < 2:
             raise AssertionError("the 3D view drew an empty picture")
-        title = window.windowTitle()
     finally:
         window.closing_quietly = True
         window.close()

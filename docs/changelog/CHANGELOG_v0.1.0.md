@@ -67,12 +67,15 @@ macOS and Linux: from the source code, for now.
     - the setup program takes `/VERYSILENT` with `/ALLUSERS` or `/CURRENTUSER`.
 - **Its own icon** (spec 020) in the windows, the taskbar, the installers and
   the `.ogrsb` files.
+- **Without 3D graphics** (a virtual machine, a remote desktop, a Windows
+  without the graphics driver): the program opens and works, and the 3D view
+  says it cannot draw because the computer gives no OpenGL 3.2.
 - **A self-test of the program**: `"OGR SupraBlock.exe" --self-test report.json`
   checks, without opening a window, the classic wedge of Hoek and Bray (1981),
   a probabilistic analysis in parallel processes, saving and opening a project,
   the icons, the window with its 3D view and the PDF report. Every release is
   checked this way before it is published.
-- **1546 tests** pass on the development PC (the suite reads private
+- **1549 tests** pass on the development PC (the suite reads private
   verification cases, so it does not run in the release workflow).
 
 No warranty, as the licence says: check the results with an independent
@@ -139,13 +142,16 @@ macOS y Linux, desde el código fuente por ahora.
   y `/ALLUSERS` o `/CURRENTUSER`.
 - **Su icono** (spec 020) en las ventanas, la barra de tareas, los
   instaladores y los archivos `.ogrsb`.
+- **Sin gráficos 3D** (una máquina virtual, un escritorio remoto, un Windows
+  sin el controlador de la tarjeta gráfica): el programa abre y funciona, y la
+  vista 3D dice que no puede dibujar porque el equipo no da OpenGL 3.2.
 - **Una autocomprobación del programa**:
   `"OGR SupraBlock.exe" --self-test informe.json` comprueba, sin abrir
   ventana, la cuña clásica de Hoek y Bray (1981), un análisis probabilístico
   en procesos en paralelo, guardar y abrir un proyecto, los iconos, la ventana
   con su vista 3D y el informe en PDF. Cada versión se comprueba así antes de
   publicarse.
-- **1546 tests** en verde en el PC de desarrollo (la suite lee casos de
+- **1549 tests** en verde en el PC de desarrollo (la suite lee casos de
   verificación privados, así que no corre en el flujo de publicación).
 
 Sin garantía, como dice la licencia: contrasta los resultados con un cálculo

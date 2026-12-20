@@ -11,7 +11,7 @@
 
 ## Validación (2026-12-20)
 
-Suite entera (`tests/_runner.py`, sin `--dev-core`, núcleo `v0.1.19` instalado, en paralelo): **Passed: 1546
+Suite entera (`tests/_runner.py`, sin `--dev-core`, núcleo `v0.1.19` instalado, en paralelo): **Passed: 1549
 Failed: 0 Skipped: 1** (el omitido es el del runner con `--dev-core`); los 26 tests de tiempos, al final y solos,
 pasaron.
 

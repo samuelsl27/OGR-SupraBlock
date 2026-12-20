@@ -15,13 +15,16 @@
   - Hecho cuando: `check_installers.py --scope user` termina con «all checks passed».
 - [x] **T6** El workflow de release, las notas de la v0.1.0 y las descargas de los README — RF-2, RF-3, RF-19
   - Hecho cuando: `test_rf2_*`, `test_rf3_*` y `test_rf19_*` en verde; la suite entera en verde.
+- [x] **T8** RF-20: la prueba de OpenGL del programa congelado en un proceso hijo (`gui/opengl_probe.py`,
+  `--opengl-probe`), la autocomprobación sin OpenGL 3.2 y la petición a OGR-CoreBlock — RF-20
+  - Hecho cuando: `test_rf20_*` en verde; el workflow, a mano, pasa en el Windows de GitHub.
 - [ ] **T7** Publicar: merge a `main`, push, etiqueta `v0.1.0`; el workflow comprueba los instaladores en los dos
   modos y crea la release — RF-2, RF-17
   - Hecho cuando: la release v0.1.0 existe en GitHub con los tres archivos y sus notas.
 
 ## Validación (2026-12-20)
 
-Suite entera (`tests/_runner.py`, sin `--dev-core`, núcleo `v0.1.19` instalado, en paralelo): **Passed: 1546
+Suite entera (`tests/_runner.py`, sin `--dev-core`, núcleo `v0.1.19` instalado, en paralelo): **Passed: 1549
 Failed: 0 Skipped: 1** (el omitido es el del runner con `--dev-core`); los 26 tests de tiempos, al final y solos,
 pasaron.
 
@@ -32,6 +35,10 @@ cuña de Hoek y Bray FS 1,7506, 200 muestras en 2 procesos iguales a las de uno,
 `check_installers.py --scope user`, desde una consola normal: «all checks passed» con los dos instaladores.
 
 Hallazgos de la validación, resueltos:
+
+- En GitHub Actions (ejecución 50629529583, a mano) el ejecutable congelado se cerró al pintar la vista 3D: su
+  Windows no da OpenGL 3.2 y, congelado, OGR-CoreBlock lo pregunta en el propio proceso. Pasaría igual en una máquina
+  virtual o un escritorio remoto. RF-20 y T8 (copia local; petición a OGR-CoreBlock).
 
 - La primera congelación no abría la ventana: `ogr_coreblock.ui` busca `pyvistaqt` con `find_spec` y nadie lo importa
   antes; lo encontró la autocomprobación. Va en los módulos ocultos del `.spec`.
@@ -61,3 +68,4 @@ Hallazgos de la validación, resueltos:
 | RF-17 | `check_installers.py --scope user` en este PC; los dos modos en el workflow | Cumple |
 | RF-18 | `test_packaging.py::test_rf18_*`; `check_installers.py` (los tres documentos junto al programa) | Cumple |
 | RF-19 | `test_packaging.py::test_rf19_both_readmes_say_what_to_download` | Cumple |
+| RF-20 | `test_packaging.py::test_rf20_*`; el ejecutable congelado en el Windows de GitHub Actions, sin OpenGL 3.2 (T8) | Cumple en los tests; el workflow, en T8 |
