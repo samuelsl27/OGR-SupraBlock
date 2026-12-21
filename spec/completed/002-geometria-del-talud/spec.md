@@ -11,6 +11,9 @@
 > **Cambiada por R01-29 (2026-12-18)**: un buzamiento negativo de la cara superior se sigue rechazando (RF-16), pero
 > el mensaje (API, fichero, lotes) dice cómo se escribe, en positivo y con la dirección girada 180°, y el diálogo lo
 > dice y ofrece un botón que lo escribe así; el campo conserva el número fuera de rango con OGR-CoreBlock `v0.1.18`.
+> **Cambiada por R02-04 (2026-12-21)**: la longitud automática son 25 unidades de longitud del proyecto (25 ft en
+> imperial, como el programa de referencia), guardada en `slope.automatic_length` (formato 22); el diálogo y el
+> informe la dicen en esas unidades.
 
 ## Dependencias
 

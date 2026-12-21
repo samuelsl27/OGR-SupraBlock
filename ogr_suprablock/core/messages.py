@@ -38,9 +38,13 @@ MESSAGES: dict[str, str] = {
                   "with a later OGR SupraBlock",
     "file.no_conversion": "There is no conversion from format version {found}",
     "file.converted": "Converted from format {old} to {new}; it will be saved in {new}",
-    # review R01-25, RF-5
+    # review R01-25, RF-5 (review R02-04, RF-2: the length in the units of the project)
     "file.automatic_length": "The slope length is automatic: the planar failure and the toppling are now computed with "
-                             "25 m of slope, no longer per metre; the results saved are computed again",
+                             "{length} of slope, no longer per metre; the results saved are computed again",
+    # review R02-04, RF-4
+    "file.automatic_length_units": "The slope length is automatic: the planar failure and the toppling are now "
+                                   "computed with {length} of slope, 25 in the unit of length of the project, no "
+                                   "longer with {old}; the results saved are computed again",
     "file.cannot_read": "{name} cannot be opened: {reason}",
     "file.cannot_write": "{name} cannot be saved: {reason}",
     "file.changed_on_disk": "{name} has changed on disk since it was opened or saved",
@@ -243,6 +247,9 @@ MESSAGES: dict[str, str] = {
     "slope.no_crest": "The slope face and the upper face are parallel: they have no crest and do not form a slope",
     "slope.not_a_slope": "The slope face rises from the crest: the upper face dips more than the slope face in "
                          "its direction, and the two faces do not form a slope",
+    # review R02-04, RF-1
+    "slope.automatic_length_given": "{path}: the automatic length follows the unit system of the project (25 of its "
+                                    "unit of length); it is not given",
     # the water (spec 007, RF-3, RF-13)
     "water.surface_points": "{path}: a phreatic surface needs two points or more, not {found}",
     "water.surface_order": "{path}: the x of each point of the phreatic surface must be greater than that of the "
@@ -271,6 +278,9 @@ MESSAGES: dict[str, str] = {
     "import.nothing": "Nothing would be imported with these options",
     # settings (RF-23, RF-24)
     "settings.no_analysis": "{path}: at least one analysis must be active",
+    # review R02-04, RF-3
+    "settings.automatic_length": "The slope length is automatic: the planar failure and the toppling are now computed "
+                                 "with {length} of slope, 25 in the new unit of length, no longer with {old}",
     # the design standard (spec 004, RF-17)
     "settings.standard_changed": "{path}: the factors of the predefined standard «{name}» cannot be changed",
     "settings.factor_invalid": "{path}: a partial factor must be a finite positive number, not {found}",

@@ -10,7 +10,12 @@ spec 010 brings the user's (display options).
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from ogr_coreblock.units import DEFAULT_SYSTEM, Quantity, UnitSystem
+from ogr_coreblock.units.convert import from_internal, to_internal
+
+from ogr_suprablock.core.slope.model import AUTOMATIC_LENGTH
 
 #: the keys a project file may name, in the order of the dialog of the reference programs
 UNIT_KEYS: tuple[str, ...] = tuple(system.key for system in UnitSystem)
@@ -57,3 +62,55 @@ def unit_list(units: str) -> list[tuple[str, str]]:
 
     chosen = system(units)
     return [(name, chosen.symbol(q)) for q, name in LISTED.items()]
+
+
+def short(value: float, quantity_name: str | Quantity, units: str) -> str:
+    """An internal ``value`` written in the system ``units`` with six significant figures at most and no zeros after
+    them, and its unit («25 ft», «82.021 ft»): for a datum the program sets, such as the automatic length (review
+    R02-04, RF-2), and not for the numbers of the user, which take the decimals of the display."""
+
+    q = quantity(quantity_name)
+    chosen = system(units)
+    converted = float(from_internal(float(value), q, chosen))
+    return f"{float(f'{converted:.6g}'):g} {chosen.symbol(q)}"
+
+
+def automatic_length(units: str) -> float:
+    """The automatic slope length (m) of a project in the system ``units``: :data:`AUTOMATIC_LENGTH` of its unit of
+    length, 25 m or 25 ft = 7.62 m (review R02-04, RF-1), with the factors of OGR-CoreBlock 012."""
+
+    return float(to_internal(AUTOMATIC_LENGTH, Quantity.LENGTH, system(units)))
+
+
+def fit_automatic_length(project):
+    """``project`` with the automatic length of its unit system in its slope (review R02-04, RF-1); the same value when
+    it already has it. The calculation layer does not convert units: the API calls this wherever the unit system of a
+    project is chosen (a new project, a change of units, a file opened). A project written by the core without the API
+    keeps the length it was given until it is opened through it."""
+
+    if "slope" not in project.sections:
+        return project
+    slope = project.section("slope")
+    length = automatic_length(project.units)
+    if slope.automatic_length == length:
+        return project
+    return project.with_section("slope", replace(slope, automatic_length=length))
+
+
+def length_change(before, after) -> tuple[str, str] | None:
+    """(new, old) automatic length written, when the slope of ``after`` has the automatic length, it is not the one of
+    ``before`` and the planar failure or the toppling, which take it, are active (review R02-04, RF-3, RF-4); None
+    otherwise. The new one is written in the units of ``after``, the old one in those of ``before``, and in metres too
+    when the unit of length is another one."""
+
+    if "slope" not in after.sections or "settings" not in after.sections:
+        return None
+    old, new = before.section("slope").automatic_length, after.section("slope").automatic_length
+    if old == new or not after.section("slope").face.use_default_length:
+        return None
+    if not any(key in after.section("settings").active() for key in ("planar", "toppling")):
+        return None
+    old_text = short(old, Quantity.LENGTH, before.units)
+    if system(before.units).symbol(Quantity.LENGTH) != "m":
+        old_text += f" ({short(old, Quantity.LENGTH, DEFAULT_SYSTEM.key)})"
+    return short(new, Quantity.LENGTH, after.units), old_text

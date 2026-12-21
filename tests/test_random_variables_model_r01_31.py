@@ -97,15 +97,15 @@ def test_t1_the_distributions_go_to_the_file_and_come_back():
 
 
 def test_t1_a_file_of_version_20_opens_without_them_and_its_results_stay_current():
-    """RF-5: the sample of version 20 opens converted, without any distribution, as the model of the sample of version
-    21; and a probabilistic project with its results, written as version 20 wrote it (without the new keys), opens
-    with its results current: the fingerprint is the one it was written with."""
+    """RF-5: the sample of version 20 opens converted, without any distribution, as the model of the current sample
+    (version 22 since R02-04); and a probabilistic project with its results, written as version 20 wrote it (without
+    the new keys), opens with its results current: the fingerprint is the one it was written with."""
 
     from ogr_suprablock.core.project.compute import compute
 
     with analyses():
         old = fileformat.from_bytes((DATA / "format_v20.ogrsb").read_bytes(), UNIT_KEYS)
-        current = fileformat.from_bytes((DATA / "format_v21.ogrsb").read_bytes(), UNIT_KEYS)
+        current = fileformat.from_bytes((DATA / "format_v22.ogrsb").read_bytes(), UNIT_KEYS)
     assert old.converted_from == 20 and current.converted_from is None
     assert all(f.spacing_stats is None for f in old.project.section("joints").families)
     assert all(not p.distributions for p in old.project.section("support").bolt_properties)

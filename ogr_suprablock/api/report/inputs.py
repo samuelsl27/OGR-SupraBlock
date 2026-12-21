@@ -307,8 +307,10 @@ def slope(ctx: Context) -> str:
     row("dip_direction", ctx.number(face["dip_direction"], "angle"))
     row("height", ctx.number(face["height"], "length"))
     row("overhanging", ctx.yes(face["overhanging"]))
-    # review R01-25, RF-2: the automatic length says the 25 m it gives the planar failure and the toppling
-    row("length", t(SLOPE_LABELS["length_automatic"]) if face["use_default_length"]
+    # review R01-25, RF-2: the automatic length says the length it gives the planar failure and the toppling (review
+    # R02-04, RF-2: 25 of the unit of length of the project)
+    automatic = unit_systems.short(data["automatic_length"], "length", ctx.units)
+    row("length", t(SLOPE_LABELS["length_automatic"]).format(length=automatic) if face["use_default_length"]
         else ctx.number(face["length"], "length"))
     group("upper_face")
     row("dip", ctx.number(upper["dip"], "angle"))

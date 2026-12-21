@@ -611,13 +611,13 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
                   for i in range(len(areas))]
     # the loads of each block (spec 008, RF-6, RF-10, RF-13), with the partial factors of the standard
     loads = toppling_loads(options.loads, section, design, geometry.back_vector, geometry.facing_vector,
-                           analysis_length(slope.face), options.standard, geometry)  # R01-25: 25 m if automatic
+                           analysis_length(slope), options.standard, geometry)  # R01-25, R02-04
     if any(loads.forces):
         forces = [list(forces[i] if forces else []) + [(f.fx, f.fz, f.x, f.z) for f in loads.forces[i]]
                   for i in range(len(areas))]
     # the bolts of each block (spec 009, RF-13, RF-14), per metre of slope
     bolts = toppling_bolts(options.support, section, geometry, slope.origin,
-                           analysis_length(slope.face), options.bolt_force_couple,
+                           analysis_length(slope), options.bolt_force_couple,
                            options.standard)
     if any(bolts.forces):
         forces = [list(forces[i] if forces else []) + [(f.fx, f.fz, f.x, f.z) for f in bolts.forces[i]]
@@ -656,7 +656,7 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
         if limited != "upper" and min(topple, slide) <= fs * (1.0 + 1e-9):
             modes[i] = TOPPLING if topple <= slide else SLIDING
 
-    length = analysis_length(slope.face)
+    length = analysis_length(slope)
     out_blocks, thrust_line = [], []
     above = set()  # R01-04, RF-2: «joint» and «base» when their angle of Barton-Bandis passes 70° at the limit state
     sin, cos = blocks.sin, blocks.cos
@@ -775,7 +775,7 @@ def toppling_results(slope: Slope, joints: Joints, options: TopplingOptions = To
 
     geometry = slope_geometry(slope)
     summary = {"generation": options.generation, "model": options.model,
-               "slope_length": analysis_length(slope.face),  # review R01-25, RF-2: the length used, 25 m if automatic
+               "slope_length": analysis_length(slope),  # R01-25, R02-04: the length used
                "over_design": bool(options.standard.over_design), "orientations": [], "skipped": [],
                "critical": None, "min_fs": None, "limited": None, "reason": None,
                "problems": [p.as_dict() for p in geometry.problems],

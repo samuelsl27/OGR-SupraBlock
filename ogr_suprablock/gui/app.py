@@ -285,11 +285,13 @@ class SupraBlockApp:
                 self.activate(window)
             else:
                 window = self._show(summary["project_id"])
+                texts = []
                 if "converted" in summary:
-                    converted = say("file.converted", **summary["converted"]["fields"])
-                    texts = [text_of(converted)]
-                    if "automatic_length" in summary:  # review R01-25, RF-5: the results change, said longer
-                        texts.append(text_of(say("file.automatic_length")))
+                    texts.append(text_of(say("file.converted", **summary["converted"]["fields"])))
+                if "automatic_length" in summary:  # review R01-25, RF-5; R02-04, RF-4: the results change, said longer
+                    said = summary["automatic_length"]
+                    texts.append(text_of(say(said["code"], **said["fields"])))
+                if texts:
                     window.statusBar().showMessage(" ".join(texts), 15000 * len(texts))
                 window.changed()
             self.add_recent(path)

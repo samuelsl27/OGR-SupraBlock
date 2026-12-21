@@ -13,10 +13,15 @@ ES: dict[str, str] = {
     "There is no conversion from format version {found}": "No hay conversión desde la versión {found} del formato",
     "Converted from format {old} to {new}; it will be saved in {new}":
         "Convertido del formato {old} al {new}; se guardará en el {new}",
-    "The slope length is automatic: the planar failure and the toppling are now computed with 25 m of slope, no "
+    "The slope length is automatic: the planar failure and the toppling are now computed with {length} of slope, no "
     "longer per metre; the results saved are computed again":
-        "La longitud del talud es automática: la plana y el vuelco se calculan ahora con 25 m de talud, ya no por "
+        "La longitud del talud es automática: la plana y el vuelco se calculan ahora con {length} de talud, ya no por "
         "metro; los resultados guardados se calculan de nuevo",
+    # review R02-04, RF-4
+    "The slope length is automatic: the planar failure and the toppling are now computed with {length} of slope, 25 "
+    "in the unit of length of the project, no longer with {old}; the results saved are computed again":
+        "La longitud del talud es automática: la plana y el vuelco se calculan ahora con {length} de talud, 25 en la "
+        "unidad de longitud del proyecto, ya no con {old}; los resultados guardados se calculan de nuevo",
     "{name} cannot be opened: {reason}": "{name} no se puede abrir: {reason}",
     "{name} cannot be saved: {reason}": "{name} no se puede guardar: {reason}",
     "{name} has changed on disk since it was opened or saved":
@@ -230,6 +235,10 @@ ES: dict[str, str] = {
     "the two faces do not form a slope":
         "La cara del talud sube desde la cresta: la cara superior buza más que la cara del talud en su "
         "dirección y las dos caras no forman un talud",
+    # review R02-04, RF-1
+    "{path}: the automatic length follows the unit system of the project (25 of its unit of length); it is not given":
+        "{path}: la longitud automática sigue al sistema de unidades del proyecto (25 de su unidad de longitud); no "
+        "se da",
     # what a value is (the fields of the message above)
     "an object": "un objeto",
     "a list": "una lista",
@@ -279,6 +288,11 @@ ES: dict[str, str] = {
     "{path}: a design standard needs a name": "{path}: una norma de diseño necesita un nombre",
     "{path}: there is already a design standard called «{name}»": "{path}: ya hay una norma de diseño llamada «{name}»",
     "{path}: at least one analysis must be active": "{path}: al menos un análisis debe estar activo",
+    # review R02-04, RF-3
+    "The slope length is automatic: the planar failure and the toppling are now computed with {length} of slope, 25 "
+    "in the new unit of length, no longer with {old}":
+        "La longitud del talud es automática: la plana y el vuelco se calculan ahora con {length} de talud, 25 en la "
+        "nueva unidad de longitud, ya no con {old}",
     # the calculation
     "{analysis}: the calculation failed: {reason}": "{analysis}: el cálculo ha fallado: {reason}",
     "The calculation was cancelled: the results shown are out of date":

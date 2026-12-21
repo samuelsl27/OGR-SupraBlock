@@ -209,7 +209,7 @@ def planar_blocks(slope: Slope, geometry: SlopeGeometry, joints: Sequence[tuple[
     back = np.asarray(geometry.back_vector, dtype=float)
     origin = np.asarray(slope.origin, dtype=float)
     height = slope.face.height
-    length = analysis_length(slope.face)  # review R01-25, RF-2: 25 m with an automatic length
+    length = analysis_length(slope)  # review R01-25, RF-2; R02-04: the automatic length if so
     tolerance = _ON * max(height, 1.0)
 
     # the toe at each end of the length: H below the crest, on the face, perpendicular to the crest

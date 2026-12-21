@@ -855,8 +855,12 @@ class MainWindow(QMainWindow):
             minutes = samples * self.SECONDS_PER_SAMPLE / workers() / 60.0
             if not questions.ask_many_samples(self, samples, minutes):
                 return
-        if self.run("settings_set", compute=False, **values) is not None:
+        summary = self.run("settings_set", compute=False, **values)
+        if summary is not None:
             self.changed()
+            if "automatic_length" in summary:  # review R02-04, RF-3: the automatic length followed the units
+                said = summary["automatic_length"]
+                self.statusBar().showMessage(text_of(say(said["code"], **said["fields"])), 15000)
 
     # -------------------------------------------------------- Slope (spec 002, RF-13 to RF-22)
 

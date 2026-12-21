@@ -118,7 +118,8 @@ SLOPE_GROUPS: dict[str, str] = {
 SLOPE_LABELS: dict[str, str] = {
     "dip": "Dip", "dip_direction": "Dip direction", "height": "Height", "overhanging": "Overhanging",
     "length": "Slope length", "length_auto": "Automatic", "bench_width": "Bench width",
-    "length_automatic": "Automatic: 25 m in the planar failure and the toppling; the wedges are not limited",
+    # review R02-04, RF-2: the length in the units of the project («25 ft»)
+    "length_automatic": "Automatic: {length} in the planar failure and the toppling; the wedges are not limited",
     "inclination": "Overall base inclination", "exists": "Tension crack in the model",
     "distance": "Distance from the crest", "minimum_area": "Minimum area of the wedges",
     "unit_weight": "Unit weight",

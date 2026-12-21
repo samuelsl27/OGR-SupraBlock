@@ -32,6 +32,12 @@ def test_changing_the_system_keeps_every_internal_value_is_undone_and_leaves_res
         before = workspace.get(pid).project
         changed = call(workspace, "settings_set", project_id=pid, units="imperial_psf")
         after = workspace.get(pid).project
-        assert after.sections == before.sections and after.units == "imperial_psf"
+        # review R02-04: but for the automatic slope length, 25 ft now, which moves no result without its box
+        from dataclasses import replace
+
+        assert after.section("slope") == replace(before.section("slope"), automatic_length=7.62)
+        assert not after.section("slope").face.use_default_length
+        assert {k: v for k, v in after.sections.items() if k != "slope"} == \
+            {k: v for k, v in before.sections.items() if k != "slope"} and after.units == "imperial_psf"
         assert changed["modified"] and changed["out_of_date"] == [] and CALLS == ["wedge"]
         assert call(workspace, "undo", project_id=pid)["units"] == "metric_kpa"

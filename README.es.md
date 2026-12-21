@@ -339,7 +339,6 @@ El primero da un factor de seguridad **del lado inseguro**.
 |---|---|---|
 | **Bulón más empinado que el plano de deslizamiento con la eficiencia de orientación apagada** | La tracción de un bulón que se acorta se aplica a favor del deslizamiento: FS 0,81 donde lo correcto es 0,49 | Dejar la eficiencia de orientación activada (lo de por defecto) |
 | **Mallas de bulones en el vuelco** | La referencia cuenta dos veces las columnas de los extremos del talud (publica 1,333; OGR SupraBlock da 1,290, del lado seguro); en dos mallas de prueba las filas se reparten entre bloques con otra regla, aún no identificada | Revisar la fuerza en cada bloque en el detalle del vuelco |
-| **Unidades imperiales con la longitud automática** | La longitud automática son 25 m, no 25 pies: volúmenes ×3,28 y, con cargas o bulones, otro FS | En proyectos imperiales, dar la longitud del talud |
 | **Vuelco con FS > 1** | El modo de cada bloque depende del peso específico; falta el último bloque bajo la berma. El FS es correcto, los volúmenes por modo no | Leer el FS, no los volúmenes por modo |
 | **Agua en el vuelco** | La fuerza normal por bloque difiere hasta un 14 % de la referencia (el FS un 0,06 %); en estudio | — |
 | **Un bulón que no corta ningún bloque** | Bien no se aplica, pero nada lo dice | Comprobar la longitud del bulón con el bloque |
