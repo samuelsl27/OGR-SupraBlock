@@ -222,6 +222,8 @@ def used_keys() -> set[str]:
     keys |= set(result_ops.WAVINESS_TEXTS.values()) | {result_ops.TOPPLING_BLOCKS_NOTE}  # and RF-5
     # review R01-28, RF-2: the sentences that say why a toppling joint is at the lower limit
     keys |= set(result_ops.LOWER_LIMIT_TEXTS.values())
+    # R02-06, RF-3: the sentences that say what the mode of a toppling block is with the slope standing
+    keys |= set(result_ops.MODES_TEXTS.values())
     # R02-12: the table of the bolts of a block
     keys |= set(result_ops.BLOCK_BOLT_TEXTS.values())
     # review R01-23, RF-4: the titles of the dimensions of the 2D section

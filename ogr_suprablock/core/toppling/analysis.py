@@ -57,6 +57,12 @@ alone fails at the smaller of its toppling and sliding factors, in closed form. 
 the least of all, from 0.1 to 25, and says when it stopped at a limit. The block flexure toppling steps F by 0.01 to
 the first at which the toe fails instead, as the program of reference (R01-01, RF-5; ``_Blocks._stepped_fs``).
 
+**Limit state** (RF-17; R02-06): every group walked at the factor of safety of the joint gives the mode of each block,
+its forces and the volumes by mode, whatever that factor (above 1 too, as the program of reference). A block that needs
+less than a millionth of the forces of its equilibrium stands there and pushes nothing down: the search leaves F up to
+1e-9 past the root, and a block at its own limit then needs a remainder of that order, with either sign (R02-06, RF-1:
+problem 5 of the manual of verification of toppling, all its blocks at their limit of sliding at once).
+
 **Upslope toppling** (spec 008, RF-17; its decision 1): with external forces the blocks may turn the other way. As
 the theory of toppling of the program of reference checks it, a warning, not a factor: a group that reaches the last
 block is walked from its toe up, each block turning about the upper corner of its base under its weight, its external
@@ -142,6 +148,10 @@ _EVENT = 1e-9
 #: a change of the modes of the blocks is not followed closer than this (relative) where the toe holds on both sides:
 #: a window of failure narrower than it is not looked for (R02-03, RF-4)
 _WINDOW = 1e-6
+#: at the limit state, a block that needs less than this fraction of the forces acting on it stands (R02-06, RF-1): the
+#: search places F up to ``_EVENT`` (relative) past the root, where every block at its own limit needs a remainder of
+#: about that fraction of its forces, positive or not by chance; an absolute tolerance would change with the unit weight
+_SETTLE = 1e-6
 
 #: an external force on a block: (fx, fz) kN/m at the point (x, z) of the section (x into the slope from the
 #: toe, z up)
@@ -261,6 +271,19 @@ class _Row:
     across: float
 
 
+def _settled(need: float, drive: float, above: float, height: float, shear: float, width: float, resisting: float,
+             lever: float, along: float, across: float) -> bool:
+    """Whether a block that needs ``need`` > 0 kN at the limit state stands all the same (R02-06, RF-1): the need is less
+    than ``_SETTLE`` times the forces of its equilibrium, those along and across its base and the moments about its
+    pivot over the lever of the push from below (the terms of :func:`~ogr_suprablock.core.toppling.flexure.toppling_need`
+    and of the sliding need, in magnitude). Relative to them, the test is the same with every unit weight: without
+    cohesion, water or loads every force is proportional to it."""
+
+    moments = abs(drive) + abs(above * height) + abs(shear * width) + abs(resisting)
+    scale = abs(along) + abs(across) + (moments / lever if lever > 0.0 else 0.0)
+    return need <= _SETTLE * scale
+
+
 @dataclass(frozen=True)
 class _State:
     fails: bool
@@ -373,7 +396,8 @@ class _Blocks:
                 need, mode = topple, TOPPLING
             else:
                 need, mode = slide, SLIDING
-            if need <= 0.0:
+            if need <= 0.0 or (rows is not None and _settled(need, drives[i], above, height, shear, dx, resisting,
+                                                             lowers[i] if i > lo else heights[i], along, across)):
                 mode, passed = STABLE, 0.0
             else:
                 passed = need
@@ -426,7 +450,8 @@ class _Blocks:
                 need, mode = topple, failing
             else:
                 need, mode = slide, other
-            if need <= 0.0:
+            if need <= 0.0 or (rows is not None and _settled(need, centres[i] if bending[i] else drives[i], above,
+                                                             height, shear, dx, resisting, lever, along, across)):
                 mode, passed = STABLE, 0.0
             else:
                 passed = need

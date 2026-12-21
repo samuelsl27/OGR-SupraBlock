@@ -25,6 +25,7 @@ from ogr_suprablock.api.ops.results import (
     crack_note_of,
     favourable_names,
     lower_limit_note_of,
+    modes_note_of,
     result_details,
     results_table,
     toppling_blocks,
@@ -160,6 +161,9 @@ def results_summary(ctx: Context) -> str | None:
             lower = lower_limit_note_of(critical, ctx.t)  # review R01-28, RF-2
             if lower:
                 body.append(html.paragraph(lower, "note"))
+            modes = modes_note_of(analysis, critical, ctx.t)  # R02-06, RF-3
+            if modes:
+                body.append(html.paragraph(modes, "note"))
         if probabilistic is not None:
             if found["infinite"]:
                 body.append(html.paragraph(t(RESULT_TEXTS[_counted("infinite", found["infinite"])]).format(
@@ -214,6 +218,8 @@ def block_data(ctx: Context, viewed: Mapping | None = None) -> str | None:
             body.append(html.paragraph(details["waviness_note"], "note"))
         if details.get("lower_limit_note"):  # review R01-28, RF-2
             body.append(html.paragraph(details["lower_limit_note"], "note"))
+        if details.get("modes_note"):  # R02-06, RF-3
+            body.append(html.paragraph(details["modes_note"], "note"))
         if analysis in ("wedge", "planar") and any(i["key"] == "bolt_count" for i in details["items"]):
             bolts = block_bolts(ctx.workspace, ctx.project_id, analysis, block, ctx.t)  # R02-12, RF-4
             body.append(html.heading(3, bolts["title"]))
