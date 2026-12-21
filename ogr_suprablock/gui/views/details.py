@@ -89,6 +89,11 @@ class DetailsPanel(QWidget):
         self.lower_limit_note.setObjectName("lower_limit_note")
         self.lower_limit_note.setWordWrap(True)
         self.lower_limit_note.hide()
+        # R02-06, RF-3: with the slope standing or at the upper limit, what the mode of a toppling block is
+        self.modes_note = QLabel()
+        self.modes_note.setObjectName("modes_note")
+        self.modes_note.setWordWrap(True)
+        self.modes_note.hide()
         # R02-12, RF-1: the bolts that act on the block, with their sums (or why there is no row)
         self.bolts_title = QLabel()
         self.bolts_title.setObjectName("bolts_title")
@@ -117,6 +122,7 @@ class DetailsPanel(QWidget):
         layout.addWidget(self.crack_note)
         layout.addWidget(self.waviness_note)
         layout.addWidget(self.lower_limit_note)
+        layout.addWidget(self.modes_note)
         layout.addWidget(self.bolts_title)
         layout.addWidget(self.bolts, 1)
         layout.addWidget(self.bolts_summary)
@@ -148,6 +154,8 @@ class DetailsPanel(QWidget):
         self.waviness_note.setVisible(bool(self.waviness_note.text()))
         self.lower_limit_note.setText(details.get("lower_limit_note", "") if details else "")
         self.lower_limit_note.setVisible(bool(self.lower_limit_note.text()))
+        self.modes_note.setText(details.get("modes_note", "") if details else "")
+        self.modes_note.setVisible(bool(self.modes_note.text()))
         self._filter(self.search.text())
 
     def set_bolts(self, table: dict | None) -> None:

@@ -113,6 +113,15 @@ LOWER_LIMIT_TEXTS = {
                 "stand with its strengths multiplied by {times}",
 }
 
+#: R02-06, RF-3: the sentence that says what the mode of a toppling block is when the slope stands (factor of safety above
+#: 1) and when the factor of safety is at its upper limit (texts of the interface)
+MODES_TEXTS = {
+    "stable": "The slope stands: the mode of each block, and the volume and the weight that fail, are those of the limit "
+              "state, with the strengths divided by the factor of safety",
+    "upper": "The factor of safety reaches its upper limit, {highest}: no block is at limiting equilibrium; the mode of "
+             "each block is the one it has with the strengths divided by {highest}",
+}
+
 #: R02-12, RF-1, RF-1b: the title of the table of the bolts of a wedge or a planar block, the line of its sums and why it
 #: has no rows (texts of the interface; the values with their units)
 BLOCK_BOLT_TEXTS = {
@@ -202,6 +211,24 @@ def lower_limit_note_of(row: Mapping, translate: Translate | None = None) -> str
     return translate(LOWER_LIMIT_TEXTS[found["cause"]]).format(
         block=found["block"], mode=translate(mode_name(found["mode"])).lower(), lowest=f"{LOWEST:g}",
         times=f"{1.0 / LOWEST:g}", ratio=f"{ratio:.2f}" if ratio is not None else "")
+
+
+def modes_note_of(analysis: str, row: Mapping, translate: Translate | None = None) -> str:
+    """R02-06, RF-3: the sentence that says what the mode of the blocks of the toppling joint of ``row`` is when its
+    factor of safety is above 1 (those of the limit state, with the strengths divided by it) or at its upper limit (no
+    block at limiting equilibrium); empty otherwise, and for a wedge or a planar block."""
+
+    if analysis != "toppling":
+        return ""
+    fs, limited = row.get("fs"), row.get("limited")
+    translate = translate or _same
+    if limited == "upper":
+        from ogr_suprablock.core.toppling.analysis import HIGHEST
+
+        return translate(MODES_TEXTS["upper"]).format(highest=f"{HIGHEST:g}")
+    if limited is None and isinstance(fs, (int, float)) and fs > 1.0:
+        return translate(MODES_TEXTS["stable"])
+    return ""
 
 
 def _views(project) -> Views:
@@ -448,7 +475,9 @@ def result_details(workspace: Workspace, project_id: str, analysis: str, block_i
             "waviness_note": waviness_note_of(analysis, row, lambda angle: cell(
                 column("planar", "waviness"), angle, project.units, decimals, translate)[1], translate),
             # review R01-28, RF-2: at the lower limit of the toppling, which block fails, how and why
-            "lower_limit_note": lower_limit_note_of(row, translate)}
+            "lower_limit_note": lower_limit_note_of(row, translate),
+            # R02-06, RF-3: with the slope standing or at the upper limit, what the mode of a block is
+            "modes_note": modes_note_of(analysis, row, translate)}
 
 
 def _support_hidden(data: Mapping, row: Mapping) -> frozenset:
