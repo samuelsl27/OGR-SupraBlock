@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""R02-01: in the toppling, a spot bolt acts on the first block it enters from its head; a row of a pattern keeps the
-block under its head (R01-02).
+"""R02-01: in the toppling, a spot bolt acts on the first block it enters from its head; since R02-03, so does a row of
+a pattern (before, the block under its head, R01-02).
 
 The numbers are external (rule 1): the batch results of the program of reference (15 digits), whose name is not
 written (rule 9), for the spot bolt of its tutorial 4 of slopes (its step 6: 7097.7 kN, 225/15, 20 m; 0.740 published)
@@ -150,21 +150,22 @@ def test_step_6_of_tutorial_4():
     assert abs(data["min_fs"] - 0.740) < 5e-4
 
 
-# ------------------------------------------------------------ T1: a row of a pattern keeps its block
+# ------------------------------------------------------------ T1: a row of a pattern, as a spot bolt (R02-03)
 
 
-def test_a_row_of_a_pattern_keeps_the_block_under_its_head():
-    """RF-2: a row of a pattern 16 m down the face acts on block 2 (under its head), where the spot bolt at the same
-    place acts on block 3; the patterns of tutorial 4 (2.093 and 2.899) are in ``test_support_validation``."""
+def test_a_row_of_a_pattern_acts_on_the_first_block_it_enters_as_a_spot_bolt():
+    """RF-2, changed by R02-03 (RF-3): a row of a pattern 16 m down the face acts on block 3, the first it enters,
+    where the spot bolt at the same place acts, at the same point (before, on block 2, under its head); the patterns
+    of the program of reference are in ``test_toppling_pattern_r02_03``."""
 
     row = BoltPattern("b1", LENGTH, TREND_PLUNGE, 225.0, 15.0, horizontal_spacing=5.0, vertical_spacing=100.0,
                       vertical_offset=16.0)
     _, orientation = _toppling(_support(patterns=(row,)))
     [(index, force)] = _forces(orientation)
-    assert index == 1 and force["point"] == force["head"]
+    assert index == 2 and force["point"] != force["head"] and _inside(orientation, 2, force["point"])
     _, spot = _toppling(_support(_spot(16.0)))
-    [(other, _)] = _forces(spot)
-    assert other == 2
+    [(other, found)] = _forces(spot)
+    assert other == 2 and max(abs(a - b) for a, b in zip(found["point"], force["point"])) < 1e-9
 
 
 # ------------------------------------------------------------ T2: the section 2D and the 3D view

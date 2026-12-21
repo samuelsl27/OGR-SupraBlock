@@ -75,7 +75,13 @@ def test_tutorial_4_with_its_pattern_of_2_m():
     """The help of tutorial 4, §3.2: «the lowest Factor of Safety increased to 2.079 for Wedge Analysis, 1.015 for
     Planar Analysis and 2.093 for Toppling Analysis»; its figure of results gives each wedge (joints 1–3: 2.22, D
     3158.2 kN, R 7011.03 kN; 3–4: 2.079, 4715.43, 9803.09; 1–4: 2.432, 4072.99, 9904.42), ±0.0005 and ±0.005 kN
-    (decisions 2, 3 and 5)."""
+    (decisions 2, 3 and 5).
+
+    The toppling, changed by R02-03 (RF-3, decision of the owner of 2026-12-21): each row of the pattern acts on the
+    first block it enters, as in the batch results and the tables of blocks of the program of reference for its
+    tutorial on support optimisation; here the toe then fails first from F = 1.5703 to 1.5916, and again from 2.0931
+    (the 2.093 published, the same with the block under the head). The program of reference seems to step over that
+    window: 1.5703 is the first failure (RF-14 of spec 006)."""
 
     data = _tutorial_4(_pattern(2.0))
     wedges = {tuple(w["joints"]): w for w in data["wedge"]["wedges"]}
@@ -85,7 +91,7 @@ def test_tutorial_4_with_its_pattern_of_2_m():
         assert abs(wedge["fs"] - fs) < 5e-4, (joints, wedge["fs"])
         assert abs(wedge["driving_force"] - driving) < 5e-3 and abs(wedge["resisting_force"] - resisting) < 5e-3
     assert [len(wedges[j]["support"]["bolts"]) for j in ((1, 3), (3, 4), (1, 4))] == [25, 69, 75]
-    for key, expected in (("wedge", 2.079), ("planar", 1.015), ("toppling", 2.093)):
+    for key, expected in (("wedge", 2.079), ("planar", 1.015), ("toppling", 1.5703)):
         assert abs(data[key]["min_fs"] - expected) < 5e-4, (key, data[key]["min_fs"])
 
 
