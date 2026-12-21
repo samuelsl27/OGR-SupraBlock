@@ -139,6 +139,9 @@ FLEXURE_STEP = 0.01
 #: the relative width at which the search of the first failure stops, and at which a jump is located
 _RESOLUTION = 1e-13
 _EVENT = 1e-9
+#: a change of the modes of the blocks is not followed closer than this (relative) where the toe holds on both sides:
+#: a window of failure narrower than it is not looked for (R02-03, RF-4)
+_WINDOW = 1e-6
 
 #: an external force on a block: (fx, fz) kN/m at the point (x, z) of the section (x into the slope from the
 #: toe, z up)
@@ -332,7 +335,8 @@ class _Blocks:
         above, above_mode = 0.0, STABLE
         # R01-33, RF-5: the tension of the base in a triangle, ½·σt·Δx at 2Δx/3, not divided by F
         resisting = base.tension * dx * 0.5 * 2.0 * dx / 3.0
-        pattern = [] if self.cohesive else None
+        # the mode of each block above the toe: where it changes, the need of the toe may jump (R02-03, RF-4)
+        pattern = []
         # the needs with the strengths and F bound once for the walk (``flexure``); the base opens when the shear of
         # the joint below takes its whole normal force (R01-33, RF-6)
         slide_on_base = slider(joint, base, dx, factor, open_base=True)
@@ -375,10 +379,10 @@ class _Blocks:
                 passed = need
             if rows is not None:
                 rows[i] = _Row(topple, slide, mode, passed, height, above, shear, along, across)
-            if pattern is not None and i > lo:
-                pattern.append(passed > 0.0)
+            if i > lo:
+                pattern.append(mode)
             above, above_mode = passed, mode
-        return need, (tuple(pattern) if pattern is not None else None)
+        return need, tuple(pattern)
 
     def _flexure_walk(self, lo: int, hi: int, factor: float, rows: dict | None) -> tuple[float, None]:
         """:meth:`walk` of the block flexure toppling (spec 018; R01-01, RF-1 to RF-4 and RF-6): the blocks of type 1
@@ -483,12 +487,16 @@ class _Blocks:
         return HIGHEST
 
     def _first(self, lo, hi, a: float, at_a: _State, b: float, at_b: _State) -> float | None:
-        """The first failure in (a, b], the toe holding at a; between jumps the need of the toe grows with F."""
+        """The first failure in (a, b], the toe holding at a; between jumps the need of the toe grows with F. A jump is
+        where the mode of a block above the toe changes (stable, toppling, sliding): the height at which it pushes the
+        block below changes with it (R01-41), with or without cohesion. Without cohesion, too, the toe may fail only on
+        a window between two points of the grid, and the first F is in it (R02-03, RF-4: case 2 × 4 m of its batch of
+        patterns, 1.0986 as the program of reference, where looking only at the points of the grid gave 1.254)."""
 
         if at_a.pattern == at_b.pattern:
             if not at_b.fails:
                 return None
-            if at_a.pattern is None:  # continuous: the root of the need
+            if not self.cohesive:  # continuous: the root of the need
                 return float(brentq(lambda f: self.walk(lo, hi, f)[0], a, b, xtol=_RESOLUTION * b, rtol=1e-15,
                                     maxiter=1000))
             while b - a > _RESOLUTION * b:
@@ -500,6 +508,8 @@ class _Blocks:
             return b
         if b - a <= _EVENT * b:  # a jump located: the toe fails at it or holds
             return b if at_b.fails else None
+        if not at_b.fails and b - a <= _WINDOW * b:
+            return None
         m = 0.5 * (a + b)
         at_m = self.state(lo, hi, m)
         found = self._first(lo, hi, a, at_a, m, at_m)
@@ -669,9 +679,10 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
                 # the forces of the loads (spec 008, RF-19): the kind, the force and its point in the section
                 "load_forces": [{"kind": f.kind, "force": [f.fx, f.fz], "point": [f.x, f.z]} for f in loads.forces[i]],
                 # the forces of the bolts (spec 009, RF-19): the pattern or spot bolt, the force, its point and end,
-                # and the head of the bolt (R02-01, RF-3: a spot bolt's point is where it enters this block)
+                # the head of the bolt (R02-01, RF-3: a spot bolt's point is where it enters this block) and the row
+                # of a pattern, from the crest (R02-03, RF-2)
                 "bolt_forces": [{"source": f.source, "force": [f.fx, f.fz], "point": [f.x, f.z], "end": f.end,
-                                 "head": list(f.head)} for f in bolts.forces[i]]}
+                                 "head": list(f.head), "row": f.row} for f in bolts.forces[i]]}
         column = blocks.columns[i] if flexure else None
         data["column"] = column  # spec 018, RF-11: of type 1 (block) or 2 (flexural), with the block flexure
         if i in rows:

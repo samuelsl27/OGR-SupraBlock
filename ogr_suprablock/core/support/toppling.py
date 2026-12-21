@@ -24,16 +24,24 @@ the end of a couple are measured from it. That is where the program of reference
 toppling tutorial on slope design with one and two bolts, horizontal and inclined, come out to 1e-7 with it (1.0 to
 5.9 % apart with the head moved onto the top of the block, which this program did before).
 
-**Which block takes it** (R02-01). A row of a pattern acts on the block under its head (⌊u / Δx⌋, u the head along the
-base of the blocks): tutorial 4 of slopes with the pattern of 2 m (2.093) needs it. A spot bolt acts on the first block
-it enters from its head within its length (the block of the head when the head is inside one): the batch results of the
-program of reference for the spot bolt of that tutorial (its step 6, 0.740) moved down the face in 16 places all come
-out to 2e-4 with it (what is left is one translation of 2.4 mm of the line of the bolt in those models, the same in
-the 16: with it they agree to 1e-7), and up to 19.6 % apart (more factor of safety) with the block under the head. Why
-the program of reference takes a different block for a pattern and for a spot bolt, its help does not say. The force
-of a spot bolt is given where it enters that block, on the line of the bolt, so the section draws it on its block: the
-moments, and with them the factor of safety, are the same anywhere on that line. A spot bolt that enters no block
-within its length is left out, and the result says so.
+**Which block takes it** (R02-01, R02-03). A bolt, spot or of a row of a pattern, acts on the first block it enters
+from its head within its length (the block of the head when the head is inside one). The batch results of the program
+of reference come out with it: the spot bolt of its tutorial 4 on slopes (its step 6, 0.740) moved down the face in 16
+places, to 2e-4 (what is left is one translation of 2.4 mm of the line of the bolt in those models, the same in the 16:
+with it they agree to 1e-7), and up to 19.6 % apart with the block under the head (more factor of safety); a pattern
+of 3 × 2.5 m on a joint of its tutorial 9 on support optimisation (1.06933, exact; 1.099 with the block under the
+head) and its tables of blocks of steps 3 and 5 of that tutorial, row by row. Its pattern of 2 × 2 m of tutorial 4
+gives 1.570 with it, where the program of reference publishes 2.093, the next failure of the toe: there the toe
+fails only from F = 1.570 to 1.592, a window it seems to step over (R02-03). The force is given where the bolt enters
+that block, on the line of the bolt, so the section draws it on its block: the moments, and with them the factor of
+safety, are the same anywhere on that line. A spot bolt that enters no block within its length is left out, and the
+result says so; a row that enters none is left out (it is below the toe or behind the last block).
+
+**How many bolts a row has** (R02-03, RF-1). A row of a pattern is the heads i·Sh + dh with |i·Sh + dh| ≤ L / 2, each
+counted once. The program of reference counts twice a column that falls exactly on an end of the slope (L / 2 a
+whole number of horizontal spacings: with L = 25 m, Sh 2.5, 6.25 or 12.5 m; 13, 7 and 5 bolts a row where this program
+counts 11, 5 and 3); its tutorial 9, step 3, publishes 1.333 with it, where this program gives 1.290. A bolt is a bolt:
+this program does not copy it (decision of the owner of 2026-12-20).
 
 Units: lengths and coordinates in m, forces in kN per metre of slope.
 """
@@ -58,8 +66,9 @@ _TINY = 1e-9
 
 class BoltForce(NamedTuple):
     """The force of a bolt on one block, kN/m: its pattern or spot bolt, its components in the section, its point,
-    whether it is at the head or, for a couple, at the end, and the head of the bolt in the section (where it is drawn
-    from; the point of a spot bolt is where it enters its block, R02-01)."""
+    whether it is at the head or, for a couple, at the end, the head of the bolt in the section (where it is drawn
+    from; the point of a spot bolt is where it enters its block, R02-01) and, for a pattern, its row from the crest (1
+    the first on the face; R02-03, RF-2), 0 for a spot bolt."""
 
     source: str
     fx: float
@@ -68,6 +77,7 @@ class BoltForce(NamedTuple):
     z: float
     end: str
     head: tuple[float, float]
+    row: int = 0
 
 
 class TopplingBolts(NamedTuple):
@@ -198,29 +208,22 @@ def toppling_bolts(support: Support | None, section, geometry: SlopeGeometry, or
         rows = source.rows(reach, length)
         if source.single and not rows:  # below the toe or behind the last block (R02-01, RF-4)
             ignored.append(source.number)
-        for w, per_metre in rows:
+        for number, (w, per_metre) in enumerate(rows, start=1):
+            row = 0 if source.single else number
             head = _head(section, source.face, w * (down if source.face == SLOPE_FACE else behind))
             if head is None:
                 if source.single:
                     ignored.append(source.number)
                 continue
-            if source.single:
-                # a spot bolt: the first block it enters from its head (R02-01, RF-1)
-                entered = _entry(section, head, planar, source.length, count)
-                if entered is None:
+            # a spot bolt and a row of a pattern: the first block the bolt enters from its head (R02-01, RF-1;
+            # R02-03, RF-3), its force where it enters it
+            entered = _entry(section, head, planar, source.length, count)
+            if entered is None:
+                if source.single:
                     ignored.append(source.number)
-                    continue
-                i, t_in = entered
-                point = (head[0] + t_in * planar[0], head[1] + t_in * planar[1])
-            else:
-                # a row of a pattern: the block under the head, as the program of reference (R01-02; R02-01, RF-2)
-                u = head[0] * math.cos(a) + head[1] * math.sin(a)
-                i = int(math.floor(u / dx))
-                if i == count and u <= count * dx * (1.0 + _TINY):
-                    i = count - 1
-                if not 0 <= i < count:
-                    continue
-                point = head
+                continue
+            i, t_in = entered
+            point = (head[0] + t_in * planar[0], head[1] + t_in * planar[1])
             t_rock = _bedrock_at(section, _crossings(section, head, planar, count), head, planar, count)
 
             def capacity(distance: float) -> float:
@@ -231,7 +234,7 @@ def toppling_bolts(support: Support | None, section, geometry: SlopeGeometry, or
             if t_rock is not None and t_rock <= source.length:
                 value = per_metre * capacity(t_rock)
                 forces[i].append(BoltForce(source.name, value * planar[0], value * planar[1], point[0], point[1],
-                                           "head", head))
+                                           "head", head, row))
                 continue
             if not couple:
                 continue
@@ -245,7 +248,7 @@ def toppling_bolts(support: Support | None, section, geometry: SlopeGeometry, or
             leave = ((i + 1) * dx - (head[0] * math.cos(a) + head[1] * math.sin(a))) / du if du > 0.0 else 0.0
             value = per_metre * capacity(leave)
             forces[i].append(BoltForce(source.name, value * planar[0], value * planar[1], point[0], point[1], "head",
-                                       head))
+                                       head, row))
             forces[k].append(BoltForce(source.name, -value * planar[0], -value * planar[1], end[0], end[1], "end",
-                                       head))
+                                       head, row))
     return TopplingBolts(forces, ignored)

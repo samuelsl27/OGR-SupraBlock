@@ -47,6 +47,19 @@ class Text:
 
 
 @dataclass(frozen=True)
+class Texts(Text):
+    """Several texts in one cell, one after the other with «; » (the bolts of a toppling block, R02-03, RF-2)."""
+
+    parts: tuple[Text, ...] = ()
+
+    def english(self) -> str:
+        return "; ".join(part.english() for part in self.parts)
+
+    def render(self, translate: Callable[[str], str]) -> str:
+        return "; ".join(part.render(translate) for part in self.parts)
+
+
+@dataclass(frozen=True)
 class Column:
     """``key`` (stable: files, filters and the API name it), ``title`` (English, a key of ``tr()``; the unit is added
     by whoever shows it), ``quantity`` (one of :data:`QUANTITIES`), whether it is shown ``default``, ``read``
@@ -308,6 +321,44 @@ def mode_name(mode: str) -> str:
 _KINDS = {"block": "Block", "flexural": "Flexural column"}
 
 
+#: the bolts a toppling block takes (R02-03, RF-2): the rows of a pattern from the crest, a spot bolt; «end» for the
+#: end of a bolt that acts as a couple (spec 009, RF-14)
+BOLT_TEXTS = {("pattern", "head", 1): "Pattern {number}: row {rows}", ("pattern", "head", 2): "Pattern {number}: rows {rows}",
+              ("pattern", "end", 1): "Pattern {number}: end of row {rows}",
+              ("pattern", "end", 2): "Pattern {number}: ends of rows {rows}",
+              ("spot_bolt", "head", 1): "Spot bolt {number}", ("spot_bolt", "end", 1): "Spot bolt {number}: end"}
+
+
+def _bolt_force(row, _context):
+    """The resultant of the forces of the bolts on a toppling block, kN/m (R02-03, RF-2); 0 without any."""
+
+    fx = sum(f["force"][0] for f in row.get("bolt_forces", ()))
+    fz = sum(f["force"][1] for f in row.get("bolt_forces", ()))
+    return math.hypot(fx, fz)
+
+
+def _bolts(row, _context):
+    """Which bolts act on a toppling block (R02-03, RF-2): the rows of each pattern, each spot bolt; None without
+    any. A result of before R02-03 has no rows: its patterns are named without them."""
+
+    found: dict[tuple[str, int, str], list[int]] = {}
+    for force in row.get("bolt_forces", ()):
+        kind, _, number = force["source"].partition(":")
+        found.setdefault((kind, int(number), force.get("end", "head")), []).append(int(force.get("row") or 0))
+    parts = []
+    for (kind, number, end), rows in sorted(found.items(), key=lambda item: (item[0][0] != "pattern", item[0][1],
+                                                                             item[0][2] != "head")):
+        rows = sorted({r for r in rows if r > 0})
+        if kind == "pattern" and not rows:
+            parts.append(Text("Pattern {number}", {"number": number}))
+        elif kind == "pattern":
+            parts.append(Text(BOLT_TEXTS[(kind, end, min(len(rows), 2))],
+                              {"number": number, "rows": ", ".join(str(r) for r in rows)}))
+        else:
+            parts.append(Text(BOLT_TEXTS[(kind, end, 1)], {"number": number}))
+    return Texts("", parts=tuple(parts)) if parts else None
+
+
 def _toppling_block_columns() -> tuple[Column, ...]:
     c = Column
     return (
@@ -332,6 +383,9 @@ def _toppling_block_columns() -> tuple[Column, ...]:
         c("base_shear", "Shear Force on the Base", "force_per_length", _get("base_shear"), True),
         c("base_tension", "Tension at the Base", "text",
           lambda r, _x: Text("Yes" if r.get("base_tension") else "No"), True),
+        # R02-03, RF-2: the force of the bolts on the block and the rows and spot bolts it comes from
+        c("bolt_force", "Bolt Force", "force_per_length", _bolt_force, True),
+        c("bolts", "Bolts", "text", _bolts, True),
     )
 
 
@@ -372,7 +426,7 @@ def probabilistic_columns(data: Mapping | None, translate: Callable[[str], str] 
 
 #: every text a cell may hold (the keys of :class:`Text`), for the test of texts (rule 2)
 TEXTS = ("Joint {number}", "Basal joint {number}", TOPPLING_ROW, "Yes", "No", *_TYPES.values(), *_MODES.values(),
-         *SCALING_NAMES.values(), *_KINDS.values(), HELD_TEXT)
+         *SCALING_NAMES.values(), *_KINDS.values(), HELD_TEXT, *BOLT_TEXTS.values(), "Pattern {number}")
 
 
 def column(analysis: str, key: str) -> Column | None:
