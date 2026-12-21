@@ -49,7 +49,7 @@ def require_painting() -> None:
 
 
 def exact_without_shared(project, data):
-    """``data`` with its rock and its phreatic surface exact (no gap) and without their faces in the plane of a face
+    """``data`` with its rock and its phreatic surface exact and without their faces in the plane of a face
     of a block; and the planes of the faces taken away."""
 
     points = np.vstack([b.vertices for b in data.blocks])

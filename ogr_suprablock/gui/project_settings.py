@@ -557,8 +557,8 @@ class ProjectSettingsDialog(QDialog):
         layout.addWidget(self.buttons)
         self._check()
         # review R01-39: the pages scroll instead of growing the dialog (choosing a standard added rows and moved OK);
-        # imported here, as the editors: it brings those of OGR-CoreBlock with it (spec 001, start)
-        from ogr_suprablock.gui.steady_dialogs import hold_buttons
+        # OGR-GUI's, as OGR-CoreBlock's EditorDialog (its spec 016, RF-38)
+        from ogr_ui.dialog_size import hold_buttons
 
         self.scroll = hold_buttons(self, self.stack, QSize(520, 340))
 

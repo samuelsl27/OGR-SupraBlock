@@ -39,7 +39,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ogr_coreblock.ui.editors.fields import ColourButton, ValueBox, note_label, swatch
+from ogr_coreblock.ui.editors.fields import ColourButton, EditorDialog, ValueBox, note_label, swatch
 from ogr_coreblock.ui.editors.model import JointRow
 from ogr_coreblock.ui.editors.orientations import JointOrientationTable
 from ogr_coreblock.units import Quantity
@@ -52,7 +52,6 @@ from ogr_suprablock.core.joints.section import JOINTS
 from ogr_suprablock.core.slope.model import POSITIVE
 from ogr_suprablock.gui import analysis_off
 from ogr_suprablock.gui.slope_dialogs import units_of
-from ogr_suprablock.gui.steady_dialogs import SteadyEditorDialog
 
 
 def _say(widget: QWidget, reason: str) -> None:
@@ -648,14 +647,14 @@ def _orientation_of(row) -> Orientation:
 
 
 def open_orientations(window, got: dict, slope, basal: bool = False,
-                      probabilistic: bool = False, analyses=None) -> SteadyEditorDialog:
+                      probabilistic: bool = False, analyses=None) -> EditorDialog:
     """The dialog of «Joints > Orientations…» over the joints the API gave; with ``basal``, the basal
     joint set too (spec 004, RF-18); with ``probabilistic``, the statistics of the orientations (spec 012);
     ``analyses``, those on (review R01-40)."""
 
     editor = JointOrientationsEditor(got["joints"], got["units"], slope, basal=basal, probabilistic=probabilistic,
                                      analyses=analyses)
-    return SteadyEditorDialog(editor, lambda: tr("Joint orientations"), window)
+    return EditorDialog(editor, lambda: tr("Joint orientations"), window)
 
 
 # ------------------------------------------------------------ the properties (RF-8, RF-9, RF-11)
@@ -845,7 +844,7 @@ class JointPropertiesPage(QWidget):
 
 
 def open_properties(window, got: dict, method: str = "dry", probabilistic: bool = False,
-                    max_angle: float | None = None) -> SteadyEditorDialog:
+                    max_angle: float | None = None) -> EditorDialog:
     """The dialog of «Joints > Properties…» over the joints the API gave; ``method``, the groundwater method of the
     project (spec 007, RF-23: only the custom pressure uses the pressure of a property); with ``probabilistic``, the
     distributions of the parameters and their correlation (spec 012); ``max_angle``, the largest angle of
@@ -853,7 +852,7 @@ def open_properties(window, got: dict, method: str = "dry", probabilistic: bool 
 
     page = JointPropertiesPage(got["joints"], got["units"], method=method, probabilistic=probabilistic,
                                max_angle=max_angle)
-    return SteadyEditorDialog(page, lambda: tr("Joint properties"), window)
+    return EditorDialog(page, lambda: tr("Joint properties"), window)
 
 
 # ------------------------------------------------------------ the import (RF-18, RF-18b)
@@ -1015,7 +1014,7 @@ def import_dialog(parent, joints: dict, path: str, units=None):
     except ProjectError as error:
         questions.tell_error(parent, tr("Import Joints"), error.said.render(tr))
         return None
-    return SteadyEditorDialog(ImportEditor(joints, data, path), lambda: tr("Import Joints"), parent)
+    return EditorDialog(ImportEditor(joints, data, path), lambda: tr("Import Joints"), parent)
 
 
 def open_import(window, got: dict, path: str):

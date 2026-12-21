@@ -23,8 +23,8 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QScrollArea
 
 from ogr_ui.i18n import current_language, set_language
+from ogr_ui import themes
 from ogr_ui.themes import theme_color
-from ogr_suprablock.gui import theme
 from ogr_suprablock.gui.app import apply_saved_look
 from ogr_suprablock.gui.charts.options import LEAST_WIDTH, OptionsPanel
 from ogr_suprablock.gui.views.common import analysis_icon
@@ -61,31 +61,29 @@ def best_contrast(image, background: QColor) -> float:
 
 
 class _Told:
-    """A stand-in for ``theme.tell_scheme`` that keeps the themes it was told."""
+    """A stand-in for OGR-GUI's ``apply_theme`` that keeps the themes it was asked for (since OGR-GUI v0.2.6 it tells
+    Qt the colour scheme of the theme itself)."""
 
     def __init__(self):
         self.themes = []
-        self.real = theme.tell_scheme
+        self.real = themes.apply_theme
 
-    def __call__(self, qapp_, name):
+    def __call__(self, qapp_, name="light"):
         self.themes.append(name)
         self.real(qapp_, name)
 
     def __enter__(self):
-        theme.tell_scheme = self
+        themes.apply_theme = self
         return self
 
     def __exit__(self, *_exc):
-        theme.tell_scheme = self.real
+        themes.apply_theme = self.real
 
 
 # ------------------------------------------------------------------------------------- RF-2: the colour scheme
 
 
 def test_the_colour_scheme_goes_with_the_theme_when_it_changes_and_when_the_program_starts():
-    from PySide6.QtCore import Qt
-
-    assert theme.SCHEMES == {"light": Qt.ColorScheme.Light, "dark": Qt.ColorScheme.Dark}
     with program() as app, _Told() as told:
         app.new_project()
         app.change_theme("dark")
@@ -96,7 +94,7 @@ def test_the_colour_scheme_goes_with_the_theme_when_it_changes_and_when_the_prog
 
 
 #: the measure on the Windows platform, in a process of its own: a check box unticked in each theme (the box against
-#: the background of the control), through the program and through OGR-GUI alone (the defect), and the options panel
+#: the background of the control), through the program (OGR-GUI tells Qt the scheme of the theme), and the options panel
 #: in Spanish
 MEASURE = r"""
 import json, sys
@@ -107,7 +105,6 @@ from test_theme_r01_23 import contrast
 app = QApplication([])
 from ogr_ui import themes
 from ogr_ui.i18n import set_language
-from ogr_suprablock.gui import theme
 from ogr_suprablock.gui.charts.options import OptionsPanel
 from ogr_suprablock.i18n import install
 
@@ -126,12 +123,8 @@ def box_contrast():
 
 out = {"style": app.style().name()}
 for name in ("dark", "light", "dark"):
-    theme.apply_theme(app, name)
+    themes.apply_theme(app, name)
     out.setdefault("program", []).append(box_contrast())
-theme.forget_scheme(app)
-themes.apply_theme(app, "light")
-themes.apply_theme(app, "dark")  # OGR-GUI alone: the scheme of the system
-out["ogr_gui_dark"] = box_contrast()
 install()
 set_language("es")
 panel = OptionsPanel()
@@ -160,7 +153,6 @@ def test_on_windows_a_check_box_reads_in_both_themes_and_the_spanish_panel_fits(
         return
     dark, light, dark_again = out["program"]
     assert dark >= 3.0 and light >= 3.0 and dark_again >= 3.0, out  # WCAG 2.1, 1.4.11
-    assert out["ogr_gui_dark"] < 3.0, out  # the defect, while OGR-GUI does not tell the scheme (then: drop this line)
     panel = out["panel"]
     assert not panel["bar"] and panel["width"] >= panel["content"], out
 

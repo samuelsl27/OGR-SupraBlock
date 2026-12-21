@@ -33,7 +33,6 @@ from ogr_suprablock.core.messages import ProjectError, Said
 from ogr_suprablock.core.project.document import State
 from ogr_suprablock.core.views import filters as view_filters
 from ogr_suprablock.core.views.columns import context, rows, toppling_row_name
-from ogr_suprablock.gui import opengl_probe
 from ogr_suprablock.gui.charts.tab import CHART_TAB
 from ogr_suprablock.gui.views.analysis_tab import AllAnalyses, AnalysisTab
 from ogr_suprablock.gui.views.common import (ALL_EXCLUDED, ANALYSES, SENSITIVITY_TAB, analysis_name, fs_title, is_dry,
@@ -145,7 +144,6 @@ class ViewsController(QObject):
 
         def load():
             try:
-                opengl_probe.check()  # spec 021, RF-20: a frozen program asks a child whether VTK paints, first
                 __import__(_VIEW3D)
             except Exception:  # noqa: BLE001 (the view says it cannot draw; the rest goes on)
                 pass
@@ -175,7 +173,6 @@ class ViewsController(QObject):
         if not self.alive():
             return
         try:
-            opengl_probe.check()  # spec 021, RF-20 (asked once: the thread above may have asked already)
             __import__(_VIEW3D)
         except Exception:  # noqa: BLE001
             return

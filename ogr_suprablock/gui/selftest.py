@@ -132,7 +132,6 @@ def _check_window() -> str:
     from PySide6.QtCore import QLibraryInfo, QTranslator
     from PySide6.QtWidgets import QApplication
 
-    from ogr_suprablock.gui import opengl_probe
     from ogr_suprablock.gui.app import SupraBlockApp, preferences
     from ogr_suprablock.i18n import install
 
@@ -162,8 +161,7 @@ def _check_window() -> str:
         if not rendering_available():  # RF-20: a computer without OpenGL 3.2; the view says so instead of drawing
             if "OpenGL 3.2" not in pane.view.canvas.message():
                 raise AssertionError("no OpenGL 3.2 here, and the 3D view does not say so")
-            answer = opengl_probe.check()
-            why = (answer[1] if answer else "") or rendering_reason()
+            why = rendering_reason()  # a frozen program asked itself as a child (OGR-CoreBlock 015, RF-15)
             return f"{title!r}, 3D view loaded, not drawn: no OpenGL 3.2 here ({why})"
         picture = pane.view.render_image(320, 240)
         if picture.isNull() or len({picture.pixel(x, y) for x in range(0, 320, 16) for y in range(0, 240, 16)}) < 2:

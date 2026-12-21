@@ -649,7 +649,7 @@ class MainWindow(QMainWindow):
     def do_project_summary(self):
         """RF-1: the project summary, applied as one step by the API; «Defaults…» keeps the author and the company."""
 
-        from ogr_suprablock.gui.steady_dialogs import SteadyEditorDialog
+        from ogr_coreblock.ui.editors.fields import EditorDialog
 
         from ogr_suprablock.gui.report.summary_dialog import SummaryEditor
 
@@ -659,7 +659,7 @@ class MainWindow(QMainWindow):
         editor = SummaryEditor(found)
         editor.make_default.connect(self._summary_default)
         editor.forget_default.connect(self._forget_summary_default)
-        dialog = SteadyEditorDialog(editor, lambda: tr("Project Summary"), self)
+        dialog = EditorDialog(editor, lambda: tr("Project Summary"), self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(self.apply_summary)
         self.summary_dialog = dialog
@@ -887,7 +887,7 @@ class MainWindow(QMainWindow):
         """The dialog of OGR-CoreBlock 016 around the editor, modal to this window (RF-19: the model
         and the units do not change under it) and without waiting (``open``)."""
 
-        from ogr_suprablock.gui.steady_dialogs import SteadyEditorDialog
+        from ogr_coreblock.ui.editors.fields import EditorDialog
 
         got = self.run("slope_get")
         if got is None:
@@ -895,7 +895,7 @@ class MainWindow(QMainWindow):
         got = {**got, "probabilistic": self.probabilistic(),  # spec 012, RF-2: the buttons of the distributions
                # spec 013, RF-17: the bench design does not sample the dip of the face nor the bench width
                "bench_design": self.probabilistic() and self.document.project.section("bench").design.active}
-        dialog = SteadyEditorDialog(make(got), title, self)
+        dialog = EditorDialog(make(got), title, self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(lambda values: self.apply_slope(operation, values))
         self.slope_dialog = dialog
@@ -955,13 +955,13 @@ class MainWindow(QMainWindow):
     def _open_surface(self, points) -> None:
         """The table of the points in the dialog of OGR-CoreBlock 016, modal to this window, applied through the API."""
 
-        from ogr_suprablock.gui.steady_dialogs import SteadyEditorDialog
+        from ogr_coreblock.ui.editors.fields import EditorDialog
 
         from ogr_suprablock.gui.slope_dialogs import units_of
         from ogr_suprablock.gui.water_dialogs import PhreaticSurfaceEditor
 
         editor = PhreaticSurfaceEditor(points, units_of(self.document.project.units))
-        dialog = SteadyEditorDialog(editor, lambda: tr("Phreatic Surface"), self)
+        dialog = EditorDialog(editor, lambda: tr("Phreatic Surface"), self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         # review R01-18, RF-1: the method that uses the surface is offered once, when the table closes (OK, or Apply
         # and then Cancel): while it is open the question could not be answered
@@ -1073,14 +1073,14 @@ class MainWindow(QMainWindow):
     def _open_loads(self, make, title, operation: str) -> None:
         """The editor in the dialog of OGR-CoreBlock 016, modal to this window, applied through the API (RF-21)."""
 
-        from ogr_suprablock.gui.steady_dialogs import SteadyEditorDialog
+        from ogr_coreblock.ui.editors.fields import EditorDialog
 
         from ogr_suprablock.gui.slope_dialogs import units_of
 
         got = self.run("loads_get")
         if got is None:
             return
-        dialog = SteadyEditorDialog(make(got, units_of(got["units"])), title, self)
+        dialog = EditorDialog(make(got, units_of(got["units"])), title, self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(lambda values: self.apply_loads(operation, values))
         self.load_dialog = dialog
@@ -1192,14 +1192,14 @@ class MainWindow(QMainWindow):
     def _open_support(self, make, title, operation: str) -> None:
         """The editor in the dialog of OGR-CoreBlock 016, modal to this window, applied through the API (RF-22)."""
 
-        from ogr_suprablock.gui.steady_dialogs import SteadyEditorDialog
+        from ogr_coreblock.ui.editors.fields import EditorDialog
 
         from ogr_suprablock.gui.slope_dialogs import units_of
 
         got = self.run("support_get")
         if got is None:
             return
-        dialog = SteadyEditorDialog(make(got, units_of(got["units"])), title, self)
+        dialog = EditorDialog(make(got, units_of(got["units"])), title, self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(lambda values: self.apply_support(operation, values))
         self.support_dialog = dialog
@@ -1445,7 +1445,7 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(tr("The view is in the clipboard"), 5000)
 
     def do_display_options(self) -> None:
-        from ogr_suprablock.gui.steady_dialogs import SteadyEditorDialog
+        from ogr_coreblock.ui.editors.fields import EditorDialog
 
         from ogr_suprablock.core.views.model import display_copy
         from ogr_suprablock.gui.views.display_dialog import DisplayEditor
@@ -1472,9 +1472,9 @@ class MainWindow(QMainWindow):
         dialog.open()
 
     def _open_views_dialog(self, editor, title, apply) -> None:
-        from ogr_suprablock.gui.steady_dialogs import SteadyEditorDialog
+        from ogr_coreblock.ui.editors.fields import EditorDialog
 
-        dialog = SteadyEditorDialog(editor, title, self)
+        dialog = EditorDialog(editor, title, self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(apply)
         self.views_dialog = dialog
@@ -1492,7 +1492,7 @@ class MainWindow(QMainWindow):
     def do_joint_statistics(self) -> None:
         """Spec 012, RF-5: the variables of every joint property in one table, applied as «Joint properties»."""
 
-        from ogr_suprablock.gui.steady_dialogs import SteadyEditorDialog
+        from ogr_coreblock.ui.editors.fields import EditorDialog
 
         from ogr_suprablock.gui.probabilistic.joint_statistics import JointStatisticsEditor
         from ogr_suprablock.gui.slope_dialogs import units_of
@@ -1500,7 +1500,7 @@ class MainWindow(QMainWindow):
         got = self.run("joints_get")
         if got is None:
             return
-        dialog = SteadyEditorDialog(JointStatisticsEditor(got["joints"], units_of(got["units"])),
+        dialog = EditorDialog(JointStatisticsEditor(got["joints"], units_of(got["units"])),
                                     lambda: tr("Joint Statistics"), self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(lambda values: self.apply_joints("joint_properties_set", values))
@@ -1534,7 +1534,7 @@ class MainWindow(QMainWindow):
         """The dialog of the persistence and the bench design open at ``tab`` (RF-1, RF-8, decision 16), applied as one
         step by the API."""
 
-        from ogr_suprablock.gui.steady_dialogs import SteadyEditorDialog
+        from ogr_coreblock.ui.editors.fields import EditorDialog
 
         from ogr_suprablock.gui.bench.dialog import BenchEditor
         from ogr_suprablock.gui.slope_dialogs import units_of
@@ -1543,7 +1543,7 @@ class MainWindow(QMainWindow):
         if got is None:
             return None
         editor = BenchEditor(got, units_of(got["units"]), tab)
-        dialog = SteadyEditorDialog(editor, lambda: tr("Persistence Analysis and Bench Design"), self)
+        dialog = EditorDialog(editor, lambda: tr("Persistence Analysis and Bench Design"), self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(self.apply_bench)
         self.bench_dialog = dialog
@@ -1574,7 +1574,7 @@ class MainWindow(QMainWindow):
     def do_mode_filter(self):
         """RF-1: the dialog of the failure mode filter, applied as one step by the API."""
 
-        from ogr_suprablock.gui.steady_dialogs import SteadyEditorDialog
+        from ogr_coreblock.ui.editors.fields import EditorDialog
 
         from ogr_suprablock.gui.scale.filter_dialog import ModeFilterEditor
 
@@ -1584,7 +1584,7 @@ class MainWindow(QMainWindow):
         from ogr_suprablock.gui.slope_dialogs import units_of
 
         # review R01-12: the minimum size is shown in the units of the project
-        dialog = SteadyEditorDialog(ModeFilterEditor(found, units_of(found["units"])),
+        dialog = EditorDialog(ModeFilterEditor(found, units_of(found["units"])),
                                     lambda: tr("Failure Mode Filter"), self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(self.apply_mode_filter)
@@ -1619,7 +1619,7 @@ class MainWindow(QMainWindow):
         """RF-7, RF-13: the dialog of the scaling of the failure of the active view, applied as one step by the API;
         its current values follow the results."""
 
-        from ogr_suprablock.gui.steady_dialogs import SteadyEditorDialog
+        from ogr_coreblock.ui.editors.fields import EditorDialog
 
         from ogr_suprablock.gui.scale.scale_dialog import TITLES, ScaleEditor
         from ogr_suprablock.gui.slope_dialogs import units_of
@@ -1633,7 +1633,7 @@ class MainWindow(QMainWindow):
         if got is None:
             return None
         editor = ScaleEditor(got, units_of(got["units"]))
-        dialog = SteadyEditorDialog(editor, lambda: tr(TITLES[analysis]), self)
+        dialog = EditorDialog(editor, lambda: tr(TITLES[analysis]), self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(lambda values: self.apply_scale(analysis, values))
         editor.maximize.connect(lambda: self.apply_scale(analysis, {"maximize": True}))
@@ -1961,7 +1961,7 @@ class MainWindow(QMainWindow):
     def open_sensitivity_dialog(self, analysis: str, initial: dict | None = None):
         """The dialog of the sensitivity analysis of ``analysis`` (RF-3), with ``initial`` rows if given (RF-14)."""
 
-        from ogr_suprablock.gui.steady_dialogs import SteadyEditorDialog
+        from ogr_coreblock.ui.editors.fields import EditorDialog
         from ogr_coreblock.units.display import Decimals
 
         from ogr_suprablock.gui.sensitivity.dialog import SensitivityEditor
@@ -1975,7 +1975,7 @@ class MainWindow(QMainWindow):
         units = units_of(project.units)
         units = type(units)(system=units.system, decimals=Decimals(**dict(project.section("views").display["decimals"])))
         editor = SensitivityEditor(choices, analysis, units, initial)
-        dialog = SteadyEditorDialog(editor, lambda: tr("Sensitivity Analysis"), self)
+        dialog = EditorDialog(editor, lambda: tr("Sensitivity Analysis"), self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(self.run_sensitivity)
         self.sensitivity_dialog = dialog
@@ -2112,7 +2112,7 @@ class MainWindow(QMainWindow):
     def open_chart_dialog(self, kind: str, initial: dict | None = None):
         """The dialog of the chart ``kind`` (RF-1), with what ``initial`` asks if given (RF-3, «Change Chart Data…»)."""
 
-        from ogr_suprablock.gui.steady_dialogs import SteadyEditorDialog
+        from ogr_coreblock.ui.editors.fields import EditorDialog
         from ogr_coreblock.units.display import Decimals
 
         from ogr_suprablock.gui.charts.dialogs import TITLES, ChartEditor
@@ -2127,7 +2127,7 @@ class MainWindow(QMainWindow):
         units = type(units)(system=units.system, decimals=Decimals(**dict(project.section("views").display["decimals"])))
         active = self.views.state.active
         editor = ChartEditor(kind, choices, units, active, initial)
-        dialog = SteadyEditorDialog(editor, lambda: tr(TITLES[kind]), self)
+        dialog = EditorDialog(editor, lambda: tr(TITLES[kind]), self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(lambda values, kind=kind: self.run_chart(kind, values))
         self.chart_dialog = dialog
