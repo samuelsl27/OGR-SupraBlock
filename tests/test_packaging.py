@@ -422,54 +422,40 @@ _NO_GL = "import sys; open(sys.argv[1], 'w').write('VTK has no OpenGL 3.2 off sc
 
 
 def _asked(command):
-    """What ``opengl_probe.check`` says as a frozen program with ``command`` as its child, and whether painting is
-    then allowed; everything put back after (rule 5)."""
+    """What OGR-CoreBlock's test of OpenGL (its spec 015, RF-15, since v0.1.21) says as a frozen program with
+    ``command`` as its child: (VTK paints, why not); its answer forgotten after (rule 5)."""
 
-    from ogr_coreblock.ui.view3d.scene import rendering_allowed, set_rendering_allowed
+    from ogr_coreblock.ui.view3d import scene
 
-    from ogr_suprablock.gui import opengl_probe
-
-    before = rendering_allowed()
-    opengl_probe.forget()
+    kept = (scene._AVAILABLE, scene._REASON, scene._RENDERER, scene._OIT)
     try:
-        answer = opengl_probe.check(frozen=True, command=command)
-        return answer, rendering_allowed(), opengl_probe.check(frozen=True, command=["no-such-program"])
+        scene._probe(frozen=True, command=command)
+        return bool(scene._AVAILABLE), scene._REASON
     finally:
-        set_rendering_allowed(before)
-        opengl_probe.forget()
+        scene._AVAILABLE, scene._REASON, scene._RENDERER, scene._OIT = kept
 
 
-def test_rf20_outside_a_frozen_program_nothing_is_asked_nor_changed():
-    from ogr_coreblock.ui.view3d.scene import rendering_allowed
+def test_rf20_a_child_that_cannot_paint_is_said_with_its_reason():
+    """The core reads the child's report: what it wrote, or its code when it ends without a word."""
 
-    from ogr_suprablock.gui import opengl_probe
-
-    before = rendering_allowed()
-    assert opengl_probe.check(frozen=False, command=["no-such-program"]) is None
-    assert rendering_allowed() == before
-
-
-def test_rf20_a_child_that_cannot_paint_forbids_painting_and_says_why_once():
-    answer, allowed, again = _asked([sys.executable, "-c", _NO_GL])
-    assert answer == (False, "VTK has no OpenGL 3.2 off screen here") and allowed is False
-    assert again == answer  # asked once per process
-    answer, allowed, _ = _asked([sys.executable, "-c", "import os; os._exit(5)"])  # it ends without a word
-    assert answer[0] is False and "5" in answer[1] and allowed is False
+    assert _asked([sys.executable, "-c", _NO_GL]) == (False, "VTK has no OpenGL 3.2 off screen here")
+    answer = _asked([sys.executable, "-c", "import os; os._exit(5)"])
+    assert answer[0] is False and "5" in answer[1]
 
 
 def test_rf20_the_child_of_the_program_says_what_the_core_says_here():
-    """The program's own child (``--opengl-probe``) runs the core's test: on this computer it answers as the core's
-    child does, and painting stays allowed when it can paint."""
+    """The program's own child (``--opengl-probe REPORT``, the option the core runs a frozen program with) runs the
+    core's test: on this computer it answers as the core's child does. It is handled before the single instance."""
 
+    from ogr_coreblock.ui.view3d import PROBE_OPTION
     from ogr_coreblock.ui.view3d.scene import rendering_available, rendering_reason
 
-    answer, allowed, _ = _asked([sys.executable, "-m", "ogr_suprablock", "--opengl-probe"])
+    assert PROBE_OPTION == "--opengl-probe"
+    answer = _asked([sys.executable, "-m", "ogr_suprablock", PROBE_OPTION])
     assert answer[0] == rendering_available(), (answer, rendering_reason())
-    assert allowed is answer[0]
     main = (ROOT / "ogr_suprablock" / "__main__.py").read_text(encoding="utf-8")
     assert main.index('"--opengl-probe"') < main.index("single_instance.forward")
-    controller = (ROOT / "ogr_suprablock" / "gui" / "views" / "controller.py").read_text(encoding="utf-8")
-    assert controller.count("opengl_probe.check()") == 2  # before VTK, in the thread and on the window's own load
+    assert not (ROOT / "ogr_suprablock" / "gui" / "opengl_probe.py").exists()  # the local copy went with v0.1.21
 
 
 # ------------------------------------------------------------ RF-19: the downloads in the READMEs

@@ -30,7 +30,14 @@ def main(argv: list[str] | None = None) -> int:
 
         return batch(args[1:])
     if args[:1] == ["--opengl-probe"] and len(args) == 2:  # spec 021, RF-20: the child a frozen program asks
-        from ogr_suprablock.gui.opengl_probe import probe_main
+        if sys.platform == "win32":
+            # if VTK brings the child down (no OpenGL 3.2), it ends at once: without Windows' error report, which
+            # keeps a crashed process alive for a while with its files in use (an installer could not replace them,
+            # GitHub Actions, 2026-12-20). SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX
+            import ctypes
+
+            ctypes.windll.kernel32.SetErrorMode(0x0001 | 0x0002 | 0x8000)
+        from ogr_coreblock.ui.view3d import probe_main  # OGR-CoreBlock 015, RF-15 (v0.1.21): its PROBE_OPTION
 
         return probe_main(args[1])
     if args[:1] == ["--self-test"]:  # spec 021, RF-5: before the single instance, so it never goes to an open program

@@ -80,9 +80,7 @@ EXCEPTIONS = {("main_window.py", "do_{}"): "the name of the method of an action,
               ("selftest.py", "{} files"): _SELF_TEST,
               ("selftest.py", "{}, 3D view {}x{}"): _SELF_TEST,
               ("selftest.py", "{} pages, {} bytes"): _SELF_TEST,
-              ("selftest.py", "{}, 3D view loaded, not drawn: no OpenGL 3.2 here ({})"): _SELF_TEST,
-              ("opengl_probe.py", "the test ended with code {} ({})"): "why a child found no OpenGL, for the logs and "
-                                                                        "the self-test, not the interface (spec 021)"}
+              ("selftest.py", "{}, 3D view loaded, not drawn: no OpenGL 3.2 here ({})"): _SELF_TEST}
 #: entries that are the same in both languages, each a decision
 SAME = {
     "{name}[*] — OGR SupraBlock": "the name of the project and of the program",

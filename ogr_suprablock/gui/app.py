@@ -31,7 +31,7 @@ import ogr_suprablock
 from ogr_suprablock.api.ops import call
 from ogr_suprablock.api.workspace import Workspace
 from ogr_suprablock.core.messages import ProjectError, say
-from ogr_suprablock.gui import questions, theme, window_places
+from ogr_suprablock.gui import questions, window_places
 from ogr_suprablock.gui.app_icon import app_icon
 from ogr_suprablock.gui.main_window import MainWindow, text_of
 
@@ -371,7 +371,7 @@ class SupraBlockApp:
     def change_theme(self, name: str) -> None:
         front = self.used_window()
         self._settling = True
-        theme.apply_theme(self.qapp, name)  # review R01-23, RF-2: the colour scheme of the controls too
+        themes.apply_theme(self.qapp, name)  # review R01-23, RF-2: OGR-GUI tells Qt the colour scheme too
         self.prefs.save_theme(name)
         for window in self.windows():
             window.set_toolbar_icons()  # R01-15, RF-5: an icon keeps the colours of the theme it was built with
@@ -477,4 +477,4 @@ def apply_saved_look(qapp, prefs: Preferences) -> None:
     qt_catalog.switch_qt_translator(qapp, current_language())
     saved = prefs.saved_theme()
     if saved:
-        theme.apply_theme(qapp, saved)  # review R01-23, RF-2
+        themes.apply_theme(qapp, saved)  # review R01-23, RF-2

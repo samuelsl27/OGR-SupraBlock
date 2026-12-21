@@ -55,8 +55,6 @@ def theme_put_back():
 
     from ogr_ui import themes
 
-    from ogr_suprablock.gui import theme
-
     application = qapp()
     sheet = application.styleSheet()
     try:
@@ -64,7 +62,7 @@ def theme_put_back():
     finally:
         themes.apply_theme(application, "light")
         application.setStyleSheet(sheet)
-        theme.forget_scheme(application)  # review R01-23, RF-2: the colour scheme back to the system's
+        themes.forget_color_scheme(application)  # review R01-23, RF-2: the colour scheme back to the system's
 
 
 @contextmanager
@@ -74,7 +72,6 @@ def program():
     from ogr_ui import qt_catalog, themes
     from ogr_ui.i18n import current_language, set_language
 
-    from ogr_suprablock.gui import theme
     from ogr_suprablock.gui.app import SupraBlockApp, preferences
     from ogr_suprablock.gui.views import controller as views_controller
     from ogr_suprablock.i18n import install
@@ -104,7 +101,7 @@ def program():
         if application.styleSheet() != sheet:
             themes.apply_theme(application, "light")  # the light palette back
             application.setStyleSheet(sheet)
-        theme.forget_scheme(application)  # review R01-23, RF-2: the colour scheme back to the system's
+        themes.forget_color_scheme(application)  # review R01-23, RF-2: the colour scheme back to the system's
 
 
 @contextmanager

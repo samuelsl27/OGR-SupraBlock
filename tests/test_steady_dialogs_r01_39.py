@@ -290,11 +290,11 @@ def test_a_content_that_no_longer_fits_scrolls_and_the_buttons_stay():
     """RF-2: a row of 600 px appears in a dialog shrunk to its minimum: a scroll bar, OK where it was and the row
     reached by scrolling; a reason then, under the editor and in view."""
 
-    from ogr_suprablock.gui.steady_dialogs import SteadyEditorDialog
+    from ogr_coreblock.ui.editors.fields import EditorDialog
 
     with _measured():
         editor = _growing_editor()
-        dialog = SteadyEditorDialog(editor, "Growing")
+        dialog = EditorDialog(editor, "Growing")
         dialog.show()
         _settle()
         _shrink(dialog)
@@ -384,7 +384,7 @@ def test_the_size_the_user_gives_is_kept_through_the_options():
 def test_a_content_taller_than_the_screen_opens_inside_it_with_a_scroll_bar():
     """RF-2, RF-3: a dialog whose content is taller than the screen opens within it, with the scroll bar."""
 
-    from ogr_suprablock.gui.steady_dialogs import SteadyEditorDialog
+    from ogr_coreblock.ui.editors.fields import EditorDialog
     from PySide6.QtCore import Signal
 
     class Tall(QWidget):
@@ -404,7 +404,7 @@ def test_a_content_taller_than_the_screen_opens_inside_it_with_a_scroll_bar():
 
     with _measured():
         tall = Tall()
-        dialog = SteadyEditorDialog(tall, "Tall")
+        dialog = EditorDialog(tall, "Tall")
         room = dialog.screen().availableGeometry().height()
         tall.inner.setMinimumSize(300, room + 400)
         dialog.show()
