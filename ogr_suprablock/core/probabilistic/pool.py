@@ -32,6 +32,14 @@ abruptly», and the broken pool was kept, so every later calculation failed the 
   (RF-1); the cause goes to the result (``notes``) and to the error output (a ``RuntimeWarning``);
 - when a process ended with :data:`UNGUARDED_EXIT`, the script is remembered (:data:`_UNGUARDED`) and its later
   calculations are computed here without opening processes that would end the same way (RF-2).
+
+One thread of BLAS in each process (spec 012, decision 18; found at review R01-19 and told by OGR InfraBlock, its
+R01-30). Each process that imports NumPy and SciPy reserved room for one thread of BLAS per thread of the machine:
+1.6 GB committed each, 25 GB with 16 processes, for samples that compute small batches and gain nothing from those
+threads. ``OPENBLAS_NUM_THREADS`` and its kin are read once, when NumPy is imported, so they must be in the environment
+the process is created with: :func:`one_blas_thread` puts :data:`BLAS_THREADS` in this process's environment while the
+pool is made and given its tasks (Python creates its processes as tasks are asked for, not with the pool) and puts back
+what was there after. This process has its BLAS loaded already and does not read them again.
 """
 
 from __future__ import annotations
@@ -47,6 +55,7 @@ import time
 import warnings
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from concurrent.futures.process import BrokenProcessPool
+from contextlib import contextmanager
 from typing import Callable, Sequence
 
 from ogr_coreblock.processes import watch_parent
@@ -71,6 +80,14 @@ _PROJECTS: dict[str, object] = {}
 _UNGUARDED: str | None = None
 #: what has gone to the error output already (review R01-26: each text once in a process)
 _WARNED: set[str] = set()
+#: the environment a process of the pool is created with: one thread of BLAS (decision 18 of spec 012), as OGR FEM2D and
+#: OGR InfraBlock do
+BLAS_THREADS = {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
+_BLAS_LOCK = threading.Lock()
+#: how many are inside :func:`one_blas_thread` (two calculations may ask for processes at once), and what the
+#: environment held before the first went in
+_blas_users = 0
+_blas_saved: dict[str, str | None] = {}
 
 
 def workers() -> int:
@@ -84,6 +101,32 @@ def workers() -> int:
         except ValueError:
             pass
     return max(1, min((os.cpu_count() or 2) - 1, MOST))
+
+
+@contextmanager
+def one_blas_thread():
+    """:data:`BLAS_THREADS` in this process's environment while it lasts, so that the processes created inside start with
+    one thread of BLAS (decision 18 of spec 012); the environment as it was when the last one inside leaves."""
+
+    global _blas_users
+    with _BLAS_LOCK:
+        if _blas_users == 0:
+            _blas_saved.clear()
+            _blas_saved.update({key: os.environ.get(key) for key in BLAS_THREADS})
+            os.environ.update(BLAS_THREADS)
+        _blas_users += 1
+    try:
+        yield
+    finally:
+        with _BLAS_LOCK:
+            _blas_users -= 1
+            if _blas_users == 0:
+                for key, value in _blas_saved.items():
+                    if value is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = value
+                _blas_saved.clear()
 
 
 def _executor(count: int) -> ProcessPoolExecutor:
@@ -271,16 +314,19 @@ def evaluate(project, analysis: str, names: Sequence[str], values, cancelled: Ca
         return here(starts)
     model = written_model(project)
     futures: dict = {}
-    for _ in range(2):  # RF-3: a pool broken since it was last used (a process ended while it waited) is replaced
-        executor = _executor(count)
-        try:
-            futures = {executor.submit(_task, model, analysis, tuple(names), rows[start:start + CHUNK], start + 1): start
-                       for start in starts}
-            break
-        except BrokenProcessPool as error:
-            _let_go(executor)
-            refused = error
-    else:  # a new pool broken at once as well: everything here (RF-1)
+    refused: BaseException | None = None
+    with one_blas_thread():  # decision 18: the processes are created here, as the tasks are given
+        for _ in range(2):  # RF-3: a pool broken since it was last used (a process ended while it waited) is replaced
+            executor = _executor(count)
+            try:
+                futures = {executor.submit(_task, model, analysis, tuple(names), rows[start:start + CHUNK],
+                                           start + 1): start for start in starts}
+                refused = None
+                break
+            except BrokenProcessPool as error:
+                _let_go(executor)
+                refused = error
+    if refused is not None:  # a new pool broken at once as well: everything here (RF-1)
         _note(notes, say("processes.stopped", reason=str(refused) or type(refused).__name__))
         return here(starts)
     processes = list(getattr(executor, "_processes", {}).values())

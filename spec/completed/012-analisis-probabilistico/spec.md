@@ -6,6 +6,8 @@
 > distribución el espaciado del vuelco de cada familia incluida (`spacing.<familia>`, con el vuelco activo) y los
 > parámetros de cada propiedad de bulón en uso (`bolt.<clave>.<parámetro>`, en «Sostenimiento > Estadística de
 > bulones…»); el formato 21 las guarda y la huella del probabilístico las toma solo si hay alguna (RF-2, RF-5, RF-22).
+> **Cambiada el 2026-12-21 (aviso de OGR InfraBlock del 2026-12-18; hallado antes en R01-19)**: los procesos del grupo
+> arrancan con un hilo de BLAS (NFR de memoria, decisión 18). No cambia ningún resultado.
 
 ## Dependencias
 
@@ -149,6 +151,8 @@ Resultados:
   Kolmogorov-Smirnov de dos muestras a nivel 0,01 (decisión 13).
 - Rendimiento: 1000 muestras × 3 roturas del tutorial 5 en < 10 s en el PC de desarrollo con los procesos en paralelo
   (decisión 2).
+- Memoria (2026-12-21, decisión 18): cada proceso del grupo arranca con un hilo de BLAS, y el entorno de la ventana
+  queda como estaba después de crearlos.
 - Reproducibilidad: misma semilla y mismos datos dan resultados idénticos bit a bit en la misma máquina, en serie y en
   paralelo.
 
@@ -283,3 +287,14 @@ cierran con la propietaria (1, 2) o con la documentación (3, 4, 5).
     propia, que la 014 y la 016 reutilizan.
 17. **Tanto por uno o por ciento (RF-15).** Opción nueva de las opciones de presentación de la spec 010 (la
     referencia: «Show probability of failure as percentage»), fuera de la huella del modelo.
+18. **Un hilo de BLAS en cada proceso del grupo (NFR de memoria; 2026-12-21).** Al importar NumPy y SciPy, cada proceso
+    reservaba un búfer de BLAS por hilo de la máquina: 1,48 GB comprometidos por proceso en el PC de desarrollo, unos
+    25 GB con 16 procesos, para muestras que calculan lotes pequeños y no ganan nada con esos hilos (medido en R01-19:
+    la misma velocidad con uno). El límite (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS` a 1) solo vale
+    si está en el entorno antes de que el proceso importe NumPy: se pone en el entorno de la ventana mientras se crea el
+    grupo y se le dan las tareas (Python crea los procesos al pedir tareas, no con el grupo) y después se devuelve lo
+    que había, también con dos cálculos a la vez. Con él, 0,036 GB por proceso. Lo avisó OGR InfraBlock (su R01-30,
+    `Promps/2026_12_18_infrablock_avisa_suprablock_hilos_de_blas.md`); el modelo es el suyo y el de OGR FEM2D. El
+    bloqueo que InfraBlock tenía con el proyecto en los `initargs` no aplica: aquí el modelo va con cada tarea.
+    Alternativa descartada: ponerlo dentro del proceso, al empezar, que llega tarde (NumPy ya está importado al leer
+    la tarea).
