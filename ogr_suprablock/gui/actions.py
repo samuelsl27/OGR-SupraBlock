@@ -45,6 +45,9 @@ class ActionSpec:
     #: the action is a common piece of OGR-GUI, which makes it (text, shortcut, what it does); the
     #: table says what it is, so that menus, tool bar and inventory treat it as any other
     common: bool = False
+    #: English words, keys of tr(), that the command search finds it by after its name, never shown (OGR-GUI's
+    #: ``search_words``; review R01-19, RF-5): for an order whose name does not say all it does
+    words: tuple[str, ...] = ()
 
 
 ACTIONS: tuple[ActionSpec, ...] = (
@@ -150,9 +153,10 @@ ACTIONS: tuple[ActionSpec, ...] = (
     # spec 012: the variables of the joint properties in one table (RF-5)
     ActionSpec("joint_statistics", "Joint Statistics…", "joints", "",
                "The distributions of the parameters of every joint property, in one table"),
-    # R01-19: «Import Joints…», not «Import…»: the command search finds an action by its name only
+    # R01-19: «Import Joints…», not «Import…», and the words of the files it reads (RF-5)
     ActionSpec("joint_import", "Import Joints…", "joints", "",
-               "Joint orientations from a file of a stereonet program or a CSV table", separator_before=True),
+               "Joint orientations from a file of a stereonet program or a CSV table", separator_before=True,
+               words=("CSV", "stereonet")),
     # spec 008: the loads (RF-22)
     ActionSpec("pressure_loads", "Pressure…", "loading", "",
                "A pressure on the slope face and on the upper face, with its direction, active or passive"),

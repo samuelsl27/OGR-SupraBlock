@@ -16,6 +16,7 @@ from pathlib import Path
 from _gui import answers, folder, program, qapp
 from PySide6.QtWidgets import QFileDialog
 
+from ogr_ui import command_search
 from ogr_ui.i18n import set_language
 from ogr_ui.testing import commands
 from ogr_suprablock.gui import questions
@@ -101,6 +102,27 @@ def test_rf2_the_command_search_finds_the_order_by_import_joints():
         assert "redes estereográficas" in action.statusTip() and "CSV" in action.statusTip()
         for text in ("importar juntas", "juntas importar", "importar", "import joints"):
             assert "Importar juntas…" in commands.names(commands.find(window, text)), text
+
+
+def test_rf5_the_command_search_finds_the_order_by_the_files_it_reads():
+    """RF-5, with OGR-GUI's ``search_words`` (its spec 010, in the v0.2.4): «CSV», «stereonet» and, in Spanish,
+    «estereográfica» find the order, after what is found by its name, and the words are not shown."""
+
+    with program() as app:
+        window = app.new_project()
+        action = window.actions_by_key["joint_import"]
+        assert list(action.property(command_search.SEARCH_WORDS)) == ["CSV", "stereonet"]
+        for text in ("csv", "stereonet", "import csv", "joints stereonet"):
+            assert "Import Joints…" in commands.names(commands.find(window, text)), text
+        assert "Import Joints…" not in commands.names(commands.find(window, "dips"))
+        # «stereonet» finds «Results > Stereonet» by its name first, and the import after it
+        found = commands.names(commands.find(window, "stereonet"))
+        assert found.index("Import Joints…") == len(found) - 1, found
+        set_language("es")
+        window = app.new_project()
+        for text in ("csv", "estereografica", "red estereográfica", "importar csv", "stereonet"):
+            assert "Importar juntas…" in commands.names(commands.find(window, text)), text
+        assert all("red estereográfica" not in name for name in commands.names(commands.find(window, "csv")))
 
 
 # ------------------------------------------------------------ RF-3: one orientation, one set

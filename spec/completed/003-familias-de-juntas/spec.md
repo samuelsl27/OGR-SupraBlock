@@ -9,7 +9,9 @@
 > dos propiedades de junta, «Joint property 1» y «2», como el programa de referencia; la familia y la base del vuelco
 > usan la primera, así que nada cambia hasta elegir la segunda. Los ficheros convertidos siguen con una. **Cambiada por
 > R01-19 (2026-12-16)**: la orden del menú se llama «Import Joints…» / «Importar juntas…» (antes «Import…» /
-> «Importar…»), para que el buscador de órdenes la encuentre por «importar juntas»; RF-23. **Cambiada al fijar la `v0.1.14` de
+> «Importar…»), para que el buscador de órdenes la encuentre por «importar juntas»; RF-23. Desde el 2026-12-21 (R01-19,
+> RF-5, con `search_words` de OGR-GUI `v0.2.4`) también la encuentran «CSV», «stereonet» y «red estereográfica», sin
+> enseñarlas. **Cambiada al fijar la `v0.1.14` de
 > OGR-CoreBlock (2026-12-17)**: la tabla común numera sus filas con el número de la junta en el proyecto
 > (`set_first_number`, de la `v0.1.11`), y el rótulo «Juntas 5–8» se quita (RF-7, decisión 10). La paleta de las familias
 > nuevas es la del núcleo (`ogr_coreblock.colours`) y la caja de valores devuelve el dato tal cual sin comparación propia.
