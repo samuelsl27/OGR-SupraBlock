@@ -6,7 +6,8 @@
   critical block and the forces that can only raise its factor (B11), the mode filter and the limits of the scaling
   used (spec 015), the sampling and the seed used (spec 012), the blocks stable without limit kept apart (B11);
 - the data of the block in view of each failure (the critical one unless the window says another), as the details of
-  spec 010 give them, and the blocks of the toppling joint;
+  spec 010 give them, and the blocks of the toppling joint; with bolts, the bolts of the wedge or the planar block and
+  their sums (R02-12, RF-4);
 - the table of the blocks of each failure with the filter applied (spec 010, RF-14): the N of least factor when there
   are more (the whole table goes to CSV).
 
@@ -19,6 +20,7 @@ from typing import Mapping
 
 from ogr_suprablock.api.ops.results import (
     NAMES,
+    block_bolts,
     angle_limit_of,
     crack_note_of,
     favourable_names,
@@ -212,6 +214,14 @@ def block_data(ctx: Context, viewed: Mapping | None = None) -> str | None:
             body.append(html.paragraph(details["waviness_note"], "note"))
         if details.get("lower_limit_note"):  # review R01-28, RF-2
             body.append(html.paragraph(details["lower_limit_note"], "note"))
+        if analysis in ("wedge", "planar") and any(i["key"] == "bolt_count" for i in details["items"]):
+            bolts = block_bolts(ctx.workspace, ctx.project_id, analysis, block, ctx.t)  # R02-12, RF-4
+            body.append(html.heading(3, bolts["title"]))
+            if bolts["rows"]:
+                body.append(ctx.grid([c["header"] for c in bolts["columns"]], [r["texts"] for r in bolts["rows"]],
+                                     numbers=tuple(i for i, c in enumerate(bolts["columns"])
+                                                   if c["quantity"] != "text")))
+            body.append(html.paragraph(bolts["summary"], "note"))
         if analysis == "toppling":
             table = toppling_blocks(ctx.workspace, ctx.project_id, block, ctx.t)
             body.append(html.heading(3, table["title"]))

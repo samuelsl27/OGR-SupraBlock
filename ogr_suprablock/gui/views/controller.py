@@ -263,6 +263,7 @@ class ViewsController(QObject):
                 tab.section.surface_drawn.connect(self.window.surface_drawn)
                 tab.section.table_requested.connect(self.window.open_surface_table)
                 tab.section.drawing_finished.connect(self.window.refresh_actions)
+                tab.details.bolts_menu_requested.connect(self._bolts_menu)  # R02-12
                 tab.show_section(self.state.sections.get(analysis, True))
                 self.tabs[analysis] = tab
                 self.area.add(analysis, tab, tab_title(analysis))
@@ -451,6 +452,20 @@ class ViewsController(QObject):
             except ProjectError:
                 details = None
         tab.details.set_details(details, title + (f" — {footer}" if footer else ""))
+        tab.details.set_bolts(self.bolts_table(analysis, row, details))
+
+    def bolts_table(self, analysis: str, row, details=None):
+        """The bolts of the block in view of a wedge or a planar failure (R02-12, RF-1), None when its result was
+        computed without bolts (its details have no number of bolts) or the failure is the toppling."""
+
+        if row is None or analysis not in ("wedge", "planar") or details is None or \
+                not any(i["key"] == "bolt_count" for i in details["items"]):
+            return None
+        try:
+            return call(self.window.app.workspace, "block_bolts", project_id=self.window.project_id,
+                        analysis=analysis, block_id=row["id"], translate=tr)
+        except ProjectError:
+            return None
 
     def section_of(self, analysis: str, row, solid=None, project=None):
         from ogr_suprablock.core.views import section2d
@@ -900,6 +915,12 @@ class ViewsController(QObject):
         menu = table_menu(self.table, [actions["show_min_fs"], None, actions["table_columns"],
                                        actions["result_filters"], actions["clear_filter"], None,
                                        actions["export_table"], actions["export_all"]])
+        menu.popup(where)
+
+    def _bolts_menu(self, where: QPoint) -> None:
+        """R02-12, RF-4: the context menu of the table of the bolts of a block, with the order of the menu."""
+
+        menu = table_menu(self.area, [self.window.actions_by_key["export_block_bolts"]])
         menu.popup(where)
 
     def _quick_filter(self, values: dict) -> None:

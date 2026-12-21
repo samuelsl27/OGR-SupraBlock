@@ -29,13 +29,17 @@ from ogr_suprablock.core.messages import Said, Term, say
 from ogr_suprablock.core.project.compute import ANALYSES
 from ogr_suprablock.core.project.document import State
 from ogr_suprablock.core.views.columns import (
+    BOLT_KEYS,
     COLUMNS,
+    SHOTCRETE_KEYS,
     ROUNDING,
     WHOLE,
     HELD_TEXT,
     Column,
     HeldInfinity,
     Text,
+    block_bolt_context,
+    block_bolt_rows,
     column,
     context,
     probabilistic_columns,
@@ -107,6 +111,19 @@ LOWER_LIMIT_TEXTS = {
               "lift it off its base",
     "strength": "Block {block} fails ({mode}) even at the lower limit of the factor of safety, {lowest}: it does not "
                 "stand with its strengths multiplied by {times}",
+}
+
+#: R02-12, RF-1, RF-1b: the title of the table of the bolts of a wedge or a planar block, the line of its sums and why it
+#: has no rows (texts of the interface; the values with their units)
+BLOCK_BOLT_TEXTS = {
+    "title": "Bolts of block {block}",
+    "sums": "{count} bolts: active {active}, passive {passive}; against the sliding {against}",
+    "sums_one": "1 bolt: active {active}, passive {passive}; against the sliding {against}",
+    "none": "No bolt acts on this block",
+    "omitted": "This block has {count} bolts: their list is kept only for the critical block when the blocks of the "
+               "failure carry more than {most}; active {active}, passive {passive}",
+    "omitted_one": "This block has 1 bolt: its list is kept only for the critical block when the blocks of the failure "
+                   "carry more than {most}; active {active}, passive {passive}",
 }
 
 Translate = Callable[[str], str]
@@ -313,7 +330,7 @@ def _table(project, analysis: str, table_rows: list[Mapping], keys: list[str], t
                      for col in cols]
     out_rows = []
     for i, row in enumerate(table_rows):
-        out_rows.append({"id": row.get("id", row.get("index")), "cells": [c[0][i] for c in columns_cells],
+        out_rows.append({"id": row.get("id", row.get("index", row.get("number"))), "cells": [c[0][i] for c in columns_cells],
                          "texts": [c[1][i] for c in columns_cells]})
     return {"units": units, "columns": [{"key": c.key, "title": translate(c.title), "unit": unit_of(c, units),
                                          "header": header_of(c, units, translate), "quantity": c.quantity,
@@ -410,7 +427,10 @@ def result_details(workspace: Workspace, project_id: str, analysis: str, block_i
     ctx = context(project)
     decimals = decimals_of(project)
     items = []
+    hidden = _support_hidden(data, row)  # R02-12: no rows of a support the calculation had not got
     for col in COLUMNS[analysis] + probabilistic_columns(data, translate):  # spec 012: the sample and its values
+        if col.key in hidden:
+            continue
         v, text = cell(col, value(col, row, ctx), project.units, decimals, translate)
         items.append({"key": col.key, "name": translate(col.title), "value": v, "text": text,
                       "unit": unit_of(col, project.units),
@@ -429,6 +449,89 @@ def result_details(workspace: Workspace, project_id: str, analysis: str, block_i
                 column("planar", "waviness"), angle, project.units, decimals, translate)[1], translate),
             # review R01-28, RF-2: at the lower limit of the toppling, which block fails, how and why
             "lower_limit_note": lower_limit_note_of(row, translate)}
+
+
+def _support_hidden(data: Mapping, row: Mapping) -> frozenset:
+    """The columns of the support a block's details leave out (R02-12, plan decision 2): those of the bolts when the
+    result was computed without patterns nor spot bolts, those of the shotcrete when without shotcrete. A result that
+    does not say its support (none of spec 009 does not) is judged by the block."""
+
+    support = data.get("support")
+    if support is not None:
+        bolts = bool(support.get("patterns") or support.get("spot_bolts"))
+        shotcrete = bool((support.get("shotcrete") or {}).get("apply"))
+    else:
+        found = row.get("support") or {}
+        bolts = bool(found.get("bolts") or found.get("bolt_count"))
+        shotcrete = bool(any((found.get("shotcrete") or {}).get("force") or ()))
+    return frozenset((() if bolts else BOLT_KEYS) + (() if shotcrete else SHOTCRETE_KEYS))
+
+
+def block_bolts(workspace: Workspace, project_id: str, analysis: str, block_id: int | None = None,
+                translate: Translate | None = None) -> dict:
+    """R02-12, RF-1, RF-1b: the bolts that act on a wedge or a planar block (the critical one by default), one row per
+    bolt: its source, property, kind, modes, lengths, capacity, efficiency, force and force against the sliding of the
+    block, in the units of the project; ``count`` and ``summary``, how many there are and their sums (active, passive,
+    against the sliding), or why the list is empty; ``omitted``, whether the result did not keep it (more than 5000
+    bolts in the blocks of the failure: only the critical block keeps its list). The toppling gives the bolts of each
+    block in ``toppling_blocks``."""
+
+    translate = translate or _same
+    if analysis == "toppling":
+        raise ApiError(say("views.toppling_bolts"))
+    document = workspace.get(project_id)
+    project = document.project
+    data = current_data(document, analysis)
+    block_id = data.get("critical") if block_id is None else block_id
+    row = _find(data, analysis, block_id)
+    from ogr_suprablock.core.support.section import SUPPORT
+
+    support = data.get("support") or SUPPORT.write(project.section("support"))
+    ctx = block_bolt_context(row, support)
+    found = block_bolt_rows(row)
+    table = _table(project, "block_bolts", found, [c.key for c in COLUMNS["block_bolts"]], translate, ctx)
+    units, decimals = project.units, decimals_of(project)
+
+    def written(col: Column, number) -> str:
+        text = cell(col, number, units, decimals, translate)[1]
+        unit = unit_of(col, units)
+        return f"{text} {unit}" if unit and number is not None else text
+
+    count = value(column(analysis, "bolt_count"), row) or 0
+    active = written(column(analysis, "bolt_force_active"), value(column(analysis, "bolt_force_active"), row))
+    passive = written(column(analysis, "bolt_force_passive"), value(column(analysis, "bolt_force_passive"), row))
+    omitted = bool((row.get("support") or {}).get("bolts_omitted")) and not found
+    if omitted:
+        from ogr_suprablock.core.wedge.analysis import MOST_BOLTS
+
+        summary = translate(BLOCK_BOLT_TEXTS["omitted_one" if count == 1 else "omitted"]).format(count=count, most=MOST_BOLTS, active=active,
+                                                                passive=passive)
+    elif not found:
+        summary = translate(BLOCK_BOLT_TEXTS["none"])
+    else:
+        against_col = column("block_bolts", "against")
+        parts = [value(against_col, r, ctx) for r in found]
+        against = written(against_col, None if any(p is None for p in parts) else sum(parts))
+        key = "sums_one" if count == 1 else "sums"
+        summary = translate(BLOCK_BOLT_TEXTS[key]).format(count=count, active=active, passive=passive,
+                                                          against=against)
+    return {"analysis": analysis, "block": block_id,
+            "title": translate(BLOCK_BOLT_TEXTS["title"]).format(block=block_id),
+            "count": int(count), "omitted": omitted, "summary": summary, **table}
+
+
+def block_bolts_export(workspace: Workspace, project_id: str, analysis: str, path: str, block_id: int | None = None,
+                       kind: str | None = None, translate: Translate | None = None) -> dict:
+    """R02-12, RF-4: the bolts of a wedge or a planar block (the critical one by default) to CSV or to Excel (by
+    ``kind`` or by the suffix of ``path``), in the units of the project with the units in the header."""
+
+    table = block_bolts(workspace, project_id, analysis, block_id, translate)
+    header = [c["header"] for c in table["columns"]]
+    cells = [r["cells"] for r in table["rows"]]
+    from ogr_suprablock.api.export import write_table
+
+    written = write_table(path, header, cells, kind, table["title"])
+    return {"path": str(written), "rows": len(cells), "columns": len(header)}
 
 
 def toppling_blocks(workspace: Workspace, project_id: str, orientation_id: int | None = None,

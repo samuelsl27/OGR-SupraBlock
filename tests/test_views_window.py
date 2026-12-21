@@ -61,7 +61,9 @@ def test_every_order_of_the_views_is_in_a_menu_says_why_when_off_and_the_search_
                            # spec 013: the tables of the bench design
                            "bench_results",
                            "table_columns", "result_filters", "clear_filter", "export_table",
-                           "export_all", "toppling_details", "stereonet", "kinematic_limits",
+                           "export_all", "toppling_details",
+                           # R02-12: the bolts of the block in view
+                           "export_block_bolts", "stereonet", "kinematic_limits",
                            # spec 014: the charts of the results and the panel of their options
                            "histogram", "scatter_plot", "cumulative_plot", "bench_chart", "chart_options",
                            # spec 011: the orders of the chart of a sensitivity analysis

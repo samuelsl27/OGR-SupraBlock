@@ -4,14 +4,15 @@
 
 The details: every datum of the block in a table (name, value, unit) with a filter by text, and what in it is
 favourable (B11), where the angle of Barton-Bandis passes 70° (R01-04, RF-2), whether the tension crack does not
-reach the block (R01-34, RF-2) and whether the shear strength includes the waviness (review R01-27, RF-4). The legend:
+reach the block (R01-34, RF-2) and whether the shear strength includes the waviness (review R01-27, RF-4); under them,
+the bolts that act on a wedge or a planar block, with their sums (R02-12, RF-1). The legend:
 the toppling modes with their colours and letters, the failure modes of the bolts with their colours and the scale of
 the water pressure, chosen with a selector; each part says when it does not apply.
 """
 
 from __future__ import annotations
 
-from PySide6.QtCore import QRectF, Qt
+from PySide6.QtCore import QPoint, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QComboBox,
@@ -37,8 +38,23 @@ def favourable_text(keys) -> str:
     return tr("Favourable to the block: {items}").format(items=", ".join(found)) if found else ""
 
 
+class _NumberItem(QTableWidgetItem):
+    """A cell that sorts by its number when it has one (R02-12: the table of the bolts), else by its text."""
+
+    def __lt__(self, other) -> bool:
+        mine, theirs = self.data(Qt.ItemDataRole.UserRole), other.data(Qt.ItemDataRole.UserRole)
+        if mine is not None and theirs is not None:
+            return mine < theirs
+        if (mine is None) != (theirs is None):
+            return mine is not None  # the numbers before the empty cells
+        return self.text() < other.text()
+
+
 class DetailsPanel(QWidget):
     """«Result Details» (RF-17)."""
+
+    #: R02-12: the context menu of the table of the bolts, at a point of the screen
+    bolts_menu_requested = Signal(QPoint)
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -73,6 +89,24 @@ class DetailsPanel(QWidget):
         self.lower_limit_note.setObjectName("lower_limit_note")
         self.lower_limit_note.setWordWrap(True)
         self.lower_limit_note.hide()
+        # R02-12, RF-1: the bolts that act on the block, with their sums (or why there is no row)
+        self.bolts_title = QLabel()
+        self.bolts_title.setObjectName("bolts_title")
+        self.bolts_title.setWordWrap(True)
+        self.bolts = QTableWidget(0, 0)
+        self.bolts.setObjectName("block_bolts")
+        self.bolts.verticalHeader().hide()
+        self.bolts.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.bolts.setSortingEnabled(True)
+        fit_columns(self.bolts, elastic=())  # each column as wide as its content and header; the table scrolls
+        self.bolts.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.bolts.customContextMenuRequested.connect(
+            lambda at: self.bolts_menu_requested.emit(self.bolts.viewport().mapToGlobal(at)))
+        self.bolts_summary = QLabel()
+        self.bolts_summary.setObjectName("bolts_summary")
+        self.bolts_summary.setWordWrap(True)
+        for widget in (self.bolts_title, self.bolts, self.bolts_summary):
+            widget.hide()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(2, 2, 2, 2)
         layout.addWidget(self.heading)
@@ -83,6 +117,9 @@ class DetailsPanel(QWidget):
         layout.addWidget(self.crack_note)
         layout.addWidget(self.waviness_note)
         layout.addWidget(self.lower_limit_note)
+        layout.addWidget(self.bolts_title)
+        layout.addWidget(self.bolts, 1)
+        layout.addWidget(self.bolts_summary)
         self.retranslate()
 
     def retranslate(self) -> None:
@@ -112,6 +149,43 @@ class DetailsPanel(QWidget):
         self.lower_limit_note.setText(details.get("lower_limit_note", "") if details else "")
         self.lower_limit_note.setVisible(bool(self.lower_limit_note.text()))
         self._filter(self.search.text())
+
+    def set_bolts(self, table: dict | None) -> None:
+        """The bolts of the block in view (R02-12, RF-1): the table of ``block_bolts``, or None to hide the part (a
+        result computed without bolts, the toppling)."""
+
+        shown = table is not None
+        self.bolts_title.setVisible(shown)
+        self.bolts_summary.setVisible(shown)
+        self.bolts.setVisible(shown and bool(table["rows"]))
+        if not shown:
+            self.bolts.setRowCount(0)
+            return
+        self.bolts_title.setText(table["title"])
+        self.bolts_summary.setText(table["summary"])
+        columns = table["columns"]
+        self.bolts.setSortingEnabled(False)  # the rows go in as they come; sorted again after
+        self.bolts.clear()
+        self.bolts.setColumnCount(len(columns))
+        self.bolts.setHorizontalHeaderLabels([c["header"] for c in columns])
+        for col, found in enumerate(columns):
+            if found.get("note"):
+                self.bolts.horizontalHeaderItem(col).setToolTip(found["note"])
+        self.bolts.setRowCount(len(table["rows"]))
+        for r, row in enumerate(table["rows"]):
+            for c, (value, text) in enumerate(zip(row["cells"], row["texts"])):
+                item = _NumberItem(text)
+                if columns[c]["quantity"] != "text" and value is not None:  # sorted by its number
+                    item.setData(Qt.ItemDataRole.UserRole, float(value))
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                self.bolts.setItem(r, c, item)
+        self.bolts.setSortingEnabled(True)
+
+    def bolt_texts(self) -> list[list[str]]:
+        """The texts of the table of the bolts, row by row, as shown."""
+
+        return [[self.bolts.item(r, c).text() for c in range(self.bolts.columnCount())]
+                for r in range(self.bolts.rowCount())]
 
     def _filter(self, text: str) -> None:
         wanted = text.strip().lower()

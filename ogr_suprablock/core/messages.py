@@ -207,6 +207,8 @@ MESSAGES: dict[str, str] = {
     "views.no_block": "{analysis}: there is no block {block}",
     "views.all_filtered": "All blocks are filtered out",
     "views.no_toppling": "There is no toppling joint to detail",
+    # R02-12: the bolts of a toppling block are in the table of its blocks
+    "views.toppling_bolts": "Toppling: the bolts of each block are in the details of its blocks (Bolt Force, Bolts)",
     # the sensitivity analysis (spec 011): the names of its variables (RF-4, RF-5) and what is wrong in a run
     "sensitivity.slope_face_dip": "Slope face dip",
     "sensitivity.slope_face_dip_direction": "Slope face dip direction",

@@ -54,6 +54,13 @@ SINGULAR = {
         "{samples} samples may take about 1 minute for each failure. Compute them?",
     "{sets} joint sets": "1 joint set",
     "{user} user planes": "1 user plane",
+    # R02-12: the bolts of a block
+    "{count} bolts: active {active}, passive {passive}; against the sliding {against}":
+        "1 bolt: active {active}, passive {passive}; against the sliding {against}",
+    "This block has {count} bolts: their list is kept only for the critical block when the blocks of the failure carry "
+    "more than {most}; active {active}, passive {passive}":
+        "This block has 1 bolt: its list is kept only for the critical block when the blocks of the failure carry more "
+        "than {most}; active {active}, passive {passive}",
 }
 #: the texts with a count that is never one, each with its reason
 NEVER_ONE = {

@@ -1382,6 +1382,13 @@ class MainWindow(QMainWindow):
         toppling = views.current("toppling")
         gate(actions["toppling_details"], bool(toppling and toppling.get("orientations")),
              tr("There is no toppling joint with blocks"))
+        # R02-12, RF-4: the bolts of the wedge or the planar block in view
+        active = views.state.active
+        bolted = views.viewed_row(active) if active in ("wedge", "planar") else None
+        bolted = bolted is not None and bool((bolted.get("support") or {}).get("bolts"))
+        gate(actions["export_block_bolts"], bolted,
+             tr("No bolt acts on the block in view") if active in ("wedge", "planar")
+             else tr("Only in the tab of the wedge or of the planar failure"))
         gate(actions["load_layout"], views.has_layout(), tr("No layout has been saved yet"))
         # spec 016, RF-12: the geometry needs a block whose results belong to the model
         blocks = any(views.current(a) and (views.current(a).get({"wedge": "wedges", "planar": "blocks",
@@ -1774,6 +1781,18 @@ class MainWindow(QMainWindow):
             self.views.toppling_dialog.set_table(None, text_of(error.said))
         self.views.toppling_dialog.show()
         self.views.toppling_dialog.raise_()
+
+    def do_export_block_bolts(self) -> None:
+        """R02-12, RF-4: the bolts of the wedge or the planar block in view to CSV or Excel."""
+
+        analysis = self.views.state.active
+        block = self.views.state.viewed.get(analysis)
+        path = questions.table_file(self, tr("Bolts of block {block}").format(block=block))
+        if path:
+            done = self.run("block_bolts_export", analysis=analysis, path=path, block_id=block, translate=tr)
+            if done is not None:
+                self.statusBar().showMessage(rows_exported(done["rows"]).format(rows=done["rows"],
+                                                                                name=Path(path).name), 8000)
 
     def _export_toppling(self) -> None:
         path = questions.table_file(self, tr("Toppling Block Details"))

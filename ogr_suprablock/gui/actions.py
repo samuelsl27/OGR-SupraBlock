@@ -198,6 +198,9 @@ ACTIONS: tuple[ActionSpec, ...] = (
                "filter"),
     ActionSpec("toppling_details", "Toppling Block Details…", "results", "", "Every block of the toppling joint in "
                "view, from the toe"),
+    # R02-12, RF-4: the table of the bolts of the block in view
+    ActionSpec("export_block_bolts", "Export Block Bolts…", "results", "", "The bolts that act on the wedge or the "
+               "planar block in view to CSV or Excel"),
     ActionSpec("stereonet", "Stereonet", "results", "", "The stereonet of the slope, the joints and the failures in a "
                "tab", separator_before=True),
     ActionSpec("kinematic_limits", "Show Kinematic Limits", "results", "", "The lateral limits and the friction cones "

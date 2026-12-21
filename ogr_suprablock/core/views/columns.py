@@ -25,8 +25,9 @@ ROWS_KEY = {"wedge": "wedges", "planar": "blocks", "toppling": "orientations"}
 #: the quantities of a column: those of OGR-CoreBlock 012 by their key, plus «id» and «text» (no unit)
 QUANTITIES = ("id", "text", "length", "area", "volume", "force", "weight", "force_per_length", "stress",
               "unit_weight", "angle", "safety_factor", "scale", "dimensionless", "coordinate")
-#: the columns whose values are whole numbers, written without decimals (spec 016, decision 14: «9.00 blocks»)
-WHOLE = frozenset({"block_count"})
+#: the columns whose values are whole numbers, written without decimals (spec 016, decision 14: «9.00 blocks»; the
+#: number of bolts of a block, R02-12)
+WHOLE = frozenset({"block_count", "bolt_count"})
 #: a value smaller than this, in internal units, is the rest of a sum that is zero (4.3e-14 kN/m was written
 #: «0.00000000» because the display never writes a false zero: spec 016, decision 14)
 ROUNDING = 1e-9
@@ -57,6 +58,17 @@ class Texts(Text):
 
     def render(self, translate: Callable[[str], str]) -> str:
         return "; ".join(part.render(translate) for part in self.parts)
+
+
+@dataclass(frozen=True)
+class Literal(Text):
+    """A text of the user (the name of a bolt property), written as it is in every language (R02-12, RF-1)."""
+
+    def english(self) -> str:
+        return self.key
+
+    def render(self, translate: Callable[[str], str]) -> str:
+        return self.key
 
 
 @dataclass(frozen=True)
@@ -175,6 +187,69 @@ def _scaling_by(row, _context):
     return Text(SCALING_NAMES[key]) if key in SCALING_NAMES else None
 
 
+#: R02-12, RF-2: what the trace and the weight of the shotcrete are (keys of ``tr()``)
+SHOTCRETE_TRACE_NOTE = "The traces of the joints of the block on the slope face (only the sliding plane in a planar block)"
+SHOTCRETE_WEIGHT_NOTE = "Added to the weight of the block in the equilibrium; not in «Weight», which is the rock's"
+#: R02-12: the keys of the columns of the bolts and of the shotcrete of a wedge or a planar block
+BOLT_KEYS = ("bolt_count", "bolt_force_active", "bolt_force_passive")
+SHOTCRETE_KEYS = ("face_trace_joint_1", "face_trace_joint_2", "shotcrete_traces", "shotcrete_force",
+                  "shotcrete_weight")
+
+
+def _bolt_count(row, _context):
+    """How many bolts act on a block (R02-12, RF-1): those of its list, or the count kept when its list was not
+    (more than 5000 bolts in the blocks of a failure, spec 009)."""
+
+    support = row.get("support")
+    if support is None:
+        return None
+    return support.get("bolt_count", len(support.get("bolts") or ()))
+
+
+def _norm(*path: str) -> Callable[[Mapping, Mapping], Any]:
+    """The modulus of a vector of the row (kN), None if the row has not got it."""
+
+    found = _get(*path)
+
+    def read(row, context):
+        vector = found(row, context)
+        return None if vector is None else math.sqrt(sum(float(v) ** 2 for v in vector))
+    return read
+
+
+def _face_trace(role: str) -> Callable[[Mapping, Mapping], Any]:
+    """The trace on the slope face of the joint face of a wedge with ``role`` (R02-12, RF-2); None in a result of
+    before R02-12, 0 without that face."""
+
+    def read(row, _context):
+        for face in row.get("faces", ()):
+            if face.get("role") == role:
+                return face.get("face_trace")
+        return 0.0
+    return read
+
+
+def _support_columns(analysis: str) -> tuple[Column, ...]:
+    """The support of a wedge or a planar block (R02-12, RF-1, RF-2; what spec 009 keeps in its result); the wedge
+    gives the trace of each joint on the slope face, as the help of the program of reference names them."""
+
+    c = Column
+    traces = (c("face_trace_joint_1", "Trace on the Slope Face (Joint 1)", "length", _face_trace("joint_1")),
+              c("face_trace_joint_2", "Trace on the Slope Face (Joint 2)", "length", _face_trace("joint_2"))) \
+        if analysis == "wedge" else ()
+    return (
+        c("bolt_count", "Number of Bolts", "dimensionless", _bolt_count),
+        c("bolt_force_active", "Active Bolt Force", "force", _norm("support", "active")),
+        c("bolt_force_passive", "Passive Bolt Force", "force", _norm("support", "passive")),
+    ) + traces + (
+        c("shotcrete_traces", "Shotcrete Trace Length", "length", _get("support", "shotcrete", "traces"),
+          note=SHOTCRETE_TRACE_NOTE),
+        c("shotcrete_force", "Shotcrete Force", "force", _norm("support", "shotcrete", "force")),
+        c("shotcrete_weight", "Shotcrete Weight", "weight", _get("support", "shotcrete", "weight"),
+          note=SHOTCRETE_WEIGHT_NOTE),
+    )
+
+
 def _wedge_columns() -> tuple[Column, ...]:
     c = Column
     columns = [
@@ -238,7 +313,7 @@ def _wedge_columns() -> tuple[Column, ...]:
         c("trace_tension_crack", "Trace Length (Tension Crack)", "length", _get("crack_trace")),
         c("persistence_tension_crack", "Persistence (Tension Crack)", "length", _get("crack_persistence")),
     ]
-    return tuple(columns)
+    return tuple(columns) + _support_columns("wedge")  # R02-12
 
 
 def _planar_columns() -> tuple[Column, ...]:
@@ -278,7 +353,7 @@ def _planar_columns() -> tuple[Column, ...]:
         # spec 015, RF-15: the scaling of the user
         c("scaling_factor", "Block Scaling Factor", "scale", _get("scaling")),
         c("scaling_by", "Scaled By", "text", _scaling_by),
-    )
+    ) + _support_columns("planar")  # R02-12
 
 
 def _toppling_columns() -> tuple[Column, ...]:
@@ -389,10 +464,97 @@ def _toppling_block_columns() -> tuple[Column, ...]:
     )
 
 
-#: failure → its columns, in their order (RF-10); «toppling_blocks»: the details of the toppling blocks (RF-25)
+#: R02-12, RF-1: the names of the failure modes of a bolt (spec 009, RF-19; keys of ``tr()``, those of the legend)
+BOLT_FAILURES = {"pullout": "Pull-out", "tensile": "Tensile", "compression": "Compression", "stripping": "Stripping",
+                 "shear": "Shear", "simple_force": "Simple force", "user_defined": "User-defined", "": "No failure"}
+#: … whether it is active (its force in the active sum) or passive, and its deformation mode (Windsor 1996)
+BOLT_KINDS = {True: "Active bolt", False: "Passive bolt"}
+DEFORMATION_TEXT = "Mode {mode}"
+#: what the force against the sliding is (a key of ``tr()``)
+AGAINST_NOTE = ("The component of the force of the bolt along the direction of sliding of the block, positive when it "
+                "holds the block back; none when the block does not slide")
+
+
+def sliding_vector(row: Mapping) -> tuple[float, float, float] | None:
+    """The unit direction of sliding ŝ of a wedge or a planar block (x east, y north, z up) from its trend and plunge,
+    None when it has none (stable, held by its bolts, falling without a direction)."""
+
+    sliding = row.get("sliding") or {}
+    trend, plunge = sliding.get("trend"), sliding.get("plunge")
+    if trend is None or plunge is None or not (math.isfinite(trend) and math.isfinite(plunge)):
+        return None
+    t, p = math.radians(trend), math.radians(plunge)
+    return (math.sin(t) * math.cos(p), math.cos(t) * math.cos(p), -math.sin(p))
+
+
+def block_bolt_rows(row: Mapping) -> list[dict]:
+    """The bolts that act on a wedge or a planar block (R02-12, RF-1), numbered from 1 in the order of its result."""
+
+    return [{**bolt, "number": i} for i, bolt in enumerate((row.get("support") or {}).get("bolts") or (), start=1)]
+
+
+def block_bolt_context(row: Mapping, support: Mapping | None) -> dict:
+    """What the columns of the bolts of a block read from outside each bolt: the names of the bolt properties of the
+    support the result was computed with (``support``, as the file writes it) and the direction of sliding of the
+    block."""
+
+    names = {p["key"]: p["name"] for p in (support or {}).get("bolt_properties", ())}
+    return {"property_names": names, "sliding": sliding_vector(row)}
+
+
+def _bolt_source(row, _context):
+    kind, _, number = str(row.get("source", "")).partition(":")
+    if not number:
+        return None
+    return Text("Pattern {number}" if kind == "pattern" else "Spot bolt {number}", {"number": int(number)})
+
+
+def _bolt_property(row, context):
+    key = row.get("property")
+    return None if key is None else Literal((context.get("property_names") or {}).get(key, key))
+
+
+def _efficiency(row, _context):
+    found = row.get("efficiency")
+    return None if found is None or not math.isfinite(found) else found
+
+
+def _against(row, context):
+    """−F · ŝ, kN: the force of the bolt that holds the block back along its sliding (R02-12, RF-1)."""
+
+    s = context.get("sliding")
+    force = row.get("force")
+    if s is None or force is None:
+        return None
+    return -sum(float(f) * v for f, v in zip(force, s))
+
+
+def _block_bolt_columns() -> tuple[Column, ...]:
+    c = Column
+    return (
+        c("number", "Bolt", "id", _get("number"), True),
+        c("source", "Source", "text", _bolt_source, True),
+        c("property", "Bolt Property", "text", _bolt_property, True),
+        c("kind", "Type", "text", lambda r, _x: Text(BOLT_KINDS[bool(r.get("active"))]), True),
+        c("deformation", "Deformation Mode", "text",
+          lambda r, _x: Text(DEFORMATION_TEXT, {"mode": r["deformation"]}) if r.get("deformation") else None, True),
+        c("failure", "Failure Mode", "text",
+          lambda r, _x: Text(BOLT_FAILURES.get(r.get("failure", ""), r.get("failure", ""))), True),
+        c("inside", "Length in the Block", "length", _get("inside"), True),
+        c("anchored", "Anchored Length", "length", _get("anchored"), True),
+        c("capacity", "Capacity", "force", _get("capacity"), True),
+        c("efficiency", "Efficiency", "dimensionless", _efficiency, True),
+        c("force", "Force", "force", _get("magnitude"), True),
+        c("against", "Force Against the Sliding", "force", _against, True, note=AGAINST_NOTE),
+    )
+
+
+#: failure → its columns, in their order (RF-10); «toppling_blocks»: the details of the toppling blocks (RF-25);
+#: «block_bolts»: the bolts of a wedge or a planar block (R02-12, RF-1)
 COLUMNS: dict[str, tuple[Column, ...]] = {"wedge": _wedge_columns(), "planar": _planar_columns(),
                                           "toppling": _toppling_columns(),
-                                          "toppling_blocks": _toppling_block_columns()}
+                                          "toppling_blocks": _toppling_block_columns(),
+                                          "block_bolts": _block_bolt_columns()}
 
 
 #: the title of the column of the number of the sample (spec 012; a key of ``tr()``)
@@ -426,7 +588,8 @@ def probabilistic_columns(data: Mapping | None, translate: Callable[[str], str] 
 
 #: every text a cell may hold (the keys of :class:`Text`), for the test of texts (rule 2)
 TEXTS = ("Joint {number}", "Basal joint {number}", TOPPLING_ROW, "Yes", "No", *_TYPES.values(), *_MODES.values(),
-         *SCALING_NAMES.values(), *_KINDS.values(), HELD_TEXT, *BOLT_TEXTS.values(), "Pattern {number}")
+         *SCALING_NAMES.values(), *_KINDS.values(), HELD_TEXT, *BOLT_TEXTS.values(), "Pattern {number}",
+         "Spot bolt {number}", *BOLT_FAILURES.values(), *BOLT_KINDS.values(), DEFORMATION_TEXT)  # R02-12
 
 
 def column(analysis: str, key: str) -> Column | None:

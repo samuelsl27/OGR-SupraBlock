@@ -66,6 +66,7 @@ MAPPED: dict[str, str] = {
     "export_table": "results_export",
     "export_all": "results_export",
     "toppling_details": "toppling_blocks",
+    "export_block_bolts": "block_bolts_export",  # R02-12
     "kinematic_limits": "display_options_set",
     # spec 011
     "sensitivity": "sensitivity_run",

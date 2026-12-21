@@ -151,7 +151,10 @@ contours can be drawn over the block faces.
   dowel, cable bolt, split set, swellex, user-defined), active or passive, with
   cosine, linear or binary orientation efficiency and optional shear, the capacity
   diagram along the bolt, and the **optimization of the pattern spacing** for
-  the design factor of safety.
+  the design factor of safety. The **bolts that act on each wedge and planar
+  block** (mode, capacity, efficiency, force and force against the sliding)
+  and their sums, and the traces, force and weight of the shotcrete, are in the
+  result details, the report and the export.
 
 <img src="docs/images/bolt-properties-en.png" alt="The Bolt properties dialog: bolt type, force application, orientation efficiency, tensile, plate and anchor capacities, and the tensile capacity diagram along a 15 m bolt" width="760">
 
@@ -334,8 +337,7 @@ first one gives a factor of safety **on the unsafe side**.
 | **Optimization of bolt patterns** | Correct but slow: 2.5–3 minutes per step | — |
 
 Not there yet (planned as specifications): the force diagram on each bolt in
-the model, the support of each block in the window and the report, loads and
-support as random variables, ponded water entering the joints, random shear
+the model, loads and support as random variables, ponded water entering the joints, random shear
 strength, importing joints from older versions of the stereonet program,
 viewing a block from a chart and example models.
 

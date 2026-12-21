@@ -468,6 +468,9 @@ def _wedge_data(candidate, roles, result, n, equilibrium, strengths, i, faces, w
             "normal_stress": float(equilibrium.normal_stress[i, k]) if k >= 0 else 0.0,
             "shear_strength": float(strengths[k]) if k >= 0 else 0.0,
             "trace_length": float(max(edges[slot, face], edges[slot, upper])),
+            # R02-12, RF-2: its trace on the slope face, the one the shotcrete takes (the trace above may be the one on
+            # the upper face, the longer)
+            "face_trace": float(edges[slot, face]),
             "persistence": float(result.persistence[n, slot]),
             # the groundwater on the face (spec 007, RF-25): its force and its mean pressure
             "water_force": float(water.joint_force[n, slot]) if water is not None else 0.0,
