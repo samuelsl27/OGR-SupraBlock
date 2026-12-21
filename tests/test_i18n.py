@@ -95,6 +95,7 @@ SAME = {
     "Individual": "the same word in both languages (spec 010)",
     "General": "the same word in both languages (spec 010)",
     "Normal": "the same word in both languages (spec 010)",
+    "CSV": "the name of a file format, a word the command search finds an order by (R01-19, RF-5)",
     "FS {fs}": "a symbol and a number (spec 010)",
     "V {volume}": "a symbol and a number (spec 010)",
     "x = {x}, z = {z}": "the names of two coordinates (spec 010)",
@@ -144,6 +145,7 @@ def used_keys() -> set[str]:
 
     keys = set(texts.wrapped_keys(GUI))
     keys |= {a.text for a in ACTIONS} | {a.tip for a in ACTIONS} | {title for _, title in MENUS}
+    keys |= {word for a in ACTIONS for word in a.words}  # R01-19, RF-5
     keys |= set(MESSAGES.values()) | set(TYPE_NAMES.values())
     keys |= {units.label(key) for key in units.UNIT_KEYS} | set(units.LISTED.values()) | {STEP}
     keys |= {GEOMETRY_STEP, PROPERTIES_STEP}  # spec 002

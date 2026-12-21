@@ -14,6 +14,9 @@ ES: dict[str, str] = {
         "Resistencia de las juntas: modelo, parámetros y ondulación",
     "Joint orientations from a file of a stereonet program or a CSV table":
         "Orientaciones de juntas de un fichero de un programa de redes estereográficas o de una tabla CSV",
+    # the words the command search finds «Import Joints…» by (R01-19, RF-5)
+    "CSV": "CSV",
+    "stereonet": "red estereográfica",
     # the steps of the history (RF-20); the first two are also the titles of the common dialogs
     "Joint orientations": "Orientaciones de juntas",
     "Joint properties": "Propiedades de junta",

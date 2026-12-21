@@ -189,6 +189,7 @@ de esta spec (SciPy importado al leer las distribuciones, +1,2 s) se corrigió: 
 | NFR (g) distribuciones | KS de dos muestras contra las 499 del tutorial 5: cara superior p = 0,12; buzamiento de deslizamiento p = 0,60; FS de la plana p = 0,93 (> 0,01) | verde |
 | NFR rendimiento | `test_probabilistic_timing` (`TIMED`): 1000 × 3 del tutorial 5 en < 10 s (medido con 16 procesos: 2,9 s con el grupo arrancado; 5,7 s la primera vez) | verde |
 | NFR reproducibilidad | `test_in_parallel_the_result_is_the_one_in_series_bit_for_bit`; `test_the_same_seed_gives_the_same_numbers_…` | verde |
+| NFR memoria (2026-12-21, decisión 18) | `test_processes_blas` (3): el entorno dentro y después (también anidado), el grupo creado y con sus tareas con un hilo de BLAS, y un proceso real que lo ve desde que arranca. Medido: 1,48 GB comprometidos por proceso sin el límite, 0,036 GB con él | verde |
 
 Lista UX: marcada en la spec mirando las capturas a 1366×768 en inglés y español, claro y oscuro (ventana con el
 tutorial 5, bloque medio, resumen, página «Estadística», geometría con sus botones, orientaciones con Fisher y

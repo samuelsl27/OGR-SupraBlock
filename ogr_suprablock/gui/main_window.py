@@ -172,6 +172,8 @@ class MainWindow(QMainWindow):
                 self.addAction(action)  # shortcuts work even with the menu bar hidden
                 # its English name for the command search, whatever the language shown (RF-28)
                 action.setProperty(command_search.TR_KEY, spec.text)
+                if spec.words:  # R01-19, RF-5: found by them too, in English and in the language shown
+                    action.setProperty(command_search.SEARCH_WORDS, list(spec.words))
             if spec.tip:
                 action.setStatusTip(tr(spec.tip))
                 action.setProperty("tip", tr(spec.tip))
