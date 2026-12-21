@@ -19,6 +19,8 @@ ES: dict[str, str] = {
     "{analysis}: there is no block {block}": "{analysis}: no hay ningún bloque {block}",
     "All blocks are filtered out": "Todos los bloques quedan fuera del filtro",
     "There is no toppling joint to detail": "No hay ninguna junta de vuelco que detallar",
+    "Toppling: the bolts of each block are in the details of its blocks (Bolt Force, Bolts)":
+        "Vuelco: los bulones de cada bloque están en el detalle de sus bloques (Fuerza de los bulones, Bulones)",
     # the columns (RF-10, RF-25)
     "ID": "Id.",
     "Factor of Safety": "Factor de seguridad",
@@ -122,6 +124,50 @@ ES: dict[str, str] = {
     "Pattern {number}: end of row {rows}": "Malla {number}: extremo de la fila {rows}",
     "Pattern {number}: ends of rows {rows}": "Malla {number}: extremos de las filas {rows}",
     "Spot bolt {number}: end": "Bulón suelto {number}: extremo",
+    # R02-12: the support of a wedge or a planar block and the table of its bolts
+    "Number of Bolts": "Número de bulones",
+    "Active Bolt Force": "Fuerza de los bulones activos",
+    "Passive Bolt Force": "Fuerza de los bulones pasivos",
+    "Trace on the Slope Face (Joint 1)": "Traza en la cara del talud (junta 1)",
+    "Trace on the Slope Face (Joint 2)": "Traza en la cara del talud (junta 2)",
+    "Shotcrete Trace Length": "Longitud de trazas de la gunita",
+    "Shotcrete Force": "Fuerza de la gunita",
+    "Shotcrete Weight": "Peso de la gunita",
+    "The traces of the joints of the block on the slope face (only the sliding plane in a planar block)":
+        "Las trazas de las juntas del bloque en la cara del talud (en un bloque plano, solo el plano de deslizamiento)",
+    "Added to the weight of the block in the equilibrium; not in «Weight», which is the rock's":
+        "Se suma al peso del bloque en el equilibrio; no está en «Peso», que es el de la roca",
+    "Bolt": "Bulón",
+    "Source": "Origen",
+    "Bolt Property": "Propiedad del bulón",
+    "Deformation Mode": "Modo de deformación",
+    "Failure Mode": "Modo de rotura",
+    "Length in the Block": "Longitud en el bloque",
+    "Anchored Length": "Longitud anclada",
+    "Capacity": "Capacidad",
+    "Efficiency": "Eficiencia",
+    "Force Against the Sliding": "Fuerza contra el deslizamiento",
+    "The component of the force of the bolt along the direction of sliding of the block, positive when it holds the "
+    "block back; none when the block does not slide":
+        "La componente de la fuerza del bulón según la dirección de deslizamiento del bloque, positiva cuando lo "
+        "frena; sin valor si el bloque no desliza",
+    "Active bolt": "Bulón activo",
+    "Passive bolt": "Bulón pasivo",
+    "Mode {mode}": "Modo {mode}",
+    "Bolts of block {block}": "Bulones del bloque {block}",
+    "{count} bolts: active {active}, passive {passive}; against the sliding {against}":
+        "{count} bulones: activos {active}, pasivos {passive}; contra el deslizamiento {against}",
+    "1 bolt: active {active}, passive {passive}; against the sliding {against}":
+        "1 bulón: activo {active}, pasivo {passive}; contra el deslizamiento {against}",
+    "No bolt acts on this block": "Ningún bulón actúa sobre este bloque",
+    "This block has {count} bolts: their list is kept only for the critical block when the blocks of the failure "
+    "carry more than {most}; active {active}, passive {passive}":
+        "Este bloque tiene {count} bulones: su lista solo se guarda para el bloque crítico cuando los bloques de la "
+        "rotura llevan más de {most}; activos {active}, pasivos {passive}",
+    "This block has 1 bolt: its list is kept only for the critical block when the blocks of the failure carry more "
+    "than {most}; active {active}, passive {passive}":
+        "Este bloque tiene 1 bulón: su lista solo se guarda para el bloque crítico cuando los bloques de la rotura "
+        "llevan más de {most}; activo {active}, pasivo {passive}",
     "Joint {number}": "Junta {number}",
     "Basal joint {number}": "Junta basal {number}",
     "Yes": "Sí",
@@ -297,6 +343,11 @@ ES: dict[str, str] = {
     'Tile Vertically': 'Mosaico vertical',
     'To': 'V',
     'Toppling Block Details…': 'Detalle de los bloques de vuelco…',
+    'Export Block Bolts…': 'Exportar bulones del bloque…',  # R02-12
+    'The bolts that act on the wedge or the planar block in view to CSV or Excel':
+        'Los bulones que actúan sobre la cuña o el bloque plano en vista, a CSV o Excel',
+    'No bolt acts on the block in view': 'Ningún bulón actúa sobre el bloque en vista',
+    'Only in the tab of the wedge or of the planar failure': 'Solo en la pestaña de la cuña o de la rotura plana',
     '{name}: one row per block from the toe': '{name}: una fila por bloque desde el pie',
     'Toppling lateral limit': 'Límite lateral del vuelco',
     'Toppling modes': 'Modos del vuelco',

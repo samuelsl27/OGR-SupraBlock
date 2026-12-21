@@ -19,8 +19,9 @@ OWN_TOOLS = ("server_info", "job_get", "job_cancel", "job_list")
 #: the arguments a later change added to a tool, by its name: the rest of the tool stays as it was (R01-04: the limit of
 #: the angle of Barton-Bandis among the project settings; R01-13: the full range of the factor of safety)
 ADDED = {"settings_set": ("barton_bandis_limit",), "chart_cumulative": ("full_range",), "chart_scatter": ("full_range",)}
-#: the tools a later change added (R01-35: the critical tension crack of a planar block); the rest stay as they were
-NEW_TOOLS = ("critical_crack",)
+#: the tools a later change added (R01-35: the critical tension crack of a planar block; R02-12: the bolts of a block and
+#: their export); the rest stay as they were
+NEW_TOOLS = ("critical_crack", "block_bolts", "block_bolts_export")
 #: the arguments whose schema a later change rewrote, and whether it rewrote the description of the tool, by its name
 #: (R01-13: the cumulative plot is drawn at every value by default, its intervals, ``bins``, are optional; the scatter
 #: and the cumulative plots say the range of the factor of safety they show at first; R01-25: the pressures and the point

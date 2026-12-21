@@ -58,6 +58,7 @@ KINDS: dict[str, str] = {
     "geometry_export": "file",
     "history": "read", "history_go_to": "history", "undo": "history", "redo": "history",
     "units_convert": "read", "batch_run": "file",
+    "block_bolts": "read", "block_bolts_export": "file",  # R02-12
 }
 
 #: operations that take something away (the hint «destructive» of the MCP tools); Undo brings an edit back
@@ -165,6 +166,9 @@ EXAMPLES: tuple[tuple[str, dict], ...] = (
     ("result_details", {"analysis": "planar"}),
     ("toppling_blocks", {}),
     ("toppling_blocks_export", {"path": "{folder}/toppling blocks.xlsx"}),
+    # R02-12: the bolts of a block (none in the default project: the table says so)
+    ("block_bolts", {"analysis": "wedge"}),
+    ("block_bolts_export", {"analysis": "wedge", "path": "{folder}/bolts.csv"}),
     ("block_view", {"analysis": "wedge"}),
     ("views_get", {}),
     ("filter_counts", {"filter": _FILTER}),
@@ -360,6 +364,7 @@ READ_PATHS: dict[str, tuple[str, ...]] = {
 #: … and those it writes (only inside the working folder of the MCP server)
 WRITE_PATHS: dict[str, tuple[str, ...]] = {
     "project_save": ("path",), "results_export": ("path",), "toppling_blocks_export": ("path",),
+    "block_bolts_export": ("path",),
     "result_filter_export": ("path",), "sensitivity_export": ("path",), "chart_export": ("path",),
     "report_save": ("path",), "geometry_export": ("path",), "batch_run": ("output_folder",),
 }

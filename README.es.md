@@ -159,7 +159,11 @@ Los contornos de presión se pueden dibujar sobre las caras de los bloques.
   barra cementada, cable, split set, swellex y de usuario), activos o pasivos,
   con eficiencia de orientación por coseno, lineal o binaria y cortante
   opcional, el diagrama de capacidad a lo largo del bulón y la **optimización
-  del espaciado de la malla** para el factor de seguridad de diseño.
+  del espaciado de la malla** para el factor de seguridad de diseño. Los
+  **bulones que actúan en cada cuña y cada bloque plano** (modo, capacidad,
+  eficiencia, fuerza y fuerza contra el deslizamiento) con sus sumas, y las
+  trazas, la fuerza y el peso de la gunita, están en los detalles del
+  resultado, el informe y la exportación.
 
 <img src="docs/images/bolt-properties-es.png" alt="El diálogo Propiedades de bulón: tipo de bulón, aplicación de la fuerza, eficiencia de orientación, capacidades a tracción, de placa y de anclaje, y el diagrama de capacidad a lo largo de un bulón de 15 m" width="760">
 
@@ -347,8 +351,7 @@ El primero da un factor de seguridad **del lado inseguro**.
 | **Optimización de mallas de bulones** | Correcta pero lenta: 2,5–3 minutos por paso | — |
 
 Aún no está (previsto como especificaciones): el diagrama de fuerza de cada
-bulón sobre el modelo, el sostenimiento de cada bloque en la ventana y el
-informe, cargas y sostenimiento como variables aleatorias, el agua embalsada
+bulón sobre el modelo, cargas y sostenimiento como variables aleatorias, el agua embalsada
 que entra por las juntas, la resistencia a corte aleatoria, importar juntas
 de versiones antiguas del programa de redes estereográficas, ver un bloque
 desde una gráfica y modelos de ejemplo.

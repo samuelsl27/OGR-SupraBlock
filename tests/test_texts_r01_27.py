@@ -174,7 +174,10 @@ def test_t3_the_columns_of_the_shear_strength_say_what_they_include_and_no_other
     from ogr_suprablock.core.views.columns import COLUMNS
 
     noted = {(analysis, c.key) for analysis, cs in COLUMNS.items() for c in cs if c.note}
-    assert noted == {(a, k) for a, keys in STRENGTH_COLUMNS.items() for k in keys}
+    # R02-12: the trace and the weight of the shotcrete and the force of a bolt against the sliding say theirs too
+    support = {(a, k) for a in ("wedge", "planar") for k in ("shotcrete_traces", "shotcrete_weight")} | \
+        {("block_bolts", "against")}
+    assert noted == {(a, k) for a, keys in STRENGTH_COLUMNS.items() for k in keys} | support
     workspace, pid = _computed()
     for analysis, keys in STRENGTH_COLUMNS.items():
         table = call(workspace, "results_table", project_id=pid, analysis=analysis, columns=["id", *keys, "fs"])

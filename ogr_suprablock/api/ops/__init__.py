@@ -52,6 +52,8 @@ from ogr_suprablock.api.ops.project import (
 )
 from ogr_suprablock.api.ops.results import (
     block_view,
+    block_bolts,
+    block_bolts_export,
     display_options_set,
     filter_counts,
     quick_filter_apply,
@@ -129,6 +131,9 @@ OPERATIONS: dict[str, Callable] = {
     "result_details": result_details,
     "toppling_blocks": toppling_blocks,
     "toppling_blocks_export": toppling_blocks_export,
+    # R02-12: the bolts of a wedge or a planar block
+    "block_bolts": block_bolts,
+    "block_bolts_export": block_bolts_export,
     "block_view": block_view,
     "views_get": views_get,
     "filter_counts": filter_counts,

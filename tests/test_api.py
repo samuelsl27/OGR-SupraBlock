@@ -53,8 +53,9 @@ def test_the_table_has_every_operation_of_spec_001():
                 "geometry_export"}
     spec_017 = {"project_list", "units_convert", "batch_run"}
     review_r01_35 = {"critical_crack"}
+    review_r02_12 = {"block_bolts", "block_bolts_export"}
     assert set(OPERATIONS) == spec_001 | spec_002 | spec_003 | spec_007 | spec_008 | spec_009 | spec_010 | spec_011 | \
-        spec_012 | spec_013 | spec_014 | spec_015 | spec_016 | spec_017 | review_r01_35
+        spec_012 | spec_013 | spec_014 | spec_015 | spec_016 | spec_017 | review_r01_35 | review_r02_12
     assert _error(call, workspace=Workspace(), name="explode").said.code == "api.unknown_operation"
 
 
