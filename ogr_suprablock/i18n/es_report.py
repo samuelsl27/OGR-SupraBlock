@@ -4,9 +4,9 @@
 the texts of the report, its window and the dialog of the summary."""
 
 ES: dict[str, str] = {
-    # review R01-25, RF-2
-    "Automatic: 25 m in the planar failure and the toppling; the wedges are not limited":
-        "Automática: 25 m en la plana y el vuelco; las cuñas no se limitan",
+    # review R01-25, RF-2; review R02-04, RF-2
+    "Automatic: {length} in the planar failure and the toppling; the wedges are not limited":
+        "Automática: {length} en la plana y el vuelco; las cuñas no se limitan",
     # the messages of the core
     "{path}: «{found}» is not a date written 2026-12-31T23:59:00":
         "{path}: «{found}» no es una fecha escrita 2026-12-31T23:59:00",

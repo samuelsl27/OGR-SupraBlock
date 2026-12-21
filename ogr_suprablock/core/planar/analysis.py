@@ -262,7 +262,7 @@ def planar_results(slope: Slope, joints: Joints, options: PlanarOptions = Planar
 
     geometry = slope_geometry(slope)
     summary = {"orientation_definition": options.orientation,
-               "slope_length": analysis_length(slope.face),  # review R01-25, RF-2: the length used, 25 m if automatic
+               "slope_length": analysis_length(slope),  # R01-25, R02-04: the length used
                "design_fs": options.design_fs, "over_design": bool(options.standard.over_design), "blocks": [],
                "skipped": [], "critical": None, "min_fs": None, "reason": None,
                "problems": [p.as_dict() for p in geometry.problems],

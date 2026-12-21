@@ -5,9 +5,9 @@
 «Length» and «Unit weight» are already in ``es_project``."""
 
 ES: dict[str, str] = {
-    # review R01-25, RF-2
-    "With the default length the planar failure and the toppling take 25 m of slope; the wedges are not limited":
-        "Con la longitud automática la plana y el vuelco toman 25 m de talud; las cuñas no se limitan",
+    # review R01-25, RF-2; review R02-04, RF-2
+    "With the default length the planar failure and the toppling take {length} of slope; the wedges are not limited":
+        "Con la longitud automática la plana y el vuelco toman {length} de talud; las cuñas no se limitan",
     # the menu (RF-13, RF-15)
     "Geometry…": "Geometría…",
     "Properties…": "Propiedades…",

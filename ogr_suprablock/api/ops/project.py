@@ -92,6 +92,8 @@ def project_new(workspace: Workspace, defaults: Mapping[str, Any] | None = None,
     water = project.section("water")
     project = project.with_section("water", replace(water, ponded=replace(water.ponded, unit_weight=weight),
                                                     groundwater=replace(water.groundwater, unit_weight=weight)))
+    # review R02-04, RF-1: and the automatic slope length, 25 of its unit of length
+    project = unit_systems.fit_automatic_length(project)
     # spec 016, RF-1: the date a new project is created (the model's default is empty, a deterministic value)
     from ogr_suprablock.core.summary.model import now_text
 
@@ -118,15 +120,22 @@ def project_open(workspace: Workspace, path: str | Path, compute: bool | None = 
         return {**project_summary(workspace, already), "already_open": True}
     data = fileformat.read_file(path)
     loaded = fileformat.from_bytes(data, unit_systems.UNIT_KEYS)
-    document = Document(loaded.project, path, loaded.results, fileformat.digest(data))
+    # review R02-04, RF-1, RF-4: the automatic length of its units (a file before format 22 kept 25 m in any units),
+    # before the document is made, so that its results are compared with it
+    project = unit_systems.fit_automatic_length(loaded.project)
+    document = Document(project, path, loaded.results, fileformat.digest(data))
     project_id = workspace.add(document)
     recompute(workspace, project_id, compute)
     summary = {**project_summary(workspace, project_id), "already_open": False}
     if loaded.converted_from is not None:
         summary["converted"] = say("file.converted", old=loaded.converted_from,
                                    new=fileformat.CURRENT_VERSION).as_dict()
-        if _automatic_length_changed(loaded.converted_from, loaded.project):
-            summary["automatic_length"] = say("file.automatic_length").as_dict()
+    changed = unit_systems.length_change(loaded.project, project)
+    if loaded.converted_from is not None and _automatic_length_changed(loaded.converted_from, project):
+        summary["automatic_length"] = say("file.automatic_length", length=unit_systems.short(
+            project.section("slope").automatic_length, "length", project.units)).as_dict()
+    elif changed is not None:  # review R02-04, RF-4
+        summary["automatic_length"] = say("file.automatic_length_units", length=changed[0], old=changed[1]).as_dict()
     return summary
 
 

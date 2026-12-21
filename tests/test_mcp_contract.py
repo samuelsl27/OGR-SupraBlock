@@ -36,7 +36,9 @@ CHANGED = {"chart_cumulative": (("bins",), True), "chart_scatter": ((), True),
            # R01-27: the details of a block no longer end in an internal code
            "result_details": ((), True),
            # R01-41: the ratio of a sliding block is the block flexure toppling's only
-           "force_application_set": (("sliding",), True)}
+           "force_application_set": (("sliding",), True),
+           # R02-04: a change of units takes the automatic slope length with it
+           "settings_set": ((), True)}
 
 
 def _without_added(name: str, tool: dict) -> dict:

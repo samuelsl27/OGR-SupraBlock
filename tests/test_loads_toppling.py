@@ -52,7 +52,7 @@ def _forces(loads, slope=SLOPE_78, section=None, weights=None):
     section = section or _section(slope)
     geometry = slope_geometry(slope)
     weights = weights if weights is not None else [25.0 * section.spacing * h for h in section.heights]
-    length = analysis_length(slope.face)
+    length = analysis_length(slope)
     return section, toppling_loads(loads, section, weights, geometry.back_vector, geometry.facing_vector, length, NONE)
 
 

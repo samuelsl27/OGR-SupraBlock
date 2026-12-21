@@ -9,7 +9,7 @@ from typing import Any, Mapping, Sequence
 from ogr_suprablock.api import units as unit_systems
 from ogr_suprablock.api.ops.project import project_summary, recompute
 from ogr_suprablock.api.workspace import Workspace
-from ogr_suprablock.core.messages import FieldError
+from ogr_suprablock.core.messages import FieldError, say
 from ogr_suprablock.core.project.sections import SETTINGS
 
 #: the name of the step an accepted «Project Settings» makes (a text of the interface)
@@ -55,18 +55,21 @@ def settings_set(workspace: Workspace, project_id: str, units: str | None = None
                  constant_seed: bool | None = None, seed: int | None = None, barton_bandis_limit: bool | None = None,
                  compute: bool | None = None) -> dict:
     """One step of the history for everything changed at once (RF-23, RF-26: «Project settings»).
-    The unit system changes no internal value (RF-25) and leaves the results current (decision 5);
+    The unit system changes no internal value (RF-25) and leaves the results current (decision 5), but for the
+    automatic slope length, 25 of its unit of length, which follows it (review R02-04: then the planar failure and the
+    toppling are out of date, and ``automatic_length`` says the length now and before);
     all analyses unticked is refused (RF-24). The fields of specs 004 to 006 are written as
     ``settings_get`` gives them, and read again whole and checked as a file is, by their path
     (``settings.design...``, ``settings.planar.orientation_definition``,
     ``settings.toppling.block_generation``, ``settings.toppling.toppling_model``)."""
 
     document = workspace.get(project_id)
-    project = document.project
+    project = before = document.project
     if units is not None:
         if units not in unit_systems.UNIT_KEYS:
             raise FieldError("field.choice", "units", found=units, allowed=", ".join(unit_systems.UNIT_KEYS))
-        project = project.with_units(units)
+        # review R02-04, RF-3: the automatic slope length follows the units, in the same step
+        project = unit_systems.fit_automatic_length(project.with_units(units))
     written = SETTINGS.write(project.section("settings"))
     changed = False
     if analyses is not None:
@@ -91,4 +94,8 @@ def settings_set(workspace: Workspace, project_id: str, units: str | None = None
         project = project.with_section("settings", SETTINGS.read(written, "settings"))
     document.edit(STEP, project)
     recompute(workspace, project_id, compute)
-    return project_summary(workspace, project_id)
+    summary = project_summary(workspace, project_id)
+    changed = unit_systems.length_change(before, project)
+    if changed is not None:  # review R02-04, RF-3
+        summary["automatic_length"] = say("settings.automatic_length", length=changed[0], old=changed[1]).as_dict()
+    return summary

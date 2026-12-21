@@ -26,9 +26,11 @@ from ogr_suprablock.core.probabilistic.distribution import Pairs, pairs
 # ------------------------------------------------------------ the groups (RF-1, RF-2, RF-4, RF-9 to RF-11)
 
 
-#: the slope length of the planar failure and the toppling with an automatic length (m; review R01-25, RF-2): the
-#: 25 the program of reference takes then (its results give «Slope Length» 25 whatever the length written), in metres
-#: in any unit system, so that no result depends on the units shown. The wedge takes none: it is not limited.
+#: the slope length of the planar failure and the toppling with an automatic length, in units of length of the project
+#: (review R01-25, RF-2; review R02-04, RF-1): the 25 the program of reference takes then (its results give «Slope
+#: Length» 25 whatever the length written, 25 ft in its imperial models). This layer does not convert units: the slope
+#: keeps it in metres (:attr:`Slope.automatic_length`), which the API sets from the unit system of the project. The
+#: wedge takes none: it is not limited.
 AUTOMATIC_LENGTH = 25.0
 
 
@@ -45,11 +47,12 @@ class SlopeFace:
     length: float = 25.0
 
 
-def analysis_length(face: SlopeFace) -> float:
+def analysis_length(slope: "Slope") -> float:
     """The slope length (m) the planar failure and the toppling are computed with: the one given, or
-    :data:`AUTOMATIC_LENGTH` with an automatic length (review R01-25, RF-2)."""
+    :attr:`Slope.automatic_length` with an automatic length (review R01-25, RF-2; review R02-04, RF-1: 25 units of
+    length of the project)."""
 
-    return AUTOMATIC_LENGTH if face.use_default_length else face.length
+    return slope.automatic_length if slope.face.use_default_length else slope.face.length
 
 
 @dataclass(frozen=True)
@@ -98,7 +101,9 @@ class Material:
 @dataclass(frozen=True)
 class Slope:
     """The whole slope. ``origin``: the mid-point of the crest (m, RF-1). ``distributions``: the distribution of each
-    datum of :data:`DISTRIBUTED` that has one, by its key (spec 012, RF-2), sorted pairs."""
+    datum of :data:`DISTRIBUTED` that has one, by its key (spec 012, RF-2), sorted pairs. ``automatic_length``: the
+    slope length with an automatic length (m): :data:`AUTOMATIC_LENGTH` units of length of the project, which the API
+    sets from its unit system (review R02-04, RF-1; 25 m in a metric project); it is not given."""
 
     origin: tuple[float, float, float] = (0.0, 0.0, 0.0)
     face: SlopeFace = field(default_factory=SlopeFace)
@@ -107,6 +112,7 @@ class Slope:
     tension_crack: TensionCrack = field(default_factory=TensionCrack)
     material: Material = field(default_factory=Material)
     distributions: Pairs = ()
+    automatic_length: float = AUTOMATIC_LENGTH
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "distributions", pairs(self.distributions))  # sorted, without «none»
@@ -243,3 +249,9 @@ def check_slope(slope: Slope, path: str = "model.slope") -> None:
             problem = f.rule.problem(value, f"{path}.{group}.{f.name}")
             if problem is not None:
                 raise problem
+    # review R02-04, RF-1: the automatic length, which a file of format 22 keeps
+    if not math.isfinite(slope.automatic_length):
+        raise FieldError("field.not_finite", f"{path}.automatic_length", found=f"{slope.automatic_length}")
+    problem = POSITIVE.problem(slope.automatic_length, f"{path}.automatic_length")
+    if problem is not None:
+        raise problem

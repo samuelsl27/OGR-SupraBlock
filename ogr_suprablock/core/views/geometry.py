@@ -187,9 +187,9 @@ def to_global(frame, x: float, z: float, y: float = 0.0) -> np.ndarray:
 
 def toppling_width(slope) -> float:
     """The length along the crest the toppling blocks are drawn with: the one they are computed with (review R01-25,
-    RF-2: 25 m with an automatic length)."""
+    RF-2; R02-04: the automatic length if so)."""
 
-    return analysis_length(slope.face)
+    return analysis_length(slope)
 
 
 @dataclass(frozen=True, eq=False)
@@ -258,7 +258,7 @@ def slope_polyhedron(project, around: np.ndarray | None = None) -> Polyhedron:
     height = slope.face.height
     half = height
     behind = height
-    half = max(half, analysis_length(slope.face) / 2.0)  # review R01-25: the planar block is 25 m long if automatic
+    half = max(half, analysis_length(slope) / 2.0)  # review R01-25, R02-04: as long as the planar block
     if around is not None and len(around):
         relative = np.asarray(around, dtype=float) - origin
         half = max(half, float(np.abs(relative @ crest).max()) + height / 2.0)

@@ -32,7 +32,8 @@ and ``settings.toppling.bolt_force_couple``). Version 10: spec 010 (``views``). 
 the intact rock in ``slope.material``, ``loads.application.shearing`` and ``.flexural``, two colours of the views).
 Version 17: R01-04 (``settings.strength.barton_bandis_limit``). Version 18: R01-30 (``water.groundwater.percent`` and
 ``.peak``). Version 19: R01-12 (``mode_filter.minimum``). Version 20: R01-25 (the ``orientation`` of each pressure
-and point load in ``loads``).
+and point load in ``loads``). Version 21: R01-31 (the distribution of the spacing of each joint set and of each bolt
+property). Version 22: R02-04 (``slope.automatic_length``).
 """
 
 from __future__ import annotations
@@ -69,8 +70,8 @@ SUFFIX = ".ogrsb"
 #: colours of the toppling modes; 17: R01-04 adds the limit of the angle of Barton-Bandis; 18: R01-30 adds the percent
 #: filled of the groundwater and the place of its peak pressure; 19: R01-12 adds the minimum size of the blocks; 20: R01-25
 #: adds the orientation of the pressures and the point loads; 21: R01-31 adds the distribution of the spacing of each
-#: joint set and the distributions of each bolt property)
-CURRENT_VERSION = 21
+#: joint set and the distributions of each bolt property; 22: R02-04 adds the automatic length of the slope)
+CURRENT_VERSION = 22
 
 
 def _version_1_to_2(document: dict) -> dict:
@@ -429,6 +430,18 @@ def _version_20_to_21(document: dict) -> dict:
     return document
 
 
+def _version_21_to_22(document: dict) -> dict:
+    """R02-04, RF-1: a file of version 21 computed the automatic length of the slope with 25 m whatever its units: it
+    opens so; opening it through the API then gives it the length of its units (25 ft in an imperial one) and says it
+    (RF-4)."""
+
+    model = document.get("model")
+    slope = model.get("slope") if isinstance(model, dict) else None
+    if isinstance(slope, dict):
+        document["model"] = {**model, "slope": {**slope, "automatic_length": slope.get("automatic_length", 25.0)}}
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3, 3: _version_3_to_4,
                                                  4: _version_4_to_5, 5: _version_5_to_6, 6: _version_6_to_7,
@@ -438,7 +451,7 @@ MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version
                                                  14: _version_14_to_15, 15: _version_15_to_16,
                                                  16: _version_16_to_17, 17: _version_17_to_18,
                                                  18: _version_18_to_19, 19: _version_19_to_20,
-                                                 20: _version_20_to_21}
+                                                 20: _version_20_to_21, 21: _version_21_to_22}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")

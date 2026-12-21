@@ -326,7 +326,6 @@ first one gives a factor of safety **on the unsafe side**.
 |---|---|---|
 | **Bolt steeper than the sliding plane with the orientation efficiency turned off** | The tension of a shortening bolt is applied in favour of sliding: FS 0.81 where 0.49 is right | Keep the orientation efficiency on (the default) |
 | **Bolt patterns in toppling** | The reference counts twice the columns at the ends of the slope (it publishes 1.333, OGR SupraBlock gives 1.290, on the safe side); in two test meshes the rows are shared between blocks by a different, still unidentified rule | Check the force on each block in the toppling details |
-| **Imperial units with the automatic length** | The automatic slope length is 25 m, not 25 ft: volumes ×3.28 and, with loads or bolts, a different FS | In imperial projects, give the slope length |
 | **Toppling with FS > 1** | The failure mode of each block depends on the unit weight; the last block under the bench is missing. The FS is right, the volumes per mode are not | Read the FS, not the volumes per mode |
 | **Water in toppling** | The normal force per block differs up to 14 % from the reference (the FS by 0.06 %); under investigation | — |
 | **A bolt that crosses no block** | It is rightly not applied, but nothing says so | Check the bolt length against the block |

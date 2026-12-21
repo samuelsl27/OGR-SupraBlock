@@ -61,8 +61,8 @@ def test_the_automatic_length_is_25_m_for_the_planar_failure_and_the_toppling_an
     """RF-2: whatever the length written beside the box; the wedge is not limited (the help of the reference)."""
 
     automatic = replace(TUTORIAL_1, face=replace(TUTORIAL_1.face, length=3.0))
-    assert AUTOMATIC_LENGTH == 25.0 and analysis_length(automatic.face) == 25.0
-    assert analysis_length(replace(automatic.face, use_default_length=False)) == 3.0
+    assert AUTOMATIC_LENGTH == 25.0 and analysis_length(automatic) == 25.0
+    assert analysis_length(replace(automatic, face=replace(automatic.face, use_default_length=False))) == 3.0
     assert slope_geometry(automatic).length_limit is None
     planar = planar_results(automatic, _joints())
     assert planar["slope_length"] == 25.0 and planar["blocks"][0]["slope_length"] == 25.0

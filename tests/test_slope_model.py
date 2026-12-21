@@ -107,7 +107,8 @@ def test_the_section_comes_after_settings_and_reads_back_what_it_writes():
     slope = _with(_with(Slope(), "face", overhanging=True, dip=70.0), "tension_crack", exists=True)
     written = SLOPE.write(slope)
     # spec 012 adds the distributions of the data (format 12)
-    assert list(written) == ["origin", "face", "upper_face", "base", "tension_crack", "material", "distributions"]
+    assert list(written) == ["origin", "face", "upper_face", "base", "tension_crack", "material", "distributions",
+                            "automatic_length"]  # R02-04
     assert SLOPE.read(json.loads(json.dumps(written)), "model.slope") == slope
     whole = json.loads(json.dumps(SLOPE.write(Slope())))
     whole["face"]["height"] = 20  # a whole number is a number

@@ -9,7 +9,12 @@ Written in the order of the dialog, in internal units::
      "upper_face": {"dip", "dip_direction", "use_default_bench_width", "bench_width"},
      "base": {"inclination"},
      "tension_crack": {"exists", "dip", "dip_direction", "distance", "use_minimum_area", "minimum_area"},
-     "material": {"unit_weight", "rock_friction_angle", "rock_cohesion", "rock_tensile_strength"}}
+     "material": {"unit_weight", "rock_friction_angle", "rock_cohesion", "rock_tensile_strength"},
+     "distributions": {...},
+     "automatic_length": 25.0}
+
+``automatic_length`` is the slope length with an automatic length, 25 units of length of the project in metres (review
+R02-04, RF-1; format 22): the API sets it from the unit system, and a change does not give it.
 
 The fingerprint of the model leaves out what no result uses: the length or the bench width when
 they are automatic, the crack when there is none and its minimum area when it is not used (plan, «La
@@ -25,7 +30,7 @@ from typing import Any, Mapping
 from ogr_suprablock.core.messages import FieldError
 from ogr_suprablock.core.probabilistic.distribution import read_distributions, write_distributions
 from ogr_suprablock.core.project.sections import expect_bool, expect_number, expect_object, register
-from ogr_suprablock.core.slope.model import AUTOMATIC_LENGTH, DISTRIBUTED, FIELDS, GROUP_TYPES, GROUPS, Slope, check_slope
+from ogr_suprablock.core.slope.model import DISTRIBUTED, FIELDS, GROUP_TYPES, GROUPS, Slope, check_slope
 
 
 class SlopeSection:
@@ -38,7 +43,7 @@ class SlopeSection:
     # -------------------------------------------------------- reading (RF-16, RF-21)
 
     def read(self, data: Any, path: str) -> Slope:
-        data = expect_object(data, path, ("origin",) + GROUPS + ("distributions",))
+        data = expect_object(data, path, ("origin",) + GROUPS + ("distributions", "automatic_length"))
         origin = data["origin"]
         if not isinstance(origin, list) or len(origin) != 3:
             raise FieldError("field.count", f"{path}.origin", count=3,
@@ -56,6 +61,7 @@ class SlopeSection:
             values[group] = GROUP_TYPES[group](**read)
         # spec 012, RF-2: the distributions of the data that take one
         values["distributions"] = read_distributions(data["distributions"], f"{path}.distributions", DISTRIBUTED)
+        values["automatic_length"] = expect_number(data["automatic_length"], f"{path}.automatic_length")  # R02-04
         slope = Slope(**values)
         check_slope(slope, path)
         return slope
@@ -69,17 +75,20 @@ class SlopeSection:
             written[group] = {f.name: (bool if f.kind == "bool" else float)(getattr(values, f.name))
                               for f in FIELDS[group]}
         written["distributions"] = write_distributions(value.distributions)
+        written["automatic_length"] = float(value.automatic_length)  # review R02-04, RF-1
         return written
 
     def fingerprint_data(self, value: Slope) -> dict:
         data = self.write(value)
         del data["distributions"]  # spec 012: the fingerprint of the model takes them when probabilistic
+        del data["automatic_length"]  # review R02-04: only with the box, in the length below
         # spec 018: the intact rock only with the block flexure (``flexure_fingerprint_data``)
         data["material"] = {"unit_weight": data["material"]["unit_weight"]}
         if value.face.use_default_length:
             # review R01-25, RF-2: the automatic length is 25 m since then, no longer per metre; the fingerprint says
-            # it, so that a result of an earlier version is out of date
-            data["face"]["length"] = {"automatic": AUTOMATIC_LENGTH}
+            # it, so that a result of an earlier version is out of date. Review R02-04, RF-1: 25 units of the project
+            # (still 25 m, the same fingerprint, in a metric one)
+            data["face"]["length"] = {"automatic": float(value.automatic_length)}
         if value.upper_face.use_default_bench_width:
             del data["upper_face"]["bench_width"]
         if not value.tension_crack.exists:
@@ -95,6 +104,9 @@ class SlopeSection:
         (``{"face": {"dip": 70}}``) and ``distributions`` whole (spec 012). The whole is read again, so a change is
         checked as a file is, by its path."""
 
+        if "automatic_length" in changes:
+            # review R02-04, RF-1: it follows the unit system of the project
+            raise FieldError("slope.automatic_length_given", f"{path}.automatic_length")
         data = self.write(value)
         for key, change in changes.items():
             if key == "origin":

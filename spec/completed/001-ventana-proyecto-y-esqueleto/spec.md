@@ -7,6 +7,10 @@
 > programa nuevo leía la respuesta del abierto con una sola espera larga; en Windows la tubería solo mueve sus bytes
 > dentro de una espera, y la respuesta llegaba al final de los 2 s o no llegaba, con el fichero ya tomado por el abierto
 > (dos programas). Ahora espera a pasos de 20 ms, como OGR InfraBlock: la respuesta llega en unas décimas de segundo.
+> **Cambiada por R02-04 (2026-12-21)**: RF-25 y la decisión 5 tienen una excepción: la longitud automática del talud
+> son 25 unidades de longitud del sistema (25 m o 25 ft), un dato del talud en unidades internas que la API pone al
+> elegir el sistema (proyecto nuevo, cambio de unidades en el mismo paso, apertura); con ella marcada, el cambio de
+> unidades deja la plana y el vuelco por calcular y lo dice. Formato 22.
 
 ## Dependencias
 
