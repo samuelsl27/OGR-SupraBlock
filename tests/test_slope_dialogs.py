@@ -7,7 +7,7 @@ and driven through their boxes; their values go through the API (RF-22)."""
 
 from __future__ import annotations
 
-from _gui import program, qapp
+from _gui import one_clock, program, qapp
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QFocusEvent
 from PySide6.QtTest import QTest
@@ -190,19 +190,20 @@ def test_the_window_and_the_api_make_the_same_slope():
     from ogr_suprablock.api.ops import call
     from ogr_suprablock.api.workspace import Workspace
 
-    workspace = Workspace()
-    pid = call(workspace, "project_new")["project_id"]
-    call(workspace, "slope_geometry_set", project_id=pid, face={"height": 12.5}, origin=[1, 2, 3])
-    with program() as app:
-        window = app.new_project()
-        dialog = _geometry(window)
-        _type(dialog.editor.boxes["face.height"], "12.5")
-        for axis, value in zip("xyz", ("1", "2", "3")):
-            _type(dialog.editor.boxes[f"origin.{axis}"], value)
-        dialog.accept()
-        qapp().processEvents()
-        assert document_fingerprint(window.document.project) == document_fingerprint(workspace.get(pid).project)
-        assert window.document.history.steps() == workspace.get(pid).history.steps() == ["Slope geometry"]
+    with one_clock():
+        workspace = Workspace()
+        pid = call(workspace, "project_new")["project_id"]
+        call(workspace, "slope_geometry_set", project_id=pid, face={"height": 12.5}, origin=[1, 2, 3])
+        with program() as app:
+            window = app.new_project()
+            dialog = _geometry(window)
+            _type(dialog.editor.boxes["face.height"], "12.5")
+            for axis, value in zip("xyz", ("1", "2", "3")):
+                _type(dialog.editor.boxes[f"origin.{axis}"], value)
+            dialog.accept()
+            qapp().processEvents()
+            assert document_fingerprint(window.document.project) == document_fingerprint(workspace.get(pid).project)
+            assert window.document.history.steps() == workspace.get(pid).history.steps() == ["Slope geometry"]
 
 
 # ------------------------------------------------------------ T8: the figure (RF-13, RF-14)
