@@ -115,5 +115,5 @@ UI_ONLY: dict[str, str] = {
     "print_view": "a picture of a view on paper; block_view and chart_* give what it draws, summary_get its foot",
     # review R01-36
     "calculation_warnings": "it lists what the status bar says of the results; project_summary gives each message "
-                            "and the warnings of each toppling joint",
+                            "and the warnings of the wedges, of the planar blocks and of each toppling joint",
 }

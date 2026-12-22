@@ -59,12 +59,14 @@ class Shotcreted(NamedTuple):
 
 
 class Bolted(NamedTuple):
-    """The bolts on a batch of N blocks: the sums ``active`` and ``passive`` (N, 3) kN, and per block the list of the
-    bolts that act on it (RF-19)."""
+    """The bolts on a batch of N blocks: the sums ``active`` and ``passive`` (N, 3) kN, per block the list of the
+    bolts that act on it (RF-19) and the numbers of the spot bolts that go through it (R02-08, RF-1: always, also when
+    the list is not asked for)."""
 
     active: np.ndarray
     passive: np.ndarray
     bolts: list[list[dict]]
+    spots: list[list[int]]
 
 
 def shotcrete_on_blocks(support: Support | None, roles, kinds, result, standard: DesignStandard) -> Shotcreted:
@@ -149,9 +151,10 @@ def bolts_on_blocks(support: Support | None, geometry: SlopeGeometry, origin, ro
     n = len(ds)
     active, passive = np.zeros((n, 3)), np.zeros((n, 3))
     bolts: list[list[dict]] = [[] for _ in range(n)]
+    spots: list[list[int]] = [[] for _ in range(n)]
     found = sources(support, geometry)
     if not found or n == 0:
-        return Bolted(active, passive, bolts)
+        return Bolted(active, passive, bolts, spots)
     frames = {face: frame(geometry, origin, face) for face in {s.face for s in found}}
     block_of, source_of, heads = [], [], []
     for index, source in enumerate(found):
@@ -169,7 +172,7 @@ def bolts_on_blocks(support: Support | None, geometry: SlopeGeometry, origin, ro
             source_of.append(np.full(len(made), index))
             heads.append(made)
     if not heads or not sum(len(h) for h in heads):
-        return Bolted(active, passive, bolts)
+        return Bolted(active, passive, bolts, spots)
     block_of, source_of = np.concatenate(block_of), np.concatenate(source_of)
     heads = np.concatenate(heads)[:, None, :]
     directions = np.array([s.direction for s in found])[source_of][:, None, :]
@@ -179,8 +182,11 @@ def bolts_on_blocks(support: Support | None, geometry: SlopeGeometry, origin, ro
                              heads, directions, lengths, layout=layout)
     acts = crossing.valid & (crossing.reason[:, 0] == 0)
     if not acts.any():
-        return Bolted(active, passive, bolts)
+        return Bolted(active, passive, bolts, spots)
     pick = np.flatnonzero(acts)
+    single = np.array([s.single for s in found])
+    for at in pick[single[source_of[pick]]]:  # R02-08, RF-1: the crossing that decides whether a bolt acts, no other
+        spots[block_of[at]].append(found[source_of[at]].number)
     props = _design_properties(support, standard)
     order = [props[s.property] for s in found]  # per source
     of = source_of[pick]
@@ -216,7 +222,7 @@ def bolts_on_blocks(support: Support | None, geometry: SlopeGeometry, origin, ro
                 "direction": toward[q], "length": length[q], "inside": inside[q], "anchored": anchored[q],
                 "capacity": capacity[q], "efficiency": efficiency[q], "deformation": deformation[q],
                 "failure": failure[q], "magnitude": magnitude[q], "force": force[q], "active": bool(acting[q])})
-    return Bolted(active, passive, bolts)
+    return Bolted(active, passive, bolts, spots)
 
 
 #: A₀ · ŝ within this of zero, relative to |A₀|, does not push the block: it is held (review R01-05)
@@ -283,12 +289,14 @@ def held_equilibrium(equilibrium, held: np.ndarray):
 
 
 def support_data(bolted: Bolted | None, shotcreted: Shotcreted | None, n: int) -> dict:
-    """The support of block ``n`` of a batch as its result gives it (RF-19)."""
+    """The support of block ``n`` of a batch as its result gives it (RF-19). ``spot_bolts``: the numbers of the spot
+    bolts that go through it, kept when the list of its bolts is not (R02-08, RF-1)."""
 
-    data = {"bolts": [], "active": [0.0, 0.0, 0.0], "passive": [0.0, 0.0, 0.0],
+    data = {"bolts": [], "spot_bolts": [], "active": [0.0, 0.0, 0.0], "passive": [0.0, 0.0, 0.0],
             "shotcrete": {"traces": 0.0, "area": 0.0, "force": [0.0, 0.0, 0.0], "weight": 0.0}}
     if bolted is not None:
         data["bolts"] = bolted.bolts[n]
+        data["spot_bolts"] = bolted.spots[n]
         data["active"] = [float(v) for v in bolted.active[n]]
         data["passive"] = [float(v) for v in bolted.passive[n]]
     if shotcreted is not None:

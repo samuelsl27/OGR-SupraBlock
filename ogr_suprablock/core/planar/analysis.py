@@ -63,6 +63,7 @@ from ogr_suprablock.core.support.blocks import (
     support_data,
 )
 from ogr_suprablock.core.support.model import Support
+from ogr_suprablock.core.support.warnings import spot_bolt_warnings
 from ogr_suprablock.core.water.blocks import PLANAR_LAW
 from ogr_suprablock.core.water.model import Water
 from ogr_suprablock.core.wedge.analysis import (
@@ -268,7 +269,7 @@ def planar_results(slope: Slope, joints: Joints, options: PlanarOptions = Planar
                "problems": [p.as_dict() for p in geometry.problems],
                "water": water_summary(options.water, slope.tension_crack.exists),
                "loads": loads_summary(options.loads), "support": support_summary(options.support),
-               "optimization": None, "excluded": [], "mode_filter": filtering.summary(options.mode_filter), "minimum_size": filtering.minimum_summary(options.minimum),
+               "optimization": None, "excluded": [], "warnings": [], "mode_filter": filtering.summary(options.mode_filter), "minimum_size": filtering.minimum_summary(options.minimum),
                "scale": {"limits": dict(options.scale or {})},
                "barton_bandis_limit": bool(options.barton_bandis_limit)}  # R01-04, RF-2
     if geometry.problems:
@@ -295,6 +296,7 @@ def planar_results(slope: Slope, joints: Joints, options: PlanarOptions = Planar
     blocks, excluded = filtering.split("planar", blocks, options.mode_filter,
                                          options.minimum)  # spec 015, RF-2; R01-12, RF-1
     summary["blocks"], summary["excluded"] = blocks, excluded
+    summary["warnings"] = [said.as_dict() for said in spot_bolt_warnings("planar", summary)]  # R02-08, RF-1
     summary["skipped"] = sorted(skipped, key=lambda s: s["joint"])
     if blocks:
         lowest = min(b["fs"] for b in blocks)
