@@ -153,6 +153,11 @@ MESSAGES: dict[str, str] = {
     # R02-01, RF-4
     "support.spot_bolt_off_blocks": "Joint {joint}: the spot bolts {bolts} enter no toppling block along their length "
                                     "and are left out of its toppling",
+    # R02-08, RF-1: the same in the wedge and the planar failure, once for the failure
+    "support.spot_bolt_off_wedges": "Spot bolts that go through no wedge, from a free face to beyond a joint, and hold "
+                                    "none: {bolts}",
+    "support.spot_bolt_off_planar": "Spot bolts that go through no planar block, from a free face to beyond its joint, "
+                                    "and hold none: {bolts}",
     # the same warnings of the toppling said once for several joints or samples (review R01-36, RF-2)
     "toppling.upslope.joints": "The blocks of joints {joints} may topple upslope",
     "loads.point_off_blocks.joints": "Joints {joints}: the point loads {rows} fall on no toppling block and are left "

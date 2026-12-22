@@ -170,6 +170,13 @@ ES: dict[str, str] = {
     "toppling":
         "Junta {joint}: los bulones sueltos {bolts} no entran en ningún bloque de vuelco en su longitud y quedan fuera "
         "de su vuelco",
+    # R02-08, RF-1
+    "Spot bolts that go through no wedge, from a free face to beyond a joint, and hold none: {bolts}":
+        "Bulones sueltos que no atraviesan ninguna cuña, de una cara libre a más allá de una junta, y no sostienen "
+        "ninguna: {bolts}",
+    "Spot bolts that go through no planar block, from a free face to beyond its joint, and hold none: {bolts}":
+        "Bulones sueltos que no atraviesan ningún bloque plano, de una cara libre a más allá de su junta, y no "
+        "sostienen ninguno: {bolts}",
     # review R01-36, RF-2: the same warnings once for several joints or samples
     "The blocks of joints {joints} may topple upslope": "Los bloques de las juntas {joints} pueden volcar talud arriba",
     "Joints {joints}: the point loads {rows} fall on no toppling block and are left out of their toppling":

@@ -179,6 +179,10 @@ def assemble(analysis: str, mean: Mapping, samples: Samples, found: Sequence) ->
         "values": [[float(v) for v in row] for row in samples.values], "mean": dict(mean),
         "no_variables": not samples.columns}
     data["probabilistic"]["summary"] = summary(data, analysis)
+    if analysis in ("wedge", "planar"):  # R02-08, RF-1b: of the samples, not those of the mean model
+        from ogr_suprablock.core.support.warnings import spot_bolt_warnings
+
+        data["warnings"] = [said.as_dict() for said in spot_bolt_warnings(analysis, data)]
     return data
 
 

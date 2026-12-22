@@ -376,6 +376,8 @@ class MainWindow(QMainWindow):
             found = document.results.get(key)
             if states.get(key) is State.CURRENT and found is not None and found.data:
                 notes += [text_of(said) for said in crack_warnings(key, found.data)]
+                # R02-08, RF-1: the spot bolts that go through none of its blocks
+                notes += [text_of(said_of(warning)) for warning in found.data.get("warnings") or ()]
         # what the optimization of the bolt pattern says (spec 009, RF-17, RF-18)
         optimization = self._optimization(states)
         if optimization is not None and optimization.get("reason"):
