@@ -24,8 +24,12 @@ stepped base; with Goodman and Bray (1976), y₁ = a₁ − b, a₁ − b more f
 joints hold the crest and a₂ + b less behind it, a₁ = Δx · tan(θ − α) and a₂ = Δx · tan(α − θu). Blocks are
 made while their height is positive.
 
-**The bench width** (RF-9; decision 4): with a given width B, no block is made behind the first whose rear
-joint meets the surface B or more behind the crest, measured horizontally.
+**The bench width** (RF-9; decision 4, changed by R02-05): with a given width B, no block is made behind the first
+whose rear top corner is behind the crest and stands B or more from it, in a straight line. That corner is nearer the
+crest than the point where its joint meets the surface, for the top of the block cuts the surface in its middle: the
+joint can pass B and the block not reach it yet, and one more is made. The width is approximate, as the number of blocks
+is whole. The rule is the one that gives the number of blocks of the program of reference in every slope with a bench
+width compared (widths of 6 to 25 m, spacings of 2.4 to 5 m, upper faces of up to 10°).
 
 **The block flexure toppling** (spec 018, RF-5): the base is straight and perpendicular to the joint, the overall
 base is 90° − δ and the step nil; the conditions above are checked with it.
@@ -246,6 +250,13 @@ def _heights(section_args: dict, generation: str, bench: float | None) -> tuple[
     a1 = dx * _tan(s.face_angle - s.base_angle)
     a2 = dx * _tan(s.base_angle - s.upper_angle)
     crest_x = s.height / _tan(s.face_angle)
+
+    def reaches_the_bench(i: int, height: float) -> bool:
+        """The rear top corner of block i is behind the crest, the bench width or more from it (R02-05, RF-1)."""
+
+        x, z = s.point(i, 1.0, height)
+        return x > crest_x and math.hypot(x - crest_x, z - s.height) >= bench - _TOL * dx
+
     heights: list[float] = []
     truncated = False
     n = 0
@@ -263,7 +274,7 @@ def _heights(section_args: dict, generation: str, bench: float | None) -> tuple[
             break
         heights.append(y)
         n += 1
-        if bench is not None and s.surface_point(n * dx)[0] - crest_x >= bench - _TOL * dx:
+        if bench is not None and reaches_the_bench(n - 1, y):
             truncated = True
             break
     if truncated:  # the bench width stopped a generation that would go on

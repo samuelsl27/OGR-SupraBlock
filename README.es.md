@@ -343,7 +343,6 @@ El primero da un factor de seguridad **del lado inseguro**.
 |---|---|---|
 | **Bulón más empinado que el plano de deslizamiento con la eficiencia de orientación apagada** | La tracción de un bulón que se acorta se aplica a favor del deslizamiento: FS 0,81 donde lo correcto es 0,49 | Dejar la eficiencia de orientación activada (lo de por defecto) |
 | **Mallas de bulones en el vuelco** | Cada fila va al primer bloque en el que entra el bulón y cada bulón cuenta una vez. La referencia cuenta dos veces la columna que cae justo en cada extremo del talud (tutorial 9: publica 1,333; OGR SupraBlock da 1,290, del lado seguro). Con la malla de 2 × 2 m del tutorial 4, OGR SupraBlock da 1,570 donde la referencia publica 2,093: el pie falla en una ventana estrecha de F que la referencia parece saltar; falta confirmarlo a mano | Revisar la fuerza y las filas de cada bloque en el detalle del vuelco |
-| **Vuelco con FS > 1** | El modo de cada bloque depende del peso específico; falta el último bloque bajo la berma. El FS es correcto, los volúmenes por modo no | Leer el FS, no los volúmenes por modo |
 | **Agua en el vuelco** | La fuerza normal por bloque difiere hasta un 14 % de la referencia (el FS un 0,06 %); en estudio | — |
 | **Un bulón que no corta ningún bloque** | Bien no se aplica, pero nada lo dice | Comprobar la longitud del bulón con el bloque |
 | **Cuñas casi sin volumen** | Su FS no tiene tope (hasta 896, donde la referencia corta en 100) y las descartadas no se cuentan | Filtrarlas con el volumen o el peso mínimo |

@@ -11,7 +11,10 @@
 > los de 25 m; las fuerzas por bloque siguen por metro. **Cambiada por R01-28 (2026-12-18)**: cuando el FS de una junta
 > es el límite inferior (0,1), la fila guarda qué bloque falla, en qué modo y por qué (`lower_limit`: el agua lo levanta
 > de su base, otras fuerzas lo levantan o no se sostiene con sus resistencias por 10), y los detalles, el informe y la
-> ayuda de la barra lo dicen. Ningún FS cambia; el fichero no cambia.
+> ayuda de la barra lo dicen. Ningún FS cambia; el fichero no cambia. **Cambiada por R02-05 (2026-12-22)**: con una
+> anchura de berma dada, los bloques paran detrás del primero cuya esquina trasera del techo está a esa distancia de la
+> cresta, en línea recta, y no del primero cuya junta corta la superficie a ella (RF-9 y decisión 4): en algunos taludes
+> hay un bloque más, como en la referencia. El fichero no cambia.
 
 ## Dependencias
 
@@ -103,7 +106,7 @@ Formación:
 - **RF-6** (ubicuo): EL SISTEMA generará bloques rectangulares de ancho igual al espaciado de la familia, con la base perpendicular a la junta, cuyas esquinas inferiores del lado de la cara están sobre la línea de la base general que sale del pie (escalón b = espaciado · tan(base general − α)), desde el pie hacia el macizo hasta que la altura se anula.
 - **RF-7** (opcional): DONDE la generación sea por área igual, EL SISTEMA dará a cada bloque la altura con la que su cara superior corta la superficie del talud (la cara o, pasada la cresta, la cara superior) en la mitad de su ancho, de modo que el área de los bloques es la de la sección entre la superficie y la base escalonada (decisión 3).
 - **RF-8** (opcional): DONDE la generación sea de Goodman y Bray, EL SISTEMA dará al primer bloque la altura a₁ − b, sumará a₁ − b a cada bloque hasta el que contiene la cresta y restará a₂ + b a cada uno de los de detrás, con a₁ = espaciado · tan(cara − α) y a₂ = espaciado · tan(α − cara superior) (Goodman y Bray 1976; decisión 3).
-- **RF-9** (ubicuo): EL SISTEMA, con una anchura de berma dada, dejará de generar bloques detrás del primero cuya junta del lado del macizo corta la cara superior a esa distancia horizontal de la cresta o más (la anchura real es mayor o igual que la dada); con la anchura automática, genera todos (decisión 4).
+- **RF-9** (ubicuo): EL SISTEMA, con una anchura de berma dada, dejará de generar bloques detrás del primero cuya esquina trasera del techo (la del lado del macizo) está detrás de la cresta y a esa distancia de ella o más, en línea recta (R02-05); con la anchura automática, genera todos (decisión 4).
 - **RF-10** (ubicuo): EL SISTEMA clasificará cada bloque como «individual» si no toca a ninguno de sus vecinos (su altura no pasa del escalón y la del de abajo tampoco), «del pie» si es el más bajo de un grupo de bloques en contacto y «del grupo» en otro caso.
 
 Equilibrio y FS:
@@ -229,6 +232,11 @@ referencia, con la evidencia, que esta spec fija.
    es mayor o igual que la dada», medida en horizontal desde la cresta. Se deja de generar tras el primer
    bloque cuya junta del lado del macizo corta la cara superior a esa distancia o más. El proyecto por
    defecto (berma 7,5 m) da 9 de sus 11 bloques y el mismo FS 0,85; ningún caso publicado fija más.
+   **Cambiada por R02-05 (2026-12-22)**: la distancia que tiene que llegar a la anchura dada es la recta de la
+   cresta a la esquina trasera del techo del bloque, más corta que la de la superficie en su junta. Da el número de
+   bloques de la referencia en los 47 vuelcos con berma comparados (anchuras de 6 a 25 m, espaciados de 2,4 a 5 m,
+   cara superior de hasta 10°); la de antes fallaba en tres. Medida en horizontal, como dice la ayuda, acierta los
+   mismos 47, pero la desmienten 17 de 6500 muestras probabilísticas; la recta, una, que no explica ninguna regla.
 5. **FS (RF-14; antes RF-11 y duda 2).** Se conservan los límites de la referencia, 0,1 y 25 (el tutorial
    6 da 0,1 en sus muestras), y el resultado dice si el FS quedó en uno («≥ 25», «≤ 0,1»: B11). Con juntas
    cohesivas el equilibrio del pie es discontinuo en F (la cohesión de un contacto aparece cuando su fuerza
