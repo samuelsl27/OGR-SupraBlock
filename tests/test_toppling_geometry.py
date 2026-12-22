@@ -123,8 +123,8 @@ def test_the_generation_changes_the_blocks():
 
 
 def test_a_given_bench_width_stops_the_blocks_behind_the_first_that_reaches_it():
-    """The default project (bench width 7.5 m): of its 11 blocks, the first whose rear joint meets the upper
-    face 7.5 m or more behind the crest is the ninth (decision 4)."""
+    """The default project (bench width 7.5 m): of its 11 blocks, the first that reaches 7.5 m behind the crest is the
+    ninth (decision 4), at its rear top corner (R02-05) as where its joint meets the upper face."""
 
     slope = Slope()
     section = _section(slope, 60.0, 2.4)
