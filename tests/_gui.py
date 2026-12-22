@@ -105,6 +105,23 @@ def program():
 
 
 @contextmanager
+def one_clock():
+    """Every project made meanwhile created at the same second. ``summary.created`` is the second a new project is
+    made (spec 016, RF-1), and the window starts about a second after the API makes its project: across the turn of a
+    second the two projects differed only in it. A test that compares them is about the edit, not the clock."""
+
+    from ogr_suprablock.core.summary import model
+
+    keep = model.now_text
+    stamp = keep()
+    model.now_text = lambda: stamp
+    try:
+        yield
+    finally:
+        model.now_text = keep
+
+
+@contextmanager
 def answers(**replacements):
     """The functions of ``gui.questions`` the test answers, put back after."""
 
