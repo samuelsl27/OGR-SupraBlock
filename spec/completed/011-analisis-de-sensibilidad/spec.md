@@ -6,6 +6,10 @@
 > las variables `bolt.<clave>.<parámetro>` (los parámetros de cada propiedad de bulón en uso), al final de la lista de
 > cada bloque; a diferencia de una propiedad de junta, el valor llega a todos los bulones de la propiedad, y cada punto
 > toma el sostenimiento resuelto una vez con ese valor (RF-4, RF-7).
+> **Cambiada por R02-13 (2026-12-23)**: también la presión de
+> cada cara marcada, la magnitud de cada carga puntual, el espesor y la resistencia de la gunita y la longitud y los
+> espaciados de cada malla (`loads.…`, `support.…`); un espaciado menor que la milésima parte de la mayor dimensión de la
+> cara deja el punto sin valor.
 
 ## Dependencias
 

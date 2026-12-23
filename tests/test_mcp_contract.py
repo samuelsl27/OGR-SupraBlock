@@ -18,7 +18,9 @@ SAVED = ROOT / "tests" / "data" / "mcp_contract_017.json"
 OWN_TOOLS = ("server_info", "job_get", "job_cancel", "job_list")
 #: the arguments a later change added to a tool, by its name: the rest of the tool stays as it was (R01-04: the limit of
 #: the angle of Barton-Bandis among the project settings; R01-13: the full range of the factor of safety)
-ADDED = {"settings_set": ("barton_bandis_limit",), "chart_cumulative": ("full_range",), "chart_scatter": ("full_range",)}
+ADDED = {"settings_set": ("barton_bandis_limit",), "chart_cumulative": ("full_range",), "chart_scatter": ("full_range",),
+         # R02-13: the distributions of the pressures and of the seismic coefficients
+         "pressure_loads_set": ("distributions",), "seismic_load_set": ("distributions",)}
 #: the tools a later change added (R01-35: the critical tension crack of a planar block; R02-12: the bolts of a block and
 #: their export); the rest stay as they were
 NEW_TOOLS = ("critical_crack", "block_bolts", "block_bolts_export")
@@ -39,7 +41,9 @@ CHANGED = {"chart_cumulative": (("bins",), True), "chart_scatter": ((), True),
            # R01-41: the ratio of a sliding block is the block flexure toppling's only
            "force_application_set": (("sliding",), True),
            # R02-04: a change of units takes the automatic slope length with it
-           "settings_set": ((), True)}
+           "settings_set": ((), True),
+           # R02-13: its distributions
+           "seismic_load_set": ((), True)}
 
 
 def _without_added(name: str, tool: dict) -> dict:

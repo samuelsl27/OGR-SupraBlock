@@ -109,6 +109,13 @@ def _largest(project, face: str) -> float:
     return max(length, across)
 
 
+def least_spacing(project, face: str) -> float:
+    """The least spacing of a pattern on ``face`` the search tries or a sensitivity analysis computes (m): a 1000th of
+    the largest dimension of the face, so that a pattern has a million heads at most (R02-13, RF-1e)."""
+
+    return _largest(project, face) / _MOST
+
+
 def resolved_support(project, cancelled: Callable[[], bool] = lambda: False,
                      progress: Callable[[int, int], None] | None = None) -> tuple[Support, dict | None]:
     """The support the failures of ``project`` are computed with: its own, or with the spacing of its optimized pattern

@@ -8,6 +8,9 @@
 > bulones…»); el formato 21 las guarda y la huella del probabilístico las toma solo si hay alguna (RF-2, RF-5, RF-22).
 > **Cambiada el 2026-12-21 (aviso de OGR InfraBlock del 2026-12-18; hallado antes en R01-19)**: los procesos del grupo
 > arrancan con un hilo de BLAS (NFR de memoria, decisión 18). No cambia ningún resultado.
+> **Cambiada por R02-13 (2026-12-23)**: toman distribución la presión de
+> cada cara y los coeficientes sísmicos, y se sortean solo los que el modelo usa: la cara marcada y la forma de dirección
+> elegida, con un vector no nulo (formato 24).
 
 ## Dependencias
 

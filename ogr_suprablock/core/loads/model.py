@@ -66,8 +66,10 @@ SLIDING_POINT = 0.75
 #: «Point of Force Application» of the reference program)
 SHEARING_POINT, FLEXURAL_POINT = 0.75, 0.9
 #: the data of the section, besides the magnitude of each point load, that take a distribution (spec 012, RF-2; spec
-#: 018, RF-15)
-DISTRIBUTED: tuple[str, ...] = ("application.sliding", "application.shearing", "application.flexural")
+#: 018, RF-15; R02-13, RF-2: the pressure of each face and the seismic coefficients)
+DISTRIBUTED: tuple[str, ...] = ("slope_face.pressure", "upper_face.pressure", "seismic.horizontal", "seismic.vertical",
+                                "seismic.coefficient", "application.sliding", "application.shearing",
+                                "application.flexural")
 
 
 def direction(trend: float, plunge: float) -> np.ndarray:

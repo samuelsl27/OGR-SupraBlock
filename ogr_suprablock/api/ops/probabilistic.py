@@ -3,7 +3,8 @@
 """The probabilistic analysis without a window (spec 012, RF-19, RF-21; plan, «API»).
 
 The settings of the statistics go with the other settings (``settings_set``) and the distributions with the operations
-of their section (``slope_geometry_set``, ``slope_properties_set``, ``point_loads_set``, ``force_application_set``, and
+of their section (``slope_geometry_set``, ``slope_properties_set``, ``point_loads_set``, ``pressure_loads_set``,
+``seismic_load_set``, ``force_application_set``, and
 the joint properties and sets as the file writes them). Here: the random variables of the project, the summary of each
 failure (with the cap of RF-14 when asked) and the model of one sample. Values in internal units; names in English
 unless the caller gives ``translate``. Spec 017 exposes these by MCP.

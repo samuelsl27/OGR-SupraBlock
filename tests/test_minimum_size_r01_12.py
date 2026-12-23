@@ -266,7 +266,7 @@ def test_there_is_no_minimum_by_default_and_a_file_of_version_18_opens_without_o
     assert project.section("mode_filter").minimum == MinimumSize() and MinimumSize().active() == {}
     assert extra_options(project, "wedge")["minimum"] is None
     assert extra_options(_with_minimum(project, weight=2.0), "planar")["minimum"] == {"weight": 2.0}
-    assert fileformat.CURRENT_VERSION == 23
+    assert fileformat.CURRENT_VERSION == 24
     with analyses():
         old = fileformat.from_bytes((ROOT / "tests" / "data" / "format_v18.ogrsb").read_bytes(), UNIT_KEYS)
         assert old.converted_from == 18 and old.project.section("mode_filter").minimum == MinimumSize()

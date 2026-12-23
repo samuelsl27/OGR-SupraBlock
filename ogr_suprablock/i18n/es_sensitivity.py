@@ -17,6 +17,12 @@ ES: dict[str, str] = {
     "Tension crack water pressure": "Presión del agua en la grieta de tracción",
     "Horizontal seismic coefficient": "Coeficiente sísmico horizontal",
     "Vertical seismic coefficient": "Coeficiente sísmico vertical",
+    # R02-13: the loads, the shotcrete and the bolt patterns
+    "Shotcrete thickness": "Espesor de la gunita",
+    "Bolt pattern {number} · {what}": "Malla de bulones {number} · {what}",
+    "length": "longitud",
+    "horizontal spacing": "espaciado horizontal",
+    "vertical spacing": "espaciado vertical",
     "Point of application of a sliding block": "Punto de aplicación de un bloque que desliza",
     "Point of application of a shearing block": "Punto de aplicación de un bloque que rompe por corte",
     "Point of application of a flexural block": "Punto de aplicación de un bloque que flecta",
