@@ -64,6 +64,16 @@ WAVINESS_KEY = "waviness"
 PROPERTY_DISTRIBUTED: tuple[str, ...] = tuple(dict.fromkeys(
     p.key for info in MODELS.values() for p in info.parameters)) + (WAVINESS_KEY,)
 CORRELATION = Rule(-1.0, 1.0)
+#: what of a property is random (review R02-19, RF-1): the parameters of its model, each with its distribution, or its
+#: shear strength, one factor per sample with its coefficient of variation
+PARAMETERS, STRENGTH = "parameters", "strength"
+RANDOM_OPTIONS = (PARAMETERS, STRENGTH)
+#: the distributions of the shear strength: those defined only for positive values (keys of OGR-CoreBlock 010)
+STRENGTH_DISTRIBUTIONS = ("lognormal", "gamma")
+#: its coefficient of variation: the default of the reference program, between the typical 0.15 and 0.35 of Miller,
+#: Girard and McHugh (2000)
+DEFAULT_STRENGTH_CV = 0.25
+STRENGTH_CV = Rule(0.0, 1.0, include_low=False)
 _COLOUR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
@@ -80,7 +90,10 @@ class JointProperty:
     and the ``waviness`` angle (degrees); whether the groundwater reaches its joints (``apply_water``) and their
     pressure with the method «custom pressure» (``water_pressure``, kPa; spec 007, RF-4); and in a probabilistic
     analysis (spec 012, RF-2, RF-4) the ``distributions`` of its parameters and waviness by their key, and whether its
-    cohesion and friction of Mohr-Coulomb are correlated, with which coefficient."""
+    cohesion and friction of Mohr-Coulomb are correlated, with which coefficient; or, with ``random`` «strength»
+    (review R02-19), the ``strength_distribution`` and the coefficient of variation ``strength_cv`` of its shear
+    strength, instead of those of its parameters. ``strength_multiplier``: the factor of its shear strength in the
+    model of a sample (1 in a project; it is never saved)."""
 
     key: str
     name: str
@@ -93,6 +106,10 @@ class JointProperty:
     distributions: Pairs = ()
     correlate: bool = False
     correlation: float = DEFAULT_CORRELATION
+    random: str = PARAMETERS
+    strength_distribution: str = STRENGTH_DISTRIBUTIONS[0]
+    strength_cv: float = DEFAULT_STRENGTH_CV
+    strength_multiplier: float = 1.0
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "distributions", pairs(self.distributions))  # sorted, without «none»
@@ -316,6 +333,11 @@ def check_property(prop: JointProperty, path: str) -> None:
     _number(prop.waviness, _rule(WAVINESS), f"{path}.waviness")
     _number(prop.water_pressure, NOT_NEGATIVE, f"{path}.water.pressure")  # spec 007, RF-4
     _number(prop.correlation, CORRELATION, f"{path}.statistics.correlation")  # spec 012, RF-4
+    for value, allowed, where in ((prop.random, RANDOM_OPTIONS, "random"),  # review R02-19, RF-1
+                                  (prop.strength_distribution, STRENGTH_DISTRIBUTIONS, "strength.distribution")):
+        if value not in allowed:
+            raise FieldError("field.choice", f"{path}.statistics.{where}", found=value, allowed=", ".join(allowed))
+    _number(prop.strength_cv, STRENGTH_CV, f"{path}.statistics.strength.cv")
 
 
 def check_joints(joints: Joints, path: str = "model.joints") -> None:

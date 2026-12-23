@@ -37,6 +37,26 @@ ES: dict[str, str] = {
     "There is no sample {sample}: the samples go from 1 to {samples}":
         "No hay muestra {sample}: las muestras van de 1 a {samples}",
     "Joint property «{name}» · {what}": "Propiedad de junta «{name}» · {what}",
+    # review R02-19: the random shear strength of a joint property
+    "Random variables:": "Variables aleatorias:",
+    "Parameters of the strength model": "Parámetros del modelo de resistencia",
+    "The shear strength": "La resistencia a corte",
+    "Distribution of the shear strength:": "Distribución de la resistencia a corte:",
+    "Coefficient of variation:": "Coeficiente de variación:",
+    "Coefficient of variation": "Coeficiente de variación",
+    "Only when the shear strength is random": "Solo cuando la resistencia a corte es aleatoria",
+    "With «The shear strength», each sample multiplies the strength of the model, with its mean parameters, by one random "
+    "factor of mean 1. The waviness keeps its own distribution and the tensile strength does not change. Typical "
+    "coefficients of variation: 0.15 to 0.35 (Miller, Girard and McHugh, 2000).":
+        "Con «La resistencia a corte», cada muestra multiplica la resistencia del modelo, con sus parámetros medios, por un "
+        "factor aleatorio de media 1. La ondulación conserva su distribución y la resistencia a tracción no cambia. "
+        "Coeficientes de variación típicos: 0,15 a 0,35 (Miller, Girard y McHugh, 2000).",
+    "Its shear strength is random: choose the parameters in «Random Variables» to use it":
+        "Su resistencia a corte es aleatoria: elige los parámetros en «Variables aleatorias» para usarlo",
+    "The shear strength of {names} is random, not its parameters: it is changed in «Joints > Properties…», «Random "
+    "Variables».":
+        "En {names} lo aleatorio es la resistencia a corte, no sus parámetros: se cambia en «Juntas > Propiedades…», "
+        "«Variables aleatorias».",
     "Joint set «{name}» · spacing": "Familia «{name}» · espaciado",  # review R01-31, RF-1
     "Point load {number} · magnitude": "Carga puntual {number} · magnitud",
     "Joint {number} · {what}": "Junta {number} · {what}",

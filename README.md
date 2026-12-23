@@ -171,7 +171,8 @@ the block faces.
   one; each curve marks its lowest point and the value at which the design
   factor of safety is reached.
 - **Probabilistic analysis**: random variables for orientations (Fisher or by
-  dip and dip direction), strength, unit weight, water, pressures, point loads,
+  dip and dip direction), strength (each parameter, or the whole shear
+  strength by its coefficient of variation), unit weight, water, pressures, point loads,
   seismic coefficients, toppling spacing and bolt capacities; Latin hypercube or Monte Carlo sampling with a
   fixed or random seed, in parallel processes; probability of failure (and of
   not reaching the design factor of safety), reliability index, the block of
@@ -345,9 +346,8 @@ is ahead of the installers. The first two rows affect **only the installers of
 | **Block-flexure toppling** (spec 018) | It uses the resisting moment of the reference, calibrated, documented as such; the specification stays open until the full paper of Aydan et al. (1989) is checked | Treat it as calibrated, not as independent |
 | **Optimization of bolt patterns** | Correct; with thousands of wedges, under a minute per search | — |
 
-Not there yet (planned as specifications): random shear strength, importing
-joints from older versions of the stereonet program, viewing a block from a
-chart and example models.
+Not there yet (planned as specifications): importing joints from older versions of
+the stereonet program, viewing a block from a chart and example models.
 
 **And in general:**
 

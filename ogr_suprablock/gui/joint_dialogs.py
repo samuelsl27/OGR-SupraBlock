@@ -682,7 +682,9 @@ def _to_editor(prop):
                           {MODEL_KEYS[key]: tuple(values) for key, values in prop.parameters.items()}, prop.waviness,
                           distributions=distributions, correlate=bool(prop.correlate),
                           correlation=float(prop.correlation),
-                          extra={"water": {"apply": bool(prop.apply_water), "pressure": float(prop.water_pressure)}})
+                          extra={"water": {"apply": bool(prop.apply_water), "pressure": float(prop.water_pressure)},
+                                 "strength": {"random": prop.random, "distribution": prop.strength_distribution,
+                                              "cv": float(prop.strength_cv)}})  # review R02-19
 
 
 def _from_editor(item, before=None) -> dict:
@@ -701,7 +703,9 @@ def _from_editor(item, before=None) -> dict:
     from ogr_suprablock.core.joints.model import WAVINESS_KEY
     from ogr_suprablock.core.probabilistic.distribution import write_distribution
     from ogr_suprablock.gui.probabilistic.distribution import of_value
+    from ogr_suprablock.gui.probabilistic.joint_strength import strength_of
 
+    strength = strength_of(item)  # review R02-19: a new property has none, and takes the defaults
     distributions = {}
     for key, value in dict(item.distributions).items():  # spec 012, RF-2
         found = of_value(value)
@@ -710,7 +714,8 @@ def _from_editor(item, before=None) -> dict:
     return {"key": item.key, "name": item.name, "colour": item.colour, "model": names[item.model],
             "parameters": parameters, "waviness": waviness, "water": water,
             "statistics": {"distributions": distributions, "correlate": bool(item.correlate),
-                           "correlation": float(item.correlation)}}
+                           "correlation": float(item.correlation), "random": strength["random"],
+                           "strength": {"distribution": strength["distribution"], "cv": float(strength["cv"])}}}
 
 
 def _users_text(numbers, sets) -> str:
@@ -731,6 +736,9 @@ def _properties_editor_class():
 
     from ogr_coreblock.ui.editors.joint_properties import JointPropertiesEditor
 
+    from ogr_suprablock.core.joints.model import STRENGTH
+    from ogr_suprablock.gui.probabilistic.joint_strength import strength_of
+
     class Editor(JointPropertiesEditor):
         users: dict = {}
 
@@ -741,6 +749,30 @@ def _properties_editor_class():
                 texts["used"] = tr("{users}: give them another one with «Replace and delete…»").format(
                     users=_users_text(*self.users[item.key]))
             return texts
+
+        def load(self, item) -> None:
+            super().load(item)
+            self.gate_random(item)
+
+        def gate_random(self, item=None) -> None:
+            """Review R02-19, RF-2: with the shear strength random, the distributions of the parameters and their
+            correlation are kept, but grey with the reason; that of the waviness is still used."""
+
+            item = item or self.current()
+            if item is None:
+                return
+            on = strength_of(item)["random"] != STRENGTH
+            reason = tr("Its shear strength is random: choose the parameters in «Random Variables» to use it")
+            buttons = [button for model in MODEL_KEYS.values() for button in self.distribution_buttons(model)]
+            for widget in (*buttons, self.correlate):
+                widget.setEnabled(on)
+                if not on:
+                    _say(widget, reason)
+                elif widget.property("disabled_reason"):  # what the common editor says of it, again
+                    _say(widget, "")
+            self.correlation.setEnabled(on and bool(item.correlate))
+            if not on:
+                self.correlation.setToolTip(reason)
 
     return Editor
 
@@ -773,6 +805,15 @@ class JointPropertiesPage(QWidget):
         # «Water Parameters» of each property (spec 007, RF-23): its page in the common editor
         self.water_page = JointWaterPage(units_of(units), method)
         self.editor.add_page(self.water_page)
+        #: what is random of each property (review R02-19, RF-1): only in a probabilistic analysis
+        self.strength_page = None
+        if probabilistic:
+            from ogr_suprablock.gui.probabilistic.joint_strength import JointStrengthPage
+
+            self.strength_page = JointStrengthPage()
+            self.editor.add_page(self.strength_page)
+            self.editor.changed.connect(lambda *_args: self.editor.gate_random())
+            self.editor.gate_random()
         self.replace_action = QAction(self)
         self.replace_action.triggered.connect(self._pop_replace_menu)
         self._replace_button = QToolButton()

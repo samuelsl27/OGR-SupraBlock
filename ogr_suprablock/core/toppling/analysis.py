@@ -85,11 +85,12 @@ from dataclasses import dataclass, replace
 from typing import Callable
 
 import numpy as np
-from ogr_coreblock.design import NONE, DesignStandard, design_joint, design_water, design_weight
+from ogr_coreblock.design import NONE, DesignStandard, design_water, design_weight
 from ogr_coreblock.strength import PARAMETER_SLOTS, JointStrength, StrengthModel, instantaneous, shear_force
 
 from ogr_suprablock.core.joints.combinations import combinations, restricted
 from ogr_suprablock.core.joints.model import MODEL_KEYS, Joints
+from ogr_suprablock.core.joints.strength import design_strength
 from ogr_suprablock.core.loads.model import Loads
 from ogr_suprablock.core.loads.toppling import toppling_loads, toppling_moment
 from ogr_suprablock.core.messages import Said, say
@@ -204,8 +205,9 @@ class _Strength:
     def __init__(self, prop, standard: DesignStandard, limit: float | None = None) -> None:
         values = list(prop.values()) + [0.0] * (PARAMETER_SLOTS - len(prop.values()))
         model = MODEL_KEYS[prop.model]
-        designed = design_joint(np.array([int(model)]), np.array([values], dtype=float),
-                                np.array([prop.waviness], dtype=float), standard)
+        designed = design_strength(np.array([int(model)]), np.array([values], dtype=float),
+                                   np.array([prop.waviness], dtype=float), [prop.strength_multiplier],  # R02-19
+                                   standard)
         self.model = np.array([int(model)])
         self.params = designed.params.reshape(1, PARAMETER_SLOTS)
         self.waviness = designed.waviness.reshape(1)

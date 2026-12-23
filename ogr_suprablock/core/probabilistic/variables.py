@@ -18,6 +18,10 @@ With review R01-31 (RF-1, RF-3): the spacing of the toppling of an included set 
 for all its joints, only with the toppling active; and the parameters of a bolt property some pattern or spot bolt uses
 (``bolt.b1.tensile_capacity``: those ``bolt_variables`` gives), one value per sample for all its bolts.
 
+With review R02-19: a joint property whose shear strength is random draws one factor per sample
+(``property.p1.strength``: τ over the τ of the mean parameters, of mean 1 and deviation its coefficient of variation)
+instead of its parameters and their correlation; its waviness keeps its own distribution.
+
 With the persistence of spec 013 (its RF-3, RF-4, decision 7): the length of joint 1 and of joint 2
 (``persistence.joint_1``, ``persistence.joint_2``) when ticked with a distribution that varies, and with large spacing
 the position of the point where the joints meet on the face (``persistence.position``), uniform from 0 (crest) to 1
@@ -41,7 +45,7 @@ from typing import Any, Sequence
 import numpy as np
 from ogr_coreblock.strength import MODELS
 
-from ogr_suprablock.core.joints.model import BASAL_KEY, FISHER, FISHER_K, MODEL_KEYS, WAVINESS_KEY, Joints
+from ogr_suprablock.core.joints.model import BASAL_KEY, FISHER, FISHER_K, MODEL_KEYS, STRENGTH, WAVINESS_KEY, Joints
 from ogr_suprablock.core.messages import ProjectError, Said, Term, say
 from ogr_suprablock.core.probabilistic.distribution import Distribution, of, problem, write_distribution
 
@@ -199,10 +203,23 @@ def _section_variables(project) -> list[Variable]:
     return out
 
 
+#: the limit of the factor of a random shear strength over its mean: none in practice (review R02-19, plan, decision 4;
+#: the distributions of OGR-CoreBlock 010 take a finite one, and with a coefficient of variation up to 1 no float below 1
+#: is the probability of a value this large)
+UNLIMITED = 1e6
+
+
+def strength_distribution(prop) -> Distribution:
+    """The distribution of the factor of the shear strength of ``prop`` (review R02-19, RF-3), of mean 1: down to 0 and
+    without an upper limit."""
+
+    return Distribution(prop.strength_distribution, float(prop.strength_cv), 1.0, UNLIMITED)
+
+
 def _property_variables(project) -> tuple[list[Variable], list]:
     from ogr_coreblock.statistics import Correlation
 
-    from ogr_suprablock.core.sensitivity.variables import PARAMETER_NAMES
+    from ogr_suprablock.core.sensitivity.variables import PARAMETER_NAMES, STRENGTH_FACTOR
 
     joints: Joints = project.section("joints")
     used = joints.used_properties()
@@ -213,7 +230,10 @@ def _property_variables(project) -> tuple[list[Variable], list]:
         info = MODELS[MODEL_KEYS[prop.model]]
         values = prop.values()
         varying = {}
-        for slot, parameter in enumerate(info.parameters):
+        if prop.random == STRENGTH:  # review R02-19, RF-2: instead of the parameters of its model
+            name = say("probabilistic.property", name=prop.name, what=STRENGTH_FACTOR)
+            out.append(_scalar(f"property.{prop.key}.{STRENGTH}", name, "", strength_distribution(prop), 1.0))
+        for slot, parameter in enumerate(info.parameters if prop.random != STRENGTH else ()):
             distribution = of(prop.distributions, parameter.key)
             if distribution is None or not distribution.varies():
                 continue
@@ -464,6 +484,8 @@ def _joints_with(joints: Joints, changes: dict) -> Joints:
         for what, value in found.items():
             if what == WAVINESS_KEY:
                 prop = replace(prop, waviness=value)
+            elif what == STRENGTH:
+                prop = replace(prop, strength_multiplier=value)
             else:
                 values[keys.index(what)] = value
         parameters[prop.model] = tuple(values)
@@ -547,6 +569,10 @@ def fingerprint_data(project) -> dict | None:
              "properties": {p.key: [written(p.distributions), bool(p.correlate), float(p.correlation)]
                             for p in joints.properties},
              "families": {f.key: family(f) for f in joints.families}, "basal": family(joints.basal_set())}
+    strengths = {p.key: [p.strength_distribution, float(p.strength_cv)] for p in joints.properties
+                 if p.random == STRENGTH}
+    if strengths:  # review R02-19: without any, the fingerprint of format 26
+        found["strengths"] = strengths
     bench = _bench_fingerprint(project)
     if bench is not None:  # without it, the fingerprint of format 12 (spec 013)
         found["bench"] = bench

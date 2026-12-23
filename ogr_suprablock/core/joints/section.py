@@ -111,7 +111,9 @@ class JointsSection:
         parameters = {key: _numbers(given[key], f"{path}.parameters.{key}") for key in MODEL_KEYS}
         water = expect_object(data["water"], f"{path}.water", ("apply", "pressure"))  # spec 007, RF-4
         statistics = expect_object(data["statistics"], f"{path}.statistics",  # spec 012, RF-2, RF-4
-                                   ("distributions", "correlate", "correlation"))
+                                   ("distributions", "correlate", "correlation", "random", "strength"))
+        strength = expect_object(statistics["strength"], f"{path}.statistics.strength",  # review R02-19, RF-1
+                                 ("distribution", "cv"))
         return JointProperty(expect_text(data["key"], f"{path}.key"), expect_text(data["name"], f"{path}.name"),
                              expect_text(data["colour"], f"{path}.colour"), model, parameters,
                              expect_number(data["waviness"], f"{path}.waviness"),
@@ -120,7 +122,10 @@ class JointsSection:
                              read_distributions(statistics["distributions"], f"{path}.statistics.distributions",
                                                 PROPERTY_DISTRIBUTED),
                              expect_bool(statistics["correlate"], f"{path}.statistics.correlate"),
-                             expect_number(statistics["correlation"], f"{path}.statistics.correlation"))
+                             expect_number(statistics["correlation"], f"{path}.statistics.correlation"),
+                             expect_text(statistics["random"], f"{path}.statistics.random"),
+                             expect_text(strength["distribution"], f"{path}.statistics.strength.distribution"),
+                             expect_number(strength["cv"], f"{path}.statistics.strength.cv"))
 
     def _family(self, data: Any, path: str) -> Family:
         data = expect_object(data, path, _FAMILY)
@@ -173,7 +178,10 @@ class JointsSection:
                 "waviness": float(prop.waviness),
                 "water": {"apply": bool(prop.apply_water), "pressure": float(prop.water_pressure)},
                 "statistics": {"distributions": write_distributions(prop.distributions),
-                               "correlate": bool(prop.correlate), "correlation": float(prop.correlation)}}
+                               "correlate": bool(prop.correlate), "correlation": float(prop.correlation),
+                               "random": prop.random,  # review R02-19
+                               "strength": {"distribution": prop.strength_distribution,
+                                            "cv": float(prop.strength_cv)}}}
 
     @staticmethod
     def write_family(family: Family) -> dict:
@@ -245,13 +253,19 @@ class JointsSection:
 
 def kept_property_statistics(joints: Joints, item: Any) -> Any:
     """``item`` (a property as the file writes it) with the statistics of the property of its key in ``joints`` (or
-    none) when it does not give them (spec 012)."""
+    none) when it does not give them (spec 012); given without its random strength, with the one it had (review R02-19:
+    a caller that knows nothing of it does not wipe it)."""
 
-    if not isinstance(item, dict) or "statistics" in item:
+    if not isinstance(item, dict):
+        return item
+    given = item.get("statistics", {})
+    if not isinstance(given, dict) or {"random", "strength"} <= set(given):
         return item
     found = joints.property(item.get("key"))
-    template = JointsSection.write_property(found if found is not None else JointProperty("", "", ""))
-    return {**item, "statistics": template["statistics"]}
+    kept = JointsSection.write_property(found if found is not None else JointProperty("", "", ""))["statistics"]
+    if "statistics" in item:
+        kept = {key: kept[key] for key in ("random", "strength")}
+    return {**item, "statistics": {**kept, **given}}
 
 
 def kept_family_statistics(family: Family | None, item: Any) -> Any:

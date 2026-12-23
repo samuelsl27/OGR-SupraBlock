@@ -157,7 +157,8 @@ def test_the_statistics_of_the_orientations_and_the_properties_in_their_dialogs(
         found = _from_editor(changed)
         assert found["statistics"] == {"distributions": {"friction_angle": {
             "kind": "normal", "std": 2.0, "relative_minimum": 6.0, "relative_maximum": 6.0}}, "correlate": True,
-            "correlation": -0.6}
+            "correlation": -0.6, "random": "parameters",  # review R02-19: a new property draws its parameters
+            "strength": {"distribution": "lognormal", "cv": 0.25}}
         window.joint_dialog.reject()
 
 

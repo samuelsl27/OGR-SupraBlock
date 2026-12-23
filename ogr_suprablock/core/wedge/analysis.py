@@ -26,7 +26,7 @@ from dataclasses import dataclass, replace
 from typing import Callable, Mapping
 
 import numpy as np
-from ogr_coreblock.design import NONE, DesignStandard, design_joint, design_water, design_weight
+from ogr_coreblock.design import NONE, DesignStandard, design_water, design_weight
 from ogr_coreblock.geometry import block, face_angle
 from ogr_coreblock.mechanics import FailureMode, block_equilibrium, sliding_direction
 from ogr_coreblock.orientation import intersection_line
@@ -36,6 +36,7 @@ from ogr_suprablock.core.bench.model import blocked
 from ogr_suprablock.core.bench.persistence import JointLimit, limit_of
 from ogr_suprablock.core.joints.combinations import combinations, restricted
 from ogr_suprablock.core.joints.model import MODEL_KEYS, Joints
+from ogr_suprablock.core.joints.strength import design_strength
 from ogr_suprablock.core.loads.blocks import BlockLoads, favours, loads_on_blocks
 from ogr_suprablock.core.loads.model import Loads
 from ogr_suprablock.core.loads.section import LOADS
@@ -160,6 +161,12 @@ def _finite(value) -> float | None:
 
 def _skipped(joints, basal, said: Said) -> dict:
     return {"joints": list(joints), "basal": basal, "reason": said.as_dict()}
+
+
+def strength_multipliers(joints: Joints, keys: list[str]) -> np.ndarray:
+    """The factor of the shear strength of each property key in the model of a sample (review R02-19); 1 in a project."""
+
+    return np.array([joints.property(key).strength_multiplier for key in keys], dtype=float)
 
 
 def property_arrays(joints: Joints, keys: list[str]):
@@ -394,7 +401,7 @@ def _measure(group: list[_Candidate], slope: Slope, geometry, joints: Joints, nu
         for n in rows:
             keys += [_property_key(group[n], roles[s], joints, numbers) for s in faces]
         model, params, waviness, favourable = property_arrays(joints, keys)
-        designed = design_joint(model, params, waviness, options.standard)
+        designed = design_strength(model, params, waviness, strength_multipliers(joints, keys), options.standard)
         k = len(faces)
         weight = unit_weight * result.volume[rows]
         passive = loads.passive[rows] + shotcreted.force[rows]

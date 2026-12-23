@@ -17,6 +17,8 @@
 > nuevas es la del núcleo (`ogr_coreblock.colours`) y la caja de valores devuelve el dato tal cual sin comparación propia.
 > **Cambiada por R01-31 (2026-12-18)**: en un análisis probabilístico, el espaciado del vuelco de cada familia toma una
 > distribución, con su botón junto al espaciado (`toppling.spacing_distribution`, formato 21); la familia basal no.
+> **Cambiada por R02-19 (2026-12-23)**: la estadística de cada propiedad dice qué es aleatorio, los parámetros de su
+> modelo o su resistencia a corte, con su distribución y su coeficiente de variación (formato 27).
 
 ## Dependencias
 

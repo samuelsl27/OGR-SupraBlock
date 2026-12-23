@@ -181,7 +181,8 @@ Los contornos de presión se pueden dibujar sobre las caras de los bloques.
   elegido; cada curva marca su punto más bajo y el valor con el que se alcanza
   el factor de seguridad de diseño.
 - **Análisis probabilístico**: variables aleatorias para las orientaciones
-  (Fisher o por buzamiento y dirección), la resistencia, el peso específico, el
+  (Fisher o por buzamiento y dirección), la resistencia (cada parámetro, o toda
+  la resistencia a corte por su coeficiente de variación), el peso específico, el
   agua, las presiones, las cargas puntuales, los coeficientes sísmicos, el
   espaciado del vuelco y las capacidades de los bulones; muestreo por
   hipercubo latino o Monte Carlo con semilla fija o aleatoria, en procesos
@@ -362,9 +363,8 @@ inseguro**.
 | **Vuelco por flexión** (spec 018) | Usa el momento resistente de la referencia, calibrado y documentado como tal; la especificación sigue abierta hasta contrastar el artículo completo de Aydan et al. (1989) | Tomarlo como calibrado, no como independiente |
 | **Optimización de mallas de bulones** | Correcta; con miles de cuñas, menos de un minuto por búsqueda | — |
 
-Aún no está (previsto como especificaciones): la resistencia a corte
-aleatoria, importar juntas de versiones antiguas del programa de redes
-estereográficas, ver un bloque desde una gráfica y modelos de ejemplo.
+Aún no está (previsto como especificaciones): importar juntas de versiones
+antiguas del programa de redes estereográficas, ver un bloque desde una gráfica y modelos de ejemplo.
 
 **Y en general:**
 

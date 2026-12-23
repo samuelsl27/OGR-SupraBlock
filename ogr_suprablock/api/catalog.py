@@ -78,7 +78,8 @@ _PROPERTY = {"key": "p1", "name": "Joint property 1", "colour": "#e69f00", "mode
              "parameters": {"mohr_coulomb": [5.0, 35.0, 0.0], "barton_bandis": [10.0, 30000.0, 30.0],
                             "power_curve": [0.7, 1.0, 3.0, 0.0]},
              "waviness": 0.0, "water": {"apply": True, "pressure": 0.0},
-             "statistics": {"distributions": {}, "correlate": False, "correlation": -0.5}}
+             "statistics": {"distributions": {}, "correlate": False, "correlation": -0.5, "random": "parameters",
+                            "strength": {"distribution": "lognormal", "cv": 0.25}}}
 _FAMILY = {"key": "f1", "name": "Joint set 1", "colour": "#e69f00", "included": True,
            "planar": {"lateral_limits": 20.0},
            "toppling": {"spacing": 2.4, "lateral_limits": 30.0, "base_property": "p1", "spacing_distribution": None},

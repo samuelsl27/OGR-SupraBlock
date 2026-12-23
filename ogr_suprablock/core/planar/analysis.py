@@ -28,7 +28,7 @@ from dataclasses import dataclass, replace
 from typing import Callable, Mapping
 
 import numpy as np
-from ogr_coreblock.design import NONE, DesignStandard, design_joint, design_weight
+from ogr_coreblock.design import NONE, DesignStandard, design_weight
 from ogr_coreblock.geometry import block
 from ogr_coreblock.mechanics import FailureMode, block_equilibrium
 from ogr_coreblock.strength import PARAMETER_SLOTS
@@ -37,6 +37,7 @@ from ogr_suprablock.core.bench.model import blocked
 from ogr_suprablock.core.bench.persistence import JointLimit, limit_of
 from ogr_suprablock.core.joints.combinations import combinations, restricted
 from ogr_suprablock.core.joints.model import Joints
+from ogr_suprablock.core.joints.strength import design_strength
 from ogr_suprablock.core.loads.blocks import loads_on_blocks
 from ogr_suprablock.core.loads.model import Loads
 from ogr_suprablock.core.messages import ProjectError, Said
@@ -80,6 +81,7 @@ from ogr_suprablock.core.wedge.analysis import (
     property_arrays,
     required_pressure,
     shear_strengths,
+    strength_multipliers,
     support_favoured,
     support_summary,
     water_of,
@@ -147,7 +149,7 @@ def _measure(group: list[tuple[int, PlanarShape]], slope: Slope, geometry, joint
 
     keys = [numbers[number].property for number, _ in group]
     model, params, waviness, favourable = property_arrays(joints, keys)
-    designed = design_joint(model, params, waviness, options.standard)
+    designed = design_strength(model, params, waviness, strength_multipliers(joints, keys), options.standard)
     weight = slope.material.unit_weight * result.volume
     # the shotcrete on the slope face (spec 009, RF-11): its weight joins that of the block
     kinds = [int(KINDS[r]) for r in roles]

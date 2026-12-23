@@ -43,6 +43,7 @@ ES: dict[str, str] = {
     # review R01-31, RF-2: the parameters of a bolt property
     "Bolt property «{name}» · {what}": "Propiedad de bulón «{name}» · {what}",
     "force": "fuerza",
+    "shear strength factor": "factor de la resistencia a corte",  # review R02-19
     "tensile capacity": "capacidad a tracción",
     "plate capacity": "capacidad de la placa",
     "anchor capacity": "capacidad del anclaje",

@@ -11,6 +11,9 @@
 > **Cambiada por R02-13 (2026-12-23)**: toman distribución la presión de
 > cada cara y los coeficientes sísmicos, y se sortean solo los que el modelo usa: la cara marcada y la forma de dirección
 > elegida, con un vector no nulo (formato 24).
+> **Cambiada por R02-19 (2026-12-23)**: una propiedad de junta puede sortear su resistencia a corte en lugar de los
+> parámetros de su modelo: un factor de media 1 por muestra (`property.<clave>.strength`), lognormal o gamma con su
+> coeficiente de variación, que no toca la ondulación ni la resistencia a tracción (formato 27).
 
 ## Dependencias
 
@@ -195,8 +198,8 @@ Lista de OGR-GUI que aplica: Diálogo, Acción y entrada de menú, Barra de esta
 - Distribuciones y muestreo (OGR-CoreBlock 010).
 - Persistencia y diseño de banco (spec 013); gráficas (spec 014).
 - Métodos de fiabilidad de primer orden (FORM) o estimación puntual.
-- La resistencia a corte como variable con su coeficiente de variación («variables = resistencia» de la referencia),
-  la presión dada del agua de una junta, los coeficientes sísmicos y las capacidades del sostenimiento como variables
+- (La resistencia a corte como variable, con su coeficiente de variación, la añade R02-19.)
+- La presión dada del agua de una junta, los coeficientes sísmicos y las capacidades del sostenimiento como variables
   (el formato de la referencia los admite; su ayuda de estadística no los lista; decisión 15).
 - La probabilidad del bloque crítico de cada muestra en lugar de todas las combinaciones (decisión 3).
 
