@@ -477,6 +477,9 @@ def apply_saved_look(qapp, prefs: Preferences) -> None:
     if language and language != current_language():
         set_language(language)
     qt_catalog.switch_qt_translator(qapp, current_language())
+    # the style of the suite (OGR-GUI 0.2.7, spec 015): the arrows of the numeric fields and the chosen row of a list.
+    # Once, at start, and before the theme: the palette the light theme keeps is the style's
+    themes.install_style(qapp)
     saved = prefs.saved_theme()
     if saved:
         themes.apply_theme(qapp, saved)  # review R01-23, RF-2

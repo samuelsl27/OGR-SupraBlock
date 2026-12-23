@@ -93,6 +93,41 @@ def test_the_colour_scheme_goes_with_the_theme_when_it_changes_and_when_the_prog
         assert told.themes == ["dark", "light", "dark", "dark"]
 
 
+def test_the_start_puts_on_the_style_of_the_suite_once_and_a_new_theme_keeps_it():
+    """OGR-GUI 0.2.7, its spec 015: the arrows of the numeric fields and the chosen row of a list are drawn by a style
+    the program puts on at start. Measured on the chosen row of a list: filled with the selection colour of the theme
+    and marked at its left with its own colour, in each theme. The style beneath may shade the row a little: each is
+    within 24 of 255 per channel, and the two colours are over 60 apart in some channel."""
+
+    from PySide6.QtWidgets import QListWidget
+
+    from ogr_ui.themes import suite_style
+
+    before = suite_style.installed(qapp())
+    with program() as app:
+        apply_saved_look(qapp(), app.prefs)
+        style = qapp().style()
+        apply_saved_look(qapp(), app.prefs)
+        assert suite_style.installed(qapp()) and qapp().style() is style
+        for name in ("dark", "light"):
+            app.change_theme(name)
+            assert suite_style.installed(qapp()), name
+            rows = QListWidget()
+            rows.addItems(["one", "two"])
+            rows.setCurrentRow(0)
+            rows.show()
+            qapp().processEvents()
+            image = rows.viewport().grab().toImage()
+            place = rows.visualItemRect(rows.item(0))
+            painted = [image.pixelColor(x, place.center().y()) for x in (1, place.right() - 2)]
+            asked = [QColor(theme_color("selection_mark")), rows.palette().color(rows.palette().ColorRole.Highlight)]
+            rows.close()
+            for seen, colour in zip(painted, asked):
+                apart = [abs(a - b) for a, b in zip(seen.getRgb()[:3], colour.getRgb()[:3])]
+                assert max(apart) <= 24, (name, seen.name(), colour.name())
+    assert suite_style.installed(qapp()) == before  # rule 5
+
+
 #: the measure on the Windows platform, in a process of its own: a check box unticked in each theme (the box against
 #: the background of the control), through the program (OGR-GUI tells Qt the scheme of the theme), and the options panel
 #: in Spanish

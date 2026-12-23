@@ -14,6 +14,9 @@ from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QPolygonF
 from ogr_ui.i18n import tr
 from ogr_ui.numbers import format_number
 from ogr_ui.themes import theme_color
+from ogr_coreblock.colours import BOLT_FAILURE_COLOURS
+
+from ogr_suprablock.core.support.blocks import FAILURES
 
 ANALYSES = ("wedge", "planar", "toppling")
 
@@ -56,9 +59,9 @@ def mode_name(mode: str) -> str:
             "flexural": tr("Flexural bending"), "shearing": tr("Shearing")}.get(mode, mode)
 
 
-#: the failure modes of the bolts and their colours (the help «Force Diagrams» of the reference; decision 11)
-BOLT_COLOURS = {"pullout": "#00a000", "tensile": "#e00000", "compression": "#00008b", "stripping": "#00c8c8",
-                "shear": "#d000d0", "simple_force": "#006400", "user_defined": "#d4b000", "": "#1060ff"}
+#: the failure modes of the bolts and their colours, those of OGR-CoreBlock (its spec 008, RF-26), the same in the two
+#: programs of blocks (decision 11); "" is not a mode: the colour of a bolt whose property is gone
+BOLT_COLOURS = {**{FAILURES[mode]: colour for mode, colour in BOLT_FAILURE_COLOURS.items()}, "": "#1060ff"}
 
 
 def bolt_mode_name(mode: str) -> str:
