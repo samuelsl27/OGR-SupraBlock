@@ -118,6 +118,9 @@ class WedgeOptions:
     support: Support | None = None
     #: give each bolt in the result (spec 009, RF-19); the optimization needs only the factors of safety
     bolt_details: bool = True
+    #: give of each wedge only what its factor of safety and the filters need (:func:`_brief_data`): the optimization
+    #: tries many spacings and reads no more (R02-14, RF-1)
+    brief: bool = False
     #: the pairs of joints to compute, None for all: a sensitivity analysis follows one wedge (spec 011)
     only: tuple[tuple[int, int], ...] | None = None
     #: the persistence of the joints (spec 013, RF-4, RF-5): None without it
@@ -350,6 +353,7 @@ def _measure(group: list[_Candidate], slope: Slope, geometry, joints: Joints, nu
     line = intersection_line(unit[:, j1], unit[:, j2])
     origin = np.array(slope.origin, dtype=float)
     back = np.array(geometry.back_vector, dtype=float)
+    crest = np.asarray(geometry.crest, dtype=float)
     unit_weight = slope.material.unit_weight
 
     out: list[dict | None] = [None] * len(group)
@@ -409,12 +413,17 @@ def _measure(group: list[_Candidate], slope: Slope, geometry, joints: Joints, nu
             held = held_by_bolts(design_w, others, bolted.active[rows], moving(equilibrium), equilibrium.direction,
                                  np.isfinite(movement[rows]).all(axis=1))
             equilibrium = held_equilibrium(equilibrium, held)
+        if options.brief:  # R02-14, RF-1
+            for i, n in enumerate(rows):
+                out[n] = _brief_data(group[n], roles, equilibrium, i, faces, float(result.volume[n]), float(weight[i]),
+                                     bool(held[i]))
+            continue
         strengths, above = shear_strengths(model, designed, equilibrium.normal_force, equilibrium.normal_stress, limit)
         strengths, above = strengths.reshape(-1, k), above.reshape(-1, k)
         for i, n in enumerate(rows):
             out[n] = _wedge_data(group[n], roles, result, n, equilibrium, strengths[i], i, faces, weight[i],
-                                 favourable[i * k:(i + 1) * k], angles, line, origin, back, slope, options,
-                                 numbers, water, water_force_design[n], loads, bolted, shotcreted, bool(held[i]))
+                                 favourable[i * k:(i + 1) * k], angles, line, origin, back, crest, slope,
+                                 options, numbers, water, water_force_design[n], loads, bolted, shotcreted, bool(held[i]))
             # R01-04, RF-2: the joints whose angle of Barton-Bandis passes 70°
             out[n]["angle_above_70"] = [roles[faces[j]] for j in range(k) if above[i, j]]
             # review R01-27, RF-4: the waviness of each face, that of its property in this calculation (a sample's
@@ -432,28 +441,44 @@ def _property_key(candidate: _Candidate, role: str, joints: Joints, numbers: dic
     return numbers[number].property
 
 
+def _mode_of(equilibrium, i: int, roles, faces, held: bool) -> tuple[str, list[str]]:
+    """The mode of a wedge and the joints it slides on; one held by its bolts is stable, but by its support (review
+    R01-05, RF-1)."""
+
+    mode = MODES.get(FailureMode(int(equilibrium.mode[i])), "none")
+    on = [roles[faces[int(f)]] for f in equilibrium.faces[i] if f >= 0]
+    if mode == "sliding_one" and not held:
+        on = on[:1]
+    return (HELD if held else mode), on
+
+
+def _brief_data(candidate, roles, equilibrium, i: int, faces, volume: float, weight: float, held: bool) -> dict:
+    """What the optimization of a pattern reads of a wedge (R02-14, RF-1): its factor of safety, its volume, and what
+    the mode filter and the minimum size need to leave it out (specs 015 and R01-12)."""
+
+    mode, on = _mode_of(equilibrium, i, roles, faces, held)
+    return {"joints": list(candidate.joints), "basal": candidate.basal, "fs": float(equilibrium.fs[i]), "mode": mode,
+            "sliding_on": on, "held_by_support": held, "volume": volume, "weight": weight,
+            "sliding": {"trend": _finite(equilibrium.trend[i]), "plunge": _finite(equilibrium.plunge[i])}}
+
+
 def _wedge_data(candidate, roles, result, n, equilibrium, strengths, i, faces, weight, favourable, angles, line, origin, back,
-                slope, options, numbers, water: BlockWater | None, water_total, loads: BlockLoads,
+                crest, slope, options, numbers, water: BlockWater | None, water_total, loads: BlockLoads,
                 bolted: Bolted | None = None, shotcreted: Shotcreted | None = None, held: bool = False) -> dict:
     shape = candidate.shape
     area = result.face_area[n]
     face_area = float(area[roles.index(FACE)])
     fs = float(equilibrium.fs[i])
-    mode = MODES.get(FailureMode(int(equilibrium.mode[i])), "none")
-    stable = mode == "stable"
-    if held:  # review R01-05, RF-1: stable as a stable wedge, but by its support
-        mode = HELD
+    mode, on = _mode_of(equilibrium, i, roles, faces, held)
+    stable = int(equilibrium.mode[i]) == int(FailureMode.STABLE)
     driving = float(equilibrium.driving_force[i])
     resisting = float(equilibrium.resisting_force[i])
     pressure = required_pressure(options.design_fs, fs, driving, resisting, face_area, stable)
-    on = [roles[faces[int(f)]] for f in equilibrium.faces[i] if f >= 0]
-    if mode == "sliding_one":
-        on = on[:1]
     points = result.vertices[n].reshape(-1, 3)
     points = points[np.isfinite(points).all(axis=1)]
     backbreak = float(np.max((points - origin) @ back))
     # its length along the crest: the L of the spill width of the bench design (spec 013, RF-12)
-    crest_length = float(np.ptp(points @ np.asarray(slope_geometry(slope).crest, dtype=float)))
+    crest_length = float(np.ptp(points @ crest))
     edges = result.edge_length[n]
     face, upper = roles.index(FACE), roles.index(UPPER)
     faces_data = []
@@ -627,17 +652,20 @@ def wedge_results(slope: Slope, joints: Joints, options: WedgeOptions = WedgeOpt
     wedges, excluded = filtering.split("wedge", wedges, options.mode_filter,
                                          options.minimum)  # spec 015, RF-2; R01-12, RF-1
     summary["wedges"], summary["excluded"] = wedges, excluded
-    summary["warnings"] = [said.as_dict() for said in spot_bolt_warnings("wedge", summary)]  # R02-08, RF-1
+    if not options.brief:
+        summary["warnings"] = [said.as_dict() for said in spot_bolt_warnings("wedge", summary)]  # R02-08, RF-1
     summary["skipped"] = sorted(skipped, key=lambda s: (s["joints"], s["basal"] or 0))
     if wedges:
         lowest = min(w["fs"] for w in wedges)
         critical = next(w for w in wedges if w["fs"] <= lowest + _TIE * abs(lowest))
         summary["critical"], summary["min_fs"] = critical["id"], critical["fs"]
-        kept_bolts(wedges, critical["id"])
-        kept_bolts(excluded, None)
+        if not options.brief:
+            kept_bolts(wedges, critical["id"])
+            kept_bolts(excluded, None)
     elif excluded:  # spec 015, RF-5: not «no block is formed»
         summary["reason"] = filtering.all_excluded(excluded).as_dict()  # R01-12, RF-2
-        kept_bolts(excluded, None)
+        if not options.brief:
+            kept_bolts(excluded, None)
     elif summary["skipped"]:
         codes = Counter(s["reason"]["code"] for s in summary["skipped"])
         common = codes.most_common(1)[0][0]

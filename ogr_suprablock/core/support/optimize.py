@@ -67,7 +67,8 @@ def _governing(results: dict[str, dict]) -> dict | None:
 
 
 def _results(project, support: Support) -> dict[str, dict]:
-    """The result of each active failure of ``project`` with ``support``, without the details of the bolts."""
+    """The result of each active failure of ``project`` with ``support``, without the details of the bolts and, of the
+    wedges, only what the search reads (R02-14, RF-1)."""
 
     from ogr_suprablock.core.planar import analysis as planar
     from ogr_suprablock.core.toppling import analysis as toppling
@@ -82,7 +83,7 @@ def _results(project, support: Support) -> dict[str, dict]:
 
     if "wedge" in active:
         out["wedge"] = wedge.wedge_results(slope, joints, replace(wedge.options_of(settings), bolt_details=False,
-                                                                  **common, **extra_options(project, "wedge")))
+                                                                  brief=True, **common, **extra_options(project, "wedge")))
     if "planar" in active:
         out["planar"] = planar.planar_results(slope, joints, replace(planar.options_of(settings), bolt_details=False,
                                                                      **common, **extra_options(project, "planar")))

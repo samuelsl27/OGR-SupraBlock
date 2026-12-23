@@ -347,7 +347,7 @@ El primero da un factor de seguridad **del lado inseguro**.
 | **Un bulón que no corta ningún bloque** | Bien no se aplica, pero nada lo dice | Comprobar la longitud del bulón con el bloque |
 | **Cuñas casi sin volumen** | Su FS no tiene tope (hasta 896, donde la referencia corta en 100) y las descartadas no se cuentan | Filtrarlas con el volumen o el peso mínimo |
 | **Vuelco por flexión** (spec 018) | Usa el momento resistente de la referencia, calibrado y documentado como tal; la especificación sigue abierta hasta contrastar el artículo completo de Aydan et al. (1989) | Tomarlo como calibrado, no como independiente |
-| **Optimización de mallas de bulones** | Correcta pero lenta: 2,5–3 minutos por paso | — |
+| **Optimización de mallas de bulones** | Correcta; con miles de cuñas, menos de un minuto por búsqueda | — |
 
 Aún no está (previsto como especificaciones): el diagrama de fuerza de cada
 bulón sobre el modelo, cargas y sostenimiento como variables aleatorias, el agua embalsada

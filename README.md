@@ -333,7 +333,7 @@ first one gives a factor of safety **on the unsafe side**.
 | **A bolt that crosses no block** | It is rightly not applied, but nothing says so | Check the bolt length against the block |
 | **Wedges of almost no volume** | Their FS is not capped (up to 896, where the reference caps at 100) and the discarded ones are not reported | Filter them with the minimum volume or weight |
 | **Block-flexure toppling** (spec 018) | It uses the resisting moment of the reference, calibrated, documented as such; the specification stays open until the full paper of Aydan et al. (1989) is checked | Treat it as calibrated, not as independent |
-| **Optimization of bolt patterns** | Correct but slow: 2.5–3 minutes per step | — |
+| **Optimization of bolt patterns** | Correct; with thousands of wedges, under a minute per search | — |
 
 Not there yet (planned as specifications): the force diagram on each bolt in
 the model, loads and support as random variables, ponded water entering the joints, random shear
