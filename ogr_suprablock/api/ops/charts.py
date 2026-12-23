@@ -319,6 +319,12 @@ def _no_values(var: Variable, source: _Source) -> ApiError:
     return ApiError(say("charts.no_values", variable=var.render(source.translate)))
 
 
+def _ids(source: _Source, keep: np.ndarray) -> list:
+    """The id of the row of each value drawn (R02-20, RF-6), in the order of the values."""
+
+    return [r.get("id") for r, k in zip(source.rows, keep) if k]
+
+
 def _view(source: _Source, var: Variable, values: np.ndarray, full_range: bool) -> tuple[dict | None, list[str]]:
     """Review R01-13, RF-2 and RF-4: the range of the factor of safety ``values`` (those drawn: finite, capped if asked)
     shown at first, in the unit of the project, and the note of how many are beyond it; nothing for another variable,
@@ -465,7 +471,7 @@ def chart_histogram(workspace: Workspace, project_id: str, analysis: str, variab
             "counts": counts.astype(int).tolist(), "highlighted": highlighted, "highlight_count": highlight_count,
             "rules": rules_text, "fit": fit_out, "input": input_out,
             "design_fs": float(source.data.get("design_fs", 1.0) or 1.0) if var.key == FS else None,
-            "values": source.shown(values[finite], var).tolist(), "footer": footer,
+            "values": source.shown(values[finite], var).tolist(), "ids": _ids(source, finite), "footer": footer,
             "notes": _notes(source, [values], cap, [before])}
 
 
@@ -491,7 +497,7 @@ def chart_scatter(workspace: Workspace, project_id: str, analysis: str, x: str, 
     if not keep.any():
         raise _no_values(var_y if np.isfinite(vx).any() else var_x, source)
     sx, sy = source.shown(vx[keep], var_x), source.shown(vy[keep], var_y)
-    ids = [r.get("id") for r, k in zip(source.rows, keep) if k]
+    ids = _ids(source, keep)
     footer = [translate(TEXTS["points"]).format(count=int(keep.sum()))]
     line = None
     if regression_line:
@@ -572,7 +578,7 @@ def chart_cumulative(workspace: Workspace, project_id: str, analysis: str, varia
             "x_places": source.decimals.of(_quantity(var.quantity)), "places": source.places,
             "edges": source.shown(edges, var).tolist(), "cumulative": cumulative,
             "design_fs": float(source.data.get("design_fs", 1.0) or 1.0) if var.key == FS else None,
-            "values": source.shown(values[finite], var).tolist(), "footer": footer,
+            "values": source.shown(values[finite], var).tolist(), "ids": _ids(source, finite), "footer": footer,
             "notes": _notes(source, [values], cap, [before]) + view_note}
 
 

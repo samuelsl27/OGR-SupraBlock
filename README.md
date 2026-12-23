@@ -192,7 +192,8 @@ framing, opacity, edges, the block moved out of the slope, filters of modes
 and data), the 2D section with dimensions and forces, the result details and
 the table of every block with filters, chosen columns and export to CSV or
 Excel. The **stereonet** with kinematic limits; **histograms**, **scatter** and
-**cumulative** plots with distribution fitting; the **mode filter** with a
+**cumulative** plots with distribution fitting, where a double click shows the
+nearest block; the **mode filter** with a
 minimum volume or weight, and the **scaling** of a block to what is seen in the
 field.
 

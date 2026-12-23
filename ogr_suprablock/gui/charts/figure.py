@@ -12,7 +12,8 @@ The design factor of safety is a dashed line (B5). The statistics and the notes 
 picture copied carries them. Review R01-13: the cumulative plot of every value is drawn in steps; the axis of the
 factor of safety goes at first to the range the API chose (``x_view``, ``y_view``), unless a limit is written; the title
 that names both axes is ``title_swapped`` when they are exchanged. The colours of the background, the ink and the grid are those of the theme each time it
-draws, and the numbers have a decimal point. Over a bar or a point, its data (status bar and tooltip).
+draws, and the numbers have a decimal point. Over a bar or a point, its data (status bar and tooltip). A double click
+on a scatter plot, a histogram or a cumulative plot gives the block nearest to it (:attr:`ChartFigure.picked`, R02-20).
 """
 
 from __future__ import annotations
@@ -30,6 +31,8 @@ from ogr_suprablock.gui.charts.options import MARKERS, MOST_LABELS, Allowed, Cha
 
 #: how near (pixels) the pointer must be to a point to be told its data
 NEAR = 12.0
+#: two points nearer than this (pixels) to each other are the same one: the first block is taken (R02-20, RF-4)
+SAME = 1e-6
 _FONT = 8
 
 
@@ -44,6 +47,8 @@ class ChartFigure(QWidget):
 
     #: what is under the pointer, for the status bar
     status = Signal(str)
+    #: the id of the block of a double click, or None when no block of the chart is in view (R02-20)
+    picked = Signal(object)
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -67,6 +72,7 @@ class ChartFigure(QWidget):
         self.footer_text = ""
         self.canvas.mpl_connect("motion_notify_event", self._moved)
         self.canvas.mpl_connect("figure_leave_event", lambda _e: self._show_tip(""))
+        self.canvas.mpl_connect("button_press_event", self._pressed)
 
     # ---- data
     def set_chart(self, chart: dict, options: ChartOptions | None = None, stale: str = "") -> None:
@@ -389,6 +395,56 @@ class ChartFigure(QWidget):
         elif self.kind == "bench" and len(chart["curves"]) > 1:
             text = f"{extra} · {text}"
         return text
+
+    # ---- the block of a double click (R02-20)
+    def _blocks(self) -> tuple[list, np.ndarray, np.ndarray | None]:
+        """The id, the abscissa and the ordinate of each block of the chart, before an exchange of the axes; no ordinate
+        in a histogram, where only the value places a block."""
+
+        chart = self.chart or {}
+        ids = list(chart.get("ids") or [])
+        if self.kind == "scatter":
+            return ids, np.asarray(chart["x"], dtype=float), np.asarray(chart["y"], dtype=float)
+        if self.kind not in ("histogram", "cumulative") or not ids:
+            return [], np.empty(0), None
+        values = np.asarray(chart["values"], dtype=float)
+        if self.kind == "histogram":
+            return ids, values, None
+        edges, heights = np.asarray(chart["edges"], dtype=float), np.asarray(chart["cumulative"], dtype=float)
+        if not chart.get("steps"):
+            return ids, values, np.interp(values, edges, heights)
+        # the top of the step of each value; the first edge is twice in the steps, and its last one is its top
+        return ids, values, heights[np.maximum(np.searchsorted(edges, values, side="right") - 1, 0)]
+
+    def block_at(self, x: float, y: float):
+        """The id of the block nearest to the pixel (``x``, ``y``) of the figure among those within the axes, the first of
+        several at the same point (R02-20, RF-1, RF-2, RF-4); None when none is in view. The distance is that of the
+        screen, so that it holds with any scale, sense or exchange of the axes."""
+
+        ids, xs, ys = self._blocks()
+        if not ids:
+            return None
+        (left, bottom), (right, top) = self.axes.bbox.get_points()
+        across = self.options.swap  # the values of a histogram along the vertical axis
+        free = ys is None
+        if free:
+            limits = self.axes.get_xlim() if across else self.axes.get_ylim()
+            ys = np.full(len(xs), float(limits[0]))
+        pixels = self.axes.transData.transform(np.column_stack((ys, xs) if across else (xs, ys)))
+        dx, dy = pixels[:, 0] - x, pixels[:, 1] - y
+        inside = (pixels[:, 0] >= left - SAME) & (pixels[:, 0] <= right + SAME) & \
+            (pixels[:, 1] >= bottom - SAME) & (pixels[:, 1] <= top + SAME)
+        if not inside.any():
+            return None
+        distances = np.abs(dy if across else dx) if free else np.hypot(dx, dy)
+        distances = np.where(inside, distances, np.inf)
+        return ids[int(np.flatnonzero(distances <= distances.min() + SAME)[0])]
+
+    def _pressed(self, event) -> None:
+        if not event.dblclick or event.button != 1 or event.inaxes is not self.axes or \
+                self.kind not in ("scatter", "histogram", "cumulative"):
+            return
+        self.picked.emit(self.block_at(event.x, event.y))
 
     def _moved(self, event) -> None:
         if event.inaxes is self.axes and event.xdata is not None:

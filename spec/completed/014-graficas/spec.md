@@ -3,7 +3,10 @@
 > Estado: hecha (2026-12-12), con el OK de la propietaria a la demostración. La propietaria
 > pidió reevaluarla contra el código y la bibliografía, planificarla y hacer todas sus tareas en una vez. Las tres dudas
 > del borrador se cierran con la documentación y las specs terminadas (decisiones 1–3); ninguna duda que mueva un número
-> quedó abierta.
+> quedó abierta. **Cambiada por R02-20 (2026-12-23)**: doble clic en la dispersión, el histograma o la acumulada elige el
+> bloque más cercano en pantalla entre los que se ven (en el histograma, por su valor), como su fila de la tabla, y abre
+> la pestaña de su rotura con los detalles; una gráfica desfasada no elige y dice por qué. La API da el ID del bloque de
+> cada valor del histograma y de la acumulada (RF-18).
 
 ## Dependencias
 

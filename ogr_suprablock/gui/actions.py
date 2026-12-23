@@ -217,11 +217,12 @@ ACTIONS: tuple[ActionSpec, ...] = (
                "in the stereonet", checkable=True),
     # spec 014: the charts of the results (RF-1, RF-2)
     ActionSpec("histogram", "Histogram…", "results", "", "The histogram of a datum or a result of the blocks, with its "
-               "statistics, the best fit and the highlight of data", separator_before=True),
+               "statistics, the best fit and the highlight of data; double-click it to see the nearest block",
+               separator_before=True),
     ActionSpec("scatter_plot", "Scatter Plot…", "results", "", "A datum or a result of the blocks against another, with "
-               "the regression line"),
+               "the regression line; double-click it to see the nearest block"),
     ActionSpec("cumulative_plot", "Cumulative Plot…", "results", "", "The cumulative distribution of a datum or a "
-               "result of the blocks of a probabilistic analysis"),
+               "result of the blocks of a probabilistic analysis; double-click it to see the nearest block"),
     ActionSpec("bench_chart", "Bench Design Chart…", "results", "", "The results of the bench design against the bench "
                "face angle or the backbreak cell"),
     ActionSpec("chart_options", "Chart Options", "results", "", "Show or hide the panel of the options of the charts",

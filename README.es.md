@@ -205,8 +205,9 @@ modos y de datos), la sección 2D con cotas y fuerzas, el detalle del
 resultado y la tabla de todos los bloques con filtros, columnas a elegir y
 exportación a CSV o Excel. La **estereográfica** con los límites cinemáticos;
 **histogramas**, gráficas de **dispersión** y **acumuladas** con ajuste de
-distribuciones; el **filtro de modos** con un volumen o un peso mínimo, y el
-**escalado** de un bloque a lo que se ve en el campo.
+distribuciones, donde un doble clic enseña el bloque más cercano; el **filtro
+de modos** con un volumen o un peso mínimo, y el **escalado** de un bloque a lo
+que se ve en el campo.
 
 Un **informe** en el idioma del programa (u otro) y en las unidades del
 proyecto: portada, resumen, ajustes, talud, juntas, agua, cargas,
