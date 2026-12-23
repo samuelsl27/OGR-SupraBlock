@@ -179,6 +179,22 @@ ES: dict[str, str] = {
     "toppling":
         "Junta {joint}: los bulones sueltos {bolts} no entran en ningún bloque de vuelco en su longitud y quedan fuera "
         "de su vuelco",
+    # R02-16, RF-4, RF-5
+    "Joint {joint}: bolts that end inside its blocks act as a force couple, as the project settings say: its factor "
+    "of safety may be too high":
+        "Junta {joint}: hay bulones que acaban dentro de sus bloques y actúan como par, como dicen los ajustes del "
+        "proyecto: su factor de seguridad puede ser demasiado alto",
+    "Joints {joints}: bolts that end inside their blocks act as a force couple, as the project settings say: their "
+    "factors of safety may be too high":
+        "Juntas {joints}: hay bulones que acaban dentro de sus bloques y actúan como par, como dicen los ajustes del "
+        "proyecto: sus factores de seguridad pueden ser demasiado altos",
+    "Joint {joint}: spot bolts that end before the rock under its toppling blocks and hold none of them: {bolts}":
+        "Junta {joint}: bulones sueltos que acaban antes de la roca bajo sus bloques de vuelco y no sostienen "
+        "ninguno: {bolts}",
+    "Joints {joints}: spot bolts that end before the rock under their toppling blocks and hold none of them: "
+    "{bolts}":
+        "Juntas {joints}: bulones sueltos que acaban antes de la roca bajo sus bloques de vuelco y no sostienen "
+        "ninguno: {bolts}",
     # R02-08, RF-1
     "Spot bolts that go through no wedge, from a free face to beyond a joint, and hold none: {bolts}":
         "Bulones sueltos que no atraviesan ninguna cuña, de una cara libre a más allá de una junta, y no sostienen "

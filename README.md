@@ -325,16 +325,19 @@ charts, mode filter and scaling, report and export, API, MCP and batch.
 
 ### Not yet reliable: use with care
 
-These are the open findings of Review 02 in the version of this README. The
-first one gives a factor of safety **on the unsafe side**.
+The table describes the code of this repository, the development version, which
+is ahead of the installers. The first two rows affect **only the installers of
+0.1.0** and may give a factor of safety **on the unsafe side**.
 
-| Situation | What happens | Until it is fixed |
+| Situation | What happens | What to do |
 |---|---|---|
-| **Bolt steeper than the sliding plane with the orientation efficiency turned off** | The tension of a shortening bolt is applied in favour of sliding: FS 0.81 where 0.49 is right | Keep the orientation efficiency on (the default) |
+| **Bolt steeper than the sliding plane with the orientation efficiency turned off** (installers of 0.1.0 only; fixed in this code) | The tension of a shortening bolt is applied in favour of sliding: FS 0.81 where 0.49 is right | With the installers of 0.1.0, keep the orientation efficiency on (the default) |
+| **Spot bolts in toppling** (installers of 0.1.0 only; fixed in this code) | The bolt acts on the block under its head, not on the first block it enters: up to 19.6 % more FS in the cases compared | With the installers of 0.1.0, do not rely on the toppling with spot bolts |
 | **Bolt patterns in toppling** | Each row acts on the first block its bolts enter, and each bolt counts once. The reference counts twice the column that falls exactly on each end of the slope (tutorial 9: it publishes 1.333, OGR SupraBlock gives 1.290, on the safe side). With the 2 × 2 m pattern of tutorial 4, OGR SupraBlock gives 1.570 where the reference publishes 2.093: the toe fails in a narrow window of F that the reference seems to step over; still to be confirmed by hand | Check the force and the rows of each block in the toppling details |
 | **Bolts in toppling other than a simple force** | They give the least force of their diagram where they enter the rock (tension, pullout, plate or anchor). The reference applies the tensile capacity alone and gives a higher FS: 0.892 where OGR SupraBlock gives 0.480 with a cable bolt that pulls out at 501 kN | To compare, tick “Bolts with their tensile capacity alone” in the toppling settings; not for design |
-| **Water in toppling** | The normal force per block differs up to 14 % from the reference (the FS by 0.06 %); under investigation | — |
-| **A bolt that crosses no block** | It is rightly not applied, but nothing says so | Check the bolt length against the block |
+| **Bolts that end inside the toppling blocks** | They do not act, or act as a couple with “Internal bolts act as a force couple”. The reference always takes them as anchored in the rock, against its own help: 0.683 where OGR SupraBlock gives 0.671 without the box (on the safe side) and 0.821 with it. With the box, the FS may jump as the force of the bolt grows and exceed that of the same bolt anchored in the rock. The result warns in both cases | Make the bolt long enough to reach the rock; do not rest a design on the box alone |
+| **Water in toppling** | The water forces of each block are those of Wyllie and Mah (2004) and are given in the block table. The reference takes a higher pressure under an inclined water table and the forces of the two sides with their sign changed, so its forces per block differ (up to 14 % in the normal force) even where the FS nearly agrees (0.06 %) | Compare the forces of each block, not only the FS |
+| **A spot bolt that crosses no block** | It is not applied, and the result warns of it with its number. The reference applies every spot bolt of the model to every wedge and planar block, crossed or not, and gives a higher FS: 1.627 where OGR SupraBlock gives 1.402 with one of three bolts beside the wedge | If the warning comes up, check the place and the length of the bolt |
 | **Wedges of almost no volume** | Their FS is not capped (up to 896, where the reference caps at 100) and the discarded ones are not reported | Filter them with the minimum volume or weight |
 | **Block-flexure toppling** (spec 018) | It uses the resisting moment of the reference, calibrated, documented as such; the specification stays open until the full paper of Aydan et al. (1989) is checked | Treat it as calibrated, not as independent |
 | **Optimization of bolt patterns** | Correct; with thousands of wedges, under a minute per search | — |
@@ -350,7 +353,7 @@ chart and example models.
 - **Out of scope** in the 0.x series: circular and general slope failure (that
   is OGR Slip2D), stress-strain analysis of the rock mass (OGR FEM2D) and
   rockfall.
-- The 26 timing tests measure wall time against limits set on the development
+- The 27 timing tests measure wall time against limits set on the development
   PC; with the machine heavily loaded, the tightest ones can fail. They run at
   the end of the suite, on their own.
 
@@ -397,7 +400,7 @@ and uninstalls them.
 
 Python **3.11 or newer** and **git**. The shared core `ogr-coreblock` is
 installed from its GitHub repository at the tag that `pyproject.toml` pins
-(today `v0.1.19`), so the install needs access to that repository.
+(today `v0.1.24`), so the install needs access to that repository.
 
 ```bash
 git clone https://github.com/samuelsl27/OGR-SupraBlock.git

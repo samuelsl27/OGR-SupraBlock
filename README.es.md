@@ -341,16 +341,20 @@ escalado, informe y exportación, API, MCP y lotes.
 
 ### Todavía no fiable: usar con cuidado
 
-Son los hallazgos abiertos de la Revisión 02 en la versión de este README.
-El primero da un factor de seguridad **del lado inseguro**.
+La tabla describe el código de este repositorio, la versión de desarrollo, que
+va por delante de los instaladores. Las dos primeras filas afectan **solo a los
+instaladores de la 0.1.0** y pueden dar un factor de seguridad **del lado
+inseguro**.
 
-| Situación | Qué pasa | Mientras se corrige |
+| Situación | Qué pasa | Qué hacer |
 |---|---|---|
-| **Bulón más empinado que el plano de deslizamiento con la eficiencia de orientación apagada** | La tracción de un bulón que se acorta se aplica a favor del deslizamiento: FS 0,81 donde lo correcto es 0,49 | Dejar la eficiencia de orientación activada (lo de por defecto) |
+| **Bulón más empinado que el plano de deslizamiento con la eficiencia de orientación apagada** (solo en los instaladores de la 0.1.0; corregido en este código) | La tracción de un bulón que se acorta se aplica a favor del deslizamiento: FS 0,81 donde lo correcto es 0,49 | Con los instaladores de la 0.1.0, dejar la eficiencia de orientación activada (lo de por defecto) |
+| **Bulones sueltos en el vuelco** (solo en los instaladores de la 0.1.0; corregido en este código) | El bulón actúa sobre el bloque que está bajo su cabeza, no sobre el primero en el que entra: hasta un 19,6 % más de FS en los casos comparados | Con los instaladores de la 0.1.0, no fiarse del vuelco con bulones sueltos |
 | **Mallas de bulones en el vuelco** | Cada fila va al primer bloque en el que entra el bulón y cada bulón cuenta una vez. La referencia cuenta dos veces la columna que cae justo en cada extremo del talud (tutorial 9: publica 1,333; OGR SupraBlock da 1,290, del lado seguro). Con la malla de 2 × 2 m del tutorial 4, OGR SupraBlock da 1,570 donde la referencia publica 2,093: el pie falla en una ventana estrecha de F que la referencia parece saltar; falta confirmarlo a mano | Revisar la fuerza y las filas de cada bloque en el detalle del vuelco |
 | **Bulones en el vuelco que no son de fuerza simple** | Dan la menor fuerza de su diagrama donde entran en la roca (tracción, arrancamiento, placa o anclaje). La referencia aplica solo la capacidad a tracción y da más FS: 0,892 donde OGR SupraBlock da 0,480 con un cable que se arranca con 501 kN | Para comparar, marcar «Bulones solo con su capacidad a tracción» en los ajustes del vuelco; no para diseñar |
-| **Agua en el vuelco** | La fuerza normal por bloque difiere hasta un 14 % de la referencia (el FS un 0,06 %); en estudio | — |
-| **Un bulón que no corta ningún bloque** | Bien no se aplica, pero nada lo dice | Comprobar la longitud del bulón con el bloque |
+| **Bulones que acaban dentro de los bloques del vuelco** | No actúan, o actúan como par con «Los bulones internos actúan como par». La referencia los trata siempre como anclados en la roca, contra su propia ayuda: 0,683 donde OGR SupraBlock da 0,671 sin la casilla (del lado seguro) y 0,821 con ella. Con la casilla, el FS puede subir a saltos con la fuerza del bulón y superar el del mismo bulón anclado en la roca. El resultado avisa en los dos casos | Alargar el bulón hasta la roca; no apoyar un diseño solo en la casilla |
+| **Agua en el vuelco** | Las fuerzas del agua de cada bloque son las de Wyllie y Mah (2004) y salen en el detalle de bloques. La referencia toma más presión bajo una freática inclinada y las fuerzas de las dos caras con el signo cambiado, así que sus fuerzas por bloque difieren (hasta un 14 % en la normal) aunque el FS casi coincida (0,06 %) | Comparar las fuerzas de cada bloque, no solo el FS |
+| **Un bulón suelto que no corta ningún bloque** | No se aplica, y el resultado lo avisa con su número. La referencia aplica todos los bulones sueltos del modelo a todas las cuñas y bloques planos, los corten o no, y da más FS: 1,627 donde OGR SupraBlock da 1,402 con uno de tres bulones al lado de la cuña | Si sale el aviso, comprobar el sitio y la longitud del bulón |
 | **Cuñas casi sin volumen** | Su FS no tiene tope (hasta 896, donde la referencia corta en 100) y las descartadas no se cuentan | Filtrarlas con el volumen o el peso mínimo |
 | **Vuelco por flexión** (spec 018) | Usa el momento resistente de la referencia, calibrado y documentado como tal; la especificación sigue abierta hasta contrastar el artículo completo de Aydan et al. (1989) | Tomarlo como calibrado, no como independiente |
 | **Optimización de mallas de bulones** | Correcta; con miles de cuñas, menos de un minuto por búsqueda | — |
@@ -367,7 +371,7 @@ desde una gráfica y modelos de ejemplo.
 - **Fuera de alcance** en la serie 0.x: la rotura circular y general de
   taludes (es OGR Slip2D), el análisis tenso-deformacional del macizo (OGR
   FEM2D) y los desprendimientos.
-- Los 26 tests de tiempos miden el tiempo real contra límites fijados en el PC
+- Los 27 tests de tiempos miden el tiempo real contra límites fijados en el PC
   de desarrollo; con la máquina muy cargada, los más justos pueden fallar. Van
   al final de la suite, solos.
 
@@ -415,7 +419,7 @@ y los desinstala.
 
 Python **3.11 o posterior** y **git**. El núcleo compartido `ogr-coreblock` se
 instala desde su repositorio de GitHub en la etiqueta que fija
-`pyproject.toml` (hoy `v0.1.19`), así que la instalación necesita acceso a ese
+`pyproject.toml` (hoy `v0.1.24`), así que la instalación necesita acceso a ese
 repositorio.
 
 ```bash

@@ -778,6 +778,10 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
         warnings.append(say("loads.point_off_blocks", joint=number, rows=", ".join(str(r) for r in loads.ignored)))
     if bolts.above:  # R02-15, RF-5
         warnings.append(say("support.tension_only", joint=number))
+    if bolts.coupled:  # R02-16, RF-4
+        warnings.append(say("support.bolt_couple", joint=number))
+    if bolts.short:  # R02-16, RF-5: the spot bolts that end before the rock and do nothing
+        warnings.append(say("support.spot_bolt_short", joint=number, bolts=", ".join(str(b) for b in bolts.short)))
     if bolts.ignored:  # R02-01, RF-4: the spot bolts that enter no block
         warnings.append(say("support.spot_bolt_off_blocks", joint=number,
                             bolts=", ".join(str(b) for b in bolts.ignored)))
