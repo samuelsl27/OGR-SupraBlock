@@ -400,12 +400,14 @@ class BoltPatternsEditor(_ItemsEditor):
     group = "pattern"
 
     def __init__(self, got: dict, units, parent=None, probabilistic: bool = False,
-                 optimization: dict | None = None) -> None:
+                 optimization: dict | None = None, last: dict | None = None) -> None:
         support = got["support"]
         self.normals = got.get("normal_directions") or {}  # review R01-25, RF-4
         self.probabilistic = probabilistic
         #: what the optimization of the current results says (review R01-05, RF-5), None without them
         self.optimization = optimization
+        #: what the last optimization said, also when its results are no longer of the model (R02-14, RF-2)
+        self.last = last if last is not None else optimization
         super().__init__(support["patterns"], support["bolt_properties"], units, parent)
 
     def _extra_fields(self) -> None:
@@ -432,6 +434,7 @@ class BoltPatternsEditor(_ItemsEditor):
         # review R01-05, RF-5: the spacing the last calculation applied, which the boxes above do not say
         self.applied_note = note_label()
         self.form.addRow(self.applied_note)
+        self.optimize.toggled.connect(self._leave_spacing)  # before the edit is stored
         self.optimize.toggled.connect(self._edited)
         self.layout_combo.currentIndexChanged.connect(self._edited)
 
@@ -447,6 +450,22 @@ class BoltPatternsEditor(_ItemsEditor):
     def _load_extra(self, item: dict) -> None:
         self.optimize.setChecked(bool(item["optimize"]))
         self.layout_combo.setCurrentIndex(max(self.layout_combo.findData(item["layout"]), 0))
+
+    def set_optimization(self, optimization: dict | None, last: dict | None) -> None:
+        """What the results say after a calculation with the dialog open (R02-14, RF-2c)."""
+
+        self.optimization, self.last = optimization, last
+        self.applied_note.setText(applied_text(optimization))
+
+    def _leave_spacing(self, on: bool) -> None:
+        """R02-14, RF-2: without the optimization, the boxes keep the last spacing it applied; as they were when none
+        was (RF-2b)."""
+
+        last = getattr(self, "last", None)
+        if on or self._loading or not last or last.get("horizontal_spacing") is None:
+            return
+        for name in ("horizontal_spacing", "vertical_spacing"):
+            self.boxes[name].set_internal(float(last[name]))
 
     def _store_extra(self, item: dict) -> None:
         item["optimize"] = self.optimize.isChecked()

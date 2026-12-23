@@ -89,43 +89,92 @@ def shotcrete_on_blocks(support: Support | None, roles, kinds, result, standard:
                       np.nan_to_num(found.perimeter[:, face]), np.nan_to_num(found.area))
 
 
-def _face_polygon(source: Source, frames, result, roles, n: int):
-    """The polygon (k, 2) of block n on the face of ``source`` in the frame of that face, its vertices in order round
-    it, or None if the block has not got that face."""
+class _Polygons(NamedTuple):
+    """The polygons of the blocks of a batch that have a face, on that face (R02-14, RF-1): their ``rows`` in the batch
+    (M,), their vertices in order round them in the frame of the face, ``u`` and ``w`` (M, K), a polygon of fewer than K
+    repeating its first one, and the ``size`` of each (M,), 1 m at least."""
 
-    role = FACE_ROLES[source.face]
+    rows: np.ndarray
+    u: np.ndarray
+    w: np.ndarray
+    size: np.ndarray
+
+
+def _face_polygons(face: str, f, result, roles) -> _Polygons | None:
+    """The polygons of the blocks on ``face``, in its frame ``f``; None when no block has it."""
+
+    role = FACE_ROLES[face]
     if role not in roles:
         return None
     slot = list(roles).index(role)
-    area = result.face_area[n]
-    if not area[slot] > _NO_FACE * area.max():
+    n = len(result.face_area)
+    points = result.vertices.reshape(n, -1, 3)
+    finite = np.isfinite(points).all(axis=2)
+    has = (result.face_area[:, slot] > _NO_FACE * result.face_area.max(axis=1)) & finite.any(axis=1)
+    points = np.where(finite[..., None], points, 0.0)
+    low = np.where(finite[..., None], points, np.inf).min(axis=1)
+    high = np.where(finite[..., None], points, -np.inf).max(axis=1)
+    size = np.maximum(np.max(np.where(has[:, None], high - low, 0.0), axis=1), 1.0)
+    on = finite & (np.abs((points - f.origin) @ f.normal) <= 1e-7 * size[:, None])
+    count = on.sum(axis=1)
+    rows = np.flatnonzero(has & (count >= 3))
+    if len(rows) == 0:
         return None
-    points = result.vertices[n].reshape(-1, 3)
-    points = points[np.isfinite(points).all(axis=1)]
-    f = frames[source.face]
-    size = max(float(np.ptp(points, axis=0).max()), 1.0)
-    on = np.abs((points - f.origin) @ f.normal) <= 1e-7 * size
-    if on.sum() < 3:
-        return None
-    u, w = f.coordinates(points[on])
-    angle = np.arctan2(w - w.mean(), u - u.mean())
-    order = np.argsort(angle)
-    return np.column_stack([u[order], w[order]])
+    on, count = on[rows], count[rows]
+    u, w = f.coordinates(points[rows])
+    middle_u, middle_w = np.where(on, u, 0.0).sum(axis=1) / count, np.where(on, w, 0.0).sum(axis=1) / count
+    angle = np.where(on, np.arctan2(w - middle_w[:, None], u - middle_u[:, None]), np.inf)
+    order = np.argsort(angle, axis=1, kind="stable")[:, :count.max()]
+    order = np.where(np.arange(order.shape[1]) < count[:, None], order, order[:, :1])
+    u, w = np.take_along_axis(u, order, axis=1), np.take_along_axis(w, order, axis=1)
+    return _Polygons(rows, u, w, np.maximum(np.maximum(np.ptp(u, axis=1), np.ptp(w, axis=1)), 1.0))
 
 
-def _inside(polygon: np.ndarray, u: np.ndarray, w: np.ndarray) -> np.ndarray:
-    """Whether the points (u, w) are in the convex ``polygon`` (k, 2), counterclockwise, or within a little of it:
-    the crossing of OGR-CoreBlock decides those on its edges."""
+def _inside(polygons: _Polygons, of: np.ndarray, u: np.ndarray, w: np.ndarray) -> np.ndarray:
+    """Whether each point (u, w) is in its convex polygon ``of`` (its place in ``polygons``), counterclockwise, or
+    within a little of it: the crossing of OGR-CoreBlock decides those on its edges."""
 
-    size = max(float(np.ptp(polygon, axis=0).max()), 1.0)
     keep = np.ones(len(u), dtype=bool)
-    for a, b in zip(polygon, np.roll(polygon, -1, axis=0)):
-        edge = b - a
-        length = float(np.hypot(*edge))
-        if length <= 1e-12 * size:
-            continue
-        keep &= (edge[0] * (w - a[1]) - edge[1] * (u - a[0])) / length >= -1e-6 * size
+    next_u, next_w = np.roll(polygons.u, -1, axis=1), np.roll(polygons.w, -1, axis=1)
+    for k in range(polygons.u.shape[1]):
+        a_u, a_w = polygons.u[:, k], polygons.w[:, k]
+        edge_u, edge_w = next_u[:, k] - a_u, next_w[:, k] - a_w
+        length = np.hypot(edge_u, edge_w)
+        some = length > 1e-12 * polygons.size
+        length = np.where(some, length, 1.0)
+        off = (edge_u[of] * (w - a_w[of]) - edge_w[of] * (u - a_u[of])) / length[of]
+        keep &= ~some[of] | (off >= -1e-6 * polygons.size[of])
     return keep
+
+
+#: the most heads placed at once: a fine pattern on thousands of large blocks does not fill the memory
+_HEADS = 200_000
+
+
+def _heads_on(source: Source, f, polygons: _Polygons) -> tuple[np.ndarray, np.ndarray]:
+    """The heads of ``source`` on the blocks of ``polygons``: the block of each (its row in the batch) and the head
+    (k, 3), block by block."""
+
+    along, across = (polygons.u.min(axis=1), polygons.u.max(axis=1)), (polygons.w.min(axis=1), polygons.w.max(axis=1))
+    first_i, count_i, first_j, count_j = source.box(along, across)
+    total = count_i * count_j
+    blocks, heads = [], []
+    ends = np.cumsum(total)
+    start = 0
+    while start < len(total):
+        before = ends[start - 1] if start else 0
+        stop = max(int(np.searchsorted(ends, before + _HEADS, side="right")), start + 1)
+        of = np.repeat(np.arange(start, stop), total[start:stop])
+        if len(of):
+            place = np.arange(len(of)) - (ends[of] - total[of] - before)
+            made = source.placed(f, first_i[of] + place // count_j[of], first_j[of] + place % count_j[of])
+            good = _inside(polygons, of, *f.coordinates(made))
+            blocks.append(polygons.rows[of[good]])
+            heads.append(made[good])
+        start = stop
+    if not heads:
+        return np.zeros(0, dtype=int), np.zeros((0, 3))
+    return np.concatenate(blocks), np.concatenate(heads)
 
 
 def _design_properties(support: Support, standard: DesignStandard) -> dict:
@@ -156,21 +205,15 @@ def bolts_on_blocks(support: Support | None, geometry: SlopeGeometry, origin, ro
     if not found or n == 0:
         return Bolted(active, passive, bolts, spots)
     frames = {face: frame(geometry, origin, face) for face in {s.face for s in found}}
+    polygons = {face: _face_polygons(face, f, result, roles) for face, f in frames.items()}
     block_of, source_of, heads = [], [], []
     for index, source in enumerate(found):
-        f = frames[source.face]
-        for row in range(n):
-            polygon = _face_polygon(source, frames, result, roles, row)
-            if polygon is None:
-                continue
-            made = source.heads(f, (float(polygon[:, 0].min()), float(polygon[:, 0].max())),
-                                (float(polygon[:, 1].min()), float(polygon[:, 1].max())))
-            if len(made) == 0:
-                continue
-            made = made[_inside(polygon, *f.coordinates(made))]
-            block_of.append(np.full(len(made), row))
-            source_of.append(np.full(len(made), index))
-            heads.append(made)
+        if polygons[source.face] is None:
+            continue
+        rows, made = _heads_on(source, frames[source.face], polygons[source.face])
+        block_of.append(rows)
+        source_of.append(np.full(len(rows), index))
+        heads.append(made)
     if not heads or not sum(len(h) for h in heads):
         return Bolted(active, passive, bolts, spots)
     block_of, source_of = np.concatenate(block_of), np.concatenate(source_of)

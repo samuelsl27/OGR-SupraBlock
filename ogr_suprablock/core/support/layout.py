@@ -92,26 +92,39 @@ class Source:
     def single(self) -> bool:
         return self.kind == "spot_bolt"
 
-    def heads(self, frame_: Frame, along: tuple[float, float], across: tuple[float, float]) -> np.ndarray:
-        """The heads (k, 3) in the box ``along`` × ``across`` (m, in the frame of its face; the box widened by a
-        little, so a head on its edge is given and the crossing decides)."""
+    def box(self, along, across) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        """The heads in each of M boxes ``along`` × ``across`` (the least and the greatest of each, (M,), m, in the
+        frame of the face): the first i and how many, the first j and how many. The boxes are widened by a little, so a
+        head on an edge is given and the crossing decides; a spot bolt is the head i = j = 0 (R02-14, RF-1)."""
 
         (u0, u1), (w0, w1) = along, across
         if self.single:
             u, w = self.horizontal_offset, self.vertical_offset
-            span = max(u1 - u0, w1 - w0, 1.0) * _EDGE
-            if u0 - span <= u <= u1 + span and w0 - span <= w <= w1 + span:
-                return frame_.point(u, w)[None]
-            return np.zeros((0, 3))
+            span = np.maximum(np.maximum(u1 - u0, w1 - w0), 1.0) * _EDGE
+            inside = (u0 - span <= u) & (u <= u1 + span) & (w0 - span <= w) & (w <= w1 + span)
+            none, one = np.zeros(len(inside), dtype=int), inside.astype(int)
+            return none, one, none, one
         sh, sv = self.horizontal_spacing, self.vertical_spacing
-        i = np.arange(math.ceil((u0 - self.horizontal_offset) / sh - _EDGE),
-                      math.floor((u1 - self.horizontal_offset) / sh + _EDGE) + 1)
-        j = np.arange(max(0, math.ceil((w0 - self.vertical_offset) / sv - _EDGE)),
-                      math.floor((w1 - self.vertical_offset) / sv + _EDGE) + 1)
-        if len(i) == 0 or len(j) == 0:
-            return np.zeros((0, 3))
-        uu, ww = np.meshgrid(i * sh + self.horizontal_offset, j * sv + self.vertical_offset, indexing="ij")
-        return frame_.origin + uu.reshape(-1, 1) * frame_.crest + ww.reshape(-1, 1) * frame_.away
+        i = np.ceil((u0 - self.horizontal_offset) / sh - _EDGE).astype(int)
+        j = np.maximum(np.ceil((w0 - self.vertical_offset) / sv - _EDGE).astype(int), 0)
+        last_i = np.floor((u1 - self.horizontal_offset) / sh + _EDGE).astype(int)
+        last_j = np.floor((w1 - self.vertical_offset) / sv + _EDGE).astype(int)
+        return i, np.maximum(last_i - i + 1, 0), j, np.maximum(last_j - j + 1, 0)
+
+    def heads(self, frame_: Frame, along: tuple[float, float], across: tuple[float, float]) -> np.ndarray:
+        """The heads (k, 3) in one box (m, in the frame of its face), column by column."""
+
+        i, count_i, j, count_j = (int(v[0]) for v in self.box(*(tuple(np.array([float(v)]) for v in side)
+                                                                for side in (along, across))))
+        ii, jj = np.meshgrid(np.arange(i, i + count_i), np.arange(j, j + count_j), indexing="ij")
+        return self.placed(frame_, ii.reshape(-1), jj.reshape(-1))
+
+    def placed(self, frame_: Frame, i: np.ndarray, j: np.ndarray) -> np.ndarray:
+        """The heads (k, 3) of the column ``i`` and the row ``j`` (k,) of the pattern; a spot bolt, its place."""
+
+        u = i * self.horizontal_spacing + self.horizontal_offset
+        w = j * self.vertical_spacing + self.vertical_offset
+        return frame_.origin + u[:, None] * frame_.crest + w[:, None] * frame_.away
 
     def rows(self, reach: float, length: float | None) -> list[tuple[float, float]]:
         """The rows of the toppling (RF-13): (distance from the crest along the face, the number of bolts of the row

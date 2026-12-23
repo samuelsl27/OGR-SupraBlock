@@ -488,12 +488,13 @@ class MainWindow(QMainWindow):
                 tip = f"{tip}\n{why}" if why else tip
         self._show_slot("toppling", data, text, tip)
 
-    def _optimization(self, states):
-        """The optimization of the bolt pattern of the current results (spec 009, RF-16), or None."""
+    def _optimization(self, states, current: bool = True):
+        """The optimization of the bolt pattern of the current results (spec 009, RF-16), or None; without ``current``,
+        that of the last ones, whatever model they are of (R02-14, RF-2)."""
 
         for key in ("wedge", "planar", "toppling"):
             result = self.document.results.get(key)
-            if states.get(key) is State.CURRENT and result is not None and result.data:
+            if (states.get(key) is State.CURRENT or not current) and result is not None and result.data:
                 found = result.data.get("optimization")
                 if found is not None:
                     return found
@@ -1120,9 +1121,10 @@ class MainWindow(QMainWindow):
         from ogr_suprablock.gui.support_dialogs import BoltPatternsEditor
 
         # review R01-05, RF-5: the spacing the last calculation applied, with what the optimization said
-        optimization = self._optimization(self.document.states())
+        states = self.document.states()
+        optimization, last = self._optimization(states), self._optimization(states, current=False)
         self._open_support(lambda got, units: BoltPatternsEditor(got, units, probabilistic=self.probabilistic(),
-                                                                 optimization=optimization),
+                                                                 optimization=optimization, last=last),
                            lambda: tr("Bolt Patterns"), "bolt_patterns_set")
 
     # -------------------------------------------------------- a spot bolt with a click (review R01-25, RF-8)
@@ -1214,8 +1216,14 @@ class MainWindow(QMainWindow):
         dialog.open()
 
     def apply_support(self, operation: str, values: dict) -> None:
-        if self.run(operation, compute=False, **values) is not None:
-            self.changed()
+        if self.run(operation, compute=False, **values) is None:
+            return
+        self.changed()
+        # R02-14, RF-2c: «Apply» leaves the dialog open, and the calculation may have found another spacing
+        editor = getattr(self.support_dialog, "editor", None)
+        if hasattr(editor, "set_optimization") and isValid(editor):  # the program may close while it computes
+            states = self.document.states()
+            editor.set_optimization(self._optimization(states), self._optimization(states, current=False))
 
     # -------------------------------------------------------- Joints (spec 003, RF-1 to RF-23)
 
