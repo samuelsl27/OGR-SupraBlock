@@ -42,6 +42,15 @@ Not released yet: these notes grow with each change until the release.
   parameters by one factor per property, in the wedge, the planar failure and
   the toppling; the waviness and the tensile strength do not take it. The
   factor is one more column of the samples, the charts and the report.
+- **A double click on a chart shows the block** (review R02-20). On a scatter
+  plot, a histogram or a cumulative plot of the results, it takes the block
+  nearest to the pointer among those in view, as its row of the table does: the
+  tab of its failure opens with the block in the 3D view, the 2D section and the
+  result details, and the row is selected. With the tabs tiled, the chart stays
+  beside it. It is the way to look at the odd blocks of a probabilistic analysis
+  of thousands of samples without a filter. A chart that is out of date shows no
+  block and says why. In the API, the histogram and the cumulative plot give the
+  ID of the block of each value (`ids`).
 - The project file goes to version 27. Older projects open with the ponded water
   out of the joints and the parameters as random variables, and keep their
   results.
@@ -109,6 +118,15 @@ Not released yet: these notes grow with each change until the release.
   propiedad, en la cuña, la rotura plana y el vuelco; la ondulación y la
   resistencia a tracción no lo llevan. El factor es una columna más de las
   muestras, las gráficas y el informe.
+- **Un doble clic en una gráfica enseña el bloque** (revisión R02-20). En una
+  gráfica de dispersión, un histograma o una acumulada de los resultados, toma el
+  bloque más cercano al puntero entre los que se ven, como hace su fila de la
+  tabla: se abre la pestaña de su rotura con el bloque en la vista 3D, la sección
+  2D y los detalles del resultado, y la fila queda elegida. Con las pestañas en
+  mosaico, la gráfica sigue al lado. Es la forma de mirar los bloques raros de un
+  probabilístico de miles de muestras sin un filtro. Una gráfica desfasada no
+  enseña ningún bloque y dice por qué. En la API, el histograma y la acumulada
+  dan el ID del bloque de cada valor (`ids`).
 - El archivo de proyecto pasa a la versión 27. Los proyectos anteriores se abren
   con el agua encharcada fuera de las juntas y los parámetros como variables
   aleatorias, y conservan sus resultados.

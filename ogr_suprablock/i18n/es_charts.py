@@ -20,15 +20,20 @@ ES: dict[str, str] = {
     "The bench design has no bench face angle computed": "El diseño de banco no tiene ningún ángulo de cara calculado",
     # the orders (RF-1 to RF-3)
     "Histogram…": "Histograma…",
-    "The histogram of a datum or a result of the blocks, with its statistics, the best fit and the highlight of data":
+    "The histogram of a datum or a result of the blocks, with its statistics, the best fit and the highlight of data; "
+    "double-click it to see the nearest block":
         "El histograma de un dato o un resultado de los bloques, con sus estadísticas, el mejor ajuste y el resaltado "
-        "de datos",
+        "de datos; doble clic en él para ver el bloque más cercano",
     "Scatter Plot…": "Gráfica de dispersión…",
-    "A datum or a result of the blocks against another, with the regression line":
-        "Un dato o un resultado de los bloques frente a otro, con la recta de regresión",
+    "A datum or a result of the blocks against another, with the regression line; double-click it to see "
+    "the nearest block":
+        "Un dato o un resultado de los bloques frente a otro, con la recta de regresión; doble clic en ella para ver el "
+        "bloque más cercano",
     "Cumulative Plot…": "Gráfica acumulada…",
-    "The cumulative distribution of a datum or a result of the blocks of a probabilistic analysis":
-        "La distribución acumulada de un dato o un resultado de los bloques de un análisis probabilístico",
+    "The cumulative distribution of a datum or a result of the blocks of a probabilistic analysis; double-click it "
+    "to see the nearest block":
+        "La distribución acumulada de un dato o un resultado de los bloques de un análisis probabilístico; doble clic "
+        "en ella para ver el bloque más cercano",
     "Bench Design Chart…": "Gráfica del diseño de banco…",
     "The results of the bench design against the bench face angle or the backbreak cell":
         "Los resultados del diseño de banco frente al ángulo de cara de banco o la celda de retroexcavación",
@@ -46,6 +51,10 @@ ES: dict[str, str] = {
     "are; «Change Chart Data…» chooses other data":
         "La gráfica es de resultados que ya no son los del modelo ({reason}): se calcula otra vez cuando los haya; "
         "«Cambiar los datos de la gráfica…» elige otros datos",
+    # the block of a double click (R02-20)
+    "The chart is out of date ({reason}): it cannot show a block":
+        "La gráfica está desfasada ({reason}): no puede mostrar un bloque",
+    "No block of the chart is in view": "Ningún bloque de la gráfica está a la vista",
     # the options (RF-2)
     "Drawing": "Dibujo",
     "Horizontal axis": "Eje horizontal",

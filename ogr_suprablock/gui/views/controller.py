@@ -852,14 +852,36 @@ class ViewsController(QObject):
         if tab is None:
             kept = self.state.plots.get(key, {}).get("options") if options is None else options
             tab = ChartTab(kind, analysis, self.window.chart_actions(), kept)
-            tab.chart.status.connect(self._view_status)
-            tab.panel.changed.connect(lambda found, key=key: self._plot_options(key, found))
-            tab.show_panel(self.state.chart_panel)
-            self.plots[key] = tab
-            self.area.add(key, tab, tab_title(key), closable=True)
+            self._add_plot(tab)
         tab.set_result(result["request"], result)
         self.state.plots[key] = {"kind": kind, "request": result["request"], "options": tab.options}
         self.area.show_key(key)
+
+    def _add_plot(self, tab) -> None:
+        """A new tab of a chart in the area, connected."""
+
+        tab.chart.status.connect(self._view_status)
+        tab.chart.picked.connect(lambda block_id, tab=tab: self._pick(tab, block_id))
+        tab.panel.changed.connect(lambda found, key=tab.key: self._plot_options(key, found))
+        tab.show_panel(self.state.chart_panel)
+        self.plots[tab.key] = tab
+        self.area.add(tab.key, tab, tab_title(tab.key), closable=True)
+
+    def _pick(self, tab, block_id) -> None:
+        """R02-20: a double click on a chart shows its block as its row of the table does (RF-3), in the tab of its
+        failure, where its section and its details are. A chart out of date may name other blocks: none (RF-5)."""
+
+        if tab.stale:
+            self.window.statusBar().showMessage(tr("The chart is out of date ({reason}): it cannot show a block").format(
+                reason=tab.reason), 8000)
+            return
+        if block_id is None:
+            self.window.statusBar().showMessage(tr("No block of the chart is in view"), 8000)
+            return
+        self.activate(tab.analysis)
+        self.choose(tab.analysis, block_id)
+        self.area.show_key(tab.analysis)
+        self.tabs[tab.analysis].show_details(True)
 
     def _plot_options(self, key: str, options) -> None:
         if key in self.state.plots:
@@ -1043,11 +1065,7 @@ class ViewsController(QObject):
         from ogr_suprablock.gui.charts.tab import ChartTab
 
         tab = ChartTab(kept["kind"], kept["request"]["analysis"], self.window.chart_actions(), kept["options"])
-        tab.chart.status.connect(self._view_status)
-        tab.panel.changed.connect(lambda found, key=tab.key: self._plot_options(key, found))
-        tab.show_panel(self.state.chart_panel)
-        self.plots[tab.key] = tab
-        self.area.add(tab.key, tab, tab_title(tab.key), closable=True)
+        self._add_plot(tab)
         tab.set_result(kept["request"], old_tab.result)
         tab.set_stale(old_tab.reason)
         self.state.plots[tab.key] = dict(kept)

@@ -14,7 +14,8 @@
 > favorable de los detalles (RF-17) sin el código de la guía; las columnas de resistencia a corte de la cuña y la plana
 > dicen en la ayuda de su cabecera y de su nombre que incluyen el término de la ondulación σn·tan i y los valores de
 > cálculo de la norma, y los detalles, cuando una cara en contacto tiene ondulación, su ángulo (las caras de la cuña
-> guardan su ondulación en el resultado; el fichero no cambia).
+> guardan su ondulación en el resultado; el fichero no cambia). **Cambiada por R02-20 (2026-12-23)**: un bloque se elige
+> también con doble clic en una gráfica de los resultados (RF-11; spec 014).
 
 ## Dependencias
 
