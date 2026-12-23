@@ -104,7 +104,7 @@ Vistas:
 - **RF-3** (evento): CUANDO el usuario haga clic en una de esas vistas, EL SISTEMA la hará activa y la tabla mostrará sus resultados; con doble clic abrirá la pestaña de ese análisis.
 - **RF-4** (ubicuo): EL SISTEMA mostrará en la pestaña de un análisis la vista 3D grande (con cubo de orientación, ejes y norte, siempre visibles: B10) y la orden «2D Section» / «Sección 2D», marcada por defecto, que añade a su derecha la sección vertical en la dirección de buzamiento del talud (decisión 5).
 - **RF-5** (ubicuo): EL SISTEMA acotará en la sección 2D, sin solapar los rótulos, la altura y el ángulo del talud, la altura del bloque, el ángulo del plano (plana) o de la base de los bloques (vuelco), la inclinación general de la base y el espaciado (vuelco), la distancia de retroexcavación o el ancho de berma y, con grieta, su distancia a la cresta; y dibujará, según las opciones, las fuerzas de agua, sismo, externas (cargas y bulones), motora y normal a escala desde el centro de gravedad (cuña y plana) o en su punto (vuelco), y la línea de empuje del vuelco.
-- **RF-6** (ubicuo): EL SISTEMA dibujará el talud translúcido, el bloque opaco con su color (el de los modos en el vuelco, con una letra por modo), el agua (superficie freática y agua encharcada), las cargas como flechas, los bulones como segmentos y la gunita sobre la cara del talud, con los colores de las opciones de visualización (B4, B10).
+- **RF-6** (ubicuo): EL SISTEMA dibujará el talud translúcido, el bloque opaco con su color (el de los modos en el vuelco, con una letra por modo), el agua (superficie freática y agua encharcada), las cargas como flechas, los bulones como segmentos y la gunita sobre la cara del talud, con los colores de las opciones de visualización (B4, B10). *(R02-11, 2026-12-23: cada bulón, con el color de su propiedad y más grueso en su tramo adherido; con «Show Force Diagrams» / «Mostrar diagramas de fuerza», apagada de entrada, su diagrama de fuerza encima, por tramos del color de su modo de fallo.)*
 - **RF-7** (evento): CUANDO el usuario arrastre el bloque en la vista 3D, EL SISTEMA lo desplazará en su dirección de deslizamiento (en el vuelco, cada bloque que vuelca o desliza según su modo; los estables no se mueven); «Reset Block Translation» / «Devolver el bloque» lo devolverá a su sitio en esa vista y «Reset All Block Translation» / «Devolver todos los bloques», en todas.
 - **RF-8** (no deseado): SI una rotura no forma ningún bloque, ENTONCES EL SISTEMA mostrará en su vista «No block is formed» / «No se forma ningún bloque» con el motivo más frecuente (spec 003, RF-17; specs 004–006) en lugar de un FS; SI la rotura está desactivada en los ajustes o su resultado falló o no está calculado, ENTONCES lo dirá en su vista.
 - **RF-9** (ubicuo): EL SISTEMA permitirá disponer las pestañas en mosaico vertical u horizontal, en cascada, volver a las pestañas («Reset Layout» / «Restablecer la disposición») y guardar y cargar la disposición («Save Layout» / «Guardar la disposición», «Load Layout» / «Cargar la disposición», en las preferencias del usuario; decisión 8).
@@ -206,7 +206,7 @@ menú, Barra de estado, leyenda, gráfico (color nunca solo, «…» legible, no
 - Ventanas flotantes en varios monitores.
 - El «filtro de selección» de la referencia (sin documentar; decisión 10).
 - Mostrar u ocultar el cubo y los ejes (B10: siempre visibles) y el modo alámbrico.
-- La forma de los diagramas de fuerza a lo largo de cada bulón: los bulones se colorean por su modo de fallo (decisión 11).
+- La forma de los diagramas de fuerza a lo largo de cada bulón: los bulones se colorean por su modo de fallo (decisión 11). *(Hecho por R02-11, 2026-12-23: el diagrama se dibuja sobre el bulón, que toma el color de su propiedad.)*
 
 ## Criterios de finalización
 
@@ -275,7 +275,7 @@ propietaria (2, 3, 4).
     qué filas se miran) y el bloque mostrado tras calcular es el crítico de los que pasan el filtro.
 15. **Opciones que aquí no moverían nada (RF-23, regla 7).** El color de fondo sigue al tema claro u oscuro de
     OGR-GUI (la vista 3D y la estereográfica de OGR-CoreBlock ya lo hacen) y no es una opción; la transparencia de los
-    diagramas de bulones llega con los diagramas (decisión 11, fuera de alcance), la probabilidad en porcentaje con la
+    diagramas de bulones llega con los diagramas (decisión 11, fuera de alcance; R02-11 los trae sin esa opción: en 3D la banda va rayada), la probabilidad en porcentaje con la
     spec 012, los decimales de las gráficas con la 014 (el fichero ya los guarda, con los de OGR-CoreBlock 012) y los
     colores de corte y flexión del vuelco con la 018: cada una entra con lo que mueve. El cubo y los ejes
     no se ocultan (B10).

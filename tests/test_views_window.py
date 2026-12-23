@@ -63,7 +63,9 @@ def test_every_order_of_the_views_is_in_a_menu_says_why_when_off_and_the_search_
                            "table_columns", "result_filters", "clear_filter", "export_table",
                            "export_all", "toppling_details",
                            # R02-12: the bolts of the block in view
-                           "export_block_bolts", "stereonet", "kinematic_limits",
+                           "export_block_bolts",
+                           # R02-11: the force diagram of each bolt
+                           "force_diagrams", "stereonet", "kinematic_limits",
                            # spec 014: the charts of the results and the panel of their options
                            "histogram", "scatter_plot", "cumulative_plot", "bench_chart", "chart_options",
                            # spec 011: the orders of the chart of a sensitivity analysis
@@ -389,7 +391,7 @@ def test_the_details_filter_by_text_and_the_legend_has_its_parts():
             legend.selector.setCurrentIndex(legend.selector.findData("toppling"))
             assert not legend.toppling.isHidden() and legend.bolts.isHidden()
             assert [row[1] for row in legend.toppling.rows] == ["St", "To", "Sl"]
-            assert "No bolt" in legend.bolts.note
+            assert "No bolt" in legend.properties.note  # R02-11: the bolts by their property
 
 
 # ------------------------------------------------------------ T18: the stereonet (RF-19 to RF-21)

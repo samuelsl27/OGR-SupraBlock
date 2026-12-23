@@ -228,8 +228,6 @@ def _plate_centre(starts, ends):
 
 
 def test_each_bolt_of_the_wedge_and_the_planar_block_has_a_plate_in_front_of_the_face():
-    from ogr_suprablock.gui.views.common import BOLT_COLOURS
-
     views = _views(_project(support=Support((simple(500.0),), patterns=(PATTERN,))))
     for analysis in ("wedge", "planar"):
         row, data = views[analysis]
@@ -242,7 +240,7 @@ def test_each_bolt_of_the_wedge_and_the_planar_block_has_a_plate_in_front_of_the
         triangles = _triangles(block.vertices, block.faces)
         centres = []
         for (starts, ends, colours), bolt in zip(plates, bolts):
-            assert set(colours) == {BOLT_COLOURS.get(bolt["failure"], BOLT_COLOURS[""])}
+            assert set(colours) == {simple(500.0).colour}  # R02-11, RF-2: that of its property
             centre = _plate_centre(starts, ends)
             centres.append(centre)
             assert not _inside(centre, triangles)

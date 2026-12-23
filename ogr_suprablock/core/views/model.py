@@ -48,7 +48,8 @@ OPTIONS: dict[str, dict[str, tuple]] = {
                "thrust_width": (3.0, "number", 1.0, 10.0)},
     # spec 012, RF-15: the probability of failure in the titles as a percentage (the reference: «Show probability of
     # failure as percentage»)
-    "results": {"probability_percent": (False, "bool")},
+    # R02-11, RF-3: the force diagram of each bolt on it, in the 3D view and in the section
+    "results": {"probability_percent": (False, "bool"), "force_diagrams": (False, "bool")},
 }
 DATA_TIPS = ("none", "min", "max")
 _COLOUR = re.compile(r"^#[0-9a-fA-F]{6}$")

@@ -24,6 +24,7 @@ from PySide6.QtWidgets import QMenu, QWidget
 from ogr_ui.i18n import tr
 from ogr_ui.themes import theme_color
 
+from ogr_suprablock.core.views.geometry import diagram_height
 from ogr_suprablock.gui.views.common import BOLT_COLOURS, MODE_COLOURS, mode_letter
 from ogr_suprablock.gui.views.section_labels import LabelLayout
 
@@ -58,6 +59,7 @@ class SectionView(QWidget):
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.section = None
         self.display = None
+        self.bolts = None
         self.write = lambda value, quantity: f"{value:.2f}"
         self.drawing: list | None = None
         self._cursor: QPointF | None = None
@@ -69,15 +71,20 @@ class SectionView(QWidget):
         self.arrows: list[tuple[QPointF, QPointF, QPolygonF]] = []
         self.dimension_lines: list[list[QPointF]] = []
         self.drawn_bolts: list[QLineF] = []
+        #: R02-11: the bonded lengths, and each stretch of a force diagram (its failure mode, its outline)
+        self.drawn_bonded: list[QLineF] = []
+        self.drawn_diagrams: list[tuple[str, QPolygonF]] = []
         self.drawn_water: list[QLineF] = []
 
     # ------------------------------------------------------------ data
 
-    def set_section(self, section, display, write) -> None:
-        """The section, the display options (the frozen mapping of the project) and how a value is written with its
-        unit (``write(value, quantity)``)."""
+    def set_section(self, section, display, write, bolts=None) -> None:
+        """The section, the display options (the frozen mapping of the project), how a value is written with its
+        unit (``write(value, quantity)``) and how its bolts are drawn (``BoltDrawing`` of the core, R02-11; None: in the
+        colour of a bolt with no property)."""
 
         self.section = section
+        self.bolts = bolts
         self.display = display
         self.write = write
         self.update()
@@ -122,6 +129,7 @@ class SectionView(QWidget):
         painter.fillRect(QRectF(0, 0, width, height), QColor(theme_color("canvas_bg")))
         self.labels, self.leaders, self.drawn_forces, self.arrows = [], [], [], []
         self.dimension_lines, self.drawn_bolts, self.drawn_water = [], [], []
+        self.drawn_bonded, self.drawn_diagrams = [], []
         if self.section is None or not self.section.rock:
             painter.setPen(ink)
             painter.drawText(QRectF(0, 0, width, height), Qt.AlignmentFlag.AlignCenter, tr("No section to show"))
@@ -179,12 +187,22 @@ class SectionView(QWidget):
             line = QLineF(pt(a), pt(b))
             painter.drawLine(line)
             self.drawn_water.append(line)
-        # the bolts that act on the block, from the head, in the colour of their failure mode (R01-16, RF-2)
+        # the bolts that act on the block, from the head, in the colour of their property and thicker along their bonded
+        # length (R01-16, RF-2; R02-11, RF-2), over their force diagrams
+        if display["results"]["force_diagrams"] and self.bolts is not None:
+            self._paint_diagrams(painter, s, polygon)
         for bolt in s.bolts:
             line = QLineF(pt(bolt.head), pt(bolt.end))
-            painter.setPen(QPen(QColor(BOLT_COLOURS.get(bolt.failure, BOLT_COLOURS[""])), 2.5, Qt.PenStyle.SolidLine,
-                                Qt.PenCapStyle.RoundCap))
+            colour = QColor(BOLT_COLOURS[""] if self.bolts is None
+                            else self.bolts.colour(bolt.property, BOLT_COLOURS[""]))
+            painter.setPen(QPen(colour, 2.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
             painter.drawLine(line)
+            bonded = 0.0 if self.bolts is None else self.bolts.bonded(bolt.property, bolt.length)
+            if bonded > 0.0:
+                thick = QLineF(line.pointAt(1.0 - bonded / bolt.length), line.p2())
+                painter.setPen(QPen(colour, 5.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap))
+                painter.drawLine(thick)
+                self.drawn_bonded.append(thick)
             self.drawn_bolts.append(line)
             layout.add_line(line.p1(), line.p2())
         # the thrust line (RF-5)
@@ -206,6 +224,42 @@ class SectionView(QWidget):
             painter.setBrush(QColor(colours["phreatic_surface"]))
             for p in points[:len(self.drawing)]:
                 painter.drawEllipse(p, 3, 3)
+
+    def _paint_diagrams(self, painter, s, polygon) -> None:
+        """The force diagram of each bolt (R02-11, RF-1): a translucent band per failure mode standing on its line. The bolts that share a line on the section (a row of a pattern) are
+        filled once, or the fills would add up to an opaque one."""
+
+        lines = {}
+        for bolt in s.bolts:
+            place = tuple(round(v, 6) for v in (*bolt.head, *bolt.end))
+            lines.setdefault((place, bolt.property, bolt.length), bolt)
+        largest = self.bolts.largest((b.property, b.length) for b in lines.values())
+        sizes = [math.hypot(max(x for x, _ in o) - min(x for x, _ in o), max(z for _, z in o) - min(z for _, z in o))
+                 for _mode, o in s.blocks if o]
+        if largest <= 0.0 or not sizes:
+            return
+        heads = {tuple(round(v, 6) for v in b.head) for b in lines.values()}
+        # the largest block: the last one of a toppling may be a sliver
+        scale = diagram_height([max(sizes)], [(x, 0.0, z) for x, z in sorted(heads)]) / largest
+        for bolt in lines.values():
+            dx, dz = bolt.end[0] - bolt.head[0], bolt.end[1] - bolt.head[1]
+            size = math.hypot(dx, dz)
+            if size <= 1e-9:  # a bolt square to the section
+                continue
+            nx, nz = (-dz / size, dx / size) if dx >= 0.0 else (dz / size, -dx / size)  # square to it, up
+            for piece in self.bolts.pieces(bolt.property, bolt.length):
+                foot = [(bolt.head[0] + x / bolt.length * dx, bolt.head[1] + x / bolt.length * dz)
+                        for x, _ in piece.points]
+                top = [(x + scale * f * nx, z + scale * f * nz) for (x, z), (_, f) in zip(foot, piece.points)]
+                colour = QColor(BOLT_COLOURS[piece.failure])
+                painter.setPen(QPen(colour, 1.0))
+                fill = QColor(colour)
+                fill.setAlpha(110)
+                painter.setBrush(fill)
+                outline = polygon([foot[0], *top, foot[-1]])
+                painter.drawPolygon(outline)
+                self.drawn_diagrams.append((piece.failure, outline))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
 
     def _paint_forces(self, painter, s, colours, view2d, width, height, ink, layout: LabelLayout) -> list:
         """The arrows; their heads and shafts become obstacles of the labels (R01-16, RF-4: no label covers a head;

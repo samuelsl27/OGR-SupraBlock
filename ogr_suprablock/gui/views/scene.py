@@ -5,7 +5,8 @@
 The slope translucent, the block opaque with its colour (its sliding joints in the colour of the failure plane, its
 shotcrete in grey and hatched) or the toppling blocks in the colours of their modes with their letters, the water (the
 phreatic surface and the ponded water, translucent), the arrows of the loads touching each block from outside, the
-bolts coloured by their failure mode with a plate at the head, and the water contours on the faces, as the display
+bolts in the colour of their property, thicker along their bonded length, with a plate at the head and, when asked for,
+their force diagrams in the colours of the failure modes (R02-11), and the water contours on the faces, as the display
 options say (review R01-17: the loads and bolts of the toppling, the plates, the hatch and where the arrows go).
 Imports VTK (through ``ogr_coreblock.ui.view3d``): only the background loader of :mod:`.controller` imports this module
 first.
@@ -18,6 +19,7 @@ from ogr_coreblock.ui.view3d import Arrows3D, Block3D, ScalarField3D, Segments3D
 from ogr_ui.contours import ContourSettings
 from ogr_ui.i18n import tr
 
+from ogr_suprablock.core.support.diagram import BoltDrawing
 from ogr_suprablock.core.views import geometry as geo
 from ogr_suprablock.core.views.geometry import slope_geometry
 from ogr_suprablock.gui.views.common import BOLT_COLOURS, MODE_COLOURS, is_dry, mode_letter, mode_name
@@ -85,7 +87,7 @@ def build(project, analysis: str, row, views, title: str = "", tip: str = "", so
             key = block_key(analysis, row["id"])
             blocks.append(Block3D(key, str(row["id"]), solid.vertices, solid.faces, colours["block"],
                                   tuple(face_colours), geo.sliding_vector(row), tip, draggable=True))
-            segments += _bolts(key, row, solid)
+            segments += _bolts(project, key, row, solid, bool(views.display["results"]["force_diagrams"]))
             if shotcrete:
                 segments += _shotcrete(key, solid, colours["shotcrete"])
             arrows += _loads(key, row, solid, colours["loads"])
@@ -121,7 +123,7 @@ def build(project, analysis: str, row, views, title: str = "", tip: str = "", so
         # review R01-17, RF-1: the loads and the bolts of each block, with it (they move with it when separated)
         for k, origins, vectors in geo.toppling_arrows(project, row, found):
             arrows.append(Arrows3D(f"{keys[k]}:loads", tr("Loads"), origins, vectors, colours["loads"], keys[k]))
-        segments += _toppling_bolts(project, row, found, keys)
+        segments += _toppling_bolts(project, row, found, keys, bool(views.display["results"]["force_diagrams"]))
     if analysis != "toppling" or options3d["toppling_slope"] or row is None:
         rock = geo.slope_polyhedron(project, points)
         found = _surface("slope", tr("Slope"), rock, colours["slope"], float(options3d["slope_opacity"]))
@@ -141,17 +143,53 @@ def build(project, analysis: str, row, views, title: str = "", tip: str = "", so
     return View3DData(tuple(blocks), tuple(surfaces), tuple(segments), tuple(arrows), tuple(fields), front, title)
 
 
-def _bolts(key: str, row, solid: geo.Polyhedron) -> list:
-    """The bolts of a wedge or a planar block from their head (spec 009), coloured by their failure mode, and a plate
-    at the head of each in the plane of the face (review R01-17, RF-2), in a layer of its own: the indices of the
-    bolts do not change."""
+#: the widths of a bolt, of its bonded length and of the lines of its force diagram (px)
+BOLT_WIDTH, BONDED_WIDTH, DIAGRAM_WIDTH = 3.0, 7.0, 1.5
+
+
+def _bonded(key: str, name: str, drawing: BoltDrawing, bolts) -> list:
+    """The bonded length of each of ``bolts`` (property, end, direction, length), thicker over it (R02-11, RF-2), in a
+    layer of its own; none without a bonded bolt."""
+
+    found = [(e - d * drawing.bonded(p, n), e, drawing.colour(p, BOLT_COLOURS[""])) for p, e, d, n in bolts
+             if drawing.bonded(p, n) > 0.0]
+    if not found:
+        return []
+    starts, ends, colours = zip(*found)
+    return [Segments3D(f"{key}:bonded", name, np.array(starts), np.array(ends), colours, BONDED_WIDTH, key)]
+
+
+def _diagrams(key: str, drawing: BoltDrawing, bolts, scale: float, total: int) -> list:
+    """The force diagrams of ``bolts`` (property, end, direction, length), ``scale`` m per kN (R02-11, RF-1), as lines
+    tied to their block: the surfaces of the common view are the surroundings, which do not move with a block.
+    ``total``: the bolts of the view."""
+
+    starts, ends, colours = [], [], []
+    for p, e, d, n in bolts:
+        for s, t, failure in geo.diagram_lines(drawing.pieces(p, n), e, d, n, scale, total):
+            starts.append(s)
+            ends.append(t)
+            colours += [BOLT_COLOURS[failure]] * len(s)
+    if not starts:
+        return []
+    return [Segments3D(f"{key}:diagrams", tr("Force diagrams"), np.vstack(starts), np.vstack(ends), tuple(colours),
+                       DIAGRAM_WIDTH, key)]
+
+
+def _bolts(project, key: str, row, solid: geo.Polyhedron, diagrams: bool) -> list:
+    """The bolts of a wedge or a planar block from their head (spec 009), in the colour of their property (R02-11,
+    RF-2), and a plate at the head of each in the plane of the face (review R01-17, RF-2), in a layer of its own: the
+    indices of the bolts do not change. With ``diagrams``, their force diagrams (R02-11, RF-1)."""
 
     bolts = row.get("support", {}).get("bolts", ())
     if not bolts:
         return []
     starts = np.array([b["head"] for b in bolts], dtype=float)
     ends = np.array([np.asarray(b["head"]) + np.asarray(b["direction"]) * float(b["length"]) for b in bolts])
-    colours = tuple(BOLT_COLOURS.get(b.get("failure", ""), BOLT_COLOURS[""]) for b in bolts)
+    drawing = BoltDrawing(project)
+    colours = tuple(drawing.colour(b.get("property", ""), BOLT_COLOURS[""]) for b in bolts)
+    drawn = [(b.get("property", ""), end, np.asarray(b["direction"], dtype=float), float(b["length"]))
+             for b, end in zip(bolts, ends)]
     side = geo.plate_side([geo.block_size(solid)], starts)
     plate_starts, plate_ends, plate_colours = [], [], []
     for head, bolt, colour in zip(starts, bolts, colours):
@@ -159,26 +197,43 @@ def _bolts(key: str, row, solid: geo.Polyhedron) -> list:
         plate_starts.append(s)
         plate_ends.append(e)
         plate_colours += [colour] * len(s)
-    return [Segments3D(f"{key}:bolts", tr("Bolts"), starts, ends, colours, 3.0, key),
-            Segments3D(f"{key}:plates", tr("Bolt plates"), np.vstack(plate_starts), np.vstack(plate_ends),
-                       tuple(plate_colours), 2.5, key)]
+    out = [Segments3D(f"{key}:bolts", tr("Bolts"), starts, ends, colours, BOLT_WIDTH, key),
+           Segments3D(f"{key}:plates", tr("Bolt plates"), np.vstack(plate_starts), np.vstack(plate_ends),
+                      tuple(plate_colours), 2.5, key)]
+    out += _bonded(key, tr("Bonded length"), drawing, drawn)
+    largest = drawing.largest((p, n) for p, _e, _d, n in drawn) if diagrams else 0.0
+    if largest > 0.0:
+        out += _diagrams(key, drawing, drawn, geo.diagram_height([geo.block_size(solid)], starts) / largest, len(drawn))
+    return out
 
 
-def _toppling_bolts(project, row, found, keys: list) -> list:
+def _toppling_bolts(project, row, found, keys: list, diagrams: bool) -> list:
     """The bolts of a toppling joint (review R01-17, RF-1, RF-2): from the plate to the end of each, with its block,
-    in the colour of a bolt with no failure mode (the toppling gives none)."""
+    in the colour of their property and, with ``diagrams``, with their force diagrams (R02-11, RF-1, RF-2)."""
 
     by_block: dict[int, list] = {}
-    for bolt in geo.toppling_bolts(project, row, found):
+    drawn = geo.toppling_bolts(project, row, found)
+    for bolt in drawn:
         by_block.setdefault(bolt.block, []).append(bolt)
     out = []
-    colour = BOLT_COLOURS[""]
+    drawing = BoltDrawing(project)
+    largest = drawing.largest((b.property, b.length) for b in drawn) if diagrams else 0.0
+    scale = 0.0
+    if largest > 0.0:
+        scale = geo.diagram_height([geo.block_size(found[k].polyhedron) for k in by_block],
+                                   [b.end - b.direction * b.length for b in drawn]) / largest
     for k, bolts in sorted(by_block.items()):
         key = keys[k]
+        colours = [drawing.colour(b.property, BOLT_COLOURS[""]) for b in bolts]
         out.append(Segments3D(f"{key}:bolts", tr("Bolts"), np.array([b.start for b in bolts]),
-                              np.array([b.end for b in bolts]), colour, 3.0, key))
+                              np.array([b.end for b in bolts]), tuple(colours), BOLT_WIDTH, key))
         out.append(Segments3D(f"{key}:plates", tr("Bolt plates"), np.vstack([b.plate_starts for b in bolts]),
-                              np.vstack([b.plate_ends for b in bolts]), colour, 2.5, key))
+                              np.vstack([b.plate_ends for b in bolts]),
+                              tuple(c for c, b in zip(colours, bolts) for _ in b.plate_starts), 2.5, key))
+        lines = [(b.property, b.end, b.direction, b.length) for b in bolts]
+        out += _bonded(key, tr("Bonded length"), drawing, lines)
+        if scale > 0.0:
+            out += _diagrams(key, drawing, lines, scale, len(drawn))
     return out
 
 

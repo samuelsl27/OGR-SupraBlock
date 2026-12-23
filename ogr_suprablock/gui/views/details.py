@@ -238,6 +238,10 @@ class _Swatches(QWidget):
         painter.end()
 
 
+#: the failure modes a force diagram may have (R02-11): the shear and the compression are no available tensile force
+DIAGRAM_MODES = ("pullout", "tensile", "stripping", "simple_force", "user_defined")
+
+
 class LegendPanel(QWidget):
     """The legend with its selector (RF-18)."""
 
@@ -248,9 +252,11 @@ class LegendPanel(QWidget):
         self.setObjectName("legend")
         self.selector = QComboBox()
         self.selector.currentIndexChanged.connect(self._show)
-        self.titles = {key: QLabel() for key in ("toppling", "bolts", "water")}
+        self.titles = {key: QLabel() for key in ("toppling", "properties", "bolts", "water")}
         self.toppling = _Swatches()
+        self.properties = _Swatches()  # R02-11: the bolts in view, in the colour of their property
         self.bolts = _Swatches()
+        self._diagrams_on = False
         from ogr_ui.widgets.legend import ColourScaleLegend
 
         self.water = ColourScaleLegend()
@@ -259,7 +265,7 @@ class LegendPanel(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(2, 2, 2, 2)
         layout.addWidget(self.selector)
-        for key, widget in (("toppling", self.toppling), ("bolts", self.bolts)):
+        for key, widget in (("toppling", self.toppling), ("properties", self.properties), ("bolts", self.bolts)):
             layout.addWidget(self.titles[key])
             layout.addWidget(widget)
         layout.addWidget(self.titles["water"])
@@ -279,13 +285,15 @@ class LegendPanel(QWidget):
         self.selector.setCurrentIndex(max(0, self.selector.findData(current)))
         self.selector.blockSignals(False)
         self.titles["toppling"].setText(tr("Toppling modes"))
-        self.titles["bolts"].setText(tr("Failure modes of the bolts"))
+        self.titles["properties"].setText(tr("Bolt properties"))
+        self.titles["bolts"].setText(tr("Force diagrams: failure mode"))
         self.titles["water"].setText(tr("Water pressure"))
         self._show()
 
-    def set_legend(self, display, toppling: bool, bolts: bool, water: tuple | None, dry: bool,
+    def set_legend(self, display, toppling: bool, bolts, water: tuple | None, dry: bool,
                    flexure: bool = False) -> None:
-        """``toppling``: there are toppling blocks; ``bolts``: the block in view has bolts; ``water``: (settings,
+        """``toppling``: there are toppling blocks; ``bolts``: the (colour, name) of each property of the bolts in view, which
+        are drawn in it, with the failure modes when their force diagrams are (R02-11, RF-2b); ``water``: (settings,
         title) of the contours shown, or None; ``flexure``: the toppling is the block flexure, whose columns bend or
         shear (spec 018, RF-12)."""
 
@@ -295,10 +303,11 @@ class LegendPanel(QWidget):
         self.toppling.set_rows([(colours[MODE_COLOURS[m]], mode_letter(m), mode_name(m))
                                 for m in ("stable", "toppling", "sliding") + (("flexural", "shearing") if flexure
                                                                               else ())], note)
-        note = "" if bolts else tr("No bolt in the block in view")
-        self.bolts.set_rows([(BOLT_COLOURS[k], "", bolt_mode_name(k))
-                             for k in ("pullout", "tensile", "compression", "stripping", "shear", "simple_force",
-                                       "user_defined")], note)
+        bolts = list(bolts or ())
+        self.properties.set_rows([(colour, "", name) for colour, name in bolts],
+                                 "" if bolts else tr("No bolt in the block in view"))
+        self._diagrams_on = bool(bolts) and bool(display["results"]["force_diagrams"])
+        self.bolts.set_rows([(BOLT_COLOURS[k], "", bolt_mode_name(k)) for k in DIAGRAM_MODES])
         if water is not None:
             settings, title = water
             self.water.configure(settings.vmin, settings.vmax, settings.colour_for, title=title,
@@ -310,9 +319,10 @@ class LegendPanel(QWidget):
 
     def _show(self) -> None:
         part = self.selector.currentData() or "all"
-        for key, widgets in (("toppling", (self.toppling,)), ("bolts", (self.bolts,)),
-                             ("water", (self.water_note,))):
-            shown = part in ("all", key)
+        for key, group, widgets in (("toppling", "toppling", (self.toppling,)),
+                                    ("properties", "bolts", (self.properties,)), ("bolts", "bolts", (self.bolts,)),
+                                    ("water", "water", (self.water_note,))):
+            shown = part in ("all", group) and (key != "bolts" or self._diagrams_on)
             self.titles[key].setVisible(shown)
             for widget in widgets:
                 widget.setVisible(shown)

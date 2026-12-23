@@ -1401,6 +1401,8 @@ class MainWindow(QMainWindow):
         gate(actions["export_block_bolts"], bolted,
              tr("No bolt acts on the block in view") if active in ("wedge", "planar")
              else tr("Only in the tab of the wedge or of the planar failure"))
+        gate(actions["force_diagrams"], project.section("support").has_bolts(), tr("The project has no bolts"))  # R02-11
+        actions["force_diagrams"].setChecked(bool(display["results"]["force_diagrams"]))
         gate(actions["load_layout"], views.has_layout(), tr("No layout has been saved yet"))
         # spec 016, RF-12: the geometry needs a block whose results belong to the model
         blocks = any(views.current(a) and (views.current(a).get({"wedge": "wedges", "planar": "blocks",
@@ -1445,6 +1447,11 @@ class MainWindow(QMainWindow):
 
     def do_water_contours(self, shown: bool) -> None:
         self.run_views("display_options_set", display={"view3d": {"water_contours": bool(shown)}})
+
+    def do_force_diagrams(self, shown: bool) -> None:
+        """R02-11, RF-3: the force diagram of each bolt on it, in the 3D view and in the section."""
+
+        self.run_views("display_options_set", display={"results": {"force_diagrams": bool(shown)}})
 
     def do_kinematic_limits(self, shown: bool) -> None:
         self.run_views("display_options_set", display={"stereonet": {

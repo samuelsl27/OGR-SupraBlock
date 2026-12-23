@@ -158,7 +158,9 @@ Los contornos de presión se pueden dibujar sobre las caras de los bloques.
   **gunita** y **siete tipos de bulón** (fuerza simple, de anclaje mecánico,
   barra cementada, cable, split set, swellex y de usuario), activos o pasivos,
   con eficiencia de orientación por coseno, lineal o binaria y cortante
-  opcional, el diagrama de capacidad a lo largo del bulón y la **optimización
+  opcional, el diagrama de capacidad a lo largo del bulón (en su propiedad y, si
+  se pide, dibujado sobre cada bulón del bloque a la vista, en 3D y en sección) y
+  la **optimización
   del espaciado de la malla** para el factor de seguridad de diseño. Los
   **bulones que actúan en cada cuña y cada bloque plano** (modo, capacidad,
   eficiencia, fuerza y fuerza contra el deslizamiento) con sus sumas, y las
@@ -212,7 +214,7 @@ geometría 3D sale a **DXF** u **OBJ** y todo el resultado a un libro de Excel.
 Interfaz en **español e inglés**, temas claro y oscuro, **deshacer y rehacer**
 con un historial por el que saltar, un buscador de órdenes que llega a todas
 las acciones, una ventana por proyecto, un fichero de proyecto `.ogrsb` en
-JSON legible que guarda los resultados, y las 21 versiones del formato
+JSON legible que guarda los resultados, y las 23 versiones del formato
 abriendo todavía.
 
 ### Desde Python, desde un agente de IA, por lotes
@@ -278,7 +280,7 @@ Las fórmulas se citan por su fuente científica original.
 | Diseño de banco | tres tutoriales, leídos en sus gráficas | dentro de la lectura |
 | Informe y lotes | el informe del proyecto por defecto (0,989, 1,213, 0,850); cada columna de los resultados por lotes de un tutorial | iguales |
 | API, ventana, MCP y lotes | el mismo proyecto calculado por los cuatro caminos | idénticos |
-| Formato de proyecto | un fichero de cada una de las 21 versiones del formato | abren todos |
+| Formato de proyecto | un fichero de cada una de las 23 versiones del formato | abren todos |
 
 ### Dos revisiones independientes contra el programa de referencia
 
@@ -349,8 +351,7 @@ El primero da un factor de seguridad **del lado inseguro**.
 | **Vuelco por flexión** (spec 018) | Usa el momento resistente de la referencia, calibrado y documentado como tal; la especificación sigue abierta hasta contrastar el artículo completo de Aydan et al. (1989) | Tomarlo como calibrado, no como independiente |
 | **Optimización de mallas de bulones** | Correcta; con miles de cuñas, menos de un minuto por búsqueda | — |
 
-Aún no está (previsto como especificaciones): el diagrama de fuerza de cada
-bulón sobre el modelo, cargas y sostenimiento como variables aleatorias, el agua embalsada
+Aún no está (previsto como especificaciones): cargas y sostenimiento como variables aleatorias, el agua embalsada
 que entra por las juntas, la resistencia a corte aleatoria, importar juntas
 de versiones antiguas del programa de redes estereográficas, ver un bloque
 desde una gráfica y modelos de ejemplo.
