@@ -89,6 +89,9 @@ ACTIONS: tuple[ActionSpec, ...] = (
     # spec 003, RF-24: the orientations of the joints always at hand (B3)
     ActionSpec("show_joint_panel", "Joints Panel", "view", "", "Show or hide the panel of the joint orientations",
                checkable=True),
+    ActionSpec("show_excluded_joints", "Joint Sets Not in the Analysis", "view", "",  # review R02-21, RF-2
+               "Show or hide, in the joints panel, the joints of the sets that are not in the analysis",
+               checkable=True),
     # spec 010: the views (RF-4, RF-7, RF-22 to RF-24, RF-28, RF-29)
     ActionSpec("show_section_2d", "2D Section", "view", "", "Show or hide the 2D section beside the 3D view of the "
                "tab of an analysis", checkable=True, separator_before=True),

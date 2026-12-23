@@ -131,7 +131,7 @@ SLOPE_LABELS: dict[str, str] = {
 
 #: the joints (spec 003)
 JOINT_LABELS: dict[str, str] = {
-    "joint": "Joint", "property": "Joint property", "set_excluded": "Left out of the analysis",
+    "joint": "Joint", "in_set": "No. in set", "property": "Joint property", "set_excluded": "Left out of the analysis",
     "planar_settings": "Planar analysis settings", "lateral_limits": "Sliding joint lateral limits",
     "toppling_settings": "Toppling settings", "spacing": "Joint spacing",
     "toppling_limits": "Toppling joint lateral limits", "base_property": "Base joint property",
@@ -199,6 +199,8 @@ RESULT_TEXTS: dict[str, str] = {
     "block_data": "{analysis} Analysis Current Block Data - Block {block}",
     # review R01-27, RF-1: a row of the toppling is a joint, named by its number with the ID of its row
     "block_data_toppling": "{analysis} Analysis Current Block Data - Joint {joint} (ID {block})",
+    # review R02-21, RF-1: with several joint sets, by its set and its number in it
+    "block_data_toppling_set": "{analysis} Analysis Current Block Data - {joint}",
     "table_of": "{analysis}: table of blocks",
     "table_rows": "The {shown} blocks of least factor of safety of {total}; the whole table is exported to CSV or Excel",
     "table_rows_one": "The block of least factor of safety of {total}; the whole table is exported to CSV or Excel",

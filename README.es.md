@@ -93,6 +93,8 @@ instantánea de lo que imprime hoy el código.
 - Cada par de juntas se prueba como cuña y cada junta dentro de sus límites
   laterales como bloque plano y como familia de vuelco; lo que no se prueba
   dice por qué.
+- Con varias familias, un resultado nombra cada junta por su familia y su número
+  en ella («Set 4: Junta 44»), como el panel de juntas.
 - **Importación** de juntas de una tabla CSV (buzamiento y dirección, rumbo y
   buzamiento, o el polo) o del proyecto de un programa de redes
   estereográficas, contando polos, familias y planos repetidos y diciendo qué

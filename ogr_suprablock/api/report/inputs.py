@@ -361,6 +361,9 @@ def joint_orientations(ctx: Context) -> str:
     t = ctx.t
     header = [t(JOINT_LABELS["joint"]), t(SLOPE_LABELS["dip"]), t(SLOPE_LABELS["dip_direction"]),
               t(JOINT_LABELS["property"])]
+    # review R02-21, RF-2b: with several sets, the number in the set too, by which the results name a joint
+    several = len(joints["families"]) > 1
+    set_header = [header[0], t(JOINT_LABELS["in_set"]), *header[1:]] if several else header
     body = []
     number = 0
     for family in joints["families"]:
@@ -368,11 +371,11 @@ def joint_orientations(ctx: Context) -> str:
         if not family["included"]:
             body.append(html.paragraph(t(JOINT_LABELS["set_excluded"]), "note"))
         rows = []
-        for orientation in family["orientations"]:
+        for place, orientation in enumerate(family["orientations"], start=1):
             number += 1  # numbered in the order of the sets, counting the excluded ones (spec 003, RF-7)
-            rows.append([str(number), ctx.number(orientation["dip"], "angle"),
+            rows.append([str(number), *([str(place)] if several else []), ctx.number(orientation["dip"], "angle"),
                          ctx.number(orientation["dip_direction"], "angle"), names.get(orientation["property"], "")])
-        body.append(ctx.grid(header, rows, numbers=(0, 1, 2)))
+        body.append(ctx.grid(set_header, rows, numbers=(0, 1, 2, 3) if several else (0, 1, 2)))
         toppling = family["toppling"]
         body.append(html.pairs([
             (t(JOINT_LABELS["planar_settings"]), ""),

@@ -376,7 +376,7 @@ class ViewsController(QObject):
         if row is None:
             return ""
         if analysis == "toppling":  # review R01-27, RF-1: the joint by its number, not by its row
-            return toppling_row_name(row).render(tr)
+            return toppling_row_name(row, context(self.document().project)).shown(tr)
         return tr("Block {id}").format(id=row["id"])
 
     def _tip(self, analysis: str, row) -> str:
@@ -384,8 +384,13 @@ class ViewsController(QObject):
             return ""
         mode = self.views().display["data_tips"]
         if analysis == "toppling":  # review R01-27, RF-1: a row of the toppling is a joint
-            name = tr("{analysis} joint {joint} (ID {id})").format(analysis=analysis_name(analysis),
-                                                                    joint=row["joint"], id=row["id"])
+            where = context(self.document().project)
+            if where["several_sets"]:  # review R02-21, RF-1: by its set and its number in it
+                name = tr("{analysis}, {joint}").format(analysis=analysis_name(analysis),
+                                                        joint=toppling_row_name(row, where).shown(tr))
+            else:
+                name = tr("{analysis} joint {joint} (ID {id})").format(analysis=analysis_name(analysis),
+                                                                        joint=row["joint"], id=row["id"])
         else:
             name = tr("{analysis} block {id}").format(analysis=analysis_name(analysis), id=row["id"])
         if mode != "max":
@@ -582,8 +587,13 @@ class ViewsController(QObject):
         if analysis in ANALYSES and block_id is not None and (analysis != "toppling" or row is not None):
             name = analysis_name(analysis).lower()
             if row is not None:  # review R01-27, RF-1: the joint by its number, with the ID of its row
-                text = tr("Viewing: {analysis} joint {joint} (ID {id})").format(analysis=name, joint=row["joint"],
-                                                                               id=block_id)
+                where = context(self.document().project)
+                if where["several_sets"]:  # review R02-21, RF-1
+                    text = tr("Viewing: {analysis}, {joint}").format(analysis=name,
+                                                                     joint=toppling_row_name(row, where).shown(tr))
+                else:
+                    text = tr("Viewing: {analysis} joint {joint} (ID {id})").format(analysis=name,
+                                                                                   joint=row["joint"], id=block_id)
             else:
                 text = tr("Viewing: {analysis} block {id}").format(analysis=name, id=block_id)
             viewing.setText(text)

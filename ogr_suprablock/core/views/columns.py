@@ -15,6 +15,7 @@ the row does not have (a sliding direction of a wedge that falls).
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
@@ -45,6 +46,23 @@ class Text:
 
     def render(self, translate: Callable[[str], str]) -> str:
         return translate(self.key).format(**self.fields)
+
+    def shown(self, translate: Callable[[str], str]) -> str:
+        """How the screen and the report write it: as it is exported and filtered, but for a :class:`JointText`."""
+
+        return self.render(translate)
+
+
+@dataclass(frozen=True)
+class JointText(Text):
+    """A joint of a block (review R02-21, RF-1): its value, which the filters and the exports read, is its number in the
+    project («Joint 83»); with several joint sets it is shown by its set and its number in it («Set 4: Joint 44»)."""
+
+    set_key: str = ""
+    set_fields: Mapping[str, Any] = field(default_factory=dict)
+
+    def shown(self, translate: Callable[[str], str]) -> str:
+        return translate(self.set_key).format(**self.set_fields) if self.set_key else self.render(translate)
 
 
 @dataclass(frozen=True)
@@ -140,12 +158,68 @@ def _face(role: str, key: str) -> Callable[[Mapping, Mapping], Any]:
     return read
 
 
-def _joint_text(row, _context, role: str):
-    if role == "basal":
-        return None if row.get("basal") is None else Text("Basal joint {number}", {"number": row["basal"]})
+#: a joint by its set and its number in it, with several sets (review R02-21, RF-1; keys of ``tr()``)
+JOINT_OF_SET = "{set}: Joint {number}"
+TOPPLING_ROW_OF_SET = "{set}: Joint {joint} (ID {id})"
+#: the number in the project of a joint shown with its set, for the tip of its cell and of its detail
+JOINT_NUMBER_NOTE = "{joint} in the list of joints of the project"
+
+
+def _joint_number(row: Mapping, role: str):
+    """The number in the project of the joint of a row with ``role`` («joint» in the planar and the toppling)."""
+
+    if role == "joint":
+        return row.get("joint")
     joints = row.get("joints", ())
     index = 0 if role == "joint_1" else 1
-    return Text("Joint {number}", {"number": joints[index]}) if len(joints) > index else None
+    return joints[index] if len(joints) > index else None
+
+
+def _set_of(context: Mapping | None, number) -> tuple[str, int] | None:
+    """(name of the set, number in it) of a joint; from the project, never from the row: a set may be renamed without
+    computing again."""
+
+    return ((context or {}).get("joint_sets") or {}).get(number)
+
+
+def joint_text(number, context: Mapping | None = None) -> JointText:
+    """The joint ``number`` of the project: with its set when ``context`` (:func:`context`) has several."""
+
+    found = _set_of(context, number) if (context or {}).get("several_sets") else None
+    if found is None:
+        return JointText("Joint {number}", {"number": number})
+    return JointText("Joint {number}", {"number": number}, JOINT_OF_SET, {"set": found[0], "number": found[1]})
+
+
+def _joint_text(row, context, role: str):
+    if role == "basal":
+        return None if row.get("basal") is None else Text("Basal joint {number}", {"number": row["basal"]})
+    number = _joint_number(row, role)
+    return None if number is None else joint_text(number, context)
+
+
+def _joint_set(role: str) -> Callable[[Mapping, Mapping], Any]:
+    """The name of the set of a joint (review R02-21, RF-1b), a text of the user."""
+
+    def read(row, context):
+        found = _set_of(context, _joint_number(row, role))
+        return None if found is None else Literal(found[0])
+    return read
+
+
+def _joint_in_set(role: str) -> Callable[[Mapping, Mapping], Any]:
+    """The number of a joint in its set, from 1 (review R02-21, RF-1b)."""
+
+    def read(row, context):
+        found = _set_of(context, _joint_number(row, role))
+        return None if found is None else found[1]
+    return read
+
+
+#: the columns with the set of a joint and its number in it, after those of the joint they are of: an export of the
+#: columns in view adds them with several sets, and the details do not repeat them (review R02-21, RF-1b)
+SET_COLUMNS = {"joint_1": ("joint_1_set", "joint_1_in_set"), "joint_2": ("joint_2_set", "joint_2_in_set"),
+               "joint": ("joint_set", "joint_in_set")}
 
 
 #: review R01-27, RF-3: the shear strength of a face is that of the strength model of its joint plus the waviness term
@@ -155,8 +229,8 @@ STRENGTH_NOTE = ("The shear strength of the joint model plus the waviness term �
                  "standard, if any")
 
 
-def _single_joint(row, _context):
-    return Text("Joint {number}", {"number": row["joint"]})
+def _single_joint(row, context):
+    return joint_text(row["joint"], context)
 
 
 #: review R01-27, RF-1: a row of the toppling is a joint, named by its number in the table of joints with the ID of its
@@ -164,10 +238,15 @@ def _single_joint(row, _context):
 TOPPLING_ROW = "Joint {joint} (ID {id})"
 
 
-def toppling_row_name(row: Mapping) -> Text:
-    """The name of a row of the toppling, «Joint 17 (ID 3)» (review R01-27, RF-1)."""
+def toppling_row_name(row: Mapping, context: Mapping | None = None) -> JointText:
+    """The name of a row of the toppling, «Joint 17 (ID 3)» (review R01-27, RF-1); with several sets in ``context``, it
+    is shown «Set 2: Joint 5 (ID 3)» (review R02-21, RF-1)."""
 
-    return Text(TOPPLING_ROW, {"joint": row["joint"], "id": row["id"]})
+    fields = {"joint": row["joint"], "id": row["id"]}
+    found = _set_of(context, row["joint"]) if (context or {}).get("several_sets") else None
+    if found is None:
+        return JointText(TOPPLING_ROW, fields)
+    return JointText(TOPPLING_ROW, fields, TOPPLING_ROW_OF_SET, {"set": found[0], "joint": found[1], "id": row["id"]})
 
 
 #: the parameter of the scaling of the user that governs a block (spec 015, RF-15), by its key: the text of the column
@@ -304,6 +383,10 @@ def _wedge_columns() -> tuple[Column, ...]:
         c("joint_1", "Joint 1", "text", lambda r, x: _joint_text(r, x, "joint_1"), True),
         c("joint_2", "Joint 2", "text", lambda r, x: _joint_text(r, x, "joint_2"), True),
         c("basal_joint", "Basal Joint", "text", lambda r, x: _joint_text(r, x, "basal")),
+        c("joint_1_set", "Joint 1 Set", "text", _joint_set("joint_1")),  # review R02-21, RF-1b
+        c("joint_1_in_set", "Joint 1 Number in Set", "id", _joint_in_set("joint_1")),
+        c("joint_2_set", "Joint 2 Set", "text", _joint_set("joint_2")),
+        c("joint_2_in_set", "Joint 2 Number in Set", "id", _joint_in_set("joint_2")),
         c("scale", "Scale Factor", "scale", _get("scale")),
         # spec 015, RF-8, RF-15: the scaling of the user and the trace and persistence of the crack
         c("scaling_factor", "Block Scaling Factor", "scale", _get("scaling")),
@@ -349,6 +432,8 @@ def _planar_columns() -> tuple[Column, ...]:
         c("resisting_force", "Resisting Force", "force", _get("resisting_force"), True),
         c("required_pressure", "Required Support Pressure", "stress", _get("required_pressure"), True),
         c("joint", "Joint", "text", _single_joint, True),
+        c("joint_set", "Joint Set", "text", _joint_set("joint")),  # review R02-21, RF-1b
+        c("joint_in_set", "Joint Number in Set", "id", _joint_in_set("joint")),
         c("scale", "Scale Factor", "scale", _get("scale")),
         # spec 015, RF-15: the scaling of the user
         c("scaling_factor", "Block Scaling Factor", "scale", _get("scaling")),
@@ -380,6 +465,8 @@ def _toppling_columns() -> tuple[Column, ...]:
         c("spacing", "Block Spacing", "length", _get("spacing")),
         c("block_count", "Number of Blocks", "dimensionless", _get("block_count")),
         c("joint", "Joint", "text", _single_joint, True),
+        c("joint_set", "Joint Set", "text", _joint_set("joint")),  # review R02-21, RF-1b
+        c("joint_in_set", "Joint Number in Set", "id", _joint_in_set("joint")),
     )
 
 
@@ -612,7 +699,8 @@ def probabilistic_columns(data: Mapping | None, translate: Callable[[str], str] 
 
 
 #: every text a cell may hold (the keys of :class:`Text`), for the test of texts (rule 2)
-TEXTS = ("Joint {number}", "Basal joint {number}", TOPPLING_ROW, "Yes", "No", *_TYPES.values(), *_MODES.values(),
+TEXTS = ("Joint {number}", "Basal joint {number}", TOPPLING_ROW, JOINT_OF_SET, TOPPLING_ROW_OF_SET, JOINT_NUMBER_NOTE,
+         "Yes", "No", *_TYPES.values(), *_MODES.values(),
          *SCALING_NAMES.values(), *_KINDS.values(), HELD_TEXT, *BOLT_TEXTS.values(), "Pattern {number}",
          "Spot bolt {number}", *BOLT_FAILURES.values(), *BOLT_KINDS.values(), DEFORMATION_TEXT)  # R02-12
 
@@ -636,8 +724,19 @@ def rows(analysis: str, data: Mapping | None) -> list[Mapping]:
 
 
 def context(project) -> dict:
-    """What the columns read from the project, not from the result (decision 12): the height and angle of the slope
-    face in section and the unit weight of the rock."""
+    """What the columns read from the project, not from the result: :func:`slope_context` and, of each joint by its
+    number, the name of its set and its number in it (``joint_sets``), with whether there are several sets
+    (``several_sets``: the excluded ones count, as they do in the numbers; review R02-21, RF-1)."""
+
+    families = project.section("joints").families
+    return {**slope_context(project), "several_sets": len(families) > 1,
+            "joint_sets": {number: (families[index].name, row + 1)
+                           for number, index, row in project.section("joints").numbered()}}
+
+
+def slope_context(project) -> dict:
+    """What the columns read from the slope (decision 12): the height and angle of the slope face in section and the
+    unit weight of the rock. It is what each row of a probabilistic result keeps of its sample."""
 
     from ogr_suprablock.core.views.geometry import slope_geometry
 
@@ -652,16 +751,24 @@ def value(col: Column, row: Mapping, ctx: Mapping | None = None) -> Any:
     return col.read(row, ctx or {})
 
 
+def _natural(text: str) -> str:
+    """``text`` with its numbers in their order: «Joint 9» before «Joint 83» (review R02-21, RF-4)."""
+
+    return re.sub(r"\d+", lambda found: found.group().zfill(12), text)
+
+
 def sort_key(found: Any, descending: bool = False) -> tuple:
-    """A key that sorts numbers, then texts, and keeps ∞ and the values a row lacks at the end whatever the sense
-    (spec 010, «Casos límite»): sort with ``reverse=descending`` and this key."""
+    """A key that sorts numbers, then texts (those of a table already written too), and keeps ∞ and the values a row
+    lacks at the end whatever the sense (spec 010, «Casos límite»): sort with ``reverse=descending`` and this key."""
 
     last = 1 if not descending else 0
     first = 0 if not descending else 1
     if found is None:
         return (last, 1, 0.0, "")
     if isinstance(found, Text):
-        return (first, 0, 0.0, found.english())
+        found = found.english()
+    if isinstance(found, str):
+        return (first, 0, 0.0, _natural(found))
     number = float(found)
     if math.isinf(number) and number > 0 or math.isnan(number):
         return (last, 0, 0.0, "")

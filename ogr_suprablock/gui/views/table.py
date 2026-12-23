@@ -35,7 +35,7 @@ from ogr_ui.i18n import tr
 from ogr_ui.numbers import read_number
 from ogr_ui.themes import theme_color
 
-from ogr_suprablock.core.views.columns import sort_key
+from ogr_suprablock.core.views.columns import JOINT_NUMBER_NOTE, SET_COLUMNS, sort_key
 
 CRITICAL = "▼"
 
@@ -105,6 +105,10 @@ class ResultsModel(QAbstractTableModel):
             return QBrush(QColor(self.selection))
         if role == Qt.ItemDataRole.ForegroundRole and row["id"] == self.viewed:
             return QBrush(QColor("#000000"))  # readable on the colour of the selection in both themes
+        if role == Qt.ItemDataRole.ToolTipRole and self.columns[index.column()]["key"] in SET_COLUMNS:
+            value = row["cells"][index.column()]
+            if value is not None and value != row["texts"][index.column()]:  # review R02-21, RF-1: shown with its set
+                return tr(JOINT_NUMBER_NOTE).format(joint=value)
         if role == Qt.ItemDataRole.ToolTipRole and critical:
             return tr("The critical block: the least factor of safety")
         if role == Qt.ItemDataRole.TextAlignmentRole:

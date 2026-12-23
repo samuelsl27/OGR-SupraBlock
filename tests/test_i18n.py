@@ -123,6 +123,7 @@ SAME = {
     "Swellex": "the name of a type of bolt, the same in both languages (spec 016)",
     "A4": "the name of a size of paper (spec 016)",
     "N/A": "«not applicable», the same in both languages (spec 017)",
+    "{analysis}, {joint}": "punctuation between two translated texts (R02-21)",
     "{name}: {poles}, {sets}, {user}": "punctuation between a name and three translated counts (review R01-23)",
 }
 

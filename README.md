@@ -90,6 +90,8 @@ prints today.
 - Every pair of joints is tried as a wedge, every joint within its lateral
   limits as a planar block and as a toppling set; what is not tried says why
   (*Results → «See what is not tested»*).
+- With several sets, a result names each joint by its set and its number in it
+  («Set 4: Joint 44»), as the panel of joints does.
 - **Import** of joints from a CSV table (dip and dip direction, strike and dip,
   or the pole) or from a stereonet program's project, with the count of poles,
   sets and repeated planes and what was left out.

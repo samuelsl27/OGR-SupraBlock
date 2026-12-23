@@ -31,6 +31,8 @@ from ogr_suprablock.core.project.document import State
 from ogr_suprablock.core.views.columns import (
     BOLT_KEYS,
     COLUMNS,
+    JOINT_NUMBER_NOTE,
+    SET_COLUMNS,
     SHOTCRETE_KEYS,
     ROUNDING,
     WHOLE,
@@ -257,13 +259,12 @@ def header_of(col: Column, units: str, translate: Translate = _same) -> str:
 
 def cell(col: Column, found: Any, units: str, decimals: Decimals, translate: Translate = _same) -> tuple[Any, str]:
     """(value in the units of the project, its text) of a cell: ∞ is «∞ (stable)» (B11), a value the row lacks is «—»
-    and empty, a text is translated."""
+    and empty, a text is translated; a joint is «Joint 83» in its value and is shown with its set (review R02-21)."""
 
     if found is None:
         return None, "—"
     if isinstance(found, Text):
-        text = found.render(translate)
-        return text, text
+        return found.render(translate), found.shown(translate)  # a joint is shown with its set (review R02-21)
     if col.quantity == "id":
         return int(found), str(int(found))
     if isinstance(found, HeldInfinity):  # review R01-05, RF-1: stable, but by its support
@@ -421,8 +422,14 @@ def results_export(workspace: Workspace, project_id: str, analysis: str, path: s
                    filtered: bool = True, columns: Sequence[str] | str | None = None,
                    translate: Translate | None = None) -> dict:
     """RF-16: the table to CSV or to Excel (by ``kind`` or by the suffix of ``path``), the whole values in the units of
-    the project and the units in the header."""
+    the project and the units in the header. A joint goes by its number in the project; with several joint sets and the
+    columns of the views (no ``columns``), its set and its number in it go beside it."""
 
+    if columns is None:  # review R02-21, RF-1b
+        project = workspace.get(project_id).project
+        columns = _column_keys(project, analysis, None)
+        if len(project.section("joints").families) > 1:
+            columns = _with_sets(columns)
     table = results_table(workspace, project_id, analysis, columns, filtered, translate)
     header = [c["header"] for c in table["columns"]]
     cells = [[c if not (isinstance(c, float) and math.isinf(c)) else t for c, t in zip(r["cells"], r["texts"])]
@@ -431,6 +438,16 @@ def results_export(workspace: Workspace, project_id: str, analysis: str, path: s
 
     written = write_table(path, header, cells, kind, table["title"])
     return {"path": str(written), "rows": len(cells), "columns": len(header)}
+
+
+def _with_sets(keys: Sequence[str]) -> list[str]:
+    """``keys`` with the columns of the set of each joint after it, those not there already (review R02-21, RF-1b)."""
+
+    out = []
+    for key in keys:
+        out.append(key)
+        out.extend(k for k in SET_COLUMNS.get(key, ()) if k not in keys)
+    return out
 
 
 def _find(data: Mapping, analysis: str, block_id) -> Mapping:
@@ -455,13 +472,17 @@ def result_details(workspace: Workspace, project_id: str, analysis: str, block_i
     decimals = decimals_of(project)
     items = []
     hidden = _support_hidden(data, row)  # R02-12: no rows of a support the calculation had not got
+    hidden |= {k for keys in SET_COLUMNS.values() for k in keys}  # R02-21: the joint is written with its set
     for col in COLUMNS[analysis] + probabilistic_columns(data, translate):  # spec 012: the sample and its values
         if col.key in hidden:
             continue
         v, text = cell(col, value(col, row, ctx), project.units, decimals, translate)
+        note = translate(col.note) if col.note else ""  # review R01-27, RF-3
+        if col.key in SET_COLUMNS and text != v and v is not None:  # review R02-21, RF-1
+            note = translate(JOINT_NUMBER_NOTE).format(joint=v)
         items.append({"key": col.key, "name": translate(col.title), "value": v, "text": text,
                       "unit": unit_of(col, project.units),
-                      "note": translate(col.note) if col.note else ""})  # review R01-27, RF-3
+                      "note": note})
     return {"analysis": analysis, "block": block_id, "items": items, "favourable": list(row.get("favourable", ())),
             # R01-04, RF-2: the joints whose angle of Barton-Bandis passes 70°, whether it is limited and the sentence
             # that says so, empty without any (not in the text above, which is the contract of the MCP server, spec 019)
@@ -582,8 +603,9 @@ def toppling_blocks(workspace: Workspace, project_id: str, orientation_id: int |
     keys = [c.key for c in COLUMNS["toppling_blocks"]]
     table = _table(project, "toppling_blocks", list(orientation["blocks"]), keys, translate, {})
     return {"orientation": orientation_id, "joint": orientation["joint"], "title": translate(TITLES["toppling_blocks"]),
-            # review R01-27, RF-1: the joint by its number in the table of joints, with the ID of its row
-            "name": toppling_row_name(orientation).render(translate),
+            # review R01-27, RF-1: the joint by its number in the table of joints, with the ID of its row; with several
+            # joint sets, by its set and its number in it (review R02-21, RF-1)
+            "name": toppling_row_name(orientation, context(project)).shown(translate),
             # review R01-27, RF-5: per unit length of slope
             "note": translate(TOPPLING_BLOCKS_NOTE).format(
                 length=unit_systems.system(project.units).symbol(Quantity.LENGTH)),

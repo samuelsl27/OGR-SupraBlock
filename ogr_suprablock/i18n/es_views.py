@@ -183,6 +183,18 @@ ES: dict[str, str] = {
         "Este bloque tiene 1 bulón: su lista solo se guarda para el bloque crítico cuando los bloques de la rotura "
         "llevan más de {most}; activo {active}, pasivo {passive}",
     "Joint {number}": "Junta {number}",
+    # review R02-21: a joint by its set and its number in it, and the columns of each
+    "{set}: Joint {number}": "{set}: Junta {number}",
+    "{set}: Joint {joint} (ID {id})": "{set}: Junta {joint} (ID {id})",
+    "{joint} in the list of joints of the project": "{joint} en la lista de juntas del proyecto",
+    "Joint 1 Set": "Familia de la junta 1",
+    "Joint 1 Number in Set": "N.º de la junta 1 en su familia",
+    "Joint 2 Set": "Familia de la junta 2",
+    "Joint 2 Number in Set": "N.º de la junta 2 en su familia",
+    "Joint Set": "Familia de la junta",
+    "Joint Number in Set": "N.º de la junta en su familia",
+    "{analysis}, {joint}": "{analysis}, {joint}",
+    "Viewing: {analysis}, {joint}": "Viendo: {analysis}, {joint}",
     "Basal joint {number}": "Junta basal {number}",
     "Yes": "Sí",
     "No": "No",

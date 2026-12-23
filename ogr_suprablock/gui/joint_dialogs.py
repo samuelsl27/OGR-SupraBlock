@@ -291,6 +291,9 @@ class JointOrientationsEditor(QWidget):
                  "import": tr("Import…")}
         for key, action in self.actions_by_key.items():
             action.setText(texts[key])
+        # review R02-21, RF-3: without the colon of OGR-CoreBlock, which read as the label of the list beside it (asked
+        # of OGR-CoreBlock on 2026-12-23; this line goes when its text changes)
+        self.table.actions()["assign_property"].setText(tr("Assign to selected rows"))
         self.details_button.setText(tr("Show what is not tried"))
         self.details.setHeaderLabels([tr("Failure"), tr("Joints"), tr("Why it is not tried")])
 

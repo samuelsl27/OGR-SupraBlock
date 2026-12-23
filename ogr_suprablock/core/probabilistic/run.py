@@ -56,9 +56,9 @@ def chosen_seed(project):
 
 
 def _context(project) -> dict:
-    from ogr_suprablock.core.views.columns import context
+    from ogr_suprablock.core.views.columns import slope_context
 
-    return context(project)
+    return slope_context(project)
 
 
 def tried(data: Mapping, analysis: str) -> int:
