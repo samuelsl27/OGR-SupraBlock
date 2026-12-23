@@ -28,8 +28,10 @@ from ogr_ui.i18n import current_language, set_language, tr
 from ogr_ui.user_prefs import Preferences
 
 import ogr_suprablock
+from ogr_suprablock.api import units
 from ogr_suprablock.api.ops import call
 from ogr_suprablock.api.workspace import Workspace
+from ogr_suprablock.core import examples
 from ogr_suprablock.core.messages import ProjectError, say
 from ogr_suprablock.gui import questions, window_places
 from ogr_suprablock.gui.app_icon import app_icon
@@ -297,6 +299,22 @@ class SupraBlockApp:
             self.add_recent(path)
             shown.append(window)
         return shown
+
+    def open_example(self, key: str, parent=None) -> MainWindow | None:
+        """R02-22, RF-3, RF-4: an example model as a new project without a file, in its window and in the language of
+        the window. It is not a file of the user: it is not in the recent ones."""
+
+        try:
+            english = examples.texts(examples.load(key, units.UNIT_KEYS))
+            summary = call(self.workspace, "example_open", key=key, compute=False, texts={t: tr(t) for t in english if t})
+        except ProjectError as error:
+            questions.tell_error(parent, tr("Open Example"), text_of(error.said))
+            return None
+        window = self._show(summary["project_id"])
+        window.changed()
+        window.statusBar().showMessage(
+            tr("An example: File > Project Summary says what it is and its published result"), 15000)
+        return window
 
     def open_recent(self, path: str, parent: MainWindow) -> None:
         if not Path(path).is_file():

@@ -152,6 +152,8 @@ class MainWindow(QMainWindow):
         document = self.document
         if document.path is not None:
             return document.path.name
+        if document.name:  # an example (R02-22, RF-3)
+            return document.name
         return tr("Project {number}").format(number=self.project_id.lstrip("p"))
 
     # -------------------------------------------------------- building
@@ -195,6 +197,7 @@ class MainWindow(QMainWindow):
                 self.recent_menu = menu.addMenu(tr("Open Recent"))
                 self.recent_menu.aboutToShow.connect(self._fill_recent)
                 self._fill_recent()
+                self._build_examples(menu)
         self.menus["window"].aboutToShow.connect(self._fill_window_menu)
         self._fill_window_menu()
         # spec 010, B7: the orders of the 3D view in view, in the menu «View» (those of its context menu)
@@ -783,6 +786,21 @@ class MainWindow(QMainWindow):
             action.setStatusTip(path)
             action.setData(path)
             action.triggered.connect(lambda _=False, p=path: self.app.open_recent(p, self))
+
+    def _build_examples(self, menu: QMenu) -> None:
+        """R02-22, RF-1: the example models by failure; the status bar says what was published of each, and where."""
+
+        self.examples_menu = menu.addMenu(tr("Open Example"))
+        self.examples_menu.setObjectName("menu_examples")
+        failure = None
+        for example in call(self.app.workspace, "example_list")["examples"]:
+            if failure not in (None, example["failure"]):
+                self.examples_menu.addSeparator()
+            failure = example["failure"]
+            action = self.examples_menu.addAction(tr(example["title"]))
+            action.setStatusTip(" ".join(tr(example[k]) for k in ("published", "source") if example[k]))
+            action.setData(example["key"])
+            action.triggered.connect(lambda _=False, key=example["key"]: self.app.open_example(key, self))
 
     # -------------------------------------------------------- Edit (RF-18)
 

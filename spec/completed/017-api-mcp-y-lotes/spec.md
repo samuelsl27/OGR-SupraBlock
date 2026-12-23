@@ -7,6 +7,9 @@
 >
 > **Hecha (2026-12-13).** Validada (`tasks.md`, «Validación»): T1–T14 hechas; la propietaria dio el OK a las capturas
 > para cerrarla y pasarla a `spec/completed/`.
+>
+> **Cambiada por R02-22 (2026-12-23)**: dos operaciones más en RF-2, `example_list` y `example_open`, con sus
+> herramientas: listan y abren los modelos de ejemplo instalados.
 
 ## Dependencias
 

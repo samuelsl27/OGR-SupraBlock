@@ -24,8 +24,8 @@ ADDED = {"settings_set": ("barton_bandis_limit", "bolt_tension_only"), "chart_cu
          # R02-13: the distributions of the pressures and of the seismic coefficients
          "pressure_loads_set": ("distributions",), "seismic_load_set": ("distributions",)}
 #: the tools a later change added (R01-35: the critical tension crack of a planar block; R02-12: the bolts of a block and
-#: their export); the rest stay as they were
-NEW_TOOLS = ("critical_crack", "block_bolts", "block_bolts_export")
+#: their export; R02-22: the example models); the rest stay as they were
+NEW_TOOLS = ("critical_crack", "block_bolts", "block_bolts_export", "example_list", "example_open")
 #: the arguments whose schema a later change rewrote, and whether it rewrote the description of the tool, by its name
 #: (R01-13: the cumulative plot is drawn at every value by default, its intervals, ``bins``, are optional; the scatter
 #: and the cumulative plots say the range of the factor of safety they show at first; R01-25: the pressures and the point

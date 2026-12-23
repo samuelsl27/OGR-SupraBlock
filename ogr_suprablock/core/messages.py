@@ -45,6 +45,7 @@ MESSAGES: dict[str, str] = {
     "file.automatic_length_units": "The slope length is automatic: the planar failure and the toppling are now "
                                    "computed with {length} of slope, 25 in the unit of length of the project, no "
                                    "longer with {old}; the results saved are computed again",
+    "example.unknown": "There is no example «{key}»; there are: {keys}",  # R02-22, RF-5
     "file.cannot_read": "{name} cannot be opened: {reason}",
     "file.cannot_write": "{name} cannot be saved: {reason}",
     "file.changed_on_disk": "{name} has changed on disk since it was opened or saved",

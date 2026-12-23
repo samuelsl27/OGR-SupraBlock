@@ -95,6 +95,9 @@ instantánea de lo que imprime hoy el código.
   dice por qué.
 - Con varias familias, un resultado nombra cada junta por su familia y su número
   en ella («Set 4: Junta 44»), como el panel de juntas.
+- **Modelos de ejemplo** (*Archivo → «Abrir ejemplo»*): siete casos publicados de
+  las tres roturas, uno de ellos probabilístico, con su resultado publicado y su
+  fuente en el resumen del proyecto.
 - **Importación** de juntas de una tabla CSV (buzamiento y dirección, rumbo y
   buzamiento, o el polo) o del proyecto de un programa de redes
   estereográficas, contando polos, familias y planos repetidos y diciendo qué

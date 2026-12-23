@@ -13,6 +13,8 @@
 > en inglés según Windows, para todos los usuarios o solo para el actual, los
 > proyectos vinculados al programa, la imagen del programa en los asistentes y
 > la licencia de WiX v7 aceptada (el proyecto no genera ingresos).
+> **Cambiada por R02-22 (2026-12-23)**: los modelos de ejemplo van en el `.zip` y en los dos instaladores, y la
+> autocomprobación (RF-5) los abre todos y calcula uno publicado.
 
 ## Dependencias
 

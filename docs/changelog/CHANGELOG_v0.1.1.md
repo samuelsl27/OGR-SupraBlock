@@ -82,6 +82,12 @@ Not released yet: these notes grow with each change until the release.
   «Scaled By»…), with «Joint 9» before «Joint 83». Before, it gave an error.
 - The button that gives a joint property to the chosen rows says «Assign to
   selected rows», without the colon that made it look like a label.
+- **Example models** (review R02-22). *File → «Open Example»* opens seven
+  published cases: three planar failures (one with bolts and an earthquake, one
+  probabilistic), two wedges and two topplings. Each opens as a new project, in
+  the language of the window, and its project summary says what it is, how it was
+  built, its published result, the program's and the source. The API and the MCP
+  server list and open them (`example_list`, `example_open`).
 - The statistics row of the joint orientations is always in its place, grey with
   its reason in a deterministic analysis; and the bolt efficiency methods have
   their names in Spanish.
@@ -174,6 +180,12 @@ Not released yet: these notes grow with each change until the release.
   «Escalado por»…), con «Junta 9» antes que «Junta 83». Antes daba un error.
 - El botón que da una propiedad de junta a las filas elegidas dice «Asignar a las
   filas seleccionadas», sin los dos puntos que lo hacían parecer un rótulo.
+- **Modelos de ejemplo** (revisión R02-22). *Archivo → «Abrir ejemplo»* abre siete
+  casos publicados: tres roturas planas (una con bulones y sismo, otra
+  probabilística), dos cuñas y dos vuelcos. Cada uno se abre como proyecto nuevo,
+  en el idioma de la ventana, y su resumen del proyecto dice qué es, cómo se ha
+  montado, el resultado publicado, el del programa y la fuente. La API y el
+  servidor MCP los listan y los abren (`example_list`, `example_open`).
 - La fila de la estadística de las orientaciones está siempre en su sitio, en
   gris con su motivo en un análisis determinista; y los métodos de eficiencia de
   los bulones tienen su nombre en español.

@@ -92,6 +92,9 @@ prints today.
   (*Results → «See what is not tested»*).
 - With several sets, a result names each joint by its set and its number in it
   («Set 4: Joint 44»), as the panel of joints does.
+- **Example models** (*File → «Open Example»*): seven published cases of the three
+  failures, one of them probabilistic, with their published result and its
+  source in the project summary.
 - **Import** of joints from a CSV table (dip and dip direction, strike and dip,
   or the pole) or from a stereonet program's project, with the count of poles,
   sets and repeated planes and what was left out.
