@@ -79,7 +79,11 @@ quantity, units|project_id, to='units'|'internal')` converts when you need it.
   `spot_bolts_set`, `shotcrete_set`). A bolt property in use takes distributions of the parameters of its type
   (`statistics.distributions`: `tensile_capacity`, `plate_capacity`, `anchor_capacity`, `bond_strength`,
   `bonded_length`, `shear_capacity`), which reach all its bolts; they are also variables of `sensitivity_run`
-  (`bolt.<key>.<parameter>`). A set or a property given without them keeps the ones it had.
+  (`bolt.<key>.<parameter>`). The pressures and the seismic coefficients take `distributions` in their operation
+  (`slope_face.pressure`, `upper_face.pressure`; `seismic.horizontal`, `seismic.vertical`, `seismic.coefficient`), and
+  the magnitude of a point load its `distribution`. The pressures, the point loads, the shotcrete and the length and
+  spacings of each bolt pattern are variables of `sensitivity_run` too (`sensitivity_variables` gives the keys). A set
+  or a property given without its distributions keeps the ones it had.
 * Analyses: `settings_set` (failures, design factor of safety and standard, wedge shape, planar orientation
   definition, toppling block generation and model, probabilistic analysis and its samples), `mode_filter_set`
   (with `minimum`: a minimum volume in m3 and weight in kN, `{"weight": {"active": true, "value": 1}}`; the wedges and

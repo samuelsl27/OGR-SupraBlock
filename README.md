@@ -161,13 +161,15 @@ contours can be drawn over the block faces.
 
 ### Sensitivity, probabilistic and bench design
 
-- **Sensitivity**: a datum of the slope, the joints, the water or the bolt
-  properties swept over a range, for the critical block or a chosen
+- **Sensitivity**: a datum of the slope, the joints, the water, the loads
+  (pressure on each face, point loads, seismic coefficients) or the support
+  (bolt properties, shotcrete, length and spacings of each pattern) swept over
+  a range, for the critical block or a chosen
   one; each curve marks its lowest point and the value at which the design
   factor of safety is reached.
 - **Probabilistic analysis**: random variables for orientations (Fisher or by
-  dip and dip direction), strength, unit weight, water, toppling spacing and
-  bolt capacities; Latin hypercube or Monte Carlo sampling with a
+  dip and dip direction), strength, unit weight, water, pressures, point loads,
+  seismic coefficients, toppling spacing and bolt capacities; Latin hypercube or Monte Carlo sampling with a
   fixed or random seed, in parallel processes; probability of failure (and of
   not reaching the design factor of safety), reliability index, the block of
   mean FS, and the samples as a table.
@@ -336,8 +338,7 @@ first one gives a factor of safety **on the unsafe side**.
 | **Block-flexure toppling** (spec 018) | It uses the resisting moment of the reference, calibrated, documented as such; the specification stays open until the full paper of Aydan et al. (1989) is checked | Treat it as calibrated, not as independent |
 | **Optimization of bolt patterns** | Correct; with thousands of wedges, under a minute per search | — |
 
-Not there yet (planned as specifications): loads and support as random
-variables, ponded water entering the joints, random shear strength, importing
+Not there yet (planned as specifications): ponded water entering the joints, random shear strength, importing
 joints from older versions of the stereonet program, viewing a block from a
 chart and example models.
 

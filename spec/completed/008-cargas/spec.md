@@ -10,6 +10,9 @@
 > su dirección e inmersión); el diálogo del sismo enseña solo los campos de la forma elegida, sin cambiar de tamaño
 > (RF-7); y la carga que la norma de diseño anula (coeficiente parcial 0) se avisa junto a los resultados y en su
 > diálogo (RF-15).
+> **Cambiada por R02-13 (2026-12-23)**: la presión de cada cara y los coeficientes sísmicos
+> toman distribución en un análisis probabilístico (`distributions` en `pressure_loads_set` y `seismic_load_set`), y
+> las presiones y la magnitud de cada carga puntual son variables de sensibilidad (formato 24).
 
 ## Dependencias
 

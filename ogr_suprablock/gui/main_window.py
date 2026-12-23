@@ -1048,14 +1048,16 @@ class MainWindow(QMainWindow):
 
         standard = self.document.project.section("settings").design_standard
         self._open_loads(lambda got, units: PressureEditor(got["loads"], units, got["design"],
-                                                           normals=got.get("normal_directions"), standard=standard),
+                                                           normals=got.get("normal_directions"), standard=standard,
+                                                           probabilistic=self.probabilistic()),
                          lambda: tr("Pressure Loading"), "pressure_loads_set")
 
     def do_seismic_load(self) -> None:
         from ogr_suprablock.gui.load_dialogs import SeismicEditor
 
-        self._open_loads(lambda got, units: SeismicEditor(got["loads"], units), lambda: tr("Seismic Loading"),
-                         "seismic_load_set")
+        self._open_loads(lambda got, units: SeismicEditor(got["loads"], units,
+                                                          probabilistic=self.probabilistic()),
+                         lambda: tr("Seismic Loading"), "seismic_load_set")
 
     def do_point_loads(self) -> None:
         from ogr_suprablock.gui.load_dialogs import PointLoadsEditor

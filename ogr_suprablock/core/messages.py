@@ -235,6 +235,12 @@ MESSAGES: dict[str, str] = {
     "sensitivity.seismic_horizontal": "Horizontal seismic coefficient",
     "sensitivity.seismic_vertical": "Vertical seismic coefficient",
     "sensitivity.seismic_coefficient": "Seismic coefficient",
+    # R02-13, RF-1 to RF-1c: the loads, the shotcrete and the bolt patterns
+    "sensitivity.slope_pressure": "Pressure on the slope face",
+    "sensitivity.upper_pressure": "Pressure on the upper face",
+    "sensitivity.shotcrete_thickness": "Shotcrete thickness",
+    "sensitivity.shotcrete_strength": "Shotcrete shear strength",
+    "sensitivity.pattern": "Bolt pattern {number} · {what}",
     "sensitivity.application": "Point of application of a sliding block",
     # spec 018, RF-15: the block flexure toppling
     "sensitivity.application_shearing": "Point of application of a shearing block",

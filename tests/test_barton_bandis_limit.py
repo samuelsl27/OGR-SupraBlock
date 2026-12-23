@@ -63,13 +63,13 @@ def test_every_earlier_file_opens_with_the_limit():
 
     from ogr_suprablock.core.project import fileformat
 
-    assert fileformat.CURRENT_VERSION == 23
+    assert fileformat.CURRENT_VERSION == 24
     with analyses():  # the samples were written with no analysis registered
         for version in range(1, 17):
             loaded = fileformat.from_bytes((DATA / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
             assert loaded.converted_from == version, version
             assert loaded.project.section("settings").barton_bandis_limit is True, version
-        current = (DATA / "format_v23.ogrsb").read_bytes()
+        current = (DATA / "format_v24.ogrsb").read_bytes()
         assert fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
         sixteen = fileformat.from_bytes((DATA / "format_v16.ogrsb").read_bytes(), UNIT_KEYS)
         assert fileformat.to_bytes(sixteen.project, sixteen.results, "0.0.0", "0.0.0") == current

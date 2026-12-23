@@ -46,6 +46,14 @@ def _oriented(part: Mapping[str, Any]) -> dict:
     return part
 
 
+def _distributions(workspace: Workspace, project_id: str, given: Mapping[str, Any]) -> dict:
+    """The distributions of the loads with those ``given`` by their key (spec 012, RF-2; R02-13)."""
+
+    from ogr_suprablock.api.ops.slope import merged_distributions
+
+    return merged_distributions(LOADS.write(workspace.get(project_id).project.section("loads"))["distributions"], given)
+
+
 def _change(workspace: Workspace, project_id: str, step: str, changes: Mapping[str, Any],
             compute: bool | None) -> dict:
     document = workspace.get(project_id)
@@ -57,29 +65,38 @@ def _change(workspace: Workspace, project_id: str, step: str, changes: Mapping[s
 
 
 def pressure_loads_set(workspace: Workspace, project_id: str, slope_face: Mapping[str, Any] | None = None,
-                       upper_face: Mapping[str, Any] | None = None, compute: bool | None = None) -> dict:
+                       upper_face: Mapping[str, Any] | None = None, compute: bool | None = None,
+                       distributions: Mapping[str, Any] | None = None) -> dict:
     """«Loading > Pressure…» (RF-4, RF-5, RF-15): the pressure on the slope face and on the upper face, each in part
     (``apply``, ``orientation``, ``trend``, ``plunge``, ``pressure``, ``model``, ``action``, ``effect``), as one step
     «Pressure loads». ``orientation`` is ``normal`` (to the face, towards the rock; review R01-25) or ``trend_plunge``;
-    a part with a trend or a plunge and no orientation is by trend and plunge."""
+    a part with a trend or a plunge and no orientation is by trend and plunge. ``distributions``: those of the
+    pressures, ``{"slope_face.pressure": distribution or None, "upper_face.pressure": …}`` (R02-13, RF-2)."""
 
     given = {face: _oriented(part) if isinstance(part, Mapping) else part
              for face, part in (("slope_face", slope_face), ("upper_face", upper_face)) if part is not None}
-    return _change(workspace, project_id, PRESSURE_STEP, {"pressure": given}, compute)
+    changes: dict[str, Any] = {"pressure": given}
+    if distributions is not None:
+        changes["distributions"] = _distributions(workspace, project_id, distributions)
+    return _change(workspace, project_id, PRESSURE_STEP, changes, compute)
 
 
 def seismic_load_set(workspace: Workspace, project_id: str, direction: str | None = None,
                      horizontal: float | None = None, vertical: float | None = None, coefficient: float | None = None,
                      trend: float | None = None, plunge: float | None = None, vector: Sequence[float] | None = None,
-                     compute: bool | None = None) -> dict:
+                     compute: bool | None = None, distributions: Mapping[str, Any] | None = None) -> dict:
     """«Loading > Seismic…» (RF-7 to RF-10): the way of the direction (``slope``, ``trend_plunge``, ``vector``), the
     horizontal and vertical coefficients of the first, the coefficient and the trend and plunge or the vector (east,
-    north, up) of the others; one step «Seismic load»."""
+    north, up) of the others; one step «Seismic load». ``distributions``: those of the coefficients,
+    ``{"seismic.horizontal": distribution or None, "seismic.vertical": …, "seismic.coefficient": …}``; only those of the
+    way chosen are sampled (R02-13, RF-2)."""
 
     given = {"direction": direction, "horizontal": horizontal, "vertical": vertical, "coefficient": coefficient,
              "trend": trend, "plunge": plunge, "vector": list(vector) if vector is not None else None}
-    return _change(workspace, project_id, SEISMIC_STEP, {"seismic": {k: v for k, v in given.items() if v is not None}},
-                   compute)
+    changes: dict[str, Any] = {"seismic": {k: v for k, v in given.items() if v is not None}}
+    if distributions is not None:
+        changes["distributions"] = _distributions(workspace, project_id, distributions)
+    return _change(workspace, project_id, SEISMIC_STEP, changes, compute)
 
 
 def point_loads_set(workspace: Workspace, project_id: str, loads: Sequence[Mapping[str, Any]],
@@ -105,11 +122,8 @@ def force_application_set(workspace: Workspace, project_id: str, sliding: float 
     ratios not given keep their value; one step «Point of force application».
     ``distributions``: those of the ratios, ``{"application.sliding": distribution or None, …}`` (spec 012, RF-2)."""
 
-    from ogr_suprablock.api.ops.slope import merged_distributions
-
     ratios = {k: v for k, v in (("sliding", sliding), ("shearing", shearing), ("flexural", flexural)) if v is not None}
     changes: dict[str, Any] = {"application": ratios}
     if distributions is not None:
-        current = LOADS.write(workspace.get(project_id).project.section("loads"))["distributions"]
-        changes["distributions"] = merged_distributions(current, distributions)
+        changes["distributions"] = _distributions(workspace, project_id, distributions)
     return _change(workspace, project_id, APPLICATION_STEP, changes, compute)

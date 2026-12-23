@@ -171,6 +171,22 @@ def with_bolt_value(support: "Support", key: str, what: str, value: float) -> "S
     return replace(support, bolt_properties=tuple(properties))
 
 
+def with_support_value(support: "Support", key: str, value: float) -> "Support":
+    """``support`` with the datum of the sensitivity variable ``key`` at ``value`` (R02-13, RF-1b, RF-1c):
+    ``bolt.<property>.<parameter>``, ``support.shotcrete.<field>`` or ``support.patterns.<i>.<field>`` (from 0)."""
+
+    parts = key.split(".")
+    if parts[0] == "bolt":
+        return with_bolt_value(support, parts[1], parts[2], value)
+    if parts[1] == "shotcrete":
+        return replace(support, shotcrete=replace(support.shotcrete, **{parts[2]: float(value)}))
+    if parts[1] == "patterns":
+        patterns = list(support.patterns)
+        patterns[int(parts[2])] = replace(patterns[int(parts[2])], **{parts[3]: float(value)})
+        return replace(support, patterns=tuple(patterns))
+    raise KeyError(key)
+
+
 def default_property() -> BoltProperty:
     return BoltProperty(FIRST_KEY, "Bolt property 1", FIRST_COLOUR)
 

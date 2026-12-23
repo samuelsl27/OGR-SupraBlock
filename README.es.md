@@ -171,13 +171,16 @@ Los contornos de presión se pueden dibujar sobre las caras de los bloques.
 
 ### Sensibilidad, probabilístico y diseño de banco
 
-- **Sensibilidad**: un dato del talud, de las juntas, del agua o de las
-  propiedades de bulón barrido en un rango, para el bloque crítico o uno
+- **Sensibilidad**: un dato del talud, de las juntas, del agua, de las cargas
+  (presión en cada cara, cargas puntuales, coeficientes sísmicos) o del
+  sostenimiento (propiedades de bulón, gunita, longitud y espaciados de cada
+  malla) barrido en un rango, para el bloque crítico o uno
   elegido; cada curva marca su punto más bajo y el valor con el que se alcanza
   el factor de seguridad de diseño.
 - **Análisis probabilístico**: variables aleatorias para las orientaciones
   (Fisher o por buzamiento y dirección), la resistencia, el peso específico, el
-  agua, el espaciado del vuelco y las capacidades de los bulones; muestreo por
+  agua, las presiones, las cargas puntuales, los coeficientes sísmicos, el
+  espaciado del vuelco y las capacidades de los bulones; muestreo por
   hipercubo latino o Monte Carlo con semilla fija o aleatoria, en procesos
   paralelos; probabilidad de rotura (y de no alcanzar el FS de diseño), índice
   de fiabilidad, el bloque de FS medio y las muestras en una tabla.
@@ -351,7 +354,7 @@ El primero da un factor de seguridad **del lado inseguro**.
 | **Vuelco por flexión** (spec 018) | Usa el momento resistente de la referencia, calibrado y documentado como tal; la especificación sigue abierta hasta contrastar el artículo completo de Aydan et al. (1989) | Tomarlo como calibrado, no como independiente |
 | **Optimización de mallas de bulones** | Correcta; con miles de cuñas, menos de un minuto por búsqueda | — |
 
-Aún no está (previsto como especificaciones): cargas y sostenimiento como variables aleatorias, el agua embalsada
+Aún no está (previsto como especificaciones): el agua embalsada
 que entra por las juntas, la resistencia a corte aleatoria, importar juntas
 de versiones antiguas del programa de redes estereográficas, ver un bloque
 desde una gráfica y modelos de ejemplo.

@@ -17,6 +17,10 @@ A **variable** has a stable key, written in the project file (RF-15):
 - ``base.<n>.<what>``: the property of the base of toppling of the set of joint ``n`` (spec 006);
 - ``water.<group>.<field>`` and ``loads.<group>.<field>``: the water of spec 007 and the seismic load and the point
   of application of spec 008;
+- ``loads.<face>.pressure`` and ``loads.point_loads.<i>.magnitude`` (i from 0, the key of the probabilistic analysis):
+  the pressure of a face it is applied to and the magnitude of a point load (R02-13, RF-1);
+- ``support.shotcrete.<field>`` and ``support.patterns.<i>.<field>``: the thickness and the strength of the shotcrete
+  applied, which does not act on the toppling, and the length and the spacings of a bolt pattern (R02-13, RF-1b, RF-1c);
 - ``bolt.<key>.<parameter>``: a parameter of the bolt property ``key`` that some pattern or spot bolt uses (review
   R01-31, RF-2: those ``bolt_variables`` of ``core.support.model`` gives). Unlike a joint property, the value reaches
   **every bolt of that property**: a bolt is not of a block, and the program of reference sums all the bolts of it.
@@ -72,9 +76,12 @@ BOLT_PARAMETER_NAMES: dict[str, str] = {
     "shear_capacity": Term("shear capacity"),
 }
 SIMPLE_FORCE = Term("force")
+#: the data of a bolt pattern that are variables (R02-13, RF-1c)
+PATTERN_NAMES: dict[str, Term] = {"length": Term("length"), "horizontal_spacing": Term("horizontal spacing"),
+                                  "vertical_spacing": Term("vertical spacing")}
 TERMS: tuple[str, ...] = tuple(v for v in PARAMETER_NAMES.values() if isinstance(v, Term)) + (
     Term("dip"), Term("dip direction"), Term("waviness"), Term("water pressure"), Term("spacing")) + tuple(
-    BOLT_PARAMETER_NAMES.values()) + (SIMPLE_FORCE,)
+    BOLT_PARAMETER_NAMES.values()) + (SIMPLE_FORCE,) + tuple(PATTERN_NAMES.values())
 
 
 def bolt_parameter_name(prop, key: str) -> Term:
@@ -241,8 +248,8 @@ def _basal_variables(joints: Joints, row: int, custom: bool) -> list[Variable]:
 
 def variables(project, block: Block) -> tuple[Variable, ...]:
     """Every variable of ``block`` in ``project``, in the order of RF-4 and RF-5: the slope face, the upper face, the
-    base of toppling, the joints of the block, the tension crack, the water, the seismic load, the point of application
-    and the unit weight."""
+    base of toppling, the joints of the block, the tension crack, the water, the seismic load, the pressures and the
+    point loads, the point of application, the unit weight and the support."""
 
     slope = project.section("slope")
     joints = project.section("joints")
@@ -279,7 +286,36 @@ def variables(project, block: Block) -> tuple[Variable, ...]:
         out += [_slope_variable(slope, "material", name, f"sensitivity.{name}")
                 for name in ("rock_friction_angle", "rock_cohesion", "rock_tensile_strength")]
     out += bolt_sensitivity_variables(project.section("support"))  # review R01-31, RF-2: the support goes last
+    out += _support_variables(project, toppling)
     return tuple(out)
+
+
+def _support_variables(project, toppling: bool) -> list[Variable]:
+    """The thickness and the strength of the shotcrete applied (not in the toppling: spec 009, RF-12) and the length and
+    the spacings of each bolt pattern (R02-13, RF-1b, RF-1c). A spacing the optimization finds is a result, not a datum:
+    it is no variable (RF-1d); the least one is that of the optimization (RF-1e)."""
+
+    from ogr_suprablock.core.support import model as support_model
+    from ogr_suprablock.core.support.optimize import least_spacing
+
+    support = project.section("support")
+    out = []
+    if support.shotcrete.apply and not toppling:
+        for name in ("thickness", "strength"):
+            found = support_model.field_of("shotcrete", name)
+            out.append(Variable(f"support.shotcrete.{name}", say(f"sensitivity.shotcrete_{name}"), found.quantity,
+                                float(getattr(support.shotcrete, name)), found.rule))
+    for index, pattern in enumerate(support.patterns):
+        for name, what in PATTERN_NAMES.items():
+            found = support_model.field_of("pattern", name)
+            rule = found.rule
+            if name != "length":
+                if support.optimized() is not None:
+                    continue
+                rule = Rule(least_spacing(project, pattern.face), rule.high, True, rule.include_high)
+            out.append(Variable(f"support.patterns.{index}.{name}", say("sensitivity.pattern", number=index + 1, what=what),
+                                found.quantity, float(getattr(pattern, name)), rule))
+    return out
 
 
 def bolt_sensitivity_variables(support) -> list[Variable]:
@@ -337,6 +373,14 @@ def _load_variables(loads, toppling: bool, flexure: bool = False) -> list[Variab
                     _load(loads, "seismic", "vertical", "sensitivity.seismic_vertical")]
         else:
             out.append(_load(loads, "seismic", "coefficient", "sensitivity.seismic_coefficient"))
+    for face, pressure in loads.pressures():  # R02-13, RF-1: ticked, also with 0 kPa
+        found = loads_model.field_of("pressure", "pressure")
+        code = "sensitivity.slope_pressure" if face == loads_model.SLOPE_FACE else "sensitivity.upper_pressure"
+        out.append(Variable(f"loads.{face}.pressure", say(code), found.quantity, float(pressure.pressure), found.rule))
+    for index, load in enumerate(loads.point_loads):
+        found = loads_model.field_of("point_load", "magnitude")
+        out.append(Variable(f"loads.point_loads.{index}.magnitude", say("probabilistic.point_load", number=index + 1),
+                            found.quantity, float(load.magnitude), found.rule))
     if flexure:  # spec 018, RF-15; R01-41, RF-5: the sliding ratio too, which the block toppling does not use
         out += [_load(loads, "application", "sliding", "sensitivity.application"),
                 _load(loads, "application", "shearing", "sensitivity.application_shearing"),
@@ -422,6 +466,11 @@ def apply(project, key: str, value: float):
 
     parts = key.split(".")
     head = parts[0]
+    if parts[:2] == ["loads", "point_loads"]:  # R02-13, RF-1
+        loads = project.section("loads")
+        points = list(loads.point_loads)
+        points[int(parts[2])] = replace(points[int(parts[2])], magnitude=float(value))
+        return project.with_section("loads", replace(loads, point_loads=tuple(points)))
     if head in ("slope", "water", "loads"):
         _, group, name = parts
         section = project.section(head)
@@ -431,18 +480,18 @@ def apply(project, key: str, value: float):
         _, where, what = parts
         joints = _joints_with(project.section("joints"), head, int(where), what, float(value))
         return project.with_section("joints", joints)
-    if head == "bolt":  # review R01-31, RF-2: every bolt of the property
-        from ogr_suprablock.core.support.model import with_bolt_value
+    if head in ("bolt", "support"):  # review R01-31, RF-2: every bolt of the property; R02-13
+        from ogr_suprablock.core.support.model import with_support_value
 
-        _, prop, what = parts
-        return project.with_section("support", with_bolt_value(project.section("support"), prop, what, value))
+        return project.with_section("support", with_support_value(project.section("support"), key, value))
     raise KeyError(key)
 
 
 # ------------------------------------------------------------ the range proposed (RF-6)
 
 #: the half width of the range proposed around a value of 0, by quantity (RF-6)
-_AROUND_ZERO = {"stress": (0.0, 10.0), "coordinate": (-5.0, 5.0), "length": (0.0, 5.0), "": (0.0, 0.1)}
+_AROUND_ZERO = {"stress": (0.0, 10.0), "coordinate": (-5.0, 5.0), "length": (0.0, 5.0), "": (0.0, 0.1),
+                "force": (0.0, 100.0)}  # R02-13: a new point load has 0 kN
 
 
 def clip(value: float, rule: Rule) -> float:

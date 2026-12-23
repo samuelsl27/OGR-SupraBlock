@@ -8,7 +8,8 @@ datum is bad) by «Loading»:
 - :class:`PressureEditor`: the pressure on the slope face and on the upper face, each with its box and the
   orientation of its force, normal to the face (review R01-25, RF-1, RF-4: the trend and plunge it uses shown off) or
   by trend and plunge;
-- :class:`SeismicEditor`: the way of the direction of the seismic load and its data;
+- :class:`SeismicEditor`: the way of the direction of the seismic load and its data; both with the buttons of the
+  distributions of the pressures and of the coefficients in a probabilistic analysis (R02-13, RF-3);
 - :class:`PointLoadsEditor`: the table of the point loads, with rows added one or several at a time, copied, pasted and
   deleted;
 - :class:`ForceApplicationEditor`: the ratio of the point of application of a sliding block in the toppling.
@@ -150,6 +151,37 @@ class _Editor(QWidget):
         super().__init__(parent)
         self.boxes: dict[str, ValueBox] = {}
         self.labels: dict[str, str] = {}
+        #: the buttons of the distributions, by the key of the datum in ``loads.distributions`` (R02-13, RF-3)
+        self.distributions: dict = {}
+
+    def _random_number(self, form: QFormLayout, key: str, group: str, name: str, label: str, value: float,
+                       datum: str, probabilistic: bool) -> ValueBox:
+        """A number of ``form`` that takes a distribution, that of ``datum``: with its button beside it when
+        ``probabilistic`` (spec 012, RF-2; R02-13, RF-3)."""
+
+        box = self._number(form, key, group, name, label, value, in_form=not probabilistic)
+        if probabilistic:
+            from ogr_suprablock.core.probabilistic.distribution import of
+            from ogr_suprablock.gui.probabilistic.distribution import beside
+
+            row, button = beside(box, datum, QUANTITIES[field_of(group, name).quantity], self.units,
+                                 of(self.loads.distributions, datum), lambda: label)
+            form.addRow(label, row)
+            other = self.distributions.setdefault(datum, button)
+            if other is not button:  # one datum shown in two pages: its two buttons say the same
+                button.changed.connect(lambda: other.set_distribution(button.distribution))
+                other.changed.connect(lambda: button.set_distribution(other.distribution))
+            button.changed.connect(self.changed)  # last: who listens reads what the buttons say
+        return box
+
+    def _with_distributions(self, values: dict) -> dict:
+        """``values`` with the distributions of the buttons; without buttons, those of the project stay."""
+
+        if self.distributions:
+            from ogr_suprablock.gui.probabilistic.distribution import written
+
+            values["distributions"] = written(self.distributions)
+        return values
 
     def _number(self, form: QFormLayout, key: str, group: str, name: str, label: str, value: float,
                 in_form: bool = True) -> ValueBox:
@@ -190,6 +222,8 @@ class _Editor(QWidget):
         self.units = units
         for box in self.boxes.values():
             box.set_units(units)
+        for button in self.distributions.values():
+            button.set_units(units)
 
 
 # ------------------------------------------------------------ the pressures (RF-4 to RF-6, RF-15)
@@ -205,7 +239,7 @@ class PressureEditor(_Editor):
     of the normal of each face that ``loads_get`` gives (review R01-25, RF-4)."""
 
     def __init__(self, loads: dict, units, design: bool = False, parent=None, normals: dict | None = None,
-                 standard=None) -> None:
+                 standard=None, probabilistic: bool = False) -> None:
         super().__init__(parent)
         self.units, self.design, self.standard = units, design, standard
         self.normals = normals or {}
@@ -237,7 +271,8 @@ class PressureEditor(_Editor):
             form.addRow(tr("Orientation"), orientation)
             self._number(form, _key(face, "trend"), "pressure", "trend", tr("Trend"), pressure.trend)
             self._number(form, _key(face, "plunge"), "pressure", "plunge", tr("Plunge"), pressure.plunge)
-            self._number(form, _key(face, "pressure"), "pressure", "pressure", tr("Pressure"), pressure.pressure)
+            self._random_number(form, _key(face, "pressure"), "pressure", "pressure", tr("Pressure"),
+                                pressure.pressure, _key(face, "pressure"), probabilistic)
             for name, values, names, label in (("model", MODELS, MODEL_NAMES, tr("Model")),
                                                ("action", ACTIONS, ACTION_NAMES, tr("Load action")),
                                                ("effect", EFFECTS, EFFECT_NAMES, tr("Load effect"))):
@@ -296,11 +331,16 @@ class PressureEditor(_Editor):
                 combo = self.choices[f"{face}.{name}"]
                 _enable(combo, on and self.design, no_standard_reason() if on else reason)
         if hasattr(self, "cancelled"):
-            show_cancelled(self.cancelled, self.standard, lambda: LOADS.merged(self.loads, {"pressure": self.values()},
+            show_cancelled(self.cancelled, self.standard, lambda: LOADS.merged(self.loads, {"pressure": self._faces()},
                                                                                "loads"))
 
     def values(self) -> dict:
-        """The pressures as ``pressure_loads_set`` takes them (internal units)."""
+        """What ``pressure_loads_set`` takes: the pressures and, in a probabilistic analysis, their distributions."""
+
+        return self._with_distributions(self._faces())
+
+    def _faces(self) -> dict:
+        """The pressure of each face (internal units)."""
 
         out = {}
         for face, box in self.apply.items():
@@ -315,7 +355,7 @@ class PressureEditor(_Editor):
         return out
 
     def invalid_reason(self) -> str:
-        return self._boxes_reason() or self._merged_reason({"pressure": self.values()})
+        return self._boxes_reason() or self._merged_reason({"pressure": self._faces()})
 
 
 # ------------------------------------------------------------ the seismic load (RF-7 to RF-10)
@@ -326,7 +366,7 @@ class SeismicEditor(_Editor):
     page of a stack, which is as high as its highest page: changing the way neither moves nor resizes the dialog
     (review R01-39)."""
 
-    def __init__(self, loads: dict, units, parent=None) -> None:
+    def __init__(self, loads: dict, units, parent=None, probabilistic: bool = False) -> None:
         super().__init__(parent)
         self.units = units
         self.loads = LOADS.read(loads, "loads")
@@ -348,16 +388,18 @@ class SeismicEditor(_Editor):
             forms[way] = QFormLayout(page)
             forms[way].setContentsMargins(0, 0, 0, 0)
             self.pages.addWidget(page)
-        self._number(forms[SLOPE], "horizontal", "seismic", "horizontal", tr("Horizontal coefficient"),
-                     seismic.horizontal)
-        self._number(forms[SLOPE], "vertical", "seismic", "vertical", tr("Vertical coefficient"), seismic.vertical)
+        self._random_number(forms[SLOPE], "horizontal", "seismic", "horizontal", tr("Horizontal coefficient"),
+                            seismic.horizontal, "seismic.horizontal", probabilistic)
+        self._random_number(forms[SLOPE], "vertical", "seismic", "vertical", tr("Vertical coefficient"),
+                            seismic.vertical, "seismic.vertical", probabilistic)
         # the coefficient of «trend / plunge» and that of «vector» are one datum, shown in both pages
-        self._number(forms[TREND_PLUNGE], "coefficient", "seismic", "coefficient", tr("Seismic coefficient"),
-                     seismic.coefficient)
+        self._random_number(forms[TREND_PLUNGE], "coefficient", "seismic", "coefficient", tr("Seismic coefficient"),
+                            seismic.coefficient, "seismic.coefficient", probabilistic)
         self._number(forms[TREND_PLUNGE], "trend", "seismic", "trend", tr("Trend"), seismic.trend)
         self._number(forms[TREND_PLUNGE], "plunge", "seismic", "plunge", tr("Plunge"), seismic.plunge)
-        self.vector_coefficient = self._number(forms[VECTOR], "vector_coefficient", "seismic", "coefficient",
-                                               tr("Seismic coefficient"), seismic.coefficient)
+        self.vector_coefficient = self._random_number(forms[VECTOR], "vector_coefficient", "seismic", "coefficient",
+                                                      tr("Seismic coefficient"), seismic.coefficient,
+                                                      "seismic.coefficient", probabilistic)
         for i, (key, label) in enumerate((("vector_x", tr("Vector east")), ("vector_y", tr("Vector north")),
                                           ("vector_z", tr("Vector up")))):
             self._number(forms[VECTOR], key, "seismic", "horizontal", label, seismic.vector[i])
@@ -393,8 +435,11 @@ class SeismicEditor(_Editor):
             box.setEnabled(page == way)
 
     def values(self) -> dict:
-        """The seismic load as ``seismic_load_set`` takes it."""
+        """What ``seismic_load_set`` takes: the seismic load and, in a probabilistic analysis, its distributions."""
 
+        return self._with_distributions(self._seismic())
+
+    def _seismic(self) -> dict:
         out = {"direction": self.direction.currentData()}
         for key in ("horizontal", "vertical", "coefficient", "trend", "plunge"):
             out[key] = self.boxes[key].internal_value()
@@ -402,7 +447,7 @@ class SeismicEditor(_Editor):
         return out
 
     def invalid_reason(self) -> str:
-        return self._boxes_reason() or self._merged_reason({"seismic": self.values()})
+        return self._boxes_reason() or self._merged_reason({"seismic": self._seismic()})
 
 
 # ------------------------------------------------------------ the point of application (RF-16)
@@ -425,7 +470,6 @@ class ForceApplicationEditor(_Editor):
         super().__init__(parent)
         self.units = units
         self.loads = LOADS.read(loads, "loads")
-        self.distributions: dict = {}
         self.flexure = flexure
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)

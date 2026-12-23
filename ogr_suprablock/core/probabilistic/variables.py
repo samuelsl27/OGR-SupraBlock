@@ -5,7 +5,8 @@ RF-9; plan, «El catálogo de variables», «El plan de muestreo del núcleo»).
 
 A **variable** is a datum of the model whose distribution varies and that the calculation uses: the slope, the water
 and the loads by the key of the datum (``slope.face.dip``, ``water.groundwater.hu``, ``loads.application.sliding``,
-``loads.point_loads.0.magnitude``); the parameters and the waviness of a joint property used by an included set
+``loads.point_loads.0.magnitude``, and since R02-13 ``loads.slope_face.pressure`` and ``loads.seismic.horizontal``); the
+parameters and the waviness of a joint property used by an included set
 (``property.p1.friction_angle``, ``property.p1.waviness``: a property's distribution reaches every joint that uses it,
 as the reference program's «Joint Property Statistics»); and the orientation of a joint of an included set, or of the
 basal set when the wedge has a basal joint (``orientation.f1.1``, ``orientation.basal.0``: the set's key and the row
@@ -63,6 +64,12 @@ NAMES: dict[str, tuple[str, str]] = {
     "water.groundwater.elevation": ("sensitivity.groundwater_elevation", "coordinate"),
     "water.groundwater.hu": ("sensitivity.hu", ""),
     "water.groundwater.percent": ("sensitivity.percent_filled", ""),  # review R01-30, RF-6
+    # R02-13, RF-2: the pressures and the seismic coefficients
+    "loads.slope_face.pressure": ("sensitivity.slope_pressure", "stress"),
+    "loads.upper_face.pressure": ("sensitivity.upper_pressure", "stress"),
+    "loads.seismic.horizontal": ("sensitivity.seismic_horizontal", ""),
+    "loads.seismic.vertical": ("sensitivity.seismic_vertical", ""),
+    "loads.seismic.coefficient": ("sensitivity.seismic_coefficient", ""),
     "loads.application.sliding": ("sensitivity.application", ""),
     # spec 018, RF-15: only with the block flexure toppling
     "loads.application.shearing": ("sensitivity.application_shearing", ""),
@@ -142,6 +149,22 @@ def _used_water(water, key: str) -> bool:
     return method in (ELEVATION, WATER_SURFACE, PERCENT_FILLED)  # groundwater.hu
 
 
+def _used_loads(loads, key: str) -> bool:
+    """R02-13, RF-2b: the pressure of a face ticked and the coefficients of the way of the direction chosen (a mean of 0
+    is one: the coefficient of a sample is not); the coefficient along a null vector gives no force."""
+
+    from ogr_suprablock.core.loads.model import SLOPE, VECTOR
+
+    group, name = key.split(".")
+    if name == "pressure":
+        return getattr(loads, group).apply
+    if group == "seismic":
+        if name != "coefficient":
+            return loads.seismic.direction == SLOPE
+        return loads.seismic.direction != SLOPE and (loads.seismic.direction != VECTOR or any(loads.seismic.vector))
+    return True
+
+
 #: the data of the slope the bench design gives itself (spec 013, RF-17): the dip of the face and the bench width
 SWEPT = ("face.dip", "upper_face.bench_width")
 
@@ -158,7 +181,7 @@ def _section_variables(project) -> list[Variable]:
     swept = design_on(project)  # spec 013, RF-17: the bench design sweeps the dip of the face
     flexure = project.section("settings").toppling_model == "block_flexure"
     for head, section, used, order in (("slope", slope, _used_slope, SLOPE), ("water", water, _used_water, WATER),
-                                       ("loads", loads, lambda _s, _k: True, LOADS)):
+                                       ("loads", loads, _used_loads, LOADS)):
         for key, distribution in sorted(section.distributions, key=lambda pair: order.index(pair[0])):
             if not distribution.varies() or not used(section, key) or (swept and head == "slope" and key in SWEPT):
                 continue

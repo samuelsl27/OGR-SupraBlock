@@ -7,6 +7,9 @@
 > parámetros de cada propiedad de bulón en uso (las capacidades de su tipo, la de corte si la usa, la longitud adherida
 > finita) son variables de sensibilidad y aleatorias, y su valor llega a todos sus bulones; «Sostenimiento > Estadística
 > de bulones…» da sus distribuciones, que la propiedad guarda en `statistics` (formato 21).
+> **Cambiada por R02-13 (2026-12-23)**: el espesor y la
+> resistencia de la gunita aplicada (cuña y plana) y la longitud y los espaciados de cada malla son variables de
+> sensibilidad; el espaciado de una malla optimizada es un resultado y no lo es.
 
 ## Dependencias
 
