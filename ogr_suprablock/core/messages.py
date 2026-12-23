@@ -157,6 +157,18 @@ MESSAGES: dict[str, str] = {
     "support.tension_only.joints": "Joints {joints}: their bolts act with their whole tensile capacity, more than their "
                                    "pullout, plate or anchor allow, as the project settings say: their factors of "
                                    "safety may be too high",
+    # R02-16, RF-4, RF-5
+    "support.bolt_couple":
+        "Joint {joint}: bolts that end inside its blocks act as a force couple, as the project settings say: its "
+        "factor of safety may be too high",
+    "support.bolt_couple.joints":
+        "Joints {joints}: bolts that end inside their blocks act as a force couple, as the project settings say: "
+        "their factors of safety may be too high",
+    "support.spot_bolt_short":
+        "Joint {joint}: spot bolts that end before the rock under its toppling blocks and hold none of them: {bolts}",
+    "support.spot_bolt_short.joints":
+        "Joints {joints}: spot bolts that end before the rock under their toppling blocks and hold none of them: "
+        "{bolts}",
     "support.spot_bolt_off_blocks": "Joint {joint}: the spot bolts {bolts} enter no toppling block along their length "
                                     "and are left out of its toppling",
     # R02-08, RF-1: the same in the wedge and the planar failure, once for the failure

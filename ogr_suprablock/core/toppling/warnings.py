@@ -25,6 +25,8 @@ GROUPS: dict[str, str] = {
     "loads.point_off_blocks": "loads.point_off_blocks.joints",
     "support.spot_bolt_off_blocks": "support.spot_bolt_off_blocks.joints",  # R02-01, RF-4
     "support.tension_only": "support.tension_only.joints",  # R02-15, RF-5
+    "support.bolt_couple": "support.bolt_couple.joints",  # R02-16, RF-4
+    "support.spot_bolt_short": "support.spot_bolt_short.joints",  # R02-16, RF-5
     "toppling.flexure_base": "toppling.flexure_base.joints",
 }
 #: code → the fields that change from joint to joint and from sample to sample, left out of the group

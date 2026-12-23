@@ -14,6 +14,10 @@
 > queda comprobada para los tipos que no son de fuerza simple. El programa de referencia aplica solo la capacidad a
 > tracción, y da más FS; «Bulones solo con su capacidad a tracción» («Ajustes del proyecto > Vuelco», sin marcar por
 > defecto) hace lo mismo, para comparar, y el resultado lo avisa (formato 25).
+> **Cambiada por R02-16 (2026-12-23)**: el bulón que acaba dentro de los bloques del vuelco (RF-14) sigue sin actuar o,
+> con la casilla, como par (decisión de la propietaria del 2026-12-20). El programa de referencia lo trata como anclado en
+> la roca, con la casilla y sin ella. Con la casilla el FS puede subir a saltos y superar el del bulón anclado.
+> El resultado avisa, por junta, del bulón que actúa como par y del bulón suelto que acaba antes de la roca y no actúa.
 
 ## Dependencias
 

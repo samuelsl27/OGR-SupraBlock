@@ -51,13 +51,23 @@ to 4e-8 where T governs, and where another limit does the program of reference g
 kN where the pullout is 501). ``tension_only`` (decision of the owner of 2026-12-23; off by default) takes T as it
 does, to compare; a simple bolt is its force either way, and a user-defined one, which has no T, keeps its table.
 
+**A bolt that ends inside the blocks** (R02-16). It does nothing or, with the box, it is a couple, as the help of the
+program of reference says; what that program does is take it as anchored in the rock, with the box and without it
+(decision of the owner of 2026-12-20: follow the help). A bolt of 300 kN/m from block 6 to block 8 of a slope of 30 m:
+0.671 without the box (the factor without bolts), 0.821 with it, 0.683 in the program of reference and here with the
+bolt long enough to reach the rock. The couple adds no force to the whole, it ties its two blocks; the factor may jump
+with its force (0.676 with 230 kN/m, 0.820 with 250), where the block of the end and the one between go from toppling to
+sliding and push lower (R01-41), and pass that of the same bolt anchored in the rock. The
+result says which joints have a couple and which spot bolts end before the rock and do nothing (decision of the owner of
+2026-12-23); the rows of a pattern that do nothing are not said.
+
 Units: lengths and coordinates in m, forces in kN per metre of slope.
 """
 
 from __future__ import annotations
 
 import math
-from typing import NamedTuple
+from typing import NamedTuple, Sequence
 
 import numpy as np
 from ogr_coreblock.design import DesignStandard
@@ -91,11 +101,15 @@ class BoltForce(NamedTuple):
 
 class TopplingBolts(NamedTuple):
     """The forces of the bolts on each block of a joint, the numbers of the spot bolts that enter no block (R02-01,
-    RF-4) and whether a bolt acts with more than its diagram gives, with ``tension_only`` (R02-15, RF-5)."""
+    RF-4) and whether a bolt acts with more than its diagram gives, with ``tension_only`` (R02-15, RF-5), whether a
+    bolt acts as a couple (R02-16, RF-4) and the numbers of the spot bolts that enter a block, end before the rock and
+    do nothing (R02-16, RF-5)."""
 
     forces: list[list[BoltForce]]
     ignored: list[int]
     above: bool = False
+    coupled: bool = False
+    short: Sequence[int] = ()
 
 
 def _head(section, face: str, distance: float) -> tuple[float, float] | None:
@@ -194,7 +208,8 @@ def toppling_bolts(support: Support | None, section, geometry: SlopeGeometry, or
     count = len(section.heights)
     forces: list[list[BoltForce]] = [[] for _ in range(count)]
     ignored: list[int] = []
-    above = False
+    short: list[int] = []
+    above = coupled = False
     found = sources(support, geometry)
     if not found or count == 0:
         return TopplingBolts(forces, [])
@@ -255,13 +270,18 @@ def toppling_bolts(support: Support | None, section, geometry: SlopeGeometry, or
                                            "head", head, row))
                 continue
             if not couple:
+                if source.single:  # R02-16, RF-5
+                    short.append(source.number)
                 continue
             end = (head[0] + source.length * planar[0], head[1] + source.length * planar[1])
             ue = end[0] * math.cos(a) + end[1] * math.sin(a)
             ve = -end[0] * math.sin(a) + end[1] * math.cos(a)
             k = int(math.floor(ue / dx))
             if not 0 <= k < count or k == i or not section.base_level(k) <= ve <= section.top(k):
+                if source.single:
+                    short.append(source.number)
                 continue
+            coupled = True  # R02-16, RF-4
             du = planar[0] * math.cos(a) + planar[1] * math.sin(a)
             leave = ((i + 1) * dx - (head[0] * math.cos(a) + head[1] * math.sin(a))) / du if du > 0.0 else 0.0
             value = per_metre * capacity(leave)
@@ -269,4 +289,4 @@ def toppling_bolts(support: Support | None, section, geometry: SlopeGeometry, or
                                        head, row))
             forces[k].append(BoltForce(source.name, -value * planar[0], -value * planar[1], end[0], end[1], "end",
                                        head, row))
-    return TopplingBolts(forces, ignored, above)
+    return TopplingBolts(forces, ignored, above, coupled, short)
