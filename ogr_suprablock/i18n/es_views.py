@@ -117,6 +117,20 @@ ES: dict[str, str] = {
     "Normal Force on the Base": "Fuerza normal en la base",
     "Shear Force on the Base": "Fuerza de corte en la base",
     "Tension at the Base": "Tracción en la base",
+    # R02-07: the water forces of a toppling block
+    "Water Force on the Base": "Fuerza del agua en la base",
+    "Water Force on the Rear Face": "Fuerza del agua en la cara trasera",
+    "Water Force on the Front Face": "Fuerza del agua en la cara delantera",
+    "Water Force on the Top": "Fuerza del agua en el techo",
+    "The effective normal force: the water force on the base is already taken off":
+        "La fuerza normal efectiva: ya se ha descontado la del agua en la base",
+    "The push of the water under the block, which lifts it off its base":
+        "El empuje del agua bajo el bloque, que lo levanta de su base",
+    "The push of the water on the side of the block towards the rock mass, which drives it downslope":
+        "El empuje del agua en el lado del bloque que da al macizo, que lo lleva talud abajo",
+    "The push of the water on the side of the block towards the slope face, which holds it back":
+        "El empuje del agua en el lado del bloque que da a la cara del talud, que lo retiene",
+    "The push of the ponded water on the top of the block": "El empuje del agua embalsada en el techo del bloque",
     "Bolt Force": "Fuerza de los bulones",
     "Bolts": "Bulones",
     "Pattern {number}: row {rows}": "Malla {number}: fila {rows}",

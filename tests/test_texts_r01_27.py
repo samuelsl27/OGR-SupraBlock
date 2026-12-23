@@ -177,7 +177,9 @@ def test_t3_the_columns_of_the_shear_strength_say_what_they_include_and_no_other
     # R02-12: the trace and the weight of the shotcrete and the force of a bolt against the sliding say theirs too
     support = {(a, k) for a in ("wedge", "planar") for k in ("shotcrete_traces", "shotcrete_weight")} | \
         {("block_bolts", "against")}
-    assert noted == {(a, k) for a, keys in STRENGTH_COLUMNS.items() for k in keys} | support
+    # R02-07: the water forces of a toppling block and the effective normal force on its base
+    water = {("toppling_blocks", k) for k in ("base_normal", "water_base", "water_rear", "water_front", "water_top")}
+    assert noted == {(a, k) for a, keys in STRENGTH_COLUMNS.items() for k in keys} | support | water
     workspace, pid = _computed()
     for analysis, keys in STRENGTH_COLUMNS.items():
         table = call(workspace, "results_table", project_id=pid, analysis=analysis, columns=["id", *keys, "fs"])
