@@ -24,7 +24,7 @@ from __future__ import annotations
 import numpy as np
 from ogr_coreblock.water import water_surface_pressure, water_table_pressure
 
-from ogr_suprablock.core.water.model import CUSTOM_PRESSURE, DRY, ELEVATION, WATER_SURFACE, Water
+from ogr_suprablock.core.water.model import CUSTOM_PRESSURE, DRY, ELEVATION, PERCENT_FILLED, WATER_SURFACE, Water
 
 #: a vertex within this distance (m) of a cutting plane is on it
 _ON = 1e-9
@@ -105,11 +105,17 @@ def ponded_nominal(water: Water, slope, points) -> np.ndarray | None:
 
 def pressure_at(water: Water, slope, geometry, points) -> dict:
     """The pressure of the groundwater and of the ponded water at ``points`` (…, 3), kPa, never negative (RF-12,
-    RF-24): what the contours of spec 010 paint. None where the method gives none at a point."""
+    RF-24): what the contours of spec 010 paint. None where the method gives none at a point. With the ponded water in
+    the joints (review R02-10) the groundwater is the larger of the two, but with «custom pressure» and «percent filled»,
+    whose pressure depends on the joint or on the block."""
 
     out = {}
-    for key, nominal in (("groundwater", groundwater_nominal(water, slope, geometry, points)),
-                         ("ponded", ponded_nominal(water, slope, points))):
+    ground = groundwater_nominal(water, slope, geometry, points)
+    if water.pond_enters_joints() and water.groundwater.method not in (CUSTOM_PRESSURE, PERCENT_FILLED):
+        level = float(slope.origin[2]) + water.ponded.elevation
+        pond = water.groundwater.unit_weight * (level - np.asarray(points, dtype=float)[..., 2])
+        ground = pond if ground is None else np.fmax(ground, pond)
+    for key, nominal in (("groundwater", ground), ("ponded", ponded_nominal(water, slope, points))):
         out[key] = None if nominal is None else np.maximum(nominal, 0.0)
     return out
 

@@ -254,10 +254,10 @@ def test_rf4_the_setting_in_the_file_and_in_the_fingerprint():
 
 def test_rf4_a_file_of_version_24_opens_without_it_and_with_its_results():
     data = ROOT / "tests" / "data"
-    assert fileformat.CURRENT_VERSION == 25
+    assert fileformat.CURRENT_VERSION == 26
     with analyses():
         old = fileformat.from_bytes((data / "format_v24.ogrsb").read_bytes(), UNIT_KEYS)
-        current = (data / "format_v25.ogrsb").read_bytes()
+        current = (data / "format_v26.ogrsb").read_bytes()
         assert old.converted_from == 24 and fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
         assert old.project.section("settings").bolt_tension_only is False
         assert fileformat.to_bytes(old.project, old.results, "0.0.0", "0.0.0") == current

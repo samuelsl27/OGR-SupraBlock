@@ -86,7 +86,8 @@ def slope_properties_set(workspace: Workspace, project_id: str, material: Mappin
                          compute: bool | None = None) -> dict:
     """«Slope > Properties…»: the unit weight of the rock (RF-11), the strength of the intact rock for the block flexure
     toppling (spec 018, RF-3: ``rock_friction_angle``, ``rock_cohesion``, ``rock_tensile_strength``) and the water (spec 007, RF-22: the ponded water,
-    the groundwater and the water of the crack, each group in part; the phreatic surface has its own operations), as
+    which with ``ponded.enters_joints`` also enters the joints of the wedge and the planar failure, review R02-10; the
+    groundwater and the water of the crack, each group in part; the phreatic surface has its own operations), as
     one step «Slope properties». A value out of range is refused by its path and the model is left as it was.
     ``distributions``: those of the unit weight (``material.unit_weight``) and of the water (``ponded.elevation``,
     ``groundwater.elevation``, ``groundwater.hu``), each as the file writes it or None (spec 012, RF-2)."""

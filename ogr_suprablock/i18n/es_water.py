@@ -34,6 +34,18 @@ ES: dict[str, str] = {
     "Tension crack pressure": "Presión en la grieta",
     "Tick «Apply ponded water» to give its elevation and unit weight":
         "Marca «Aplicar agua encharcada» para dar su cota y su peso específico",
+    # the ponded water in the joints (review R02-10)
+    "The ponded water enters the joints": "El agua encharcada entra por las juntas",
+    "Tick «Apply ponded water» to let it into the joints": "Marca «Aplicar agua encharcada» para que entre por las juntas",
+    "The joints of the wedge and the planar failure take the larger of the pressure of the ponded water, with the unit "
+    "weight of the groundwater, and that of the groundwater method. Off, the faces of the slope are impermeable and the "
+    "ponded water only pushes on them. The toppling does not change.":
+        "Las juntas de la cuña y de la rotura plana toman la mayor entre la presión del agua encharcada, con el peso "
+        "específico del agua subterránea, y la del método del agua subterránea. Sin marcar, las caras del talud son "
+        "impermeables y el agua encharcada solo empuja sobre ellas. El vuelco no cambia.",
+    "Not used while the ponded water enters the joints: the pressure is that of the depth under the surface of the water":
+        "No se usa mientras el agua encharcada entra por las juntas: la presión es la de la profundidad bajo la "
+        "superficie del agua",
     "Only the method «Elevation» uses it": "Solo lo usa el método «Cota»",
     "Only the methods «Elevation», «Water surface» and «Percent filled» use it":
         "Solo lo usan los métodos «Cota», «Superficie freática» y «Por llenado»",

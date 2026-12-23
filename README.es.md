@@ -144,7 +144,10 @@ en sección.
 Seco, **nivel freático por cota**, una **superficie freática** dibujada en la
 sección 2D, **presión dada** por propiedad de junta, **por llenado** (cuña y
 plana), agua embalsada delante de la cara y agua en la grieta de tracción, con
-su peso específico y el coeficiente de presión intersticial donde se aplica.
+su peso específico y el coeficiente de presión intersticial donde se aplica. El
+agua embalsada solo empuja sobre las caras o, si son permeables, **entra también
+por las juntas** de la cuña y de la rotura plana; la sección 2D dibuja entonces
+su superficie libre y la presión sobre el plano.
 Los contornos de presión se pueden dibujar sobre las caras de los bloques.
 
 ### Cargas y sostenimiento
@@ -359,10 +362,9 @@ inseguro**.
 | **Vuelco por flexión** (spec 018) | Usa el momento resistente de la referencia, calibrado y documentado como tal; la especificación sigue abierta hasta contrastar el artículo completo de Aydan et al. (1989) | Tomarlo como calibrado, no como independiente |
 | **Optimización de mallas de bulones** | Correcta; con miles de cuñas, menos de un minuto por búsqueda | — |
 
-Aún no está (previsto como especificaciones): el agua embalsada
-que entra por las juntas, la resistencia a corte aleatoria, importar juntas
-de versiones antiguas del programa de redes estereográficas, ver un bloque
-desde una gráfica y modelos de ejemplo.
+Aún no está (previsto como especificaciones): la resistencia a corte
+aleatoria, importar juntas de versiones antiguas del programa de redes
+estereográficas, ver un bloque desde una gráfica y modelos de ejemplo.
 
 **Y en general:**
 

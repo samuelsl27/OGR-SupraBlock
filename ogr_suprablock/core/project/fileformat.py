@@ -35,7 +35,7 @@ Version 17: R01-04 (``settings.strength.barton_bandis_limit``). Version 18: R01-
 and point load in ``loads``). Version 21: R01-31 (the distribution of the spacing of each joint set and of each bolt
 property). Version 22: R02-04 (``slope.automatic_length``). Version 23: R02-11 (``views.display.results.force_diagrams``).
 Version 24: R02-13 (the distributions of the pressures and of the seismic coefficients in ``loads.distributions``).
-Version 25: R02-15 (``settings.toppling.bolt_tension_only``).
+Version 25: R02-15 (``settings.toppling.bolt_tension_only``). Version 26: R02-10 (``water.ponded.enters_joints``).
 """
 
 from __future__ import annotations
@@ -74,8 +74,9 @@ SUFFIX = ".ogrsb"
 #: adds the orientation of the pressures and the point loads; 21: R01-31 adds the distribution of the spacing of each
 #: joint set and the distributions of each bolt property; 22: R02-04 adds the automatic length of the slope;
 #: 23: R02-11 adds the option of the force diagrams of the bolts; 24: R02-13 adds the distributions of the pressures and
-#: of the seismic coefficients; 25: R02-15 adds the bolts of the toppling at their tensile capacity alone)
-CURRENT_VERSION = 25
+#: of the seismic coefficients; 25: R02-15 adds the bolts of the toppling at their tensile capacity alone;
+#: 26: R02-10 adds whether the ponded water enters the joints)
+CURRENT_VERSION = 26
 
 
 def _version_1_to_2(document: dict) -> dict:
@@ -478,6 +479,18 @@ def _version_24_to_25(document: dict) -> dict:
     return document
 
 
+def _version_25_to_26(document: dict) -> dict:
+    """R02-10, RF-7: in a file of version 25 the ponded water only loaded the free faces: it opens so."""
+
+    model = document.get("model")
+    water = model.get("water") if isinstance(model, dict) else None
+    ponded = water.get("ponded") if isinstance(water, dict) else None
+    if isinstance(ponded, dict):
+        ponded = {**ponded, "enters_joints": ponded.get("enters_joints", False)}
+        document["model"] = {**model, "water": {**water, "ponded": ponded}}
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3, 3: _version_3_to_4,
                                                  4: _version_4_to_5, 5: _version_5_to_6, 6: _version_6_to_7,
@@ -489,7 +502,7 @@ MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version
                                                  18: _version_18_to_19, 19: _version_19_to_20,
                                                  20: _version_20_to_21, 21: _version_21_to_22,
                                                  22: _version_22_to_23, 23: _version_23_to_24,
-                                                 24: _version_24_to_25}
+                                                 24: _version_24_to_25, 25: _version_25_to_26}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")

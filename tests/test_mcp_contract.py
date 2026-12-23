@@ -44,6 +44,8 @@ CHANGED = {"chart_cumulative": (("bins",), True), "chart_scatter": ((), True),
            "force_application_set": (("sliding",), True),
            # R02-04: a change of units takes the automatic slope length with it
            "settings_set": ((), True),
+           # R02-10: the ponded water that enters the joints
+           "slope_properties_set": ((), True),
            # R02-13: its distributions
            "seismic_load_set": ((), True)}
 

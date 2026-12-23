@@ -417,15 +417,21 @@ def water(ctx: Context) -> str | None:
     rows.append((t(WATER_LABELS["ponded"]), ctx.yes(ponded["apply"])))
     if ponded["apply"]:
         rows += [(t(WATER_LABELS["elevation"]), ctx.number(ponded["elevation"], "coordinate")),
-                 (t(WATER_LABELS["unit_weight"]), ctx.number(ponded["unit_weight"], "unit_weight"))]
+                 (t(WATER_LABELS["unit_weight"]), ctx.number(ponded["unit_weight"], "unit_weight")),
+                 (t(WATER_LABELS["enters_joints"]), ctx.yes(ponded["enters_joints"]))]  # review R02-10, RF-7
     shaded.append(len(rows))
     rows += [(t(WATER_LABELS["groundwater"]), ""), (t(WATER_LABELS["method"]), ctx.choice(ground["method"]))]
-    if ground["method"] != "dry":
+    enters = ponded["apply"] and ponded["enters_joints"]  # review R02-10: what the joints use then
+    if ground["method"] == "dry" and enters:
+        rows += [(t(WATER_LABELS["unit_weight"]), ctx.number(ground["unit_weight"], "unit_weight")),
+                 (t(WATER_LABELS["tension_crack"]), ctx.yes(crack["apply"]))]
+    elif ground["method"] != "dry":
         if ground["method"] == "elevation":
             rows.append((t(WATER_LABELS["elevation"]), ctx.number(ground["elevation"], "coordinate")))
         if ground["method"] == "percent_filled":  # review R01-30, RF-7
-            rows += [(t(WATER_LABELS["percent"]), ctx.number(ground["percent"])),
-                     (t(WATER_LABELS["peak"]), ctx.choice(ground["peak"]))]
+            rows.append((t(WATER_LABELS["percent"]), ctx.number(ground["percent"])))
+            if not enters:
+                rows.append((t(WATER_LABELS["peak"]), ctx.choice(ground["peak"])))
         rows += [(t(WATER_LABELS["unit_weight"]), ctx.number(ground["unit_weight"], "unit_weight")),
                  (t(WATER_LABELS["hu"]), ctx.number(ground["hu"])),
                  (t(WATER_LABELS["tension_crack"]), ctx.yes(crack["apply"]))]

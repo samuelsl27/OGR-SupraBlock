@@ -14,6 +14,10 @@ Review R01-16: the profile is a simple outline with any upper face (RF-3); the d
 (the heights in front of the slope, each angle at its vertex: RF-4); the section carries the bolts that act on the
 block in view and the level of the water given by an elevation, and the phreatic surface is cut to the width of the
 profile (RF-2).
+
+Review R02-10, RF-6: with the ponded water in the joints, the section of a wedge or a planar block carries the free
+surface of the water inside the block and, for the planar one, the pressure on its plane and on its crack, with the
+points where it bends: all from the laws the calculation integrates (``core.water.open_joints``).
 """
 
 from __future__ import annotations
@@ -28,12 +32,14 @@ from ogr_suprablock.core.support.layout import sources
 from ogr_suprablock.core.views.geometry import (
     slope_geometry,
     Polyhedron,
+    _numbered,
     planar_polyhedron,
     section_frame,
     sliding_vector,
     wedge_polyhedron,
 )
-from ogr_suprablock.core.water.model import ELEVATION, WATER_SURFACE
+from ogr_suprablock.core.water.model import CUSTOM_PRESSURE, ELEVATION, WATER_SURFACE
+from ogr_suprablock.core.water.open_joints import JointWaterLaws, joint_water_laws
 
 Point = tuple[float, float]
 
@@ -81,6 +87,16 @@ class Force:
 
 
 @dataclass(frozen=True)
+class PressureDiagram:
+    """The pressure of the water on a face seen edge on (review R02-10, RF-6): the points between which it is linear, with
+    their pressure (kPa), and the direction out of the block, a unit vector."""
+
+    role: str
+    points: tuple[tuple[Point, float], ...]
+    outward: Point
+
+
+@dataclass(frozen=True)
 class Section:
     profile: tuple[Point, ...]
     rock: tuple[Point, ...]
@@ -99,6 +115,10 @@ class Section:
     water_level: tuple[tuple[Point, Point], ...] = ()
     # whether the method of the water uses the phreatic surface (else it is drawn thin: R01-16, RF-2)
     phreatic_used: bool = True
+    # the free surface of the water inside the block, and its pressure on the plane and the crack of a planar block, with
+    # the ponded water in the joints (review R02-10, RF-6)
+    joint_water: tuple[tuple[Point, ...], ...] = ()
+    joint_pressure: tuple[PressureDiagram, ...] = ()
 
 
 def hull(points) -> list[Point]:
@@ -306,9 +326,124 @@ def block_section(project, analysis: str, row: Mapping, polyhedron: Polyhedron |
     water, extension, level, inside, used = _water(project, frame, profile[0][0], profile[-1][0], rock)
     ponded = (level, profile[0][0], toe[0] * (-level / slope.face.height)) if level is not None else None
     ends = [p for b in bolts for p in (b.head, b.end)]
+    free, pressure = _joint_water(project, analysis, row, polyhedron, frame, list(outline)) if outline else ((), ())
     return Section(profile, rock, (("block", outline),) if outline else (), tuple(dims), tuple(forces), (),
                    water, extension, ponded, _extent(rock, list(outline) + ends, water), toe, bolts=bolts,
-                   water_level=inside, phreatic_used=used)
+                   water_level=inside, phreatic_used=used, joint_water=free, joint_pressure=pressure)
+
+
+def _joint_water(project, analysis: str, row: Mapping, polyhedron: Polyhedron, frame, outline):
+    """The free surface inside the block and the diagrams of pressure of a planar one (review R02-10, RF-6); nothing
+    when the ponded water does not enter the joints or no face takes water."""
+
+    water = project.section("water")
+    if polyhedron.empty or not water.pond_enters_joints():
+        return (), ()
+    slope, joints = project.section("slope"), project.section("joints")
+    numbers = _numbered(slope, joints)
+    faces = {role: polyhedron.vertices[list(face)] for role, face in zip(polyhedron.roles, polyhedron.faces)}
+    named = {"joint": row.get("joint")} if analysis == "planar" else dict(zip(("joint_1", "joint_2"), row["joints"]))
+    wet: dict[str, float] = {}  # the role of each face that takes water → its custom pressure
+    for role, number in named.items():
+        prop = joints.property(numbers[number].property) if number in numbers else None
+        if prop is not None and prop.apply_water and role in faces:
+            wet[role] = prop.water_pressure
+    if row.get("basal") and "basal" in faces:
+        prop = joints.property(joints.basal.orientations[row["basal"] - 1].property)
+        if prop is not None and prop.apply_water:
+            wet["basal"] = prop.water_pressure
+    if "tension_crack" in faces and water.tension_crack.apply:
+        wet["tension_crack"] = water.tension_crack.pressure
+    if not wet or not {"upper_face", "face"} <= set(polyhedron.normals):
+        return (), ()
+
+    def plane(role: str):
+        normal = np.asarray(polyhedron.normals[role], dtype=float)
+        # a block that has lost a free face (it is all behind the crest) still has the plane of the slope
+        point = faces[role][0] if role in faces else frame[0]
+        return normal, float(normal @ point)
+
+    laws = joint_water_laws(water, slope, slope_geometry(slope), polyhedron.vertices, plane("upper_face"), plane("face"))
+    diagrams = []
+    if analysis == "planar":
+        custom = water.groundwater.method == CUSTOM_PRESSURE
+        for role, constant in wet.items():
+            points = faces[role]
+            low = points[int(np.argmin(points[:, 2]))]
+            tops = points[points[:, 2] > points[:, 2].max() - 1e-6 * max(1.0, float(np.ptp(points[:, 2])))]
+            high = tops[int(np.argmin(np.linalg.norm(tops - low, axis=1)))]  # up its own side of the face
+            constant = constant if custom else None
+            knots = laws.knots(low, high, constant)
+            pressures = laws.pressure(np.array(knots), constant)
+            x, z = _vector(frame, polyhedron.normals[role])
+            size = math.hypot(x, z)
+            if pressures.max() > 0.0 and size > 0.0:
+                diagrams.append(PressureDiagram(role, tuple((_project(frame, p), float(u))
+                                                            for p, u in zip(knots, pressures)), (x / size, z / size)))
+    return _free_surface(laws, polyhedron, frame, outline), tuple(diagrams)
+
+
+def _free_surface(laws: JointWaterLaws, polyhedron: Polyhedron, frame, outline) -> tuple[tuple[Point, ...], ...]:
+    """The free surface of the water in the vertical section through the toe of the block, where it is inside its
+    outline: the pieces of a polyline."""
+
+    back = np.asarray(frame[1], dtype=float)
+    toe = polyhedron.vertices[int(np.argmin(polyhedron.vertices[:, 2]))]
+    toe_x = _project(frame, toe)[0]
+    xs = sorted({x for x, _ in outline})
+    if len(xs) < 2:
+        return ()
+
+    def above(x: float) -> np.ndarray:
+        return toe + (x - toe_x) * back
+
+    def bounds(x: float) -> tuple[float, float]:  # the outline (convex) at x
+        zs = []
+        for (x0, z0), (x1, z1) in zip(outline, outline[1:] + outline[:1]):
+            if min(x0, x1) - 1e-9 <= x <= max(x0, x1) + 1e-9:
+                zs += [z0, z1] if abs(x1 - x0) <= 1e-9 else [z0 + (x - x0) / (x1 - x0) * (z1 - z0)]
+        return min(zs), max(zs)
+
+    # between these the surface and the outline are straight: the vertices of the outline, the bends of the surface (a
+    # change of the law that rules, found where the depths of two of them are equal) and the ends of the strips
+    marks = set(xs)
+    first, last = above(xs[0]), above(xs[-1])
+    for strip in laws.strips or ():
+        depths = [*strip.depths, laws.pond]
+        for i, a in enumerate(depths):
+            for b in depths[i + 1:]:
+                d0, d1 = (float(a.at(p) - b.at(p)) for p in (first, last))
+                if d0 * d1 < 0.0:
+                    marks.add(xs[0] + d0 / (d0 - d1) * (xs[-1] - xs[0]))
+        for edge in (strip.low, strip.high):
+            x = xs[0] + edge - float(laws.section_x(first))
+            if xs[0] < x < xs[-1]:
+                marks.add(x)
+    marks = sorted(marks)
+    level = dict(zip(marks, (laws.surface(np.array([above(x) for x in marks]))
+                             - float(frame[0][2])).tolist()))
+    tolerance = 1e-6 * max(1.0, xs[-1] - xs[0])
+    pieces: list[list[Point]] = []
+    for x0, x1 in zip(marks, marks[1:]):
+        # the part of this straight stretch between the bottom and the top of the block
+        t0, t1 = 0.0, 1.0
+        (low0, high0), (low1, high1) = bounds(x0), bounds(x1)
+        for g0, g1 in ((level[x0] - low0 + tolerance, level[x1] - low1 + tolerance),
+                       (high0 - level[x0] + tolerance, high1 - level[x1] + tolerance)):
+            if g0 < 0.0 and g1 < 0.0:
+                t0, t1 = 1.0, 0.0
+            elif g0 < 0.0:
+                t0 = max(t0, g0 / (g0 - g1))
+            elif g1 < 0.0:
+                t1 = min(t1, g0 / (g0 - g1))
+        if t1 - t0 <= 1e-9:
+            continue
+        ends = [(x0 + t * (x1 - x0), level[x0] + t * (level[x1] - level[x0])) for t in (t0, t1)]
+        if pieces and math.dist(pieces[-1][-1], ends[0]) <= tolerance:
+            pieces[-1].append(ends[1])
+        else:
+            pieces.append(ends)
+    return tuple(tuple(p) for p in pieces)
 
 
 def _block_bolts(frame, row: Mapping) -> tuple[Bolt, ...]:

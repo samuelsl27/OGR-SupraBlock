@@ -36,6 +36,8 @@ FORCE_OPTIONS = {"water": ("water_forces", "water_force"), "seismic": ("seismic_
 
 #: the radius of the arc of an angle (px) and the length of its sides beyond it (R01-16, RF-4)
 ARC_RADIUS, ARC_SIDE = 34.0, 10.0
+#: the width of the largest pressure of the water on a joint, as a part of the height of the slope (R02-10, RF-6)
+PRESSURE_WIDTH = 0.2
 #: the length and the half angle of the head of an arrow (px, radians)
 HEAD_LENGTH, HEAD_ANGLE = 9.0, 0.4
 
@@ -75,6 +77,10 @@ class SectionView(QWidget):
         self.drawn_bonded: list[QLineF] = []
         self.drawn_diagrams: list[tuple[str, QPolygonF]] = []
         self.drawn_water: list[QLineF] = []
+        #: R02-10: the free surface inside the block and the diagrams of pressure on the joints, with their values
+        self.drawn_surface: list[QPolygonF] = []
+        self.drawn_pressure: list[QPolygonF] = []
+        self.pressure_texts: list[str] = []
 
     # ------------------------------------------------------------ data
 
@@ -130,6 +136,7 @@ class SectionView(QWidget):
         self.labels, self.leaders, self.drawn_forces, self.arrows = [], [], [], []
         self.dimension_lines, self.drawn_bolts, self.drawn_water = [], [], []
         self.drawn_bonded, self.drawn_diagrams = [], []
+        self.drawn_surface, self.drawn_pressure, self.pressure_texts = [], [], []
         if self.section is None or not self.section.rock:
             painter.setPen(ink)
             painter.drawText(QRectF(0, 0, width, height), Qt.AlignmentFlag.AlignCenter, tr("No section to show"))
@@ -187,6 +194,12 @@ class SectionView(QWidget):
             line = QLineF(pt(a), pt(b))
             painter.drawLine(line)
             self.drawn_water.append(line)
+        # the ponded water in the joints (R02-10, RF-6): its free surface in the block and its pressure on the joints
+        for piece in s.joint_water:
+            line = polygon(piece)
+            painter.drawPolyline(line)
+            self.drawn_surface.append(line)
+        pressure_labels = self._paint_pressure(painter, s, colours, pt, layout) if view2d["water_forces"] else []
         # the bolts that act on the block, from the head, in the colour of their property and thicker along their bonded
         # length (R01-16, RF-2; R02-11, RF-2), over their force diagrams
         if display["results"]["force_diagrams"] and self.bolts is not None:
@@ -211,7 +224,7 @@ class SectionView(QWidget):
             painter.drawPolyline(polygon(s.thrust_line))
         force_labels = self._paint_forces(painter, s, colours, view2d, width, height, ink, layout)
         dimension_labels = self._paint_dimensions(painter, s, width, height, ink, layout) if view2d["dimensions"] else []
-        self._paint_labels(painter, layout, dimension_labels, force_labels)
+        self._paint_labels(painter, layout, dimension_labels + pressure_labels, force_labels)
         # the phreatic surface being drawn (RF-26)
         if self.drawing is not None:
             pen = QPen(QColor(colours["phreatic_surface"]), 2, Qt.PenStyle.DashLine)
@@ -260,6 +273,39 @@ class SectionView(QWidget):
                 painter.drawPolygon(outline)
                 self.drawn_diagrams.append((piece.failure, outline))
         painter.setBrush(Qt.BrushStyle.NoBrush)
+
+    def _paint_pressure(self, painter, s, colours, pt, layout: LabelLayout) -> list:
+        """The pressure of the water on the plane and the crack of a planar block (R02-10, RF-6): a translucent band out
+        of the block, as wide as the pressure, all to one scale; gives the values where it bends, to place."""
+
+        largest = max((u for d in s.joint_pressure for _, u in d.points), default=0.0)
+        if largest <= 0.0:
+            return []
+        heights = [z for _, z in s.profile]
+        scale = PRESSURE_WIDTH * (max(heights) - min(heights)) / largest
+        colour = QColor(colours["water_force"])
+        fill = QColor(colour)
+        fill.setAlpha(90)
+        out = []
+        for diagram in s.joint_pressure:
+            nx, nz = diagram.outward
+            foot = [pt(p) for p, _ in diagram.points]
+            top = [pt((x + scale * u * nx, z + scale * u * nz)) for (x, z), u in diagram.points]
+            painter.setPen(QPen(colour, 1.0))
+            painter.setBrush(fill)
+            band = QPolygonF([*foot, *reversed(top)])
+            painter.drawPolygon(band)
+            self.drawn_pressure.append(band)
+            for a, b, (_, u) in zip(foot, top, diagram.points):
+                if u <= 1e-9 * largest:
+                    continue
+                painter.drawLine(a, b)
+                size = math.hypot(b.x() - a.x(), b.y() - a.y()) or 1.0
+                text = self.write(u, "stress")
+                self.pressure_texts.append(text)
+                out.append((text, b, ((b.x() - a.x()) / size, (b.y() - a.y()) / size), colour, False, None))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        return out
 
     def _paint_forces(self, painter, s, colours, view2d, width, height, ink, layout: LabelLayout) -> list:
         """The arrows; their heads and shafts become obstacles of the labels (R01-16, RF-4: no label covers a head;

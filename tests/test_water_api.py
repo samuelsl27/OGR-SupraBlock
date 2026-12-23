@@ -62,7 +62,7 @@ def test_the_properties_of_the_slope_change_the_material_and_the_water_in_one_st
         assert summary["undo"] == PROPERTIES_STEP
         water = call(workspace, "slope_get", project_id=pid)["water"]
         assert water["groundwater"]["method"] == "elevation" and water["groundwater"]["hu"] == 1.0
-        assert water["ponded"] == {"apply": True, "elevation": -10.0, "unit_weight": 9.81}
+        assert water["ponded"] == {"apply": True, "elevation": -10.0, "unit_weight": 9.81, "enters_joints": False}
         assert call(workspace, "slope_get", project_id=pid)["slope"]["material"]["unit_weight"] == 25.0
         call(workspace, "undo", project_id=pid)
         assert call(workspace, "water_get", project_id=pid)["water"]["groundwater"]["method"] == "dry"
