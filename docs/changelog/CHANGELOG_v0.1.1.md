@@ -18,6 +18,23 @@ Not released yet: these notes grow with each change until the release.
   sensitivity and probabilistic analyses all change alike; toppling does not
   use this rule. Comes with OGR-CoreBlock v0.1.24.
 
+## New
+
+- **The ponded water can enter the joints** (review R02-10). «Slope >
+  Properties… > Water Parameters» has a new box, «The ponded water enters the
+  joints», off by default. Until now the faces of the slope were always
+  impermeable and the ponded water could only hold the block; with pervious
+  faces the factor of safety is lower (0.824 instead of 1.082 in the published
+  planar case). With it, each point of the joints and of the tension crack of a
+  wedge or a planar block takes the larger of the pressure of the ponded water
+  and that of the groundwater method. With «Percent filled» the pressure is that
+  of the depth under the surface of the water, so the factor may change even with
+  the ponded water below the block; the place of the peak is not used. The 2D
+  section draws the free surface and, in the planar failure, the pressure on the
+  plane with its values. Toppling does not change, and the program says so.
+- The project file goes to version 26. Older projects open with the box off and
+  keep their results.
+
 ## Small improvements
 
 - **The editors write enough decimals in MPa, tonnes, tons/ft² and ksf**: five
@@ -54,6 +71,24 @@ Not released yet: these notes grow with each change until the release.
   como ya pasaba con la eficiencia. Cambian igual las cuñas y los bloques
   planos, en el análisis determinista, de sensibilidad y probabilístico; el
   vuelco no usa esta regla. Llega con OGR-CoreBlock v0.1.24.
+
+### Nuevo
+
+- **El agua encharcada puede entrar por las juntas** (revisión R02-10). «Talud >
+  Propiedades… > Parámetros de agua» tiene una casilla nueva, «El agua encharcada
+  entra por las juntas», sin marcar por defecto. Hasta ahora las caras del talud
+  eran siempre impermeables y el agua encharcada solo podía sujetar el bloque; con
+  caras permeables el coeficiente de seguridad baja (0,824 en vez de 1,082 en el
+  caso publicado de rotura plana). Con ella, cada punto de las juntas y de la
+  grieta de tracción de una cuña o de un bloque plano toma la mayor entre la
+  presión del agua encharcada y la del método del agua subterránea. Con «Por
+  llenado» la presión es la de la profundidad bajo la superficie del agua, así que
+  el coeficiente puede cambiar aunque el agua encharcada quede por debajo del
+  bloque; el lugar de la presión máxima no se usa. La sección 2D dibuja la
+  superficie libre y, en la rotura plana, la presión sobre el plano con sus
+  valores. El vuelco no cambia, y el programa lo dice.
+- El archivo de proyecto pasa a la versión 26. Los proyectos anteriores se abren
+  con la casilla sin marcar y conservan sus resultados.
 
 ### Mejoras pequeñas
 

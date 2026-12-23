@@ -54,11 +54,13 @@ ELEVATION_RULE = Rule()
 @dataclass(frozen=True)
 class Ponded:
     """The ponded water (RF-6): whether it is applied, its elevation (m, from the origin's) and its unit
-    weight (kN/m³), which may be that of a fill or of tailings (RF-8)."""
+    weight (kN/m³), which may be that of a fill or of tailings (RF-8). ``enters_joints`` (review R02-10): whether it
+    enters the joints of the wedge and the planar failure too (pervious faces), or only loads the free faces."""
 
     apply: bool = False
     elevation: float = 0.0
     unit_weight: float = WATER_UNIT_WEIGHT
+    enters_joints: bool = False
 
 
 @dataclass(frozen=True)
@@ -110,6 +112,11 @@ class Water:
             return False
         return method != WATER_SURFACE or len(self.phreatic_surface) >= 2
 
+    def pond_enters_joints(self) -> bool:
+        """Whether the ponded water is applied and enters the joints (review R02-10, RF-1)."""
+
+        return self.ponded.apply and self.ponded.enters_joints
+
     def has_water(self) -> bool:
         return self.ponded.apply or self.has_joint_water()
 
@@ -129,7 +136,7 @@ DISTRIBUTED: tuple[str, ...] = ("ponded.elevation", "groundwater.elevation", "gr
 
 FIELDS: dict[str, tuple[Field, ...]] = {
     "ponded": (Field("apply", "bool"), _number("elevation", ELEVATION_RULE, "coordinate"),
-               _number("unit_weight", POSITIVE, "unit_weight")),
+               _number("unit_weight", POSITIVE, "unit_weight"), Field("enters_joints", "bool")),
     "groundwater": (Field("method", "choice"), _number("elevation", ELEVATION_RULE, "coordinate"),
                     _number("unit_weight", POSITIVE, "unit_weight"), _number("hu", HU, ""),
                     _number("percent", PERCENT, ""), Field("peak", "choice")),
@@ -183,16 +190,18 @@ def water_problems(water: Water, crack: bool = True, toppling: bool = False) -> 
     """What the water says while it is computed (RF-13): the method «water surface» without a surface computes
     the joints dry. With «percent filled» (review R01-30, RF-3): the peak at the base of the crack of a slope without
     one (``crack`` False) computes the joints dry, and the toppling (``toppling`` True: it is computed) is dry. A
-    phreatic surface another method leaves out of the calculation (review R01-18, RF-4)."""
+    phreatic surface another method leaves out of the calculation (review R01-18, RF-4). With the ponded water in the
+    joints (review R02-10) they are not dry, the place of the peak is not used, and the toppling does not change."""
 
     groundwater = water.groundwater
+    enters = water.pond_enters_joints()
+    out = [say("water.enters_toppling")] if enters and toppling else []
     if groundwater.method == WATER_SURFACE and len(water.phreatic_surface) < 2:
-        return (say("water.no_surface"),)
-    out = []
+        return (say("water.no_surface_ponded" if enters else "water.no_surface"), *out)
     if groundwater.method != WATER_SURFACE and len(water.phreatic_surface) >= 2:
         out.append(say("water.surface_unused"))
     if groundwater.method == PERCENT_FILLED:
-        if groundwater.peak == CRACK_BASE and not crack:
+        if groundwater.peak == CRACK_BASE and not crack and not enters:
             out.append(say("water.percent_no_crack"))
         if toppling:
             out.append(say("water.percent_toppling"))

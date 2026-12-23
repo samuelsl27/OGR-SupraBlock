@@ -5,7 +5,8 @@
 - :class:`WaterEditor`, the page «Water Parameters» of «Slope > Properties…»: the ponded water, the method of the
   groundwater with its data (the percent filled and the place of the peak of «percent filled», review R01-30, RF-7),
   and the water of the tension crack. The data a method does not use are off and say why
-  (B6); the numbers are ``ValueBox`` of OGR-CoreBlock 016 in the units of the project, with the ranges of the core
+  (B6); with the ponded water in the joints (review R02-10) its unit weight and the box of the crack are used with any
+  method, and the place of the peak is not; the numbers are ``ValueBox`` of OGR-CoreBlock 016 in the units of the project, with the ranges of the core
   (``core.water.model.FIELDS``), checked while they are written (B8).
 - :class:`JointWaterPage`, the page «Water Parameters» of each joint property in the common editor of OGR-CoreBlock
   016a (``add_page``): «Apply groundwater» and its pressure, which only the custom pressure uses.
@@ -140,6 +141,11 @@ class WaterEditor(QWidget):
         form.addRow("", self.ponded)
         self._number(form, "ponded", "elevation", tr("Ponded water elevation"), self.water.ponded.elevation)
         self._number(form, "ponded", "unit_weight", tr("Ponded water unit weight"), self.water.ponded.unit_weight)
+        self.enters = QCheckBox(tr("The ponded water enters the joints"))  # review R02-10, RF-1
+        self.enters.setObjectName("ponded.enters_joints")
+        self.enters.setChecked(self.water.ponded.enters_joints)
+        self.enters.toggled.connect(self._changed)
+        form.addRow("", self.enters)
 
         layout.addSpacing(6)
         layout.addWidget(_heading(tr("Groundwater")))
@@ -213,6 +219,11 @@ class WaterEditor(QWidget):
             return
         form.addRow(label, box)
 
+    def enters_joints(self) -> bool:
+        """Whether the ponded water is applied and enters the joints (review R02-10)."""
+
+        return self.ponded.isChecked() and self.enters.isChecked()
+
     def method_key(self) -> str:
         return self.method.currentData()
 
@@ -228,12 +239,23 @@ class WaterEditor(QWidget):
         ponded = self.ponded.isChecked()
         for key in ("ponded.elevation", "ponded.unit_weight"):
             _enable(self.boxes[key], ponded, tr("Tick «Apply ponded water» to give its elevation and unit weight"))
+        _enable(self.enters, ponded, tr("Tick «Apply ponded water» to let it into the joints"))
+        if ponded:  # review R02-10: what it does, where it is chosen
+            self.enters.setToolTip(tr("The joints of the wedge and the planar failure take the larger of the pressure of "
+                                      "the ponded water, with the unit weight of the groundwater, and that of the "
+                                      "groundwater method. Off, the faces of the slope are impermeable and the ponded "
+                                      "water only pushes on them. The toppling does not change."))
+        enters = self.enters_joints()
         _enable(self.boxes["groundwater.elevation"], method == ELEVATION, tr("Only the method «Elevation» uses it"))
+        used = method in (ELEVATION, WATER_SURFACE, PERCENT_FILLED)
         for key in ("groundwater.unit_weight", "groundwater.hu"):
-            _enable(self.boxes[key], method in (ELEVATION, WATER_SURFACE, PERCENT_FILLED),
+            _enable(self.boxes[key], used or (enters and key == "groundwater.unit_weight"),
                     tr("Only the methods «Elevation», «Water surface» and «Percent filled» use it"))
         for widget in (self.boxes["groundwater.percent"], self.peak):  # review R01-30, RF-7
             _enable(widget, method == PERCENT_FILLED, tr("Only the method «Percent filled» uses it"))
+        if enters and method == PERCENT_FILLED:  # review R02-10, RF-3
+            _enable(self.peak, False, tr("Not used while the ponded water enters the joints: the pressure is that of the "
+                                         "depth under the surface of the water"))
         if not self.crack_used or not self.crack:
             if not self.crack_used:  # review R01-40, RF-1: the analyses first, then the crack
                 reason = analysis_off.reason("wedge", "planar")
@@ -242,7 +264,7 @@ class WaterEditor(QWidget):
             _enable(self.crack_apply, False, reason)
             _enable(self.boxes["tension_crack.pressure"], False, reason)
         else:
-            _enable(self.crack_apply, method != DRY, tr("Choose a groundwater method to bring it to the crack"))
+            _enable(self.crack_apply, method != DRY or enters, tr("Choose a groundwater method to bring it to the crack"))
             _enable(self.boxes["tension_crack.pressure"], method == CUSTOM_PRESSURE and self.crack_apply.isChecked(),
                     tr("Only the method «Custom pressure» uses it, with «Apply groundwater» ticked"))
         text, role = self._note(method)
@@ -255,6 +277,8 @@ class WaterEditor(QWidget):
 
         return {"percent_no_crack": (text_of(say("water.percent_no_crack")), "error"),
                 "percent": (text_of(say("water.percent_toppling")), "muted"),
+                "percent_enters": (text_of(say("water.enters_percent")), "muted"),  # review R02-10, RF-3
+                "missing_ponded": (text_of(say("water.no_surface_ponded")), "error"),
                 "missing": (tr("Missing phreatic surface: the joints are computed dry. Add it with «Slope > Add "
                                "Phreatic Surface…»."), "error"),
                 "surface": (tr("Phreatic surface of {count} points: edit it with «Slope > Edit Phreatic "
@@ -266,6 +290,11 @@ class WaterEditor(QWidget):
 
     def _note(self, method: str) -> tuple[str, str]:
         texts = self._note_texts()
+        if self.enters_joints():  # review R02-10
+            if method == PERCENT_FILLED:
+                return texts["percent_enters"]
+            if method == WATER_SURFACE and len(self.water.phreatic_surface) < 2:
+                return texts["missing_ponded"]
         if method == PERCENT_FILLED:  # review R01-30, RF-3: what it leaves dry
             missing = self.peak.currentData() == CRACK_BASE and not self.crack
             return texts["percent_no_crack" if missing else "percent"]
@@ -304,7 +333,7 @@ class WaterEditor(QWidget):
     def values(self) -> dict:
         """The water as ``slope_properties_set`` takes it (internal units; the surface has its own operations)."""
 
-        out = {"ponded": {"apply": self.ponded.isChecked()},
+        out = {"ponded": {"apply": self.ponded.isChecked(), "enters_joints": self.enters.isChecked()},
                "groundwater": {"method": self.method_key(), "peak": self.peak.currentData()},
                "tension_crack": {"apply": self.crack_apply.isChecked()}}
         for key, box in self.boxes.items():

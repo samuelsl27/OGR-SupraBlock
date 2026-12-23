@@ -4,7 +4,7 @@
 
 Written in the order of the dialog, in internal units::
 
-    {"ponded": {"apply", "elevation", "unit_weight"},
+    {"ponded": {"apply", "elevation", "unit_weight", "enters_joints"},
      "groundwater": {"method", "elevation", "unit_weight", "hu", "percent", "peak"},
      "tension_crack": {"apply", "pressure"},
      "phreatic_surface": [[x, z], …]}
@@ -14,7 +14,11 @@ The fingerprint of the model leaves out what no result uses: the ponded water un
 percent filled and the place of its peak without «percent filled» (review R01-30), the pressure of the crack without
 custom pressure, and the crack's box when dry. The section appeared in format version 7: a file of an earlier
 version takes the defaults, dry (``fileformat``); the percent and the peak appeared in version 18 (100 % and
-mid-height).
+mid-height), and ``enters_joints`` in version 26 (off).
+
+With the ponded water in the joints (review R02-10) the fingerprint takes what the joints then use: the unit weight of
+the water and the crack's box with any method; the place of the peak is not used. Off, it is not there: the results
+stored before it are still current.
 """
 
 from __future__ import annotations
@@ -107,21 +111,28 @@ class WaterSection:
     def fingerprint_data(self, value: Water) -> dict:
         data = self.write(value)
         del data["distributions"]  # spec 012: the fingerprint of the model takes them when probabilistic
+        enters = value.pond_enters_joints()  # review R02-10
         if not value.ponded.apply:
             data["ponded"] = {"apply": False}
+        elif not enters:
+            del data["ponded"]["enters_joints"]
         method = value.groundwater.method
         groundwater = data["groundwater"]
         if method != ELEVATION:
             del groundwater["elevation"]
         if method in (DRY, CUSTOM_PRESSURE):
-            del groundwater["unit_weight"], groundwater["hu"]
+            del groundwater["hu"]
+            if not enters:
+                del groundwater["unit_weight"]
         if method != PERCENT_FILLED:  # review R01-30
-            del groundwater["percent"], groundwater["peak"]
+            del groundwater["percent"]
+        if method != PERCENT_FILLED or enters:
+            del groundwater["peak"]
         if method != WATER_SURFACE:
             del data["phreatic_surface"]
         if method != CUSTOM_PRESSURE:
             del data["tension_crack"]["pressure"]
-        if method == DRY:
+        if method == DRY and not enters:
             del data["tension_crack"]
         return data
 

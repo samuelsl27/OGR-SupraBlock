@@ -286,6 +286,19 @@ ES: dict[str, str] = {
         "{path}: la x de cada punto de la superficie freática debe ser mayor que la del punto anterior "
         "({previous}), no {found}",
     "Missing phreatic surface: the joints are computed dry": "Falta la superficie freática: las juntas se calculan en seco",
+    # review R02-10
+    "Missing phreatic surface: the joints take only the ponded water":
+        "Falta la superficie freática: las juntas toman solo el agua encharcada",
+    "With the ponded water in the joints, the water reaches the percent filled of each block and its pressure is that of "
+    "the depth under its surface; the place of the peak is not used, and the toppling is computed without the "
+    "groundwater":
+        "Con el agua encharcada en las juntas, el agua llega al porcentaje de llenado de cada bloque y su presión es la "
+        "de la profundidad bajo su superficie; el lugar de la presión máxima no se usa, y el vuelco se calcula sin el "
+        "agua subterránea",
+    "«The ponded water enters the joints» acts on the wedge and the planar failure: in the toppling, the ponded water "
+    "fills only the joints it covers":
+        "«El agua encharcada entra por las juntas» actúa sobre la cuña y la rotura plana: en el vuelco, el agua "
+        "encharcada llena solo las juntas que cubre",
     "The phreatic surface is not used: only the groundwater method «Water surface» uses it":
         "La superficie freática no se usa: solo la usa el método del agua subterránea «Superficie freática»",
     "The peak pressure at the base of the tension crack needs a tension crack: the joints are computed dry":

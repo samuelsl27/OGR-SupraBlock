@@ -137,8 +137,11 @@ as the wedge, plus block height and the force diagram in section.
 Dry, **water table by elevation**, a **phreatic surface** drawn in the 2D
 section, **custom pressure** per joint property, **percent filled** (wedge and
 planar), ponded water in front of the face and water in the tension crack,
-with its unit weight and the pore-pressure coefficient where it applies. Water
-contours can be drawn over the block faces.
+with its unit weight and the pore-pressure coefficient where it applies. The
+ponded water only pushes on the faces, or **also enters the joints** of the
+wedge and the planar failure when they are pervious; the 2D section then draws
+its free surface and the pressure on the plane. Water contours can be drawn over
+the block faces.
 
 ### Loads and support
 
@@ -342,7 +345,7 @@ is ahead of the installers. The first two rows affect **only the installers of
 | **Block-flexure toppling** (spec 018) | It uses the resisting moment of the reference, calibrated, documented as such; the specification stays open until the full paper of Aydan et al. (1989) is checked | Treat it as calibrated, not as independent |
 | **Optimization of bolt patterns** | Correct; with thousands of wedges, under a minute per search | — |
 
-Not there yet (planned as specifications): ponded water entering the joints, random shear strength, importing
+Not there yet (planned as specifications): random shear strength, importing
 joints from older versions of the stereonet program, viewing a block from a
 chart and example models.
 

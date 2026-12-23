@@ -286,6 +286,13 @@ MESSAGES: dict[str, str] = {
     "water.surface_order": "{path}: the x of each point of the phreatic surface must be greater than that of the "
                            "point before ({previous}), not {found}",
     "water.no_surface": "Missing phreatic surface: the joints are computed dry",
+    # the ponded water that enters the joints (review R02-10, RF-4, RF-5)
+    "water.no_surface_ponded": "Missing phreatic surface: the joints take only the ponded water",
+    "water.enters_percent": "With the ponded water in the joints, the water reaches the percent filled of each block and "
+                            "its pressure is that of the depth under its surface; the place of the peak is not used, "
+                            "and the toppling is computed without the groundwater",
+    "water.enters_toppling": "«The ponded water enters the joints» acts on the wedge and the planar failure: in the "
+                             "toppling, the ponded water fills only the joints it covers",
     # a phreatic surface the method does not use (review R01-18, RF-4)
     "water.surface_unused": "The phreatic surface is not used: only the groundwater method «Water surface» "
                             "uses it",

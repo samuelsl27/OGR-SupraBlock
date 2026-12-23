@@ -68,7 +68,8 @@ quantity, units|project_id, to='units'|'internal')` converts when you need it.
 * Slope (`slope_geometry_set`): the slope face (dip, dip_direction, height, length), the upper face (dip,
   dip_direction, bench width), the overall base inclination (toppling), the tension crack. `slope_properties_set`:
   the unit weight of the rock, the strength of the intact rock (block flexure toppling) and the water (ponded,
-  groundwater method and its elevation or percent filled, the water of the crack).
+  groundwater method and its elevation or percent filled, the water of the crack). `water.ponded.enters_joints` lets the
+  ponded water into the joints of the wedge and the planar failure (pervious faces); off, it only pushes on the faces.
 * Joints (`joint_orientations_set`, `joint_properties_set`, `joint_orientation_set` for one joint, `joints_import` from
   a CSV table or a stereonet project): joint sets, each with its orientations (dip, dip_direction, property), its
   planar and toppling settings (lateral limits, spacing, base property); the joint properties (strength model and parameters, waviness, water);

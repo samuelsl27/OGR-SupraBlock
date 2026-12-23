@@ -146,7 +146,7 @@ PARAMETER_NAMES: dict[str, str] = {
 
 #: the water (spec 007)
 WATER_LABELS: dict[str, str] = {
-    "ponded": "Ponded water", "groundwater": "Groundwater", "method": "Method", "elevation": "Elevation",
+    "ponded": "Ponded water", "enters_joints": "The ponded water enters the joints", "groundwater": "Groundwater", "method": "Method", "elevation": "Elevation",
     "unit_weight": "Unit weight of the water", "hu": "Hu", "tension_crack": "Water in the tension crack",
     "pressure": "Pressure", "phreatic_surface": "Phreatic surface", "point": "Point",
     "percent": "Percent filled (%)", "peak": "Peak pressure",  # review R01-30

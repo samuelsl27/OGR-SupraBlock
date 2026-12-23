@@ -12,7 +12,9 @@
 > que propone la tabla (RF-18) va con los decimales de las coordenadas del proyecto. **Cambiada por R01-28
 > (2026-12-18)**: el cálculo del agua del vuelco no cambia; cuando el agua empuja la base de un bloque más de lo que lo
 > aprieta su peso, la base se abre, el FS se queda en 0,1 y el programa dice qué bloque y el cociente de los dos empujes
-> (ver la spec 006).
+> (ver la spec 006). **Cambiada por R02-10 (2026-12-23)**: una casilla del agua encharcada, «El agua encharcada entra
+> por las juntas» (`ponded.enters_joints`, apagada por defecto; formato 26), la lleva a las juntas y a la grieta de la
+> cuña y de la plana (RF-7); la sección 2D dibuja la superficie libre y el diagrama de presión. El vuelco no cambia.
 
 ## Dependencias
 
@@ -132,7 +134,11 @@ Agua encharcada:
   por encima de la cresta si la cota la supera) por debajo de su cota, con su peso específico y sin Hu
   (decisión 6).
 - **RF-7** (ubicuo): EL SISTEMA tratará en la cuña y en la plana la cara del talud y la superior como
-  impermeables: el agua encharcada no cambia la presión en las juntas ni en la grieta.
+  impermeables: el agua encharcada no cambia la presión en las juntas ni en la grieta. *(Cambiado por R02-10: así es con
+  la casilla «El agua encharcada entra por las juntas» apagada. Marcada, cada punto de las juntas y de la grieta que
+  admiten agua toma la mayor entre γw · (zp − z), sin Hu, y la presión del método; con «Por llenado», la del método es
+  Hu · γw por la profundidad vertical bajo la menor de la cara del talud y la cara superior reducida hacia el pie del
+  bloque en la proporción del llenado, sin el lugar del máximo.)*
 - **RF-8** (ubicuo): EL SISTEMA permitirá un peso específico del agua encharcada distinto del del agua
   subterránea (relleno, estériles) y lo dará con el resultado de cada rotura.
 

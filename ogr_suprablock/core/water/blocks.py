@@ -8,8 +8,9 @@ The faces of a batch of blocks of OGR-CoreBlock 004 are turned into polygons (``
 
 - a joint (joint 1, joint 2, the basal joint, the plane of the planar failure) whose property applies the
   groundwater, and the tension crack when its box is ticked: the groundwater of the method (RF-9 to RF-12);
-- the slope face and the upper face: the ponded water, when it is applied (RF-6). The joints and the crack never
-  take it: the faces are impermeable (RF-7);
+- the slope face and the upper face: the ponded water, when it is applied (RF-6). The joints and the crack do not
+  take it: the faces are impermeable (RF-7), unless the ponded water enters the joints (review R02-10, RF-2): then
+  they take the pressure of ``open_joints``;
 - the planes that only clip the block (the sides of the planar block): nothing.
 
 The force of each polygon is the integral of the pressure against its outward normal, into the block (``water_force``
@@ -53,6 +54,7 @@ from ogr_suprablock.core.water.model import (
     WATER_SURFACE,
     Water,
 )
+from ogr_suprablock.core.water.open_joints import open_joint_pieces
 from ogr_suprablock.core.water.pressure import (
     _clip,
     cut_by_surface,
@@ -274,7 +276,12 @@ def block_water(water: Water, slope, geometry, roles, result, joint_apply, joint
         (is_crack[None, :] & water.tension_crack.apply)
     joint_vectors = np.zeros((n, f, 3))
     joint_magnitude = np.zeros((n, f))
-    if water.has_joint_water() and wet.any():
+    if water.pond_enters_joints() and wet.any():  # review R02-10: one water, in the joints and in front of the slope
+        constant = np.where(is_crack[None, :], water.tension_crack.pressure,
+                            np.take_along_axis(joint_pressure, half_space, axis=1))
+        joint_vectors, joint_magnitude = _batch_force(
+            *open_joint_pieces(water, slope, geometry, roles, result.vertices, polygons, wet, constant, planes), n, f)
+    elif water.has_joint_water() and wet.any():
         if water.groundwater.method == CUSTOM_PRESSURE:  # RF-11: constant on each face
             constant = np.where(is_crack[None, :], water.tension_crack.pressure,
                                 np.take_along_axis(joint_pressure, half_space, axis=1))
