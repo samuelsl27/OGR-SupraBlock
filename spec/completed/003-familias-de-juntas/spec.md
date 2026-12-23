@@ -23,6 +23,8 @@
 > varias familias los resultados enseñan la familia y el número en ella («Set 4: Joint 44»; spec 010); el panel (RF-24)
 > da también ese número, escribe «(not in the analysis)» en cursiva tras el nombre de las familias excluidas y las
 > esconde con «Ver > Familias fuera del análisis»; el botón de asignar la propiedad va sin dos puntos.
+> **Cambiada por R02-23 (2026-12-24)**: la página del agua de la propiedad dice a la vista por qué su presión está en gris y
+> dónde se activa; al cambiar de modelo una propiedad con ondulación, el diálogo dice que se conserva y se suma.
 
 ## Dependencias
 

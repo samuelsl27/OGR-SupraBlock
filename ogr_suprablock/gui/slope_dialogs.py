@@ -370,6 +370,10 @@ class SlopeGeometryEditor(QWidget):
         self.boxes: dict[str, ValueBox] = {}
         self.checks: dict[str, QCheckBox] = {}
         self.labels: dict[str, str] = {}  # key → the name of its row, translated
+        #: review R02-23, RF-1: the length written, while its box shows the automatic one (None while it shows it)
+        self._written_length: float | None = None
+        #: review R02-23, RF-3: the dip direction of the face the upper face was last seen with
+        self._followed = self.slope.face.dip_direction
         self.figure = SlopeFigure()
         self._pointer = _Pointer(self)
 
@@ -413,7 +417,19 @@ class SlopeGeometryEditor(QWidget):
 
         upper = self._group(fields, tr("Upper face"))
         self._number(upper, "upper_face", "dip", tr("Dip"))
-        self._number(upper, "upper_face", "dip_direction", tr("Dip direction"))
+        # review R02-23, RF-3: beside the direction (a row of its own would make the dialog higher); hidden, it keeps its
+        # room
+        self.follow_button = QPushButton()
+        self.follow_button.setObjectName("follow_face")
+        self.follow_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        policy = self.follow_button.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)
+        policy.setHorizontalPolicy(QSizePolicy.Policy.Maximum)
+        self.follow_button.setSizePolicy(policy)
+        self.follow_button.setText(self._follow_text(360.0))
+        self.follow_button.setVisible(False)
+        self.follow_button.clicked.connect(self.follow_face)
+        self._number(upper, "upper_face", "dip_direction", tr("Dip direction"), self.follow_button)
         # review R01-29, RF-1: a negative dip written is offered turned. The button takes no focus (the box with the
         # number keeps it); hidden, it keeps its height (R01-15: the dialog does not change height)
         self.turn_button = QPushButton()
@@ -424,8 +440,9 @@ class SlopeGeometryEditor(QWidget):
         policy.setHorizontalPolicy(QSizePolicy.Policy.Maximum)
         self.turn_button.setSizePolicy(policy)
         # a text from the start: the height it keeps hidden is that of the button with its text
-        self.turn_button.setText(tr("Use {dip} towards {direction}").format(
-            dip=self.units.text(90.0, Quantity.ANGLE), direction=self.units.text(0.0, Quantity.ANGLE)))
+        self.turn_button.setText(self._turn_text((90.0, 180.0), (-90.0, 360.0)))
+        self.turn_button.setToolTip(tr("The same plane with a positive dip. It is turned from the dip direction written "
+                                       "now: write that direction first"))  # review R02-23, RF-2
         self.turn_button.setVisible(False)
         self.turn_button.clicked.connect(self.turn_upper_face)
         # in a holder always shown: a form drops the spacing of a row whose field is hidden
@@ -506,7 +523,9 @@ class SlopeGeometryEditor(QWidget):
             inner().setProperty("figure_key", key)
             inner().installEventFilter(self._pointer)
 
-    def _number(self, form: QFormLayout, group: str, name: str, label: str) -> None:
+    def _number(self, form: QFormLayout, group: str, name: str, label: str, beside_it: QWidget | None = None) -> None:
+        """The row of a datum; ``beside_it``, a widget at its right."""
+
         key = f"{group}.{name}"
         box = _number_box(group, name, self.units, getattr(getattr(self.slope, group), name))
         box.valueChanged.connect(self._changed)
@@ -521,9 +540,17 @@ class SlopeGeometryEditor(QWidget):
                                  distribution_of(self.slope.distributions, key), lambda label=label: label)
             button.changed.connect(self.changed)
             self.distributions[key] = button
+            if beside_it is not None:
+                row.layout().addWidget(beside_it)
             form.addRow(label, row)
             return
-        form.addRow(label, box)
+        if beside_it is None:
+            form.addRow(label, box)
+            return
+        row = QHBoxLayout()
+        row.addWidget(box, 1)
+        row.addWidget(beside_it)
+        form.addRow(label, row)
 
     def _check(self, form: QFormLayout, group: str, name: str, label: str) -> None:
         key = f"{group}.{name}"
@@ -545,6 +572,7 @@ class SlopeGeometryEditor(QWidget):
         «Overhanging» says where the slope faces (RF-17b)."""
 
         checked = {key: box.isChecked() for key, box in self.checks.items()}
+        self._show_length(checked["face.use_default_length"])
         self._enable("face.length", not checked["face.use_default_length"],
                      tr("Untick «Use default length» to give a length"))
         self._enable("upper_face.bench_width", not checked["upper_face.use_default_bench_width"],
@@ -580,10 +608,61 @@ class SlopeGeometryEditor(QWidget):
         turned = self._turned_upper_face()
         self.turn_button.setVisible(turned is not None)
         if turned is not None:
-            self.turn_button.setText(tr("Use {dip} towards {direction}").format(
-                dip=self.units.text(turned[0], Quantity.ANGLE), direction=self.units.text(turned[1], Quantity.ANGLE)))
+            self.turn_button.setText(self._turn_text(turned, (self.boxes["upper_face.dip"].internal_value(),
+                                                              self.boxes["upper_face.dip_direction"].internal_value())))
+        followed = self._face_to_follow()
+        self.follow_button.setVisible(followed is not None)
+        if followed is not None:
+            self.follow_button.setText(self._follow_text(followed))
+            self.follow_button.setToolTip(tr("The slope face no longer has the dip direction of the upper face, {direction}: "
+                                             "turn the upper face with it").format(
+                direction=self.units.text(self._followed, Quantity.ANGLE)))
+
+    # ---- the automatic length (review R02-23, RF-1)
+    def _show_length(self, automatic: bool) -> None:
+        """With the automatic length its box shows the length computed with, and the one written is kept apart: it comes
+        back with the box unticked, and it is what the project keeps (spec 002)."""
+
+        box = self.boxes["face.length"]
+        if automatic and self._written_length is None:
+            self._written_length = self.slope.face.length if box.invalid_reason() else box.internal_value()
+            box.set_internal(self.slope.automatic_length)
+        elif not automatic and self._written_length is not None:
+            written, self._written_length = self._written_length, None
+            box.set_internal(written)
+
+    # ---- the upper face that stays behind (review R02-23, RF-3)
+    def _follow_text(self, direction: float) -> str:
+        return tr("Turn to {direction} too").format(direction=self.units.text(direction, Quantity.ANGLE))
+
+    def _face_to_follow(self) -> float | None:
+        """The new dip direction of the face, when the upper face still has the one the face had; None otherwise."""
+
+        face, upper = self.boxes["face.dip_direction"], self.boxes["upper_face.dip_direction"]
+        if face.invalid_reason() or upper.invalid_reason():
+            return None
+        direction = face.internal_value()
+        return direction if direction != self._followed and upper.internal_value() == self._followed else None
+
+    def follow_face(self) -> None:
+        """Turn the upper face to the dip direction of the slope face."""
+
+        direction = self._face_to_follow()
+        if direction is None:
+            return
+        self._followed = direction
+        self.boxes["upper_face.dip_direction"].set_internal(direction)
+        self._changed()
 
     # ---- a negative dip of the upper face (review R01-29, RF-1)
+    def _turn_text(self, turned: tuple[float, float], written: tuple[float, float]) -> str:
+        """Both planes: the one it leaves and the one written, whose direction may still be that of a new project (review
+        R02-23, RF-2)."""
+
+        dip, direction, before, towards = (self.units.text(v, Quantity.ANGLE) for v in (*turned, *written))
+        return tr("Use {dip} towards {direction} (it is {before} towards {towards})").format(
+            dip=dip, direction=direction, before=before, towards=towards)
+
     def _turned_upper_face(self) -> tuple[float, float] | None:
         """The upper face turned, when a negative dip is written in its box: the dip positive and the dip direction
         turned 180° (``turned_upper_face``); None otherwise.
@@ -642,6 +721,8 @@ class SlopeGeometryEditor(QWidget):
             group, _, name = key.partition(".")
             if group != "origin":
                 out[group][name] = box.internal_value()
+        if self._written_length is not None:  # review R02-23, RF-1
+            out["face"]["length"] = self._written_length
         for key, box in self.checks.items():
             group, _, name = key.partition(".")
             out[group][name] = box.isChecked()
@@ -689,12 +770,13 @@ class SlopePropertiesEditor(QWidget):
     ``water`` is what ``slope_get`` gives; one step «Slope properties» takes both. In a probabilistic analysis the unit
     weight, the rock and the water have the buttons of their distributions (spec 012, RF-2). ``analyses``: the analyses
     on (all when None): with the toppling off the rock says it, and with the wedge and the planar failure off, the
-    water of the crack (review R01-40, RF-1)."""
+    water of the crack (review R01-40, RF-1). ``filled``: the critical planar block, for the level of the water «percent
+    filled» (review R02-23, RF-4)."""
 
     changed = Signal()
 
     def __init__(self, slope: dict, units: str, water: dict | None = None, parent=None,
-                 probabilistic: bool = False, flexure: bool = False, analyses=None) -> None:
+                 probabilistic: bool = False, flexure: bool = False, analyses=None, filled=None) -> None:
         super().__init__(parent)
         from ogr_suprablock.core.water.model import Water
         from ogr_suprablock.core.water.section import WATER
@@ -765,7 +847,8 @@ class SlopePropertiesEditor(QWidget):
         self.tabs.addTab(material, tr("Material Strength"))
         self.water = WaterEditor(water if water is not None else WATER.write(Water()), self.units,
                                  current.tension_crack.exists, probabilistic=probabilistic,
-                                 crack_used=analysis_off.used(analyses, "wedge", "planar"))
+                                 crack_used=analysis_off.used(analyses, "wedge", "planar"),
+                                 toe=-current.face.height, filled=filled)
         self.water.changed.connect(self.changed)
         self.tabs.addTab(self.water, tr("Water Parameters"))
 

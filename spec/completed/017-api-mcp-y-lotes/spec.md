@@ -10,6 +10,8 @@
 >
 > **Cambiada por R02-22 (2026-12-23)**: dos operaciones más en RF-2, `example_list` y `example_open`, con sus
 > herramientas: listan y abren los modelos de ejemplo instalados.
+> **Cambiada por R02-23 (2026-12-24)**: «Cálculo por lotes» tiene una línea para teclear o pegar la ruta de una carpeta o de
+> un proyecto; Intro la añade a la cola.
 
 ## Dependencias
 

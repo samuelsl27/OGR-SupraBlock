@@ -35,6 +35,7 @@ from ogr_suprablock.core.water.model import project_water_problems
 from ogr_suprablock.gui import questions
 from ogr_suprablock.gui.actions import ACTIONS, ICONS, TOOLBAR, gate, menus_in_use
 from ogr_suprablock.gui.app_icon import app_icon
+from ogr_suprablock.gui.dialog_place import open_placed
 from ogr_suprablock.gui.history_dialog import HistoryDialog, step_names
 from ogr_suprablock.gui.joint_panel import JointPanel
 from ogr_suprablock.gui.project_settings import ProjectSettingsDialog
@@ -293,6 +294,7 @@ class MainWindow(QMainWindow):
     def refresh(self) -> None:
         document = self.document
         self._refresh_properties_limit()
+        self._drop_surface_question()  # review R02-23, RF-7
         self.setWindowTitle(tr("{name}[*] — OGR SupraBlock").format(name=self.project_name()))
         self.setWindowModified(document.modified)
         history = document.history
@@ -693,7 +695,7 @@ class MainWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(self.apply_summary)
         self.summary_dialog = dialog
-        dialog.open()
+        open_placed(dialog)
         return dialog
 
     def _summary_default(self, author: str, company: str) -> None:
@@ -763,7 +765,7 @@ class MainWindow(QMainWindow):
 
         dialog = BatchDialog(self)
         self.batch_dialog = dialog
-        dialog.show()
+        open_placed(dialog, modal=False)
 
     def do_close(self) -> None:
         self.close()
@@ -820,7 +822,7 @@ class MainWindow(QMainWindow):
         if self.history_dialog is None:
             self.history_dialog = HistoryDialog(self)
             self.history_dialog.destroyed.connect(lambda *_: setattr(self, "history_dialog", None))
-        self.history_dialog.show()
+        open_placed(self.history_dialog, modal=False)
         self.history_dialog.raise_()
 
     def _fill_undo_menu(self) -> None:
@@ -867,7 +869,7 @@ class MainWindow(QMainWindow):
         if dialog is None or not isValid(dialog):
             dialog = self.warnings_dialog = WarningsDialog(self)
         dialog.set_notes(self.notes_label.notes)
-        dialog.show()
+        open_placed(dialog, modal=False)
         dialog.raise_()
 
     def do_project_settings(self) -> None:
@@ -882,7 +884,7 @@ class MainWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.accepted.connect(lambda: self.apply_settings(dialog.values()))
         self.settings_dialog = dialog
-        dialog.open()
+        open_placed(dialog)
 
     #: more samples than these ask first (spec 012, casos límite), with the time a sample takes on one process
     MANY_SAMPLES, SECONDS_PER_SAMPLE = 100_000, 0.03
@@ -929,13 +931,29 @@ class MainWindow(QMainWindow):
     def do_slope_properties(self) -> None:
         from ogr_suprablock.gui.slope_dialogs import SlopePropertiesEditor
 
+        filled = self._filled_block()
         # the material and the water of the slope (spec 007, RF-22)
         # spec 018, RF-3: the intact rock only with the block flexure toppling
         flexure = self.document.project.section("settings").toppling_model == "block_flexure"
         self._open_slope(lambda got: SlopePropertiesEditor(got["slope"], got["units"], got["water"],
                                                            probabilistic=got["probabilistic"], flexure=flexure,
-                                                           analyses=self.active_analyses()),
+                                                           analyses=self.active_analyses(), filled=filled),
                          lambda: tr("Slope Properties"), "slope_properties_set")
+
+    def _filled_block(self) -> dict | None:
+        """Review R02-23, RF-4: the critical planar block, to say where the water «percent filled» comes to in it: its
+        joint and its heights (``planar_heights``). None without a deterministic result of the model as it is."""
+
+        data = self.views.current("planar")
+        if not data or "probabilistic" in data:
+            return None
+        row = next((r for r in data["blocks"] if r["id"] == data["critical"]), None)
+        if row is None:
+            return None
+        from ogr_suprablock.core.views.geometry import planar_heights
+
+        heights = planar_heights(self.document.project, row)
+        return None if heights is None else {**heights, "block": self._joint_name(row["joint"])}
 
     def _open_slope(self, make, title, operation: str) -> None:
         """The dialog of OGR-CoreBlock 016 around the editor, modal to this window (RF-19: the model
@@ -953,7 +971,7 @@ class MainWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(lambda values: self.apply_slope(operation, values))
         self.slope_dialog = dialog
-        dialog.open()
+        open_placed(dialog)
 
     def apply_slope(self, operation: str, values: dict) -> None:
         """Apply or OK: one step of the history through the API (RF-18), then compute and show."""
@@ -1014,7 +1032,8 @@ class MainWindow(QMainWindow):
         from ogr_suprablock.gui.slope_dialogs import units_of
         from ogr_suprablock.gui.water_dialogs import PhreaticSurfaceEditor
 
-        editor = PhreaticSurfaceEditor(points, units_of(self.document.project.units))
+        editor = PhreaticSurfaceEditor(points, units_of(self.document.project.units),
+                                       method=self.document.project.section("water").groundwater.method)
         dialog = EditorDialog(editor, lambda: tr("Phreatic Surface"), self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         # review R01-18, RF-1: the method that uses the surface is offered once, when the table closes (OK, or Apply
@@ -1027,7 +1046,7 @@ class MainWindow(QMainWindow):
         dialog.applied.connect(applied)
         dialog.finished.connect(lambda _result: put["surface"] and self.offer_surface_method())
         self.water_dialog = dialog
-        dialog.open()
+        open_placed(dialog)
 
     def apply_surface(self, values: dict, offer: bool = True) -> bool:
         """The phreatic surface in one step through the API; whether it was put. With ``offer``, the method that uses
@@ -1067,8 +1086,20 @@ class MainWindow(QMainWindow):
         box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         box.setWindowModality(Qt.WindowModality.NonModal)
         box.buttonClicked.connect(lambda button: button is use and self._use_surface_method())
-        self.surface_question = box
-        box.show()
+        self.surface_question, self._asked_method = box, method
+        open_placed(box, modal=False)
+
+    def _drop_surface_question(self) -> None:
+        """Review R02-23, RF-7: the question of :meth:`offer_surface_method` goes when what it says is no longer true: the
+        method is another one, or there is no surface. It stayed saying that the method was «Elevation» with «Water
+        surface» already chosen."""
+
+        box = getattr(self, "surface_question", None)
+        if box is None or not isValid(box) or not box.isVisible():
+            return
+        water = self.document.project.section("water")
+        if water.groundwater.method != self._asked_method or len(water.phreatic_surface) < 2:
+            box.close()
 
     def _use_surface_method(self) -> None:
         from ogr_suprablock.core.water.model import WATER_SURFACE
@@ -1140,7 +1171,7 @@ class MainWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(lambda values: self.apply_loads(operation, values))
         self.load_dialog = dialog
-        dialog.open()
+        open_placed(dialog)
 
     def apply_loads(self, operation: str, values: dict) -> None:
         if self.run(operation, compute=False, **values) is not None:
@@ -1260,7 +1291,7 @@ class MainWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(lambda values: self.apply_support(operation, values))
         self.support_dialog = dialog
-        dialog.open()
+        open_placed(dialog)
 
     def apply_support(self, operation: str, values: dict) -> None:
         if self.run(operation, compute=False, **values) is None:
@@ -1332,7 +1363,7 @@ class MainWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(lambda values: self.apply_joints(operation, values))
         self.joint_dialog = dialog
-        dialog.open()
+        open_placed(dialog)
 
     def apply_joints(self, operation: str, values: dict) -> None:
         """Apply or OK: one step of the history through the API (RF-20), then compute and show."""
@@ -1546,7 +1577,7 @@ class MainWindow(QMainWindow):
         dialog.accepted.connect(lambda: self.run_views("display_options_set",
                                                        display={"contours": dialog.settings.to_dict()}))
         self.contour_dialog = dialog
-        dialog.open()
+        open_placed(dialog)
 
     def _open_views_dialog(self, editor, title, apply) -> None:
         from ogr_coreblock.ui.editors.fields import EditorDialog
@@ -1555,7 +1586,7 @@ class MainWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(apply)
         self.views_dialog = dialog
-        dialog.open()
+        open_placed(dialog)
 
     def do_show_min_fs(self) -> None:
         self.views.show_minimum()
@@ -1582,7 +1613,7 @@ class MainWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(lambda values: self.apply_joints("joint_properties_set", values))
         self.joint_statistics_dialog = dialog
-        dialog.open()
+        open_placed(dialog)
 
     def do_probabilistic_summary(self) -> None:
         """Spec 012, RF-19: the summary of each failure, in a window that is not modal and follows the results."""
@@ -1624,7 +1655,7 @@ class MainWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(self.apply_bench)
         self.bench_dialog = dialog
-        dialog.open()
+        open_placed(dialog)
         return dialog
 
     def apply_bench(self, values: dict) -> None:
@@ -1666,7 +1697,7 @@ class MainWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(self.apply_mode_filter)
         self.mode_filter_dialog = dialog
-        dialog.open()
+        open_placed(dialog)
         return dialog
 
     def apply_mode_filter(self, values: dict) -> None:
@@ -1715,7 +1746,7 @@ class MainWindow(QMainWindow):
         dialog.applied.connect(lambda values: self.apply_scale(analysis, values))
         editor.maximize.connect(lambda: self.apply_scale(analysis, {"maximize": True}))
         self.scale_dialog = dialog
-        dialog.open()
+        open_placed(dialog)
         return dialog
 
     def apply_scale(self, analysis: str, values: dict) -> None:
@@ -1845,7 +1876,7 @@ class MainWindow(QMainWindow):
             self.views.toppling_dialog.set_table(table)
         except ProjectError as error:
             self.views.toppling_dialog.set_table(None, text_of(error.said))
-        self.views.toppling_dialog.show()
+        open_placed(self.views.toppling_dialog, modal=False)
         self.views.toppling_dialog.raise_()
 
     def do_export_block_bolts(self) -> None:
@@ -1965,7 +1996,7 @@ class MainWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.used.connect(self.use_critical_crack)
         self.critical_crack_dialog = dialog
-        dialog.open()
+        open_placed(dialog)
         return dialog
 
     def use_critical_crack(self, distance: float) -> None:
@@ -2068,7 +2099,7 @@ class MainWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(self.run_sensitivity)
         self.sensitivity_dialog = dialog
-        dialog.open()
+        open_placed(dialog)
         return dialog
 
     def do_sensitivity(self) -> None:
@@ -2220,7 +2251,7 @@ class MainWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(lambda values, kind=kind: self.run_chart(kind, values))
         self.chart_dialog = dialog
-        dialog.open()
+        open_placed(dialog)
         return dialog
 
     def run_chart(self, kind: str, request: dict) -> bool:

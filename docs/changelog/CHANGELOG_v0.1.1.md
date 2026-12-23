@@ -88,6 +88,19 @@ Not released yet: these notes grow with each change until the release.
   the language of the window, and its project summary says what it is, how it was
   built, its published result, the program's and the source. The API and the MCP
   server list and open them (`example_list`, `example_open`).
+- **Dialogs that say what they mean** (review R02-23). With the default length,
+  the grey box shows the length computed with. The button of a negative dip of
+  the upper face names both planes, and when the slope face turns, turning the
+  upper face too is offered. «Percent filled» says of what height it is a percent
+  and to what elevation the water comes in the critical planar block; the ponded
+  water, where the toe is and how deep it is. A joint pressure that is not used
+  says why, and a waviness kept with a new strength model is said.
+- The question that offers the method «Water surface» closes when it is no
+  longer true; it stayed after the method had been changed (review R02-23).
+- The dialogs open centred on their window, whatever other windows are open
+  (review R02-23).
+- *Batch Compute* takes the path of a folder or a project, written or pasted
+  (review R02-23).
 - The statistics row of the joint orientations is always in its place, grey with
   its reason in a deterministic analysis; and the bolt efficiency methods have
   their names in Spanish.
@@ -186,6 +199,20 @@ Not released yet: these notes grow with each change until the release.
   en el idioma de la ventana, y su resumen del proyecto dice qué es, cómo se ha
   montado, el resultado publicado, el del programa y la fuente. La API y el
   servidor MCP los listan y los abren (`example_list`, `example_open`).
+- **Diálogos que dicen lo que piden** (revisión R02-23). Con la longitud
+  automática, la casilla gris enseña la longitud con la que se calcula. El botón
+  del buzamiento negativo de la cara superior dice los dos planos, y al girar la
+  cara del talud se ofrece girar también la superior. «Por llenado» dice de qué
+  altura es el porcentaje y hasta qué cota llega el agua en el bloque plano
+  crítico; el agua encharcada, dónde está el pie y cuánta hay sobre él. La
+  presión de una junta que no se usa dice por qué, y la ondulación que se
+  conserva al cambiar de modelo de resistencia se avisa.
+- La pregunta que ofrece el método «Superficie freática» se cierra cuando deja
+  de ser cierta; se quedaba tras haber cambiado el método (revisión R02-23).
+- Los diálogos se abren centrados en su ventana, haya las que haya abiertas
+  (revisión R02-23).
+- *Cálculo por lotes* admite la ruta de una carpeta o de un proyecto, tecleada o
+  pegada (revisión R02-23).
 - La fila de la estadística de las orientaciones está siempre en su sitio, en
   gris con su motivo en un análisis determinista; y los métodos de eficiencia de
   los bulones tienen su nombre en español.

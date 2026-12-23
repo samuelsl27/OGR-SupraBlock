@@ -67,6 +67,27 @@ ES: dict[str, str] = {
     "The groundwater method of the project is chosen in «Slope > Properties…».":
         "El método del agua subterránea del proyecto se elige en «Talud > Propiedades…».",
     "Only the groundwater method «Custom pressure» uses it": "Solo la usa el método de agua subterránea «Presión por junta»",
+    # review R02-23, RF-4 to RF-7
+    "Percent of the height of the tension crack of each block, from its base.":
+        "Porcentaje de la altura de la grieta de tracción de cada bloque, desde su base.",
+    "Percent of the height of each block, from its toe.": "Porcentaje de la altura de cada bloque, desde su pie.",
+    "In the critical planar block ({block}) the water reaches the elevation {level} (crest 0).":
+        "En el bloque plano crítico ({block}) el agua llega a la cota {level} (cresta 0).",
+    "Measured from the crest (0); the toe is at {toe}": "Se mide desde la cresta (0); el pie está a {toe}",
+    "Measured from the crest (0); the toe is at {toe}: the water does not reach it":
+        "Se mide desde la cresta (0); el pie está a {toe}: el agua no llega a él",
+    "Measured from the crest (0); the toe is at {toe}: {depth} of water over it":
+        "Se mide desde la cresta (0); el pie está a {toe}: {depth} de agua sobre él",
+    "The groundwater method is «{method}», which does not use the pressure of each joint: the one written is kept. To "
+    "give it, choose «Custom pressure» in «Slope > Properties… > Water Parameters».":
+        "El método del agua subterránea es «{method}», que no usa la presión de cada junta: la escrita se conserva. Para "
+        "darla, elige «Presión por junta» en «Talud > Propiedades… > Parámetros de agua».",
+    "This joint is computed dry: tick «Apply groundwater» to give its pressure.":
+        "Esta junta se calcula en seco: marca «Aplicar agua subterránea» para dar su presión.",
+    "The groundwater method is «{method}», which does not use this surface: on closing the table, «Water surface» is "
+    "offered.":
+        "El método del agua subterránea es «{method}», que no usa esta superficie: al cerrar la tabla se ofrece "
+        "«Superficie freática».",
     "Tick «Apply groundwater» to give the pressure": "Marca «Aplicar agua subterránea» para dar la presión",
     # the table of the phreatic surface (RF-18, RF-19)
     "x: horizontal distance behind the origin, perpendicular to the crest (negative in front of it); z: elevation "

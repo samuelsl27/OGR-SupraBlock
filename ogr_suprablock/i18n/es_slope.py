@@ -61,7 +61,17 @@ ES: dict[str, str] = {
     "direction turned 180°: {dip} towards {direction}":
         "{field}: {reason}; una cara superior que baja alejándose de la cresta se escribe con el buzamiento en positivo "
         "y la dirección de buzamiento girada 180°: {dip} hacia {direction}",
-    "Use {dip} towards {direction}": "Usar {dip} hacia {direction}",
+    # review R02-23, RF-2: the button names the plane written too
+    "Use {dip} towards {direction} (it is {before} towards {towards})":
+        "Usar {dip} hacia {direction} (es {before} hacia {towards})",
+    "The same plane with a positive dip. It is turned from the dip direction written now: write that direction first":
+        "El mismo plano con el buzamiento en positivo. Se gira desde la dirección de buzamiento escrita ahora: escribe "
+        "antes esa dirección",
+    # review R02-23, RF-3: the upper face that does not follow the slope face
+    "Turn to {direction} too": "Girar también a {direction}",
+    "The slope face no longer has the dip direction of the upper face, {direction}: turn the upper face with it":
+        "La cara del talud ya no tiene la dirección de buzamiento de la cara superior, {direction}: gira la cara superior "
+        "con ella",
     # spec 018, RF-3: the intact rock of the block flexure toppling
     "Shear strength of the intact rock (Mohr-Coulomb)": "Resistencia al corte de la roca intacta (Mohr-Coulomb)",
 }

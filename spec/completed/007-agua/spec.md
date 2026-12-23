@@ -15,6 +15,9 @@
 > (ver la spec 006). **Cambiada por R02-10 (2026-12-23)**: una casilla del agua encharcada, «El agua encharcada entra
 > por las juntas» (`ponded.enters_joints`, apagada por defecto; formato 26), la lleva a las juntas y a la grieta de la
 > cuña y de la plana (RF-7); la sección 2D dibuja la superficie libre y el diagrama de presión. El vuelco no cambia.
+> **Cambiada por R02-23 (2026-12-24)**: el diálogo dice de qué altura es el porcentaje de llenado y hasta qué cota llega el
+> agua en el bloque plano crítico, y bajo la cota del agua encharcada, la del pie y el agua que hay sobre él. La tabla de
+> la freática dice si el método no la usa, y la pregunta que ofrece el método se cierra cuando deja de ser cierta.
 
 ## Dependencias
 

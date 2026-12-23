@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
 from ogr_ui.background import TaskCancelled, run_task
 from ogr_ui.dialog_size import open_at_content_size
 from ogr_ui.i18n import tr
+from ogr_ui.themes import theme_color
 
 from ogr_suprablock.api.ops import call
 from ogr_suprablock.core.messages import ProjectError, say
@@ -73,6 +74,15 @@ def run_batch(window, **arguments) -> dict:
     return run_task(window, task, tr("Computing"))
 
 
+class _PathEdit(QLineEdit):
+    """A line whose Enter adds its path and goes no further: the default button of the dialog computes."""
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802 (Qt API)
+        super().keyPressEvent(event)
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            event.accept()
+
+
 class BatchDialog(QDialog):
     def __init__(self, window) -> None:
         super().__init__(window)
@@ -104,6 +114,24 @@ class BatchDialog(QDialog):
         side.addStretch(1)
         row.addLayout(side)
         layout.addLayout(row, 1)
+        # review R02-23, RF-10: the picker of folders is that of the system; here a path is written or pasted
+        typed = QHBoxLayout()
+        typed.addWidget(QLabel(tr("Path:")))
+        self.path = _PathEdit()
+        self.path.setObjectName("batch_path")
+        self.path.setPlaceholderText(tr("Write or paste the path of a folder or a project"))
+        self.path.textChanged.connect(lambda *_: self.path_reason.setText(""))
+        self.path.returnPressed.connect(self.add_path)
+        typed.addWidget(self.path, 1)
+        self.add_path_button = QPushButton(tr("Add"))
+        self.add_path_button.setAutoDefault(False)
+        self.add_path_button.clicked.connect(lambda: self.add_path())
+        typed.addWidget(self.add_path_button)
+        layout.addLayout(typed)
+        self.path_reason = QLabel()
+        self.path_reason.setObjectName("batch_path_reason")
+        self.path_reason.setStyleSheet(f"color: {theme_color('error')};")
+        layout.addWidget(self.path_reason)
         grid = QGridLayout()
         grid.addWidget(QLabel(tr("Results format:")), 0, 0)
         self.kind = QComboBox()
@@ -180,6 +208,26 @@ class BatchDialog(QDialog):
         if folder:
             self._add(str(Path(folder)), tr("{folder} (its projects)").format(folder=Path(folder).name))
         self._check()
+
+    def add_path(self) -> bool:
+        """Review R02-23, RF-10: the folder or the project of the path written, as «Add Folder…» and «Add Projects…» add
+        them; one that is neither stays written, with its reason. Whether it was added."""
+
+        text = self.path.text().strip().strip('"').strip()  # Explorer copies a path between quotes
+        if not text:
+            return False
+        path = Path(text).expanduser()
+        try:
+            folder, project = path.is_dir(), path.is_file() and path.suffix.lower() == ".ogrsb"
+        except (OSError, ValueError):  # a text that is no path
+            folder = project = False
+        if not folder and not project:
+            self.path_reason.setText(tr("It is not a folder nor a project (.ogrsb)"))
+            return False
+        path = path.resolve()
+        self.add_folder(str(path)) if folder else self.add_files([str(path)])
+        self.path.clear()
+        return True
 
     def remove(self) -> None:
         for item in self.queue.selectedItems():

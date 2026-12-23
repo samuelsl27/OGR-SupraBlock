@@ -14,6 +14,8 @@
 > **Cambiada por R02-22 (2026-12-23)**: «Archivo» lleva tras «Abrir reciente» el submenú «Abrir ejemplo» (RF-17), con
 > siete casos publicados. Cada uno se abre en su ventana como proyecto nuevo sin archivo, con el nombre del ejemplo y en
 > el idioma de la ventana; no va a los recientes y «Guardar» pregunta dónde.
+> **Cambiada por R02-23 (2026-12-24)**: los diálogos se abren centrados en su ventana y enteros en su pantalla, sea cual
+> sea el resto de ventanas abiertas (`gui/dialog_place.py`); los que recuerdan su sitio siguen igual.
 
 ## Dependencias
 

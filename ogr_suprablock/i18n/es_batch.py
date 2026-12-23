@@ -35,6 +35,10 @@ ES: dict[str, str] = {
     "Add Projects…": "Añadir proyectos…",
     "Add Folder…": "Añadir carpeta…",
     "Clear": "Vaciar",
+    # review R02-23, RF-10
+    "Path:": "Ruta:",
+    "Write or paste the path of a folder or a project": "Escribe o pega la ruta de una carpeta o de un proyecto",
+    "It is not a folder nor a project (.ogrsb)": "No es una carpeta ni un proyecto (.ogrsb)",
     "Results format:": "Formato de los resultados:",
     "Results folder:": "Carpeta de los resultados:",
     "Browse…": "Examinar…",
