@@ -312,6 +312,8 @@ PARAMETERS: dict[str, str] = {
     "block_generation": "The toppling blocks: «equal_area» or «goodman_bray».",
     "toppling_model": "The toppling model: «block» or «block_flexure».",
     "bolt_force_couple": "Whether the bolts inside the toppling blocks act as a force couple.",
+    "bolt_tension_only": "Whether the bolts give the toppling their tensile capacity alone, not the least of their diagram "
+                         "(false by default: its factor of safety may be too high; to compare with other programs).",
     "probabilistic": "Whether the analysis is probabilistic (the data with a distribution are sampled).",
     "sampling": "The sampling: «latin_hypercube» or «monte_carlo».",
     "samples": "The number of samples of the probabilistic analysis.",

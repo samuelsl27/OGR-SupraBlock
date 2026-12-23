@@ -259,8 +259,10 @@ class WedgePage(QWidget):
 
 class TopplingPage(QWidget):
     """The generation of the toppling blocks (spec 006, RF-1), the toppling model (spec 018, RF-1) and whether the bolts
-    inside the blocks act as a force couple (spec 009, RF-14): grey, saying why, while the toppling analysis is not ticked in «Analysis», and the box of
-    the couple while the project has no bolt (``settings["has_bolts"]``, which the window adds)."""
+    inside the blocks act as a force couple (spec 009, RF-14) and give their tensile capacity alone (R02-15, RF-4): grey,
+    saying why, while the toppling analysis is not ticked in «Analysis», the box of the couple while the project has no
+    bolt, and the other while it has none with more limits than its tension (``settings["has_bolts"]`` and
+    ``settings["has_strength_bolts"]``, which the window adds)."""
 
     title = "Toppling"
     changed = Signal()
@@ -291,10 +293,20 @@ class TopplingPage(QWidget):
         layout.addRow("", self.model_note)
         self.couple = QCheckBox(tr("Internal bolts act as a force couple"))
         layout.addRow("", self.couple)
+        # R02-15, RF-4: the rule of the program of reference, to compare
+        self.tension = QCheckBox(tr("Bolts with their tensile capacity alone"))
+        layout.addRow("", self.tension)
+        self.tension_note = QLabel(tr("To compare with programs that do so. It leaves out the pullout, the plate and the "
+                                      "anchor of each bolt, so the factor of safety may be too high: do not use it to "
+                                      "design."))
+        self.tension_note.setWordWrap(True)
+        layout.addRow("", self.tension_note)
+        self.has_strength_bolts = bool(settings.get("has_strength_bolts", True))
         self.has_bolts = bool(settings.get("has_bolts", True))
         self.generation.currentIndexChanged.connect(self.changed)
         self.model.currentIndexChanged.connect(self.changed)
         self.couple.toggled.connect(self.changed)
+        self.tension.toggled.connect(self.changed)
         self.set_values(settings)
         self.gate(True)
 
@@ -322,16 +334,23 @@ class TopplingPage(QWidget):
         self.couple.setEnabled(couple)
         self.couple.setToolTip(why)
         self.couple.setProperty("disabled_reason", why)
+        # nor the tensile capacity alone without a bolt that has other limits (R02-15, RF-4)
+        why = reason or ("" if self.has_strength_bolts else
+                         tr("Only with bolts that are neither a simple force nor user-defined: add them in «Support»"))
+        self.tension.setEnabled(on and self.has_strength_bolts)
+        self.tension.setToolTip(why)
+        self.tension.setProperty("disabled_reason", why)
 
     def set_values(self, settings: dict) -> None:
         index = self.generation.findData(settings.get("block_generation", "equal_area"))
         self.generation.setCurrentIndex(max(index, 0))
         self.model.setCurrentIndex(max(self.model.findData(settings.get("toppling_model", "block")), 0))
         self.couple.setChecked(bool(settings.get("bolt_force_couple", False)))
+        self.tension.setChecked(bool(settings.get("bolt_tension_only", False)))
 
     def values(self) -> dict:
         return {"block_generation": self.generation.currentData(), "toppling_model": self.model.currentData(),
-                "bolt_force_couple": self.couple.isChecked()}
+                "bolt_force_couple": self.couple.isChecked(), "bolt_tension_only": self.tension.isChecked()}
 
     def problem(self) -> str:
         return ""
@@ -500,6 +519,7 @@ PAGES: list[Callable[[dict], QWidget]] = [UnitsPage, AnalysisPage, WedgePage, To
 FACTORY = {"units": unit_systems.DEFAULT_UNITS, "design_fs": 1.0, "design_standard": _written(NONE),
            "wedge_shape": "wedge", "socket_wedges": False, "orientation_definition": "true_dip",
            "block_generation": "equal_area", "toppling_model": "block", "bolt_force_couple": False,
+           "bolt_tension_only": False,  # R02-15
            # spec 012, RF-1
            "probabilistic": False, "sampling": "latin_hypercube", "samples": 1000, "constant_seed": True, "seed": 10116,
            "barton_bandis_limit": True}  # R01-04

@@ -17,8 +17,10 @@ SAVED = ROOT / "tests" / "data" / "mcp_contract_017.json"
 #: the tools of the server itself, whose text the core writes
 OWN_TOOLS = ("server_info", "job_get", "job_cancel", "job_list")
 #: the arguments a later change added to a tool, by its name: the rest of the tool stays as it was (R01-04: the limit of
-#: the angle of Barton-Bandis among the project settings; R01-13: the full range of the factor of safety)
-ADDED = {"settings_set": ("barton_bandis_limit",), "chart_cumulative": ("full_range",), "chart_scatter": ("full_range",),
+#: the angle of Barton-Bandis among the project settings; R02-15: the bolts of the toppling at their tensile capacity alone; R01-13: the full range of the
+#: factor of safety)
+ADDED = {"settings_set": ("barton_bandis_limit", "bolt_tension_only"), "chart_cumulative": ("full_range",),
+         "chart_scatter": ("full_range",),
          # R02-13: the distributions of the pressures and of the seismic coefficients
          "pressure_loads_set": ("distributions",), "seismic_load_set": ("distributions",)}
 #: the tools a later change added (R01-35: the critical tension crack of a planar block; R02-12: the bolts of a block and

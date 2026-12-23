@@ -10,6 +10,10 @@
 > **Cambiada por R02-13 (2026-12-23)**: el espesor y la
 > resistencia de la gunita aplicada (cuña y plana) y la longitud y los espaciados de cada malla son variables de
 > sensibilidad; el espaciado de una malla optimizada es un resultado y no lo es.
+> **Cambiada por R02-15 (2026-12-23)**: en el vuelco, la capacidad del diagrama donde el bulón entra en la roca (RF-13)
+> queda comprobada para los tipos que no son de fuerza simple. El programa de referencia aplica solo la capacidad a
+> tracción, y da más FS; «Bulones solo con su capacidad a tracción» («Ajustes del proyecto > Vuelco», sin marcar por
+> defecto) hace lo mismo, para comparar, y el resultado lo avisa (formato 25).
 
 ## Dependencias
 

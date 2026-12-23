@@ -58,6 +58,7 @@ ES.update({
     "Point of force application (toppling): sliding, shearing and flexural blocks":
         "Punto de aplicación (vuelco): bloques que deslizan, rompen por corte y flectan",
     "Bolts as a force couple (toppling)": "Bulones como par de fuerzas (vuelco)",
+    "Bolts at their tensile capacity alone (toppling)": "Bulones solo con su capacidad a tracción (vuelco)",
     "Analysis type": "Tipo de análisis", "Number of samples": "Número de muestras", "Seed": "Semilla",
     "Persistence in the planar failure": "Persistencia en la rotura plana",
     "The largest dimension of the sliding plane: small spacing reduces the section of the block by the ratio of the "

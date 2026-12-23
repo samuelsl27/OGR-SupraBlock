@@ -42,6 +42,7 @@ def support_get(workspace: Workspace, project_id: str) -> dict:
     return {"units": project.units, "support": SUPPORT.write(support), "standard": standard.name,
             "design": standard.name != "none", "users": users,
             "bolt_force_couple": bool(project.section("settings").bolt_force_couple),
+            "bolt_tension_only": bool(project.section("settings").bolt_tension_only),  # R02-15
             "normal_directions": normal_directions(project.section("slope"))}
 
 

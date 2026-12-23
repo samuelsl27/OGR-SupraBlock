@@ -261,6 +261,13 @@ class Support:
     def has_bolts(self) -> bool:
         return bool(self.patterns) or bool(self.spot_bolts)
 
+    def has_strength_bolts(self) -> bool:
+        """Whether a bolt is of a type with a tensile capacity and other limits: not a simple force nor a table (R02-15,
+        RF-4)."""
+
+        used = {b.property for b in (*self.patterns, *self.spot_bolts)}
+        return any(p.key in used and p.kind not in (SIMPLE, USER_DEFINED) for p in self.bolt_properties)
+
     def has_forces(self) -> bool:
         return self.has_bolts() or self.shotcrete.apply
 

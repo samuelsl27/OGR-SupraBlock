@@ -35,6 +35,7 @@ Version 17: R01-04 (``settings.strength.barton_bandis_limit``). Version 18: R01-
 and point load in ``loads``). Version 21: R01-31 (the distribution of the spacing of each joint set and of each bolt
 property). Version 22: R02-04 (``slope.automatic_length``). Version 23: R02-11 (``views.display.results.force_diagrams``).
 Version 24: R02-13 (the distributions of the pressures and of the seismic coefficients in ``loads.distributions``).
+Version 25: R02-15 (``settings.toppling.bolt_tension_only``).
 """
 
 from __future__ import annotations
@@ -73,8 +74,8 @@ SUFFIX = ".ogrsb"
 #: adds the orientation of the pressures and the point loads; 21: R01-31 adds the distribution of the spacing of each
 #: joint set and the distributions of each bolt property; 22: R02-04 adds the automatic length of the slope;
 #: 23: R02-11 adds the option of the force diagrams of the bolts; 24: R02-13 adds the distributions of the pressures and
-#: of the seismic coefficients)
-CURRENT_VERSION = 24
+#: of the seismic coefficients; 25: R02-15 adds the bolts of the toppling at their tensile capacity alone)
+CURRENT_VERSION = 25
 
 
 def _version_1_to_2(document: dict) -> dict:
@@ -465,6 +466,18 @@ def _version_23_to_24(document: dict) -> dict:
     return document
 
 
+def _version_24_to_25(document: dict) -> dict:
+    """R02-15, RF-4: a file of version 24 took the diagram of each bolt in the toppling: it opens so."""
+
+    model = document.get("model")
+    settings = model.get("settings") if isinstance(model, dict) else None
+    toppling = settings.get("toppling") if isinstance(settings, dict) else None
+    if isinstance(toppling, dict):
+        toppling = {**toppling, "bolt_tension_only": toppling.get("bolt_tension_only", False)}
+        document["model"] = {**model, "settings": {**settings, "toppling": toppling}}
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3, 3: _version_3_to_4,
                                                  4: _version_4_to_5, 5: _version_5_to_6, 6: _version_6_to_7,
@@ -475,7 +488,8 @@ MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version
                                                  16: _version_16_to_17, 17: _version_17_to_18,
                                                  18: _version_18_to_19, 19: _version_19_to_20,
                                                  20: _version_20_to_21, 21: _version_21_to_22,
-                                                 22: _version_22_to_23, 23: _version_23_to_24}
+                                                 22: _version_22_to_23, 23: _version_23_to_24,
+                                                 24: _version_24_to_25}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")

@@ -832,7 +832,9 @@ class MainWindow(QMainWindow):
         if settings is None:
             return
         # the box of the force couple moves nothing without bolts (spec 009, RF-14)
-        settings = {**settings, "has_bolts": self.document.project.section("support").has_bolts()}
+        # nor that of their tensile capacity alone without one that has other limits (R02-15, RF-4)
+        support = self.document.project.section("support")
+        settings = {**settings, "has_bolts": support.has_bolts(), "has_strength_bolts": support.has_strength_bolts()}
         dialog = ProjectSettingsDialog(self, settings, self.app.save_user_defaults, self.app.forget_user_defaults)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.accepted.connect(lambda: self.apply_settings(dialog.values()))

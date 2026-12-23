@@ -166,6 +166,15 @@ ES: dict[str, str] = {
     "Joint {joint}: the point loads {rows} fall on no toppling block and are left out of its toppling":
         "Junta {joint}: las cargas puntuales {rows} no caen sobre ningún bloque de vuelco y no entran en su vuelco",
     # R02-01, RF-4
+    # R02-15, RF-5
+    "Joint {joint}: its bolts act with their whole tensile capacity, more than their pullout, plate or anchor allow, as "
+    "the project settings say: its factor of safety may be too high":
+        "Junta {joint}: sus bulones actúan con toda su capacidad a tracción, más de lo que permiten su arrancamiento, su "
+        "placa o su anclaje, como dicen los ajustes del proyecto: su factor de seguridad puede ser demasiado alto",
+    "Joints {joints}: their bolts act with their whole tensile capacity, more than their pullout, plate or anchor allow, "
+    "as the project settings say: their factors of safety may be too high":
+        "Juntas {joints}: sus bulones actúan con toda su capacidad a tracción, más de lo que permiten su arrancamiento, "
+        "su placa o su anclaje, como dicen los ajustes del proyecto: sus factores de seguridad pueden ser demasiado altos",
     "Joint {joint}: the spot bolts {bolts} enter no toppling block along their length and are left out of its "
     "toppling":
         "Junta {joint}: los bulones sueltos {bolts} no entran en ningún bloque de vuelco en su longitud y quedan fuera "
