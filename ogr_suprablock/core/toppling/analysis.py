@@ -179,6 +179,8 @@ class TopplingOptions:
     #: anchored inside the blocks act as a couple when ``bolt_force_couple`` (RF-14); the shotcrete is not applied
     support: Support | None = None
     bolt_force_couple: bool = False
+    #: whether each bolt gives its tensile capacity alone, as the program of reference, to compare (R02-15, RF-4)
+    bolt_tension_only: bool = False
     #: the joints to compute, None for all: a sensitivity analysis follows one joint (spec 011)
     only: tuple[int, ...] | None = None
     #: the toppling model (spec 018, RF-1) and, for the block flexure without loads, the ratios of the points of
@@ -653,7 +655,7 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
     # the bolts of each block (spec 009, RF-13, RF-14), per metre of slope
     bolts = toppling_bolts(options.support, section, geometry, slope.origin,
                            analysis_length(slope), options.bolt_force_couple,
-                           options.standard)
+                           options.standard, options.bolt_tension_only)
     if any(bolts.forces):
         forces = [list(forces[i] if forces else []) + [(f.fx, f.fz, f.x, f.z) for f in bolts.forces[i]]
                   for i in range(len(areas))]
@@ -774,6 +776,8 @@ def _orientation(slope: Slope, joints: Joints, number: int, prop_key: str, base_
     warnings = []
     if loads.ignored:
         warnings.append(say("loads.point_off_blocks", joint=number, rows=", ".join(str(r) for r in loads.ignored)))
+    if bolts.above:  # R02-15, RF-5
+        warnings.append(say("support.tension_only", joint=number))
     if bolts.ignored:  # R02-01, RF-4: the spot bolts that enter no block
         warnings.append(say("support.spot_bolt_off_blocks", joint=number,
                             bolts=", ".join(str(b) for b in bolts.ignored)))
@@ -817,7 +821,8 @@ def toppling_results(slope: Slope, joints: Joints, options: TopplingOptions = To
                "problems": [p.as_dict() for p in geometry.problems],
                "water": water_summary(options.water, toppling=True),  # review R01-30, RF-3
                "loads": loads_summary(options.loads), "support": support_summary(options.support),
-               "bolt_force_couple": bool(options.bolt_force_couple), "optimization": None,
+               "bolt_force_couple": bool(options.bolt_force_couple),
+               "bolt_tension_only": bool(options.bolt_tension_only), "optimization": None,
                "barton_bandis_limit": bool(options.barton_bandis_limit),  # R01-04, RF-2
                # the shotcrete is not applied to the toppling (spec 009, RF-12)
                "notes": [say("support.shotcrete_toppling").as_dict()]
@@ -870,6 +875,7 @@ def options_of(settings) -> TopplingOptions:
 
     return TopplingOptions(getattr(settings, "design_standard", NONE), getattr(settings, "block_generation", EQUAL_AREA),
                            bolt_force_couple=getattr(settings, "bolt_force_couple", False),
+                           bolt_tension_only=getattr(settings, "bolt_tension_only", False),
                            model=getattr(settings, "toppling_model", BLOCK),
                            barton_bandis_limit=getattr(settings, "barton_bandis_limit", True))
 

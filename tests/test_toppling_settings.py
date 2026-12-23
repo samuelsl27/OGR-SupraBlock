@@ -48,7 +48,7 @@ def test_the_block_generation_reads_back_and_a_wrong_one_is_refused_by_its_path(
     value = replace(SETTINGS.default(), block_generation="goodman_bray")
     written = SETTINGS.write(value)
     assert written["toppling"] == {"block_generation": "goodman_bray", "toppling_model": "block",  # spec 018
-                                   "bolt_force_couple": False}  # spec 009
+                                   "bolt_force_couple": False, "bolt_tension_only": False}  # spec 009
     assert SETTINGS.read(written, "model.settings") == value
     written["toppling"]["block_generation"] = "random"
     error = _error(SETTINGS.read, written, "model.settings")

@@ -43,6 +43,14 @@ whole number of horizontal spacings: with L = 25 m, Sh 2.5, 6.25 or 12.5 m; 13, 
 counts 11, 5 and 3); its tutorial 9, step 3, publishes 1.333 with it, where this program gives 1.290. A bolt is a bolt:
 this program does not copy it (decision of the owner of 2026-12-20).
 
+**What each type of bolt gives** (R02-15). The capacity of its diagram where it goes into the rock under the blocks: the
+least of its tension, its pullout and its plate with the bond before that point (or its anchor), as in the other two
+failures. In the batch results of the program of reference (42 models of grouted, cable, split set and mechanically
+anchored bolts) its toppling takes the tensile capacity T whatever the plate, the bond or the anchor hold: both agree
+to 4e-8 where T governs, and where another limit does the program of reference gives more, on the unsafe side (F = 5000
+kN where the pullout is 501). ``tension_only`` (decision of the owner of 2026-12-23; off by default) takes T as it
+does, to compare; a simple bolt is its force either way, and a user-defined one, which has no T, keeps its table.
+
 Units: lengths and coordinates in m, forces in kN per metre of slope.
 """
 
@@ -53,7 +61,8 @@ from typing import NamedTuple
 
 import numpy as np
 from ogr_coreblock.design import DesignStandard
-from ogr_coreblock.support import force_diagram
+from ogr_coreblock.support import BoltType, force_diagram
+from ogr_coreblock.support.properties import TENSILE
 
 from ogr_suprablock.core.slope.geometry import SlopeGeometry
 from ogr_suprablock.core.support.blocks import _design_properties
@@ -81,11 +90,12 @@ class BoltForce(NamedTuple):
 
 
 class TopplingBolts(NamedTuple):
-    """The forces of the bolts on each block of a joint, and the numbers of the spot bolts that enter no block
-    (R02-01, RF-4)."""
+    """The forces of the bolts on each block of a joint, the numbers of the spot bolts that enter no block (R02-01,
+    RF-4) and whether a bolt acts with more than its diagram gives, with ``tension_only`` (R02-15, RF-5)."""
 
     forces: list[list[BoltForce]]
     ignored: list[int]
+    above: bool = False
 
 
 def _head(section, face: str, distance: float) -> tuple[float, float] | None:
@@ -175,14 +185,16 @@ def _crossings(section, head, direction, n: int) -> list[float]:
 
 
 def toppling_bolts(support: Support | None, section, geometry: SlopeGeometry, origin, length: float | None,
-                   couple: bool, standard: DesignStandard) -> TopplingBolts:
+                   couple: bool, standard: DesignStandard, tension_only: bool = False) -> TopplingBolts:
     """The forces of the bolts of ``support`` on the blocks of ``section`` (spec 006's ``TopplingSection``) of a slope
     with ``geometry`` and ``origin`` (spec 002), its ``length`` (m; None for the automatic length, per metre), whether
-    the bolts inside the blocks act as a couple (RF-14) and the design ``standard``."""
+    the bolts inside the blocks act as a couple (RF-14), the design ``standard`` and whether each bolt gives its tensile
+    capacity alone (R02-15, RF-4)."""
 
     count = len(section.heights)
     forces: list[list[BoltForce]] = [[] for _ in range(count)]
     ignored: list[int] = []
+    above = False
     found = sources(support, geometry)
     if not found or count == 0:
         return TopplingBolts(forces, [])
@@ -205,6 +217,7 @@ def toppling_bolts(support: Support | None, section, geometry: SlopeGeometry, or
         if np.linalg.norm(planar) <= _TINY:
             continue
         kind, params, table, *_ = props[source.property]
+        whole = float(params[TENSILE]) if tension_only and kind not in (BoltType.SIMPLE, BoltType.USER_DEFINED) else None
         rows = source.rows(reach, length)
         if source.single and not rows:  # below the toe or behind the last block (R02-01, RF-4)
             ignored.append(source.number)
@@ -227,9 +240,14 @@ def toppling_bolts(support: Support | None, section, geometry: SlopeGeometry, or
             t_rock = _bedrock_at(section, _crossings(section, head, planar, count), head, planar, count)
 
             def capacity(distance: float) -> float:
-                return float(force_diagram(np.array([kind]), params[None], np.array([source.length]),
-                                           np.array([[min(max(distance, 0.0), source.length)]]),
-                                           table[None]).capacity[0, 0])
+                nonlocal above
+                given = float(force_diagram(np.array([kind]), params[None], np.array([source.length]),
+                                            np.array([[min(max(distance, 0.0), source.length)]]),
+                                            table[None]).capacity[0, 0])
+                if whole is None:
+                    return given
+                above = above or whole > given * (1.0 + _TINY)
+                return whole
 
             if t_rock is not None and t_rock <= source.length:
                 value = per_metre * capacity(t_rock)
@@ -251,4 +269,4 @@ def toppling_bolts(support: Support | None, section, geometry: SlopeGeometry, or
                                        head, row))
             forces[k].append(BoltForce(source.name, -value * planar[0], -value * planar[1], end[0], end[1], "end",
                                        head, row))
-    return TopplingBolts(forces, ignored)
+    return TopplingBolts(forces, ignored, above)

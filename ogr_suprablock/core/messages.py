@@ -151,6 +151,12 @@ MESSAGES: dict[str, str] = {
     "loads.point_off_blocks": "Joint {joint}: the point loads {rows} fall on no toppling block and are left out of its "
                               "toppling",
     # R02-01, RF-4
+    # R02-15, RF-5
+    "support.tension_only": "Joint {joint}: its bolts act with their whole tensile capacity, more than their pullout, "
+                            "plate or anchor allow, as the project settings say: its factor of safety may be too high",
+    "support.tension_only.joints": "Joints {joints}: their bolts act with their whole tensile capacity, more than their "
+                                   "pullout, plate or anchor allow, as the project settings say: their factors of "
+                                   "safety may be too high",
     "support.spot_bolt_off_blocks": "Joint {joint}: the spot bolts {bolts} enter no toppling block along their length "
                                     "and are left out of its toppling",
     # R02-08, RF-1: the same in the wedge and the planar failure, once for the failure

@@ -30,7 +30,8 @@ def model_fingerprint(project) -> str:
     deterministic one leaves out, so that its fingerprint is the one of format 11; with the block flexure toppling also
     of the model and of the data only it uses (spec 018), which the block toppling leaves out, so that its fingerprint
     is the one of format 15; with a joint property of Barton-Bandis also of the limit of its angle (R01-04), which
-    moves nothing without one, so that its fingerprint is the one of format 16."""
+    moves nothing without one, so that its fingerprint is the one of format 16; with
+    the bolts of the toppling at their tensile capacity alone, also of that, when there is a bolt it moves (R02-15)."""
 
     data = {key: SECTIONS[key].fingerprint_data(value) for key, value in project.sections.items()
             if not getattr(SECTIONS[key], "results_independent", False)}  # spec 016, decision 5
@@ -45,6 +46,9 @@ def model_fingerprint(project) -> str:
     if "settings" in project.sections and "joints" in project.sections and \
             any(p.model == "barton_bandis" for p in project.section("joints").properties):
         data["barton_bandis"] = {"limit": bool(project.section("settings").barton_bandis_limit)}  # R01-04
+    if "settings" in project.sections and getattr(project.section("settings"), "bolt_tension_only", False) and \
+            "support" in project.sections and project.section("support").has_strength_bolts():
+        data["bolt_tension_only"] = True  # R02-15: only when it moves something
     return _digest(data)
 
 

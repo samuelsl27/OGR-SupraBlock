@@ -41,7 +41,9 @@ def settings_get(workspace: Workspace, project_id: str) -> dict:
             "bolt_force_couple": written["toppling"]["bolt_force_couple"], **written["statistics"],
             # R01-04, RF-5: whether the angle of Barton-Bandis is limited to 70° (the text above is the contract of
             # the MCP server, spec 019: it is not changed)
-            "barton_bandis_limit": written["strength"]["barton_bandis_limit"]}
+            "barton_bandis_limit": written["strength"]["barton_bandis_limit"],
+            # R02-15, RF-4: whether the bolts give the toppling their tensile capacity alone (the same)
+            "bolt_tension_only": written["toppling"]["bolt_tension_only"]}
 
 
 def settings_set(workspace: Workspace, project_id: str, units: str | None = None,
@@ -53,6 +55,7 @@ def settings_set(workspace: Workspace, project_id: str, units: str | None = None
                  bolt_force_couple: bool | None = None,
                  probabilistic: bool | None = None, sampling: str | None = None, samples: int | None = None,
                  constant_seed: bool | None = None, seed: int | None = None, barton_bandis_limit: bool | None = None,
+                 bolt_tension_only: bool | None = None,
                  compute: bool | None = None) -> dict:
     """One step of the history for everything changed at once (RF-23, RF-26: «Project settings»).
     The unit system changes no internal value (RF-25) and leaves the results current (decision 5), but for the
@@ -86,7 +89,8 @@ def settings_set(workspace: Workspace, project_id: str, units: str | None = None
                                (probabilistic, "statistics", "probabilistic"), (sampling, "statistics", "sampling"),
                                (samples, "statistics", "samples"), (constant_seed, "statistics", "constant_seed"),
                                (seed, "statistics", "seed"),
-                               (barton_bandis_limit, "strength", "barton_bandis_limit")):  # R01-04, RF-5
+                               (barton_bandis_limit, "strength", "barton_bandis_limit"),  # R01-04, RF-5
+                               (bolt_tension_only, "toppling", "bolt_tension_only")):  # R02-15, RF-4
         if value is not None:
             written[group][name] = list(value) if name == "user_standards" else value
             changed = True

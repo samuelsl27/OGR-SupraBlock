@@ -107,4 +107,12 @@ ES: dict[str, str] = {
     # the box of the force couple (RF-14)
     "Internal bolts act as a force couple": "Los bulones internos actúan como par",
     "Only with bolts: add them in «Support»": "Solo con bulones: añádelos en «Sostenimiento»",
+    # the box of the tensile capacity alone (R02-15, RF-4)
+    "Bolts with their tensile capacity alone": "Bulones solo con su capacidad a tracción",
+    "To compare with programs that do so. It leaves out the pullout, the plate and the anchor of each bolt, so the "
+    "factor of safety may be too high: do not use it to design.":
+        "Para comparar con programas que lo hacen así. Deja fuera el arrancamiento, la placa y el anclaje de cada bulón, "
+        "así que el factor de seguridad puede ser demasiado alto: no la uses para diseñar.",
+    "Only with bolts that are neither a simple force nor user-defined: add them in «Support»":
+        "Solo con bulones que no sean de fuerza simple ni definidos por el usuario: añádelos en «Sostenimiento»",
 }

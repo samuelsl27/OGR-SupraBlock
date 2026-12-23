@@ -44,7 +44,7 @@ def test_the_model_is_a_toppling_setting_that_reads_back_and_refuses_another_by_
     assert settings.toppling_model == "block"
     written = SETTINGS.write(replace(settings, toppling_model="block_flexure"))
     assert written["toppling"] == {"block_generation": "equal_area", "toppling_model": "block_flexure",
-                                   "bolt_force_couple": False}
+                                   "bolt_force_couple": False, "bolt_tension_only": False}
     assert SETTINGS.read(written, "model.settings").toppling_model == "block_flexure"
     written["toppling"]["toppling_model"] = "flexural"
     error = _error(SETTINGS.read, written, "model.settings")
@@ -154,7 +154,7 @@ def test_a_version_15_file_opens_as_block_toppling_and_says_so():
     from ogr_suprablock.core.views.model import COLOURS
 
     data = Path(__file__).resolve().parent / "data"
-    assert fileformat.CURRENT_VERSION == 24
+    assert fileformat.CURRENT_VERSION == 25
     with analyses():
         for version in range(1, 16):
             loaded = fileformat.from_bytes((data / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
@@ -170,7 +170,7 @@ def test_a_version_15_file_opens_as_block_toppling_and_says_so():
             assert colours["toppling_flexural"] == COLOURS["toppling_flexural"] == "#a9a9a9", version
             assert colours["toppling_shearing"] == "#606060", version
         fifteen = fileformat.from_bytes((data / "format_v15.ogrsb").read_bytes(), UNIT_KEYS)
-        current = (data / "format_v24.ogrsb").read_bytes()
+        current = (data / "format_v25.ogrsb").read_bytes()
         assert fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
         assert fileformat.to_bytes(fifteen.project, fifteen.results, "0.0.0", "0.0.0") == current
         # its unit weight and its ratio of the sliding block are kept
