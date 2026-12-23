@@ -434,6 +434,23 @@ def _bolts(row, _context):
     return Texts("", parts=tuple(parts)) if parts else None
 
 
+#: what the normal force on the base of a toppling block and its water forces are (R02-07, RF-2, RF-2b; keys of ``tr()``)
+BASE_NORMAL_NOTE = "The effective normal force: the water force on the base is already taken off"
+WATER_BASE_NOTE = "The push of the water under the block, which lifts it off its base"
+WATER_REAR_NOTE = "The push of the water on the side of the block towards the rock mass, which drives it downslope"
+WATER_FRONT_NOTE = "The push of the water on the side of the block towards the slope face, which holds it back"
+WATER_TOP_NOTE = "The push of the ponded water on the top of the block"
+
+
+def _water_force(face: str) -> Callable[[Mapping, Mapping], Any]:
+    """The water force on a face of a toppling block, kN/m (R02-07, RF-2): the one of its equilibrium (spec 007, RF-25),
+    which always pushes against the face; 0 when the face is dry."""
+
+    def read(row, _context):
+        return math.fsum(math.hypot(*f["force"]) for f in row.get("water_forces", ()) if f["face"] == face)
+    return read
+
+
 def _toppling_block_columns() -> tuple[Column, ...]:
     c = Column
     return (
@@ -454,10 +471,18 @@ def _toppling_block_columns() -> tuple[Column, ...]:
         c("thrust_height", "Height of the Thrust", "length", _get("thrust_height"), True),
         c("thrust_ratio", "Relative Height of the Thrust", "dimensionless", _get("thrust_ratio"), True),
         c("joint_shear", "Shear on the Joint", "force_per_length", _get("joint_shear"), True),
-        c("base_normal", "Normal Force on the Base", "force_per_length", _get("base_normal"), True),
+        c("base_normal", "Normal Force on the Base", "force_per_length", _get("base_normal"), True,
+          note=BASE_NORMAL_NOTE),
         c("base_shear", "Shear Force on the Base", "force_per_length", _get("base_shear"), True),
         c("base_tension", "Tension at the Base", "text",
           lambda r, _x: Text("Yes" if r.get("base_tension") else "No"), True),
+        # R02-07, RF-2: the water forces of the equilibrium of the block, face by face
+        c("water_base", "Water Force on the Base", "force_per_length", _water_force("base"), True, note=WATER_BASE_NOTE),
+        c("water_rear", "Water Force on the Rear Face", "force_per_length", _water_force("rear"), True,
+          note=WATER_REAR_NOTE),
+        c("water_front", "Water Force on the Front Face", "force_per_length", _water_force("front"), True,
+          note=WATER_FRONT_NOTE),
+        c("water_top", "Water Force on the Top", "force_per_length", _water_force("top"), True, note=WATER_TOP_NOTE),
         # R02-03, RF-2: the force of the bolts on the block and the rows and spot bolts it comes from
         c("bolt_force", "Bolt Force", "force_per_length", _bolt_force, True),
         c("bolts", "Bolts", "text", _bolts, True),

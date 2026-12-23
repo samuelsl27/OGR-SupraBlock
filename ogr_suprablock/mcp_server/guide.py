@@ -90,8 +90,8 @@ quantity, units|project_id, to='units'|'internal')` converts when you need it.
 ## Results
 * `results_table(analysis)`: the rows (one per block) with their columns and units, the critical block and the least
   factor of safety (`min_fs`); `columns='all'` for every column. `result_details` (one block), `toppling_blocks`
-  (the blocks of a toppling joint, with the force of the bolts on each), `block_bolts` (the bolts that act on a wedge
-  or a planar block, with their sums), `block_view` (the geometry of a block), `probabilistic_summary`, `bench_table`,
+  (the blocks of a toppling joint, with the forces of the water and of the bolts on each), `block_bolts` (the bolts that
+  act on a wedge or a planar block, with their sums), `block_view` (the geometry of a block), `probabilistic_summary`, `bench_table`,
   `chart_*` (the data of the charts), `sensitivity_table`.
 * Exports: `results_export`, `toppling_blocks_export`, `block_bolts_export`, `chart_export`, `sensitivity_export` (CSV or Excel),
   `report_save` (HTML), `geometry_export` (DXF or OBJ).
