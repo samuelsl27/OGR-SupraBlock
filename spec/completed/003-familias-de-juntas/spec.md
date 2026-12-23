@@ -19,6 +19,10 @@
 > distribución, con su botón junto al espaciado (`toppling.spacing_distribution`, formato 21); la familia basal no.
 > **Cambiada por R02-19 (2026-12-23)**: la estadística de cada propiedad dice qué es aleatorio, los parámetros de su
 > modelo o su resistencia a corte, con su distribución y su coeficiente de variación (formato 27).
+> **Cambiada por R02-21 (2026-12-23)**: el número de la junta en el proyecto se queda (RF-7, decisión 10), pero con
+> varias familias los resultados enseñan la familia y el número en ella («Set 4: Joint 44»; spec 010); el panel (RF-24)
+> da también ese número, escribe «(not in the analysis)» en cursiva tras el nombre de las familias excluidas y las
+> esconde con «Ver > Familias fuera del análisis»; el botón de asignar la propiedad va sin dos puntos.
 
 ## Dependencias
 

@@ -271,6 +271,7 @@ class MainWindow(QMainWindow):
         action.setChecked(True)
         self.joint_panel.visibilityChanged.connect(
             lambda _visible: action.setChecked(not self.joint_panel.isHidden()))
+        self.actions_by_key["show_excluded_joints"].setChecked(True)  # review R02-21, RF-2
 
     def status_slot(self, key: str) -> QLabel:
         """A permanent place of the status bar, made the first time a spec asks for it (RF-32), left of the
@@ -416,8 +417,23 @@ class MainWindow(QMainWindow):
             text = tr("Wedge FS: {fs}").format(fs=format_number(data["min_fs"], 3))
             critical = next((w for w in data["wedges"] if w["id"] == data["critical"]), None)
             if critical is not None:
-                tip = tr("Critical wedge: joints {joints}").format(joints=", ".join(str(j) for j in critical["joints"]))
+                if self._several_sets():  # review R02-21, RF-1: each by its set and its number in it
+                    tip = tr("Critical wedge: {joints}").format(
+                        joints="; ".join(self._joint_name(j) for j in critical["joints"]))
+                else:
+                    tip = tr("Critical wedge: joints {joints}").format(
+                        joints=", ".join(str(j) for j in critical["joints"]))
         self._show_slot("wedge", data, text, tip)
+
+    def _several_sets(self) -> bool:
+        return len(self.document.project.section("joints").families) > 1
+
+    def _joint_name(self, number: int) -> str:
+        """A joint by its set and its number in it, with several sets (review R02-21, RF-1)."""
+
+        from ogr_suprablock.core.views.columns import context, joint_text
+
+        return joint_text(number, context(self.document.project)).shown(tr)
 
     def _show_planar(self, states) -> None:
         """The minimum FS of the planar blocks in the status bar, as that of the wedges (spec 005, RF-14,
@@ -437,7 +453,10 @@ class MainWindow(QMainWindow):
             text = tr("Planar FS: {fs}").format(fs=format_number(data["min_fs"], 3))
             critical = next((b for b in data["blocks"] if b["id"] == data["critical"]), None)
             if critical is not None:
-                tip = tr("Critical planar block: joint {joint}").format(joint=critical["joint"])
+                if self._several_sets():  # review R02-21, RF-1
+                    tip = tr("Critical planar block: {joint}").format(joint=self._joint_name(critical["joint"]))
+                else:
+                    tip = tr("Critical planar block: joint {joint}").format(joint=critical["joint"])
         if data.get("orientation_definition") == "apparent_dip":
             text += " " + tr("(2D equivalent)")
             note = tr("With the apparent dip each plane is projected on the dip direction of the slope face: the "
@@ -466,19 +485,22 @@ class MainWindow(QMainWindow):
             else:
                 text = tr("Toppling FS: {fs}").format(fs=fs)
             critical = next((o for o in data["orientations"] if o["id"] == data["critical"]), None)
+            joint = None
+            if critical is not None:  # review R02-21, RF-1: with several sets, by its set and its number in it
+                joint = self._joint_name(critical["joint"]) if self._several_sets() else critical["joint"]
             if critical is not None and "blocks" not in critical:  # a sampled joint keeps no blocks (spec 012)
-                tip = tr("Critical toppling joint: {joint}, of sample {sample}").format(joint=critical["joint"],
+                tip = tr("Critical toppling joint: {joint}, of sample {sample}").format(joint=joint,
                                                                                       sample=critical.get("sample"))
             elif critical is not None and critical.get("model") == "block_flexure":  # spec 018, RF-12
                 modes = [b["mode"] for b in critical["blocks"]]
                 tip = tr("Critical toppling joint: {joint}; blocks: {toppling} toppling, {sliding} sliding, "
                          "{flexural} bending, {shearing} shearing, {stable} stable").format(
-                    joint=critical["joint"], toppling=modes.count("toppling"), sliding=modes.count("sliding"),
+                    joint=joint, toppling=modes.count("toppling"), sliding=modes.count("sliding"),
                     flexural=modes.count("flexural"), shearing=modes.count("shearing"), stable=modes.count("stable"))
             elif critical is not None:
                 modes = [b["mode"] for b in critical["blocks"]]
                 tip = tr("Critical toppling joint: {joint}; blocks: {toppling} toppling, {sliding} sliding, "
-                         "{stable} stable").format(joint=critical["joint"], toppling=modes.count("toppling"),
+                         "{stable} stable").format(joint=joint, toppling=modes.count("toppling"),
                                                    sliding=modes.count("sliding"), stable=modes.count("stable"))
             if limited is not None:
                 note = tr("The factor of safety of the toppling is kept between 0.1 and 25.")
@@ -803,6 +825,9 @@ class MainWindow(QMainWindow):
 
     def do_show_joint_panel(self, shown: bool) -> None:
         self.joint_panel.setVisible(shown)
+
+    def do_show_excluded_joints(self, shown: bool) -> None:
+        self.joint_panel.show_excluded(shown)
 
     # -------------------------------------------------------- Analysis (RF-19 to RF-27)
 

@@ -15,7 +15,11 @@
 > dicen en la ayuda de su cabecera y de su nombre que incluyen el término de la ondulación σn·tan i y los valores de
 > cálculo de la norma, y los detalles, cuando una cara en contacto tiene ondulación, su ángulo (las caras de la cuña
 > guardan su ondulación en el resultado; el fichero no cambia). **Cambiada por R02-20 (2026-12-23)**: un bloque se elige
-> también con doble clic en una gráfica de los resultados (RF-11; spec 014).
+> también con doble clic en una gráfica de los resultados (RF-11; spec 014). **Cambiada por R02-21 (2026-12-23)**: con
+> varias familias, una junta se enseña por su familia y su número en ella, «Set 4: Joint 44», en la tabla, los detalles,
+> las vistas y la barra, con el número en el proyecto en la ayuda; el valor de la celda (exportación, filtros, lotes) no
+> cambia. La familia y el número en ella son columnas nuevas, que la exportación añade con varias familias. Un clic en
+> la cabecera de una columna de texto ordena, con los números en su orden (RF-10; antes daba un error).
 
 ## Dependencias
 

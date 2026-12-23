@@ -137,6 +137,12 @@ ES: dict[str, str] = {
     "traverses of an unknown kind": "tramos de tipo desconocido",
     # the panel (RF-24)
     "Joints Panel": "Panel de juntas",
+    # review R02-21, RF-2, RF-2b, RF-3
+    "Joint Sets Not in the Analysis": "Familias fuera del análisis",
+    "Show or hide, in the joints panel, the joints of the sets that are not in the analysis":
+        "Muestra u oculta, en el panel de juntas, las juntas de las familias que no están en el análisis",
+    "No. in set": "N.º en la familia",
+    "Assign to selected rows": "Asignar a las filas seleccionadas",
     "Show or hide the panel of the joint orientations": "Muestra u oculta el panel de las orientaciones de juntas",
     "Joint": "Junta",
     "Joint set": "Familia",

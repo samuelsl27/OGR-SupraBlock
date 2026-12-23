@@ -9,7 +9,9 @@
 > al pie de una página; la ventana del informe dice que lo prepara (RF-19 a RF-23). **Cambiada por R01-27
 > (2026-12-18)**: los datos del bloque del vuelco se titulan con la junta y el ID de su fila («… - Joint 17 (ID 3)»),
 > con la nota de la rebanada de talud bajo su tabla de bloques, y los de la cuña y la plana dicen, si una cara en
-> contacto tiene ondulación, que su resistencia la incluye y con qué ángulo.
+> contacto tiene ondulación, que su resistencia la incluye y con qué ángulo. **Cambiada por R02-21 (2026-12-23)**: con
+> varias familias, el informe nombra cada junta por su familia y su número en ella («Set 4: Joint 44»), y la tabla de
+> juntas da los dos números.
 
 ## Dependencias
 

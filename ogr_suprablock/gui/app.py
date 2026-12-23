@@ -414,6 +414,9 @@ class SupraBlockApp:
             new.actions_by_key["show_status_bar"].setChecked(old.statusBar().isVisible())
             new.joint_panel.setVisible(not old.joint_panel.isHidden())
             new.actions_by_key["show_joint_panel"].setChecked(not old.joint_panel.isHidden())
+            shown = old.actions_by_key["show_excluded_joints"].isChecked()  # review R02-21, RF-2
+            new.actions_by_key["show_excluded_joints"].setChecked(shown)
+            new.joint_panel.show_excluded(shown)
             new.views.adopt(old.views)  # the failure active and the block in view of each (spec 010)
             new.refresh()
             self._windows[self._windows.index(old)] = new

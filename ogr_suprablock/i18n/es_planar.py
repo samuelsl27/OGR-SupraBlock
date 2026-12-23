@@ -18,6 +18,7 @@ ES: dict[str, str] = {
     "Planar: stable without limit": "Plana: estable sin límite",
     "Planar FS: {fs}": "FS plana: {fs}",
     "Critical planar block: joint {joint}": "Bloque plano crítico: junta {joint}",
+    "Critical planar block: {joint}": "Bloque plano crítico: {joint}",
     "(2D equivalent)": "(2D equivalente)",
     "With the apparent dip each plane is projected on the dip direction of the slope face: the equivalent 2D "
     "block.":

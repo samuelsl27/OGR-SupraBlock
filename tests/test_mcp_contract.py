@@ -51,7 +51,9 @@ CHANGED = {"chart_cumulative": (("bins",), True), "chart_scatter": ((), True),
            # R02-19: its example says what is random of a property and its shear strength
            "joint_properties_set": ((), True),
            # and the factor of a sample is only in its values
-           "probabilistic_sample": ((), True)}
+           "probabilistic_sample": ((), True),
+           # R02-21: the exported table gives the set of each joint and its number in it
+           "results_export": ((), True)}
 
 
 def _without_added(name: str, tool: dict) -> dict:

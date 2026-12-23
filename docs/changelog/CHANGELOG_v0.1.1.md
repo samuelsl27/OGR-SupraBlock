@@ -51,6 +51,18 @@ Not released yet: these notes grow with each change until the release.
   of thousands of samples without a filter. A chart that is out of date shows no
   block and says why. In the API, the histogram and the cumulative plot give the
   ID of the block of each value (`ids`).
+- **A joint is named by its set** (review R02-21). With several joint sets, the
+  table, the details, the views, the status bar and the report say «Set 4: Joint
+  44», the number the joint has in its own set, instead of «Joint 83», so a row
+  can be found in the project the joints came from. The number in the project is
+  in the help of the cell. With one set nothing changes. The set of each joint
+  and its number in it are new columns, to show, to filter by and, with several
+  sets, in the exported table, whose joint column keeps the number in the
+  project. The panel of joints and the table of joints of the report give the
+  two numbers.
+- **The panel of joints tells the sets out of the analysis**: «(not in the
+  analysis)» after the name, in italics, and *View → «Joint Sets Not in the
+  Analysis»* hides them.
 - The project file goes to version 27. Older projects open with the ponded water
   out of the joints and the parameters as random variables, and keep their
   results.
@@ -66,6 +78,10 @@ Not released yet: these notes grow with each change until the release.
   counted as 15.
 - The arrows of the numeric fields and the chosen row of a list are easy to see
   in both themes.
+- **A click on the header of a column of text sorts the table** («Joint 1»,
+  «Scaled By»…), with «Joint 9» before «Joint 83». Before, it gave an error.
+- The button that gives a joint property to the chosen rows says «Assign to
+  selected rows», without the colon that made it look like a label.
 - The statistics row of the joint orientations is always in its place, grey with
   its reason in a deterministic analysis; and the bolt efficiency methods have
   their names in Spanish.
@@ -127,6 +143,17 @@ Not released yet: these notes grow with each change until the release.
   probabilístico de miles de muestras sin un filtro. Una gráfica desfasada no
   enseña ningún bloque y dice por qué. En la API, el histograma y la acumulada
   dan el ID del bloque de cada valor (`ids`).
+- **Una junta se nombra por su familia** (revisión R02-21). Con varias familias,
+  la tabla, los detalles, las vistas, la barra de estado y el informe dicen «Set
+  4: Junta 44», el número de la junta en su familia, en vez de «Junta 83», y una
+  fila se encuentra en el proyecto del que vienen las juntas. El número en el
+  proyecto está en la ayuda de la celda. Con una familia no cambia nada. La
+  familia de cada junta y su número en ella son columnas nuevas, para enseñar,
+  para filtrar y, con varias familias, en la tabla exportada, cuya columna de la
+  junta conserva el número en el proyecto. El panel de juntas y la tabla de
+  juntas del informe dan los dos números.
+- **El panel de juntas distingue las familias fuera del análisis**: «(fuera del
+  análisis)» tras el nombre, en cursiva, y una orden del menú «Ver» las esconde.
 - El archivo de proyecto pasa a la versión 27. Los proyectos anteriores se abren
   con el agua encharcada fuera de las juntas y los parámetros como variables
   aleatorias, y conservan sus resultados.
@@ -143,6 +170,10 @@ Not released yet: these notes grow with each change until the release.
   veía y valía 15.
 - Las flechas de los campos numéricos y la fila elegida de una lista se ven bien
   en los dos temas.
+- **Un clic en la cabecera de una columna de texto ordena la tabla** («Junta 1»,
+  «Escalado por»…), con «Junta 9» antes que «Junta 83». Antes daba un error.
+- El botón que da una propiedad de junta a las filas elegidas dice «Asignar a las
+  filas seleccionadas», sin los dos puntos que lo hacían parecer un rótulo.
 - La fila de la estadística de las orientaciones está siempre en su sitio, en
   gris con su motivo en un análisis determinista; y los métodos de eficiencia de
   los bulones tienen su nombre en español.

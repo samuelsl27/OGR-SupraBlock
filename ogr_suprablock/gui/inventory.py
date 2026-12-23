@@ -92,6 +92,8 @@ UI_ONLY: dict[str, str] = {
     "show_toolbar": "it shows or hides a part of the window",
     "show_status_bar": "it shows or hides a part of the window",
     "show_joint_panel": "it shows or hides a part of the window; what the panel edits is joint_orientation_set",
+    "show_excluded_joints": "it shows or hides rows of the joints panel; whether a set is in the analysis is "
+                            "joint_orientations_set",
     "auto_compute": "a preference of the user; the API computes after each edit when its workspace says so, "
                     "or when asked (compute)",
     "about": "the versions of the program are what project_summary and the package give",

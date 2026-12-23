@@ -37,6 +37,7 @@ from ogr_suprablock.api.report.texts import CHOICES, RESULT_TEXTS
 from ogr_suprablock.core.messages import Said
 from ogr_suprablock.core.project.compute import ANALYSES
 from ogr_suprablock.core.project.document import State
+from ogr_suprablock.core.views.columns import context, toppling_row_name
 
 FAILURES = ("wedge", "planar", "toppling")
 
@@ -201,8 +202,13 @@ def block_data(ctx: Context, viewed: Mapping | None = None) -> str | None:
         name = _name(ctx, analysis)
         row = next((r for r in _rows_of(analysis, data) if r.get("id") == block), {})
         if analysis == "toppling" and "joint" in row:  # review R01-27, RF-1: a row of the toppling is a joint
-            heading = t(RESULT_TEXTS["block_data_toppling"]).format(analysis=name, lower=name.lower(),
-                                                                    joint=row["joint"], block=block)
+            where = context(ctx.project)
+            if where["several_sets"]:  # review R02-21, RF-1: by its set and its number in it
+                heading = t(RESULT_TEXTS["block_data_toppling_set"]).format(
+                    analysis=name, joint=toppling_row_name(row, where).shown(t))
+            else:
+                heading = t(RESULT_TEXTS["block_data_toppling"]).format(analysis=name, lower=name.lower(),
+                                                                        joint=row["joint"], block=block)
         else:
             heading = t(RESULT_TEXTS["block_data"]).format(analysis=name, lower=name.lower(), block=block)
         body.append(html.heading(2, heading))

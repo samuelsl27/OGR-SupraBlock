@@ -35,6 +35,7 @@ ES: dict[str, str] = {
     "Wedge: stable without limit": "Cuña: estable sin límite",
     "Wedge FS: {fs}": "FS cuña: {fs}",
     "Critical wedge: joints {joints}": "Cuña crítica: juntas {joints}",
+    "Critical wedge: {joints}": "Cuña crítica: {joints}",
     "(over-design factor)": "(factor de sobredimensionamiento)",
     "With a design standard the factor of safety is an over-design factor: it must be greater than 1.":
         "Con una norma de diseño el factor de seguridad es un factor de sobredimensionamiento: debe ser mayor que 1.",
