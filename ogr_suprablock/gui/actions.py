@@ -50,6 +50,10 @@ class ActionSpec:
     words: tuple[str, ...] = ()
 
 
+#: what the force diagrams are (R02-11, RF-1b), also said by the display options
+FORCE_DIAGRAMS_TIP = ("Draw on each bolt the tensile force available along it, by its failure mode, without its "
+                      "orientation efficiency nor its shear capacity")
+
 ACTIONS: tuple[ActionSpec, ...] = (
     ActionSpec("new", "New", "file", "Ctrl+N", "Create the default project in a new window"),
     ActionSpec("open", "Open…", "file", "Ctrl+O", "Open a project file"),
@@ -205,6 +209,8 @@ ACTIONS: tuple[ActionSpec, ...] = (
     # R02-12, RF-4: the table of the bolts of the block in view
     ActionSpec("export_block_bolts", "Export Block Bolts…", "results", "", "The bolts that act on the wedge or the "
                "planar block in view to CSV or Excel"),
+    # R02-11: the force diagram of each bolt on the model
+    ActionSpec("force_diagrams", "Show Force Diagrams", "results", "", FORCE_DIAGRAMS_TIP, checkable=True),
     ActionSpec("stereonet", "Stereonet", "results", "", "The stereonet of the slope, the joints and the failures in a "
                "tab", separator_before=True),
     ActionSpec("kinematic_limits", "Show Kinematic Limits", "results", "", "The lateral limits and the friction cones "

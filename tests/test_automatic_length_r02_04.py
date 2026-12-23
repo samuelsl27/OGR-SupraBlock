@@ -88,9 +88,9 @@ def test_the_file_keeps_the_automatic_length_and_a_change_does_not_give_it():
     assert SLOPE.merged(_automatic(length=FEET_25), {"face": {"dip": 70.0}}, "slope").automatic_length == FEET_25
 
 
-def test_a_file_of_version_21_opens_with_25_m_and_the_sample_of_version_22():
+def test_a_file_of_version_21_opens_with_25_m_and_the_sample_of_the_current_version():
     """Plan, decision 3: the step 21 → 22 gives the automatic length those files computed with, 25 m, whatever their
-    units; the sample of version 22 is the one of version 21 converted."""
+    units; the sample of the current version is the one of version 21 converted."""
 
     import json
 
@@ -100,7 +100,7 @@ def test_a_file_of_version_21_opens_with_25_m_and_the_sample_of_version_22():
     from ogr_suprablock.core.project import fileformat
 
     data = ROOT / "tests" / "data"
-    assert fileformat.CURRENT_VERSION == 22
+    assert fileformat.CURRENT_VERSION == 23
     document = json.loads((data / "format_v21.ogrsb").read_text(encoding="utf-8"))
     document["units"] = "imperial_tons"
     document["model"]["slope"]["face"]["use_default_length"] = True
@@ -108,7 +108,7 @@ def test_a_file_of_version_21_opens_with_25_m_and_the_sample_of_version_22():
         old = fileformat.from_document(document, UNIT_KEYS)
         assert old.converted_from == 21 and old.project.section("slope").automatic_length == 25.0
         twenty_one = fileformat.from_bytes((data / "format_v21.ogrsb").read_bytes(), UNIT_KEYS)
-        current = (data / "format_v22.ogrsb").read_bytes()
+        current = (data / "format_v23.ogrsb").read_bytes()
         assert fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
         assert fileformat.to_bytes(twenty_one.project, twenty_one.results, "0.0.0", "0.0.0") == current
 

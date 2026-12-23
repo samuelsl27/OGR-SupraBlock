@@ -254,7 +254,16 @@ ES: dict[str, str] = {
     'FS {fs}': 'FS {fs}',
     'Factor of safety': 'Factor de seguridad',
     'Failed': 'Falla',
-    'Failure modes of the bolts': 'Modos de fallo de los bulones',
+    # R02-11: the force diagram of each bolt
+    'Force diagrams': 'Diagramas de fuerza',
+    'Force diagrams: failure mode': 'Diagramas de fuerza: modo de fallo',
+    'Show Force Diagrams': 'Mostrar diagramas de fuerza',
+    'Show the force diagram of each bolt': 'Mostrar el diagrama de fuerza de cada bulón',
+    'Draw on each bolt the tensile force available along it, by its failure mode, without its orientation efficiency '
+    'nor its shear capacity':
+        'Dibujar sobre cada bulón la fuerza de tracción disponible a lo largo de él, por su modo de fallo, sin su '
+        'eficiencia por orientación ni su capacidad a corte',
+    'The project has no bolts': 'El proyecto no tiene bulones',
     'Favourable to the block: {items}': 'Favorable al bloque: {items}',
     'Filter': 'Filtro',
     'Filter applied:': 'Filtro aplicado:',

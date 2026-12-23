@@ -595,13 +595,17 @@ def toppling_arrows(project, orientation: Mapping, blocks: list[TopplingBlock]) 
 @dataclass(frozen=True, eq=False)
 class TopplingBolt:
     """A bolt of a toppling block drawn in 3D (review R01-17, RF-1, RF-2): the index of its block, where it is drawn
-    from (the anchor of its plate), its end, and the sides of its plate."""
+    from (the anchor of its plate), its end, the sides of its plate, its direction, its property and its length (R02-11:
+    its head is its length before its end, whatever it is drawn from)."""
 
     block: int
     start: np.ndarray
     end: np.ndarray
     plate_starts: np.ndarray
     plate_ends: np.ndarray
+    direction: np.ndarray
+    property: str
+    length: float
 
 
 def toppling_bolts(project, orientation: Mapping, blocks: list[TopplingBlock]) -> list[TopplingBolt]:
@@ -629,12 +633,64 @@ def toppling_bolts(project, orientation: Mapping, blocks: list[TopplingBlock]) -
             point = to_global(frame, toe_x + px, toe_z + pz)
             head = to_global(frame, toe_x + hx, toe_z + hz)
             direction = np.asarray(source.direction, dtype=float)
-            bolts.append((k, point, direction, head + direction * float(source.length)))
+            bolts.append((k, point, direction, head + direction * float(source.length), source))
     if not bolts:
         return []
     side = plate_side([block_size(blocks[k].polyhedron) for k, *_ in bolts], [b[1] for b in bolts])
     out = []
-    for k, head, direction, end in bolts:
+    for k, head, direction, end, source in bolts:
         anchor, starts, ends = bolt_plate(blocks[k].polyhedron, head, direction, side)
-        out.append(TopplingBolt(k, anchor, end, starts, ends))
+        out.append(TopplingBolt(k, anchor, end, starts, ends, direction, source.property, float(source.length)))
+    return out
+
+
+# ------------------------------------------------------------ R02-11: the force diagrams of the bolts
+
+
+#: the most lines that hatch the force diagrams of a view: with thousands of bolts each takes fewer (at least four)
+_HATCHES = 20_000
+
+
+def diagram_height(sizes, heads) -> float:
+    """The height of the largest force of the diagrams of a group of bolts (R02-11, RF-1), m: 8 % of the diagonal of
+    the smallest of ``sizes``, twice the side of a plate (:func:`plate_side`); in a dense pattern, 0.8 of the smallest
+    distance between two heads, so that a diagram does not reach the bolt above."""
+
+    return min(0.08 * float(min(sizes)), 0.8 / 0.6 * plate_side([np.inf], heads))
+
+
+def band_normal(direction) -> np.ndarray:
+    """Where the diagram of a bolt stands (R02-11, RF-1): the unit vector square to it in its vertical plane, up; to
+    one side of a vertical bolt."""
+
+    b = np.asarray(direction, dtype=float)
+    normal = _UP - float(b @ _UP) * b
+    size = float(np.linalg.norm(normal))
+    if size > 1e-6:
+        return normal / size
+    side = np.cross(b, np.array([0.0, 1.0, 0.0]))
+    return side / float(np.linalg.norm(side))
+
+
+def diagram_lines(pieces, end, direction, length: float, scale: float, bolts: int = 1) -> list:
+    """The lines of the force diagram of a bolt (R02-11, RF-1), as (starts, ends, failure mode) of each stretch of
+    ``pieces`` (:mod:`~ogr_suprablock.core.support.diagram`): the force along it, ``scale`` m per kN from the bolt, its
+    two sides and a hatch square to the bolt. ``bolts``: how many share the most lines of a view."""
+
+    direction = np.asarray(direction, dtype=float)
+    head = np.asarray(end, dtype=float) - direction * length
+    normal = band_normal(direction)
+    count = int(np.clip(_HATCHES // max(bolts, 1), 4, 40))
+    hatch = (np.arange(count) + 0.5) * length / count
+    out = []
+    for piece in pieces:
+        x, force = np.array(piece.points).T
+        base = head + x[:, None] * direction
+        top = base + (scale * force)[:, None] * normal
+        inner = hatch[(hatch > piece.start) & (hatch < piece.end)]
+        foot = head + inner[:, None] * direction
+        tip = foot + (scale * np.interp(inner, x, force))[:, None] * normal
+        starts = np.vstack([top[:-1], base[[0, -1]], foot])
+        ends = np.vstack([top[1:], top[[0, -1]], tip])
+        out.append((starts, ends, piece.failure))
     return out

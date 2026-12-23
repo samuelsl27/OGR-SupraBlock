@@ -59,12 +59,15 @@ class Dimension:
 
 @dataclass(frozen=True)
 class Bolt:
-    """A bolt that acts on the block in view, drawn on the section (review R01-16, RF-2): its head, its other end and
-    the failure mode of its force (``""`` when the analysis gives none: the toppling)."""
+    """A bolt that acts on the block in view, drawn on the section (review R01-16, RF-2): its head, its other end, the
+    failure mode of its force (``""`` when the analysis gives none: the toppling), its property and its length, m (its
+    line on the section may be shorter; R02-11)."""
 
     head: Point
     end: Point
     failure: str = ""
+    property: str = ""
+    length: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -316,7 +319,8 @@ def _block_bolts(frame, row: Mapping) -> tuple[Bolt, ...]:
     for bolt in (row.get("support") or {}).get("bolts") or ():
         head = np.asarray(bolt["head"], dtype=float)
         end = head + np.asarray(bolt["direction"], dtype=float) * float(bolt["length"])
-        out.append(Bolt(_project(frame, head), _project(frame, end), str(bolt.get("failure") or "")))
+        out.append(Bolt(_project(frame, head), _project(frame, end), str(bolt.get("failure") or ""),
+                        str(bolt.get("property") or ""), float(bolt["length"])))
     return tuple(out)
 
 
@@ -426,7 +430,7 @@ def _toppling_bolts(project, geometry, orientation: Mapping, toe: Point) -> tupl
             px, pz = item.get("head", item["point"])
             head = (toe[0] + float(px), toe[1] + float(pz))
             end = (head[0] + source.length * float(b @ back), head[1] + source.length * float(b[2]))
-            out.append(Bolt(head, end, ""))
+            out.append(Bolt(head, end, "", source.property, float(source.length)))
     return tuple(out)
 
 

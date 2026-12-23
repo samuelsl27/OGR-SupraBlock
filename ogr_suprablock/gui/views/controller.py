@@ -31,12 +31,13 @@ from ogr_suprablock.api import units as unit_systems
 from ogr_suprablock.api.ops import call
 from ogr_suprablock.core.messages import ProjectError, Said
 from ogr_suprablock.core.project.document import State
+from ogr_suprablock.core.support.diagram import BoltDrawing
 from ogr_suprablock.core.views import filters as view_filters
 from ogr_suprablock.core.views.columns import context, rows, toppling_row_name
 from ogr_suprablock.gui.charts.tab import CHART_TAB
 from ogr_suprablock.gui.views.analysis_tab import AllAnalyses, AnalysisTab
-from ogr_suprablock.gui.views.common import (ALL_EXCLUDED, ANALYSES, SENSITIVITY_TAB, analysis_name, fs_title, is_dry,
-                                            tab_title)
+from ogr_suprablock.gui.views.common import (ALL_EXCLUDED, ANALYSES, BOLT_COLOURS, SENSITIVITY_TAB, analysis_name, fs_title,
+                                            is_dry, tab_title)
 from ogr_suprablock.gui.views.details import LegendPanel
 from ogr_suprablock.gui.views.table import ResultsTable, TopplingDetails, table_menu
 from ogr_suprablock.gui.views.workspace import ViewArea
@@ -443,7 +444,8 @@ class ViewsController(QObject):
             self._stale_tabs.add(analysis)  # its section and its details when it is shown (spec 001, «Rendimiento»)
             return
         self._stale_tabs.discard(analysis)
-        tab.section.set_section(self.section_of(analysis, row, solid, project), views.display, self.write)
+        tab.section.set_section(self.section_of(analysis, row, solid, project), views.display, self.write,
+                                BoltDrawing(project))
         details = None
         if row is not None and analysis not in self.mean_mode:
             try:
@@ -527,8 +529,10 @@ class ViewsController(QObject):
         viewed = self.viewed_row("toppling")
         toppling = bool(viewed)
         flexure = bool(viewed) and viewed.get("model") == "block_flexure"  # spec 018, RF-12
-        row = self.viewed_row(self.state.active) if self.state.active in ("wedge", "planar") else None
-        bolts = bool(row and row.get("support", {}).get("bolts"))
+        row = self.viewed_row(self.state.active) if self.state.active in ANALYSES else None
+        drawing = BoltDrawing(project)
+        bolts = [(drawing.colour(key, BOLT_COLOURS[""]), name)
+                 for key, name in self._bolt_properties(project, self.whole_row(self.state.active, row))]
         water = None
         pane = self.tabs.get(self.state.active).pane if self.state.active in self.tabs else None
         data = pane.data() if pane is not None else None
@@ -536,6 +540,22 @@ class ViewsController(QObject):
             item = data.fields[0]
             water = (item.settings, item.title)
         self.legend.set_legend(views.display, toppling, bolts, water, is_dry(project), flexure)
+
+    def _bolt_properties(self, project, row) -> list[tuple[str, str]]:
+        """The properties of the bolts drawn with ``row``, by their key and name, in the order of the project (R02-11,
+        RF-2b)."""
+
+        if row is None:
+            return []
+        used = {b.get("property") for b in (row.get("support") or {}).get("bolts") or ()}
+        sources = {b.get("source") for block in row.get("blocks") or () for b in block.get("bolt_forces", ())}
+        support = project.section("support")
+        for source in sources:
+            kind, _, number = str(source).partition(":")
+            items = support.patterns if kind == "pattern" else support.spot_bolts
+            if number.isdigit() and 0 < int(number) <= len(items):
+                used.add(items[int(number) - 1].property)
+        return [(p.key, p.name) for p in support.bolt_properties if p.key in used]
 
     def refresh_stereonet(self) -> None:
         """The stereonet given again (review R01-24, RF-3: its colours depend on the theme, which may have changed)."""

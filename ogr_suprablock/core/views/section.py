@@ -6,7 +6,7 @@
      "filters": [{"name", "root": {"mode", "items": […]}}, …],
      "applied": "name" or "",
      "quick": null or {"fs": [low, high], "volume": […], "weight": […]},
-     "display": {"decimals", "colours", "view3d", "view2d", "contours", "stereonet", "data_tips"}}
+     "display": {"decimals", "colours", "view3d", "view2d", "results", "contours", "stereonet", "data_tips"}}
 
 Nothing of it changes a result: its fingerprint of the model is empty, so a change of the views leaves every result
 current; the fingerprint of the document has it (it is saved and undone). The section appeared in format version

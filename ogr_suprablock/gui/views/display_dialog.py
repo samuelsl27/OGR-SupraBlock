@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
 from ogr_ui.i18n import tr
 
 from ogr_suprablock.core.views.model import COLOURS, DECIMALS, default_display
+from ogr_suprablock.gui.actions import FORCE_DIAGRAMS_TIP
 
 #: the English names of the quantities (texts of the interface)
 DECIMAL_NAMES = {"length": "Length", "coordinate": "Coordinates", "area": "Area", "volume": "Volume",
@@ -171,6 +172,11 @@ class DisplayEditor(QWidget):
         self.percent = QCheckBox(tr("Show the probability of failure as a percentage"))
         self.percent.toggled.connect(lambda *_: self.changed.emit())
         form.addRow(self.percent)
+        # R02-11, RF-3: the force diagram of each bolt on it (also «Results > Show Force Diagrams»)
+        self.diagrams = QCheckBox(tr("Show the force diagram of each bolt"))
+        self.diagrams.setToolTip(tr(FORCE_DIAGRAMS_TIP))
+        self.diagrams.toggled.connect(lambda *_: self.changed.emit())
+        form.addRow(self.diagrams)
         self.tabs.addTab(page, tr("General"))
         self.defaults = QToolButton()
         self.defaults.setText(tr("Defaults…"))
@@ -211,6 +217,7 @@ class DisplayEditor(QWidget):
         self.data_tips.setCurrentIndex(max(0, self.data_tips.findData(display["data_tips"])))
         self.kinematic.setChecked(bool(display["stereonet"]["kinematic_limits"]))
         self.percent.setChecked(bool(display.get("results", {}).get("probability_percent", False)))
+        self.diagrams.setChecked(bool(display.get("results", {}).get("force_diagrams", False)))
         self.changed.emit()
 
     def _factory(self) -> None:
@@ -233,7 +240,8 @@ class DisplayEditor(QWidget):
                 out[group][name] = widget.value()
         out["data_tips"] = self.data_tips.currentData()
         out["stereonet"] = {**out["stereonet"], "kinematic_limits": self.kinematic.isChecked()}
-        out["results"] = {**out.get("results", {}), "probability_percent": self.percent.isChecked()}
+        out["results"] = {**out.get("results", {}), "probability_percent": self.percent.isChecked(),
+                          "force_diagrams": self.diagrams.isChecked()}
         return out
 
     def invalid_reason(self) -> str:

@@ -150,8 +150,9 @@ contours can be drawn over the block faces.
   **seven bolt types** (simple bolt force, mechanically anchored, grouted
   dowel, cable bolt, split set, swellex, user-defined), active or passive, with
   cosine, linear or binary orientation efficiency and optional shear, the capacity
-  diagram along the bolt, and the **optimization of the pattern spacing** for
-  the design factor of safety. The **bolts that act on each wedge and planar
+  diagram along the bolt (in its property and, on request, drawn on
+  every bolt of the block in view, in 3D and in section), and the
+  **optimization of the pattern spacing** for the design factor of safety. The **bolts that act on each wedge and planar
   block** (mode, capacity, efficiency, force and force against the sliding)
   and their sums, and the traces, force and weight of the shotcrete, are in the
   result details, the report and the export.
@@ -202,7 +203,7 @@ self-contained HTML, printed or copied. The 3D geometry goes to **DXF** or
 **Spanish / English** interface, light and dark themes, **undo and redo** with
 a history to jump through, a command search that reaches every action, one
 window per project, a project file `.ogrsb` in plain JSON that keeps the
-results, and the 21 versions of the format still opening.
+results, and the 23 versions of the format still opening.
 
 ### From Python, from an AI agent, in batches
 
@@ -267,7 +268,7 @@ original scientific source.
 | Bench design | three tutorials, read from their charts | within the reading |
 | Report and batch | the report of the default project (0.989, 1.213, 0.850); every column of the batch results of a tutorial | equal |
 | API, window, MCP and batch | the same project computed by the four routes | identical |
-| Project format | one sample file of each of the 21 format versions | all open |
+| Project format | one sample file of each of the 23 format versions | all open |
 
 ### Two independent reviews against the reference program
 
@@ -335,10 +336,10 @@ first one gives a factor of safety **on the unsafe side**.
 | **Block-flexure toppling** (spec 018) | It uses the resisting moment of the reference, calibrated, documented as such; the specification stays open until the full paper of Aydan et al. (1989) is checked | Treat it as calibrated, not as independent |
 | **Optimization of bolt patterns** | Correct; with thousands of wedges, under a minute per search | — |
 
-Not there yet (planned as specifications): the force diagram on each bolt in
-the model, loads and support as random variables, ponded water entering the joints, random shear
-strength, importing joints from older versions of the stereonet program,
-viewing a block from a chart and example models.
+Not there yet (planned as specifications): loads and support as random
+variables, ponded water entering the joints, random shear strength, importing
+joints from older versions of the stereonet program, viewing a block from a
+chart and example models.
 
 **And in general:**
 

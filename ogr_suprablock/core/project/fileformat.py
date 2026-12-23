@@ -33,7 +33,7 @@ the intact rock in ``slope.material``, ``loads.application.shearing`` and ``.fle
 Version 17: R01-04 (``settings.strength.barton_bandis_limit``). Version 18: R01-30 (``water.groundwater.percent`` and
 ``.peak``). Version 19: R01-12 (``mode_filter.minimum``). Version 20: R01-25 (the ``orientation`` of each pressure
 and point load in ``loads``). Version 21: R01-31 (the distribution of the spacing of each joint set and of each bolt
-property). Version 22: R02-04 (``slope.automatic_length``).
+property). Version 22: R02-04 (``slope.automatic_length``). Version 23: R02-11 (``views.display.results.force_diagrams``).
 """
 
 from __future__ import annotations
@@ -70,8 +70,9 @@ SUFFIX = ".ogrsb"
 #: colours of the toppling modes; 17: R01-04 adds the limit of the angle of Barton-Bandis; 18: R01-30 adds the percent
 #: filled of the groundwater and the place of its peak pressure; 19: R01-12 adds the minimum size of the blocks; 20: R01-25
 #: adds the orientation of the pressures and the point loads; 21: R01-31 adds the distribution of the spacing of each
-#: joint set and the distributions of each bolt property; 22: R02-04 adds the automatic length of the slope)
-CURRENT_VERSION = 22
+#: joint set and the distributions of each bolt property; 22: R02-04 adds the automatic length of the slope;
+#: 23: R02-11 adds the option of the force diagrams of the bolts)
+CURRENT_VERSION = 23
 
 
 def _version_1_to_2(document: dict) -> dict:
@@ -442,6 +443,19 @@ def _version_21_to_22(document: dict) -> dict:
     return document
 
 
+def _version_22_to_23(document: dict) -> dict:
+    """R02-11, RF-3: a file of version 22 had no force diagrams on the bolts: it opens without them."""
+
+    model = document.get("model")
+    views = model.get("views") if isinstance(model, dict) else None
+    display = views.get("display") if isinstance(views, dict) else None
+    results = display.get("results") if isinstance(display, dict) else None
+    if isinstance(results, dict):
+        results = {**results, "force_diagrams": results.get("force_diagrams", False)}
+        document["model"] = {**model, "views": {**views, "display": {**display, "results": results}}}
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3, 3: _version_3_to_4,
                                                  4: _version_4_to_5, 5: _version_5_to_6, 6: _version_6_to_7,
@@ -451,7 +465,8 @@ MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version
                                                  14: _version_14_to_15, 15: _version_15_to_16,
                                                  16: _version_16_to_17, 17: _version_17_to_18,
                                                  18: _version_18_to_19, 19: _version_19_to_20,
-                                                 20: _version_20_to_21, 21: _version_21_to_22}
+                                                 20: _version_20_to_21, 21: _version_21_to_22,
+                                                 22: _version_22_to_23}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")
