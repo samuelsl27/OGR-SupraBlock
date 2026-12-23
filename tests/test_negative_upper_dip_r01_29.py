@@ -204,11 +204,11 @@ def test_t2_the_dialog_says_how_a_negative_dip_is_written_and_offers_the_turn():
                                "crest is written with a positive dip and the dip direction turned 180°"), said
         assert said.endswith("10.00° towards 0.00°"), said
         assert not ok.isEnabled() and ok.toolTip() == said
-        assert button.isVisible() and button.text() == "Use 10.00° towards 0.00°"
+        assert button.isVisible() and button.text() == "Use 10.00° towards 0.00° (it is -10.00° towards 180.00°)"
         # the focus leaves the box: what was written stays (RF-2, OGR-CoreBlock v0.1.18), and so does the offer
         _leave(dip)
         assert dip.lineEdit().text() == "-10°" and dip.invalid_reason() == "Must be 0° or greater"
-        assert button.isVisible() and button.text() == "Use 10.00° towards 0.00°"
+        assert button.isVisible() and button.text() == "Use 10.00° towards 0.00° (it is -10.00° towards 180.00°)"
         QTest.mouseClick(button, Qt.MouseButton.LeftButton)
         qapp().processEvents()
         assert (dip.internal_value(), direction.internal_value()) == (10.0, 0.0)
@@ -262,7 +262,7 @@ def test_t2_in_spanish():
             said = dialog.reason_label.text()
             assert said.startswith("Buzamiento de la cara superior: ") and "girada 180°: 20.00° hacia 5.00°" in said, \
                 said
-            assert editor.turn_button.text() == "Usar 20.00° hacia 5.00°"
+            assert editor.turn_button.text() == "Usar 20.00° hacia 5.00° (es -20.00° hacia 185.00°)"
             editor.turn_button.click()
             qapp().processEvents()
             dialog.accept()

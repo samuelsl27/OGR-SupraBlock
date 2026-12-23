@@ -51,6 +51,7 @@ from ogr_suprablock.core.joints.model import LATERAL_LIMITS, MODEL_KEYS, Family,
 from ogr_suprablock.core.joints.section import JOINTS
 from ogr_suprablock.core.slope.model import POSITIVE
 from ogr_suprablock.gui import analysis_off
+from ogr_suprablock.gui.dialog_place import open_placed
 from ogr_suprablock.gui.slope_dialogs import units_of
 
 
@@ -494,7 +495,7 @@ class JointOrientationsEditor(QWidget):
             dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
             dialog.applied.connect(lambda _values, d=dialog: self.take(d.editor.report.joints))
             self.import_dialog = dialog
-            dialog.open()
+            open_placed(dialog)
         return dialog
 
     def take(self, joints: Joints | None) -> None:
@@ -794,6 +795,8 @@ class JointPropertiesPage(QWidget):
 
         held = JOINTS.read(joints, "joints")
         self._before = {p.key: p for p in held.properties}
+        #: the model each property had when the dialog opened, or when it was made (review R02-23, RF-8)
+        self._models = {p.key: MODEL_KEYS[p.model] for p in held.properties}
         self.replacements: dict[str, str] = {}
         users = {}
         for prop in held.properties:
@@ -827,8 +830,12 @@ class JointPropertiesPage(QWidget):
         self.replace_menu = QMenu(self)
         self.replace_menu.aboutToShow.connect(self._fill_replace_menu)
         row = QHBoxLayout()
-        row.addWidget(self._replace_button)
-        row.addStretch(1)
+        row.addWidget(self._replace_button, 0, Qt.AlignmentFlag.AlignTop)
+        #: the waviness kept by a property whose model changes (review R02-23, RF-8), with room for its two lines
+        self.waviness_note = note_label()
+        self.waviness_note.setObjectName("waviness_note")
+        self.waviness_note.setMinimumHeight(2 * self.waviness_note.fontMetrics().lineSpacing())
+        row.addWidget(self.waviness_note, 1)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.editor, 1)
@@ -841,12 +848,25 @@ class JointPropertiesPage(QWidget):
 
     def _gate(self, *_args) -> None:
         item = self.editor.current()
+        self.waviness_note.setText(self._waviness_text(item))
         if item is None or item.key not in self.editor.users:
             gate(self.replace_action, False, tr("No joint uses this property: «Delete» deletes it"))
         elif len(self.editor.items()) <= 1:
             gate(self.replace_action, False, tr("There is no other property to give its joints"))
         else:
             gate(self.replace_action, True, "")
+
+    def _waviness_text(self, item) -> str:
+        """Review R02-23, RF-8: the waviness is of the property, not of its model: with another model it stays and is
+        added to the strength of the new one."""
+
+        if item is None or item.model == self._models.setdefault(item.key, item.model) or not item.waviness:
+            return ""
+        from ogr_coreblock.ui.editors.joint_properties import model_name
+
+        return tr("The waviness angle of this property, {angle}, is kept with the new model and is added to the strength "
+                  "of «{model}».").format(angle=self.editor.units.text(item.waviness, Quantity.ANGLE),
+                                          model=model_name(item.model))
 
     def _pop_replace_menu(self) -> None:
         self.replace_menu.popup(self._replace_button.mapToGlobal(self._replace_button.rect().bottomLeft()))

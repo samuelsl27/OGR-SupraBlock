@@ -103,8 +103,8 @@ def text_of(said: Said) -> str:
 # ------------------------------------------------------------ the water of the slope (RF-13, RF-22)
 
 #: the width at which the note of the water reserves its height before it is laid out (R01-15, RF-4): narrower than
-#: the field of the smallest dialog (480 px less its margins and the column of the labels, in either language)
-NOTE_FIRST_WIDTH = 200
+#: the row of the smallest dialog (480 px less its margins; the notes take the whole row, review R02-23)
+NOTE_FIRST_WIDTH = 400
 
 
 class WaterEditor(QWidget):
@@ -112,18 +112,23 @@ class WaterEditor(QWidget):
     project's :class:`Units` and ``crack`` whether the slope has a tension crack. In a probabilistic analysis the
     elevations and Hu have the buttons of their distributions (spec 012, RF-2). ``crack_used``: whether an analysis
     that uses the crack (the wedge or the planar failure) is on; if not, its water is grey saying so (review R01-40,
-    RF-1)."""
+    RF-1). Review R02-23: ``toe``, the elevation of the toe of the slope from that of the origin (RF-5), and ``filled``,
+    the critical planar block, whose name is in ``block`` beside what ``planar_heights`` gives (RF-4); each None when it
+    is not known."""
 
     changed = Signal()
 
     def __init__(self, water: dict, units, crack: bool = True, parent=None, probabilistic: bool = False,
-                 crack_used: bool = True) -> None:
+                 crack_used: bool = True, toe: float | None = None, filled: dict | None = None) -> None:
         super().__init__(parent)
         self.units = units
         self.water = WATER.read(water, "water")
         self.crack = crack
         self.crack_used = crack_used
+        self.toe = toe
+        self.filled = filled
         self.probabilistic = probabilistic
+        self._built = False  # the notes send events while the page is being made
         #: key → the button of the distribution of that datum (spec 012)
         self.distributions: dict = {}
         self.boxes: dict[str, ValueBox] = {}
@@ -140,6 +145,8 @@ class WaterEditor(QWidget):
         self.ponded.toggled.connect(self._changed)
         form.addRow("", self.ponded)
         self._number(form, "ponded", "elevation", tr("Ponded water elevation"), self.water.ponded.elevation)
+        self.ponded_note = self._steady_note("ponded_note", form)  # review R02-23, RF-5
+        self.ponded_note.setStyleSheet(f"color: {theme_color('muted')};")
         self._number(form, "ponded", "unit_weight", tr("Ponded water unit weight"), self.water.ponded.unit_weight)
         self.enters = QCheckBox(tr("The ponded water enters the joints"))  # review R02-10, RF-1
         self.enters.setObjectName("ponded.enters_joints")
@@ -172,14 +179,7 @@ class WaterEditor(QWidget):
         self.peak.currentIndexChanged.connect(self._changed)
         form.addRow(tr("Peak pressure"), self.peak)
         #: what the phreatic surface is, and its absence said (RF-13)
-        self.surface_note = QLabel()
-        self.surface_note.setObjectName("surface_note")
-        self.surface_note.setWordWrap(True)
-        # review R01-15, RF-4: the note keeps the height of the tallest thing it can say, so that a change of method
-        # does not make the dialog grow and move its buttons; measured at the width it has
-        self.surface_note.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        self.surface_note.installEventFilter(self)
-        form.addRow("", self.surface_note)
+        self.surface_note = self._steady_note("surface_note", form)
 
         layout.addSpacing(6)
         layout.addWidget(_heading(tr("Tension crack water")))
@@ -192,11 +192,24 @@ class WaterEditor(QWidget):
         form.addRow("", self.crack_apply)
         self._number(form, "tension_crack", "pressure", tr("Tension crack pressure"), self.water.tension_crack.pressure)
         layout.addStretch(1)
+        self._built = True
         self._update()
         # R01-15, RF-4: before the page has a width (it is laid out when its tab is first chosen, after the dialog
         # has taken its size), the note reserves its tallest text at a width narrower than it will have: the dialog
         # opens with room for it, and the exact height, smaller, never makes it grow
         self._reserve_note(NOTE_FIRST_WIDTH)
+
+    def _steady_note(self, name: str, form: QFormLayout) -> QLabel:
+        """A row with a note that keeps the height of the tallest thing it can say, so that a change of method does not
+        make the dialog grow and move its buttons; measured at the width it has (review R01-15, RF-4)."""
+
+        note = QLabel()
+        note.setObjectName(name)
+        note.setWordWrap(True)
+        note.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        note.installEventFilter(self)
+        form.addRow(note)  # the whole row: beside the labels its text took twice the lines (review R02-23)
+        return note
 
     def _number(self, form: QFormLayout, group: str, name: str, label: str, value: float) -> None:
         box = _box(group, name, self.units, value)
@@ -267,6 +280,7 @@ class WaterEditor(QWidget):
             _enable(self.crack_apply, method != DRY or enters, tr("Choose a groundwater method to bring it to the crack"))
             _enable(self.boxes["tension_crack.pressure"], method == CUSTOM_PRESSURE and self.crack_apply.isChecked(),
                     tr("Only the method «Custom pressure» uses it, with «Apply groundwater» ticked"))
+        self.ponded_note.setText(self._ponded_text())
         text, role = self._note(method)
         # R01-15, RF-4: the note is never hidden (a hidden row of the form gives its height back): it goes empty
         self.surface_note.setText(text)
@@ -276,7 +290,7 @@ class WaterEditor(QWidget):
         """Everything the note under the method can say: text and colour role (RF-13; review R01-30, RF-3)."""
 
         return {"percent_no_crack": (text_of(say("water.percent_no_crack")), "error"),
-                "percent": (text_of(say("water.percent_toppling")), "muted"),
+                "percent": (self._percent_text(), "muted"),
                 "percent_enters": (text_of(say("water.enters_percent")), "muted"),  # review R02-10, RF-3
                 "missing_ponded": (text_of(say("water.no_surface_ponded")), "error"),
                 "missing": (tr("Missing phreatic surface: the joints are computed dry. Add it with «Slope > Add "
@@ -287,6 +301,47 @@ class WaterEditor(QWidget):
                 "unused": (tr("Phreatic surface of {count} points: only the method «Water surface» uses "
                               "it").format(count=len(self.water.phreatic_surface)), "muted"),
                 "none": ("", "")}
+
+    def _length(self, value: float) -> str:
+        return self.units.text(value, Quantity.COORDINATE)
+
+    def _ponded_texts(self, depth: float | None) -> str:
+        if self.toe is None:
+            return ""
+        toe = self._length(self.toe)
+        if depth is None:
+            return tr("Measured from the crest (0); the toe is at {toe}").format(toe=toe)
+        if depth <= 0.0:
+            return tr("Measured from the crest (0); the toe is at {toe}: the water does not reach it").format(toe=toe)
+        return tr("Measured from the crest (0); the toe is at {toe}: {depth} of water over it").format(
+            toe=toe, depth=self._length(depth))
+
+    def _ponded_text(self) -> str:
+        """From where the elevation of the ponded water is measured and how deep it is at the toe (review R02-23, RF-5)."""
+
+        box = self.boxes["ponded.elevation"]
+        known = self.toe is not None and self.ponded.isChecked() and not box.invalid_reason()
+        return self._ponded_texts(box.internal_value() - self.toe if known else None)
+
+    def _percent_text(self) -> str:
+        """Of what height the percent is, where the water comes to in the critical planar block, and that the toppling is
+        dry (review R02-23, RF-4)."""
+
+        from ogr_suprablock.core.water.blocks import planar_fill_level
+
+        peak, box, level = self.peak.currentData(), self.boxes["groundwater.percent"], None
+        if self.filled is not None and not box.invalid_reason() and box.internal_value() > 0.0:
+            level = planar_fill_level(peak, box.internal_value() / 100.0, self.filled["toe"], self.filled["height"],
+                                      self.filled["crack"])
+        return self._percent_texts(peak, level)
+
+    def _percent_texts(self, peak: str, level: float | None) -> str:
+        lines = [tr("Percent of the height of the tension crack of each block, from its base.") if peak == CRACK_BASE else
+                 tr("Percent of the height of each block, from its toe.")]
+        if level is not None:
+            lines.append(tr("In the critical planar block ({block}) the water reaches the elevation {level} (crest 0).").format(
+                block=self.filled["block"], level=self._length(level)))
+        return " ".join([*lines, text_of(say("water.percent_toppling"))])
 
     def _note(self, method: str) -> tuple[str, str]:
         texts = self._note_texts()
@@ -303,10 +358,16 @@ class WaterEditor(QWidget):
         return texts["missing" if len(self.water.phreatic_surface) < 2 else "surface"]
 
     def _reserve_note(self, width: int | None = None) -> None:
-        """R01-15, RF-4: the least height of the note, that of its tallest text at ``width`` (by default the width it
+        """R01-15, RF-4: the least height of each note, that of its tallest text at ``width`` (by default the width it
         has, once it is laid out)."""
 
-        note = self.surface_note
+        texts = [text for text, _role in self._note_texts().values()]
+        level = None if self.filled is None else -999.99
+        self._reserve(self.surface_note, [*texts, *(self._percent_texts(peak, level) for peak in PEAKS)], width)
+        if self.toe is not None:  # review R02-23, RF-5: 9999.99 is as wide as an elevation gets
+            self._reserve(self.ponded_note, [self._ponded_texts(depth) for depth in (None, -1.0, 9999.99)], width)
+
+    def _reserve(self, note: QLabel, texts: list[str], width: int | None) -> None:
         if width is None:
             if not note.testAttribute(Qt.WidgetAttribute.WA_Resized) or not self.isVisible():
                 return
@@ -317,7 +378,7 @@ class WaterEditor(QWidget):
         # measured with the note itself (its font, its style sheet), its text put back after
         shown = note.text()
         tallest = 0
-        for text, _role in self._note_texts().values():
+        for text in texts:
             note.setText(text or " ")
             tallest = max(tallest, note.heightForWidth(width))
         note.setText(shown)
@@ -325,8 +386,8 @@ class WaterEditor(QWidget):
             note.setMinimumHeight(tallest)
 
     def eventFilter(self, watched, event) -> bool:  # noqa: N802 (Qt API)
-        if watched is self.surface_note and event.type() in (QEvent.Type.Resize, QEvent.Type.FontChange,
-                                                             QEvent.Type.StyleChange):
+        if watched.objectName() in ("surface_note", "ponded_note") and self._built and event.type() in (
+                QEvent.Type.Resize, QEvent.Type.FontChange, QEvent.Type.StyleChange):
             self._reserve_note()
         return super().eventFilter(watched, event)
 
@@ -358,6 +419,7 @@ class WaterEditor(QWidget):
             box.set_units(units)
         for button in self.distributions.values():
             button.set_units(units)
+        self._update()  # the notes give elevations
 
 
 # ------------------------------------------------------------ the water of a joint property (RF-23)
@@ -386,10 +448,12 @@ class JointWaterPage(QWidget):
         self.pressure.valueChanged.connect(self._changed)
         self.pressure.reason_changed.connect(self._changed)
         form.addRow(tr("Joint water pressure"), self.pressure)
-        note = QLabel(tr("The groundwater method of the project is chosen in «Slope > Properties…»."))
-        note.setWordWrap(True)
-        note.setStyleSheet(f"color: {theme_color('muted')};")
-        layout.addWidget(note)
+        #: why the pressure is off, in view, and where it is changed (review R02-23, RF-6)
+        self.note = QLabel()
+        self.note.setObjectName("water.note")
+        self.note.setWordWrap(True)
+        self.note.setStyleSheet(f"color: {theme_color('muted')};")
+        layout.addWidget(self.note)
         layout.addStretch(1)
         self._loading = False
         self._update()
@@ -402,7 +466,17 @@ class JointWaterPage(QWidget):
         if not self._loading:
             self.changed.emit()
 
+    def _note_text(self) -> str:
+        if self.method != CUSTOM_PRESSURE:
+            return tr("The groundwater method is «{method}», which does not use the pressure of each joint: the one written is "
+                      "kept. To give it, choose «Custom pressure» in «Slope > Properties… > Water Parameters».").format(
+                method=tr(METHOD_NAMES[self.method]))
+        if not self.apply.isChecked():
+            return tr("This joint is computed dry: tick «Apply groundwater» to give its pressure.")
+        return tr("The groundwater method of the project is chosen in «Slope > Properties…».")
+
     def _update(self) -> None:
+        self.note.setText(self._note_text())
         if self.method != CUSTOM_PRESSURE:
             _enable(self.pressure, False, tr("Only the groundwater method «Custom pressure» uses it"))
         else:
@@ -461,11 +535,12 @@ def read_points(text: str) -> list[tuple[float, float]]:
 class PhreaticSurfaceEditor(QWidget):
     """The table of the points of the phreatic surface (RF-19): x behind the origin, perpendicular to the crest, and
     z from the origin's elevation, in the length unit of the project; rows added and deleted, paste (Ctrl+V) and
-    import from a text or CSV file; :meth:`invalid_reason` says the first bad point (RF-3, B8)."""
+    import from a text or CSV file; :meth:`invalid_reason` says the first bad point (RF-3, B8). ``method``: that of the
+    groundwater, to say while the points are written that it does not use them (review R02-23, RF-7)."""
 
     changed = Signal()
 
-    def __init__(self, points, units, parent=None) -> None:
+    def __init__(self, points, units, parent=None, method: str = WATER_SURFACE) -> None:
         super().__init__(parent)
         self.units = units
         layout = QVBoxLayout(self)
@@ -475,6 +550,13 @@ class PhreaticSurfaceEditor(QWidget):
                          "horizontally."))
         note.setWordWrap(True)
         layout.addWidget(note)
+        self.method_note = QLabel(tr("The groundwater method is «{method}», which does not use this surface: on closing the "
+                                     "table, «Water surface» is offered.").format(method=tr(METHOD_NAMES[method])))
+        self.method_note.setObjectName("method_note")
+        self.method_note.setWordWrap(True)
+        self.method_note.setStyleSheet(f"color: {theme_color('warning')};")
+        self.method_note.setVisible(method != WATER_SURFACE)
+        layout.addWidget(self.method_note)
         self.table = QTableWidget(0, 2)
         self.table.setObjectName("surface_table")
         fit_columns(self.table)  # R01-14: both columns whole, sharing the room left

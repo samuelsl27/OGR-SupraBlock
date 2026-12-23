@@ -142,6 +142,10 @@ ES: dict[str, str] = {
     "Show or hide, in the joints panel, the joints of the sets that are not in the analysis":
         "Muestra u oculta, en el panel de juntas, las juntas de las familias que no están en el análisis",
     "No. in set": "N.º en la familia",
+    # review R02-23, RF-8
+    "The waviness angle of this property, {angle}, is kept with the new model and is added to the strength of «{model}».":
+        "El ángulo de ondulación de esta propiedad, {angle}, se conserva con el modelo nuevo y se suma a la resistencia de "
+        "«{model}».",
     "Assign to selected rows": "Asignar a las filas seleccionadas",
     "Show or hide the panel of the joint orientations": "Muestra u oculta el panel de las orientaciones de juntas",
     "Joint": "Junta",

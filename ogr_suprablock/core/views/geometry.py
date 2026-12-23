@@ -140,6 +140,20 @@ def planar_polyhedron(project, planar: Mapping) -> Polyhedron:
     return _from_result(result, shape.roles, np.asarray(shape.normals, dtype=float))
 
 
+def planar_heights(project, planar: Mapping) -> dict | None:
+    """What «percent filled» is a percent of in the planar block of a row (review R02-23, RF-4): the elevation of its
+    ``toe`` and its ``height``, and its ``crack``, the elevation of its base and its height, or None without one. The
+    elevations are from that of the origin, as those of the water; m. None when the block is not formed."""
+
+    solid = planar_polyhedron(project, planar)
+    if solid.empty:
+        return None
+    z = solid.vertices[:, 2] - project.section("slope").origin[2]
+    faces = [z[list(polygon)] for polygon, role in zip(solid.faces, solid.roles) if role == "tension_crack"]
+    crack = (float(faces[0].min()), float(np.ptp(faces[0]))) if faces else None
+    return {"toe": float(z.min()), "height": float(np.ptp(z)), "crack": crack}
+
+
 def block_polyhedron(project, analysis: str, row: Mapping, data: Mapping | None = None) -> Polyhedron:
     """The wedge or the planar block of ``row`` of the result ``data`` of ``analysis``: in a probabilistic result, a
     row of a sample built with the model of its sample (spec 012, RF-16; review R01-03, RF-1), else with ``project``."""

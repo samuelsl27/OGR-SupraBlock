@@ -14,6 +14,9 @@
 > **Cambiada por R02-04 (2026-12-21)**: la longitud automática son 25 unidades de longitud del proyecto (25 ft en
 > imperial, como el programa de referencia), guardada en `slope.automatic_length` (formato 22); el diálogo y el
 > informe la dicen en esas unidades.
+> **Cambiada por R02-23 (2026-12-24)**: con la longitud automática, su casilla gris enseña la que se usa (25); la tecleada se
+> guarda y vuelve al desmarcarla. El botón del buzamiento negativo dice los dos planos, el que queda y el escrito. Al
+> cambiar la dirección de la cara del talud, un botón ofrece girar también la cara superior que tenía la misma.
 
 ## Dependencias
 

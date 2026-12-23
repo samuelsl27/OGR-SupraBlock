@@ -157,13 +157,24 @@ def _batch_force(pieces: list[np.ndarray], pressures: list[np.ndarray], owners: 
     return force, magnitude
 
 
+def planar_fill_level(peak: str, p: float, toe: float, height: float, crack) -> float | None:
+    """The elevation the water «percent filled» reaches in a planar block (the module's docstring): p of its ``height``
+    over its ``toe``, or p of the height of its crack over the base of the crack (``crack``: that base and that height;
+    None without one: dry, None). The law of the calculation takes it, and the dialog says it (review R02-23, RF-4)."""
+
+    if peak == CRACK_BASE:
+        return None if crack is None else crack[0] + p * crack[1]
+    return toe + p * height
+
+
 def _planar_laws(peak: str, p: float, gamma: float, toe: float, height: float, crack) -> dict | None:
     """The knots (z, u) of the law of each kind of face of a planar block («joint», «crack»), or None when it is dry
     (review R01-30; the module's docstring). ``crack``: the elevation of its base and its height, or None."""
 
+    surface = planar_fill_level(peak, p, toe, height, crack)
+    if surface is None:
+        return None
     if peak == CRACK_BASE:
-        if crack is None:
-            return None
         base, crack_height = crack
         level = p * crack_height
         if level <= _FLAT:
@@ -171,14 +182,14 @@ def _planar_laws(peak: str, p: float, gamma: float, toe: float, height: float, c
         top = gamma * level
         # the plane, linear in elevation from nil at the toe to the pressure of the crack at its base
         joint = ((toe, 0.0), (base, top)) if base - toe > _FLAT else ((base - 1.0, top), (base, top))
-        return {"joint": joint, "crack": ((base, top), (base + level, 0.0))}
+        return {"joint": joint, "crack": ((base, top), (surface, 0.0))}
     level = p * height
     if level <= _FLAT:
         return None
     if peak == TOE:
-        law = ((toe, gamma * level), (toe + level, 0.0))
+        law = ((toe, gamma * level), (surface, 0.0))
     else:  # MID_HEIGHT
-        law = ((toe, 0.0), (toe + level / 2.0, gamma * level / 2.0), (toe + level, 0.0))
+        law = ((toe, 0.0), (toe + level / 2.0, gamma * level / 2.0), (surface, 0.0))
     return {"joint": law, "crack": law}
 
 

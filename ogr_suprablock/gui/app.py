@@ -35,6 +35,7 @@ from ogr_suprablock.core import examples
 from ogr_suprablock.core.messages import ProjectError, say
 from ogr_suprablock.gui import questions, window_places
 from ogr_suprablock.gui.app_icon import app_icon
+from ogr_suprablock.gui.dialog_place import open_placed
 from ogr_suprablock.gui.main_window import MainWindow, text_of
 
 APPLICATION = "OGR SupraBlock"
@@ -386,7 +387,7 @@ class SupraBlockApp:
         dialog.language_changed.connect(self.change_language)
         dialog.theme_changed.connect(self.change_theme)
         self._preferences_dialog = dialog
-        dialog.open()
+        open_placed(dialog)
 
     def change_theme(self, name: str) -> None:
         front = self.used_window()

@@ -96,12 +96,14 @@ class DistributionButton(QToolButton):
 
         from ogr_coreblock.ui.editors import DistributionDialog
 
+        from ogr_suprablock.gui.dialog_place import open_placed
+
         dialog = DistributionDialog(to_value(self.distribution, self._mean()), self, quantity=self.quantity,
                                     units=self.units, label=self._label(), mean_fixed=True)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(self._applied)
         self.dialog = dialog
-        dialog.open()
+        open_placed(dialog)
         return dialog
 
     def _applied(self, value: DistributionValue) -> None:
