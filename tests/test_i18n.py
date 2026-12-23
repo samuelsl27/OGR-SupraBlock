@@ -80,6 +80,7 @@ EXCEPTIONS = {("main_window.py", "do_{}"): "the name of the method of an action,
               ("selftest.py", "{} samples in {} processes, the same as in one"): _SELF_TEST,
               ("selftest.py", "{}, {} bytes"): _SELF_TEST,
               ("selftest.py", "{} files"): _SELF_TEST,
+              ("selftest.py", "{} examples, FS = {}"): _SELF_TEST,
               ("selftest.py", "{}, 3D view {}x{}"): _SELF_TEST,
               ("selftest.py", "{} pages, {} bytes"): _SELF_TEST,
               ("selftest.py", "{}, 3D view loaded, not drawn: no OpenGL 3.2 here ({})"): _SELF_TEST}
@@ -231,6 +232,10 @@ def used_keys() -> set[str]:
     keys |= set(result_ops.MODES_TEXTS.values())
     # R02-12: the table of the bolts of a block
     keys |= set(result_ops.BLOCK_BOLT_TEXTS.values())
+    # R02-22: the texts of the example models, those of their files
+    from ogr_suprablock.core import examples
+
+    keys |= {t for key, _ in examples.EXAMPLES for t in examples.texts(examples.load(key, units.UNIT_KEYS)) if t}
     # review R01-23, RF-4: the titles of the dimensions of the 2D section
     keys |= dimension_titles()
     return keys

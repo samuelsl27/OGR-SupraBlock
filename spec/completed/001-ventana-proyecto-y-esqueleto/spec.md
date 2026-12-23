@@ -11,6 +11,9 @@
 > son 25 unidades de longitud del sistema (25 m o 25 ft), un dato del talud en unidades internas que la API pone al
 > elegir el sistema (proyecto nuevo, cambio de unidades en el mismo paso, apertura); con ella marcada, el cambio de
 > unidades deja la plana y el vuelco por calcular y lo dice. Formato 22.
+> **Cambiada por R02-22 (2026-12-23)**: «Archivo» lleva tras «Abrir reciente» el submenú «Abrir ejemplo» (RF-17), con
+> siete casos publicados. Cada uno se abre en su ventana como proyecto nuevo sin archivo, con el nombre del ejemplo y en
+> el idioma de la ventana; no va a los recientes y «Guardar» pregunta dónde.
 
 ## Dependencias
 

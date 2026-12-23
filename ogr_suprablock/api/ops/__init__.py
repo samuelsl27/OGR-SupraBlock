@@ -25,6 +25,7 @@ from ogr_suprablock.api.ops.charts import (
     chart_variables,
 )
 from ogr_suprablock.api.ops.compute import compute
+from ogr_suprablock.api.ops.examples import example_list, example_open
 from ogr_suprablock.api.ops.history import history, history_go_to, redo, undo
 from ogr_suprablock.api.ops.joints import (
     joint_orientation_set,
@@ -97,6 +98,8 @@ OPERATIONS: dict[str, Callable] = {
     "project_open": project_open,
     "project_save": project_save,
     "project_close": project_close,
+    "example_list": example_list,  # R02-22
+    "example_open": example_open,
     "project_list": project_list,
     "project_validate": project_validate,
     "project_summary": project_summary,

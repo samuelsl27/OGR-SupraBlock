@@ -59,6 +59,7 @@ KINDS: dict[str, str] = {
     "history": "read", "history_go_to": "history", "undo": "history", "redo": "history",
     "units_convert": "read", "batch_run": "file",
     "block_bolts": "read", "block_bolts_export": "file",  # R02-12
+    "example_list": "read", "example_open": "project",  # R02-22
 }
 
 #: operations that take something away (the hint «destructive» of the MCP tools); Undo brings an edit back
@@ -211,6 +212,9 @@ EXAMPLES: tuple[tuple[str, dict], ...] = (
     ("batch_run", {"paths": ["{folder}/slope.ogrsb"], "output_folder": "{folder}/batch", "kind": "csv"}),
     ("project_open", {"path": "{folder}/slope.ogrsb"}),
     ("project_close", {"project_id": "{other}", "discard": True}),
+    # R02-22: the example models
+    ("example_list", {}),
+    ("example_open", {"key": "wedge_priest"}),
 )
 
 #: decision 12: the parameters many operations share
@@ -259,6 +263,8 @@ PARAMETERS: dict[str, str] = {
     "everything": "Compute every active failure, also those whose results are up to date.",
     "design_fs": "The design factor of safety (the required support pressure brings the block to it).",
     "defaults": "The user's default settings (as the window keeps them); left out: those of the program.",
+    "key": "The key of the example, as example_list gives it.",
+    "texts": "The texts of the example in another language, {English text: text}; left out: English.",
     "names": "The names of the sets or properties made, in the caller's language.",
     "discard": "Close even with unsaved changes (they are lost).",
     "overwrite": "Overwrite a file changed on disk since it was read or written.",
@@ -400,5 +406,5 @@ CATALOG = Catalog(
     read_paths=READ_PATHS, write_paths=WRITE_PATHS,
     writes_origin=("project_save",),  # without a path it writes the file the project came from
     open_ended=OPEN_ENDED,
-    opens_project=("project_new", "project_open"), closes_project=("project_close",),
+    opens_project=("project_new", "project_open", "example_open"), closes_project=("project_close",),
 )

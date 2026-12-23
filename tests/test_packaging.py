@@ -96,7 +96,8 @@ def test_rf5_the_self_test_passes_from_the_sources_on_the_command_line():
                               cwd=folder, env=env, capture_output=True, text=True, timeout=600)
         report = json.loads(report_path.read_text(encoding="utf-8"))
         assert done.returncode == 0 and report["ok"], (done.stdout, done.stderr, report)
-        assert [c["name"] for c in report["checks"]] == ["wedge", "processes", "project", "icons", "window", "report"]
+        assert [c["name"] for c in report["checks"]] == ["wedge", "processes", "project", "icons", "window", "examples",
+                                                   "report"]
         assert report["version"] == _build().version() and report["frozen"] is False
         assert "FS = 1.75" in report["checks"][0]["detail"]
         assert "passed" in done.stdout
@@ -147,6 +148,7 @@ def test_rf4_rf6_the_executable_takes_the_package_data_the_hidden_modules_and_st
     assert build.archive_name("0.1.0") == "OGR-SupraBlock-0.1.0-windows-x64.zip"
     data = {path.name for path, _ in build.package_data_files()}
     assert {"ogr-suprablock.ico", "ogr-suprablock.svg", "ogr-suprablock-16.png", "ogr-suprablock-512.png"} <= data
+    assert "wedge_priest.ogrsb" in data  # the example models (R02-22, RF-6)
     spec = (PACKAGING / "ogr-suprablock.spec").read_text(encoding="utf-8")
     assert "collect_submodules" in spec and '"ogr_coreblock"' in spec  # ogr_coreblock.ui.view3d, imported by name
     assert "icon=str(ogr_build.ICON)" in spec and "console=False" in spec

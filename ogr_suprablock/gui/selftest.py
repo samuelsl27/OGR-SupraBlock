@@ -15,6 +15,8 @@ Without a screen, it checks what a frozen executable can lose on the way:
 * ``icons``: the icon set of spec 020;
 * ``window``: Qt's Spanish catalogue loads, and a project window opens with its views (the 3D view is VTK's), draws
   the 3D view and closes; on a computer without OpenGL 3.2, the view loads and says it cannot draw (RF-20);
+* ``examples``: every example model of R02-22 opens, and the wedge of Priest (1993) gives its published factor of
+  safety, about 1.5;
 * ``report``: the report of the default project is written as a PDF (spec 016).
 
 It writes a JSON report and returns 0 when every check passes, 1 when one fails. The settings go to a temporary
@@ -198,9 +200,24 @@ def _check_report() -> str:
         shutil.rmtree(folder, ignore_errors=True)
 
 
+def _check_examples() -> str:
+    from ogr_suprablock.api.ops import call
+    from ogr_suprablock.api.workspace import Workspace
+
+    workspace = Workspace(auto_compute=False)
+    listed = call(workspace, "example_list")["examples"]
+    opened = {e["key"]: call(workspace, "example_open", key=e["key"])["project_id"] for e in listed}
+    pid = opened["wedge_priest"]
+    call(workspace, "compute", project_id=pid)
+    fs = call(workspace, "results_table", project_id=pid, analysis="wedge")["min_fs"]
+    if round(fs, 1) != 1.5:
+        raise AssertionError(f"FS = {fs:.4f} (Priest 1.5)")
+    return f"{len(opened)} examples, FS = {fs:.4f}"
+
+
 CHECKS: tuple[tuple[str, Callable[[], str]], ...] = (
     ("wedge", _check_wedge), ("processes", _check_processes), ("project", _check_project), ("icons", _check_icons),
-    ("window", _check_window), ("report", _check_report),
+    ("window", _check_window), ("examples", _check_examples), ("report", _check_report),
 )
 
 

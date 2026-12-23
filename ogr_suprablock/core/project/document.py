@@ -31,9 +31,12 @@ class State(str, Enum):
 
 class Document:
     def __init__(self, project: Project, path: Path | None = None,
-                 results: Mapping[str, Result] | None = None, disk_digest: str | None = None) -> None:
+                 results: Mapping[str, Result] | None = None, disk_digest: str | None = None,
+                 name: str | None = None) -> None:
         self.history = History(project)
         self.path = Path(path) if path is not None else None
+        #: what a project without a file is called: the title of the example it was opened from (R02-22, RF-3)
+        self.name = name
         self.results: dict[str, Result] = dict(results or {})
         #: the SHA-256 of the file as it was read or written last (RF-11)
         self.disk_digest = disk_digest
