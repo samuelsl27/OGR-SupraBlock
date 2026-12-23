@@ -36,6 +36,7 @@ and point load in ``loads``). Version 21: R01-31 (the distribution of the spacin
 property). Version 22: R02-04 (``slope.automatic_length``). Version 23: R02-11 (``views.display.results.force_diagrams``).
 Version 24: R02-13 (the distributions of the pressures and of the seismic coefficients in ``loads.distributions``).
 Version 25: R02-15 (``settings.toppling.bolt_tension_only``). Version 26: R02-10 (``water.ponded.enters_joints``).
+Version 27: R02-19 (``random`` and ``strength`` in the statistics of each joint property).
 """
 
 from __future__ import annotations
@@ -75,8 +76,9 @@ SUFFIX = ".ogrsb"
 #: joint set and the distributions of each bolt property; 22: R02-04 adds the automatic length of the slope;
 #: 23: R02-11 adds the option of the force diagrams of the bolts; 24: R02-13 adds the distributions of the pressures and
 #: of the seismic coefficients; 25: R02-15 adds the bolts of the toppling at their tensile capacity alone;
-#: 26: R02-10 adds whether the ponded water enters the joints)
-CURRENT_VERSION = 26
+#: 26: R02-10 adds whether the ponded water enters the joints; 27: R02-19 adds the random shear strength of each joint
+#: property)
+CURRENT_VERSION = 27
 
 
 def _version_1_to_2(document: dict) -> dict:
@@ -491,6 +493,22 @@ def _version_25_to_26(document: dict) -> dict:
     return document
 
 
+def _version_26_to_27(document: dict) -> dict:
+    """R02-19, RF-5: in a file of version 26 only the parameters of a joint property were random: it opens so."""
+
+    from ogr_suprablock.core.joints.model import DEFAULT_STRENGTH_CV, PARAMETERS, STRENGTH_DISTRIBUTIONS
+
+    model = document.get("model")
+    joints = model.get("joints") if isinstance(model, dict) else None
+    properties = joints.get("properties") if isinstance(joints, dict) else None
+    if isinstance(properties, list):
+        new = {"random": PARAMETERS, "strength": {"distribution": STRENGTH_DISTRIBUTIONS[0], "cv": DEFAULT_STRENGTH_CV}}
+        properties = [{**p, "statistics": {**p["statistics"], **{k: p["statistics"].get(k, v) for k, v in new.items()}}}
+                      if isinstance(p, dict) and isinstance(p.get("statistics"), dict) else p for p in properties]
+        document["model"] = {**model, "joints": {**joints, "properties": properties}}
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3, 3: _version_3_to_4,
                                                  4: _version_4_to_5, 5: _version_5_to_6, 6: _version_6_to_7,
@@ -502,7 +520,8 @@ MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version
                                                  18: _version_18_to_19, 19: _version_19_to_20,
                                                  20: _version_20_to_21, 21: _version_21_to_22,
                                                  22: _version_22_to_23, 23: _version_23_to_24,
-                                                 24: _version_24_to_25, 25: _version_25_to_26}
+                                                 24: _version_24_to_25, 25: _version_25_to_26,
+                                                 26: _version_26_to_27}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")

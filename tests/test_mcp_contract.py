@@ -47,7 +47,11 @@ CHANGED = {"chart_cumulative": (("bins",), True), "chart_scatter": ((), True),
            # R02-10: the ponded water that enters the joints
            "slope_properties_set": ((), True),
            # R02-13: its distributions
-           "seismic_load_set": ((), True)}
+           "seismic_load_set": ((), True),
+           # R02-19: its example says what is random of a property and its shear strength
+           "joint_properties_set": ((), True),
+           # and the factor of a sample is only in its values
+           "probabilistic_sample": ((), True)}
 
 
 def _without_added(name: str, tool: dict) -> dict:

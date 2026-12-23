@@ -14,7 +14,7 @@ import math
 from dataclasses import replace
 
 import numpy as np
-from ogr_coreblock.design import NONE, STANDARDS
+from ogr_coreblock.design import NONE, STANDARDS, design_joint
 from ogr_coreblock.strength import shear_force
 
 import ogr_suprablock.core.toppling.analysis as analysis
@@ -60,8 +60,8 @@ class _BatchStrength(analysis._Strength):
         super().__init__(prop, standard, limit)
         model = analysis.MODEL_KEYS[prop.model]
         values = list(prop.values()) + [0.0] * (analysis.PARAMETER_SLOTS - len(prop.values()))
-        designed = analysis.design_joint(np.array([int(model)]), np.array([values], dtype=float),
-                                         np.array([prop.waviness], dtype=float), standard)
+        designed = design_joint(np.array([int(model)]), np.array([values], dtype=float),
+                                np.array([prop.waviness], dtype=float), standard)
         self._batch = (np.array([int(model)]), designed.params.reshape(1, analysis.PARAMETER_SLOTS),
                        designed.waviness.reshape(1))
 

@@ -9,7 +9,8 @@ the user. «Copy» writes the rows chosen (or all) as tab-separated text; «Past
 from the first; «3σ» puts both relative limits at three deviations from the mean in the rows chosen (OGR-CoreBlock
 010, ``three_sigma``). Whether a distribution is defined with its mean is asked to the core (``problem``), and the
 first that is not greys Apply with its reason (B6). :meth:`values` gives the properties as ``joint_properties_set``
-takes them.
+takes them. A property whose shear strength is random (review R02-19) has only the row of its waviness, and the note
+says which they are.
 
 The table and its commands are :class:`StatisticsTable`, which «Support > Bolt Statistics…» shares (review R01-31,
 ``bolt_statistics``): each kind says only its rows and its values.
@@ -39,7 +40,7 @@ from ogr_coreblock.units import Quantity
 from ogr_ui.columns import fit_columns
 from ogr_ui.i18n import tr
 from ogr_ui.themes import theme_color
-from ogr_suprablock.core.joints.model import MODEL_KEYS, WAVINESS_KEY
+from ogr_suprablock.core.joints.model import MODEL_KEYS, STRENGTH, WAVINESS_KEY
 from ogr_suprablock.core.joints.section import JOINTS
 from ogr_suprablock.core.probabilistic.distribution import KINDS, Distribution, of, problem, write_distribution
 
@@ -250,9 +251,13 @@ class JointStatisticsEditor(StatisticsTable):
 
     def __init__(self, joints: dict, units: Units, parent=None) -> None:
         self.joints = JOINTS.read(joints, "joints")
-        super().__init__(units, tr("The variables of the joint properties. The mean is the value of each parameter, "
-                                   "given in «Joints > Properties…»; the minimum and the maximum are relative to it."),
-                         tr("Joint property"), "joint_statistics_table", parent)
+        note = tr("The variables of the joint properties. The mean is the value of each parameter, "
+                  "given in «Joints > Properties…»; the minimum and the maximum are relative to it.")
+        names = ", ".join(f"«{p.name}»" for p in self.joints.properties if p.random == STRENGTH)
+        if names:  # review R02-19, RF-6
+            note += "\n" + tr("The shear strength of {names} is random, not its parameters: it is changed in "
+                              "«Joints > Properties…», «Random Variables».").format(names=names)
+        super().__init__(units, note, tr("Joint property"), "joint_statistics_table", parent)
 
     def _fill(self) -> None:
         from ogr_coreblock.ui.editors.joint_properties import parameter_name
@@ -261,6 +266,8 @@ class JointStatisticsEditor(StatisticsTable):
             info = MODELS[MODEL_KEYS[prop.model]]
             values = prop.values()
             items = [(p, float(values[slot])) for slot, p in enumerate(info.parameters)] + [(WAVINESS, prop.waviness)]
+            if prop.random == STRENGTH:  # review R02-19, RF-2: its parameters are not sampled
+                items = items[-1:]
             for parameter, mean in items:
                 key = WAVINESS_KEY if parameter is WAVINESS else parameter.key
                 quantity, compound = quantity_of(parameter.unit)

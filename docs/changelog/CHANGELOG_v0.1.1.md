@@ -32,8 +32,19 @@ Not released yet: these notes grow with each change until the release.
   the ponded water below the block; the place of the peak is not used. The 2D
   section draws the free surface and, in the planar failure, the pressure on the
   plane with its values. Toppling does not change, and the program says so.
-- The project file goes to version 26. Older projects open with the box off and
-  keep their results.
+- **The shear strength of a joint can be the random variable** (review R02-19).
+  In a probabilistic analysis, «Joints > Properties…» has a new page, «Random
+  Variables»: each property draws the parameters of its model, as before, or its
+  shear strength, lognormal or gamma, with one coefficient of variation (0.25 by
+  default; 0.15 to 0.35 are typical: Miller, Girard and McHugh, 2000). It is the
+  practical way with Barton-Bandis and the power curve, whose parameters seldom
+  have known distributions. Each sample multiplies the strength of the mean
+  parameters by one factor per property, in the wedge, the planar failure and
+  the toppling; the waviness and the tensile strength do not take it. The
+  factor is one more column of the samples, the charts and the report.
+- The project file goes to version 27. Older projects open with the ponded water
+  out of the joints and the parameters as random variables, and keep their
+  results.
 
 ## Small improvements
 
@@ -87,8 +98,20 @@ Not released yet: these notes grow with each change until the release.
   bloque; el lugar de la presión máxima no se usa. La sección 2D dibuja la
   superficie libre y, en la rotura plana, la presión sobre el plano con sus
   valores. El vuelco no cambia, y el programa lo dice.
-- El archivo de proyecto pasa a la versión 26. Los proyectos anteriores se abren
-  con la casilla sin marcar y conservan sus resultados.
+- **La resistencia a corte de una junta puede ser la variable aleatoria**
+  (revisión R02-19). En un análisis probabilístico, «Juntas > Propiedades…» tiene
+  una página nueva, «Variables aleatorias»: cada propiedad sortea los parámetros
+  de su modelo, como hasta ahora, o su resistencia a corte, lognormal o gamma, con
+  un solo coeficiente de variación (0,25 por defecto; lo típico es de 0,15 a 0,35:
+  Miller, Girard y McHugh, 2000). Es la forma práctica con Barton-Bandis y la curva
+  potencial, cuyos parámetros casi nunca tienen distribuciones conocidas. Cada
+  muestra multiplica la resistencia de los parámetros medios por un factor por
+  propiedad, en la cuña, la rotura plana y el vuelco; la ondulación y la
+  resistencia a tracción no lo llevan. El factor es una columna más de las
+  muestras, las gráficas y el informe.
+- El archivo de proyecto pasa a la versión 27. Los proyectos anteriores se abren
+  con el agua encharcada fuera de las juntas y los parámetros como variables
+  aleatorias, y conservan sus resultados.
 
 ### Mejoras pequeñas
 

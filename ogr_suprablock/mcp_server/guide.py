@@ -74,7 +74,11 @@ quantity, units|project_id, to='units'|'internal')` converts when you need it.
   a CSV table or a stereonet project): joint sets, each with its orientations (dip, dip_direction, property), its
   planar and toppling settings (lateral limits, spacing, base property); the joint properties (strength model and parameters, waviness, water);
   the basal joint set. In a probabilistic analysis the spacing of a set takes a distribution
-  (`toppling.spacing_distribution`), sampled once per sample for all its joints.
+  (`toppling.spacing_distribution`), sampled once per sample for all its joints. A joint property draws its parameters
+  (`statistics.distributions`) or, with `statistics.random` = "strength", its shear strength: one factor of mean 1 per
+  sample (column `property.<key>.strength`) with `statistics.strength` = `{"distribution": "lognormal"|"gamma",
+  "cv": 0.25}`; it multiplies the strength of the model with its mean parameters, not the waviness nor the tensile
+  strength.
 * Water (`phreatic_surface_set`, `water_pressure`), loads (`pressure_loads_set`, `seismic_load_set`, `point_loads_set`,
   `force_application_set`), support (`bolt_properties_set`, `bolt_patterns_set` with its optimization,
   `spot_bolts_set`, `shotcrete_set`). A bolt property in use takes distributions of the parameters of its type

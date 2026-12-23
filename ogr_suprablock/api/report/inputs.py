@@ -207,6 +207,14 @@ def _distribution_row(ctx: Context, name: str, distribution, mean: float, key: s
             value(mean + high)]
 
 
+def _strength_row(ctx: Context, name: str, distribution) -> list[str]:
+    """The row of a random shear strength (review R02-19): the factor over the strength of the mean parameters, of mean
+    1; it is not truncated, so it has no limits to write."""
+
+    return [name, ctx.t(DISTRIBUTION_NAMES[distribution.kind]), ctx.number(1.0, "dimensionless"),
+            ctx.number(distribution.std, "dimensionless"), "—", "—", "—", "—"]
+
+
 def _fisher_row(ctx: Context, variable, family, orientation) -> list[str]:
     """The row of an orientation drawn from a Fisher distribution (Fisher 1953): what the user gave, θ or K, and the
     other from it, K = (81°/θ)² and θ = 81°/√K (Butler 1992, OGR-CoreBlock 010's ``fisher_k``); the mean, the dip
@@ -272,6 +280,9 @@ def random_variables(ctx: Context) -> str:
             rows += _orientation_rows(ctx, variable)
         else:
             column = variable.columns[0]
+            if variable.key.startswith("property.") and variable.key.endswith(".strength"):
+                rows.append(_strength_row(ctx, column.name.render(t), variable.distribution))
+                continue
             rows.append(_distribution_row(ctx, column.name.render(t), variable.distribution, variable.mean,
                                           variable.key, column.quantity, column.power))
     header = [t(VARIABLE_TEXTS[k]) for k in ("variable", "distribution", "mean", "std", "relative_minimum",

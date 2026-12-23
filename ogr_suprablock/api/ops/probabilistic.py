@@ -95,7 +95,8 @@ def probabilistic_summary(workspace: Workspace, project_id: str, analysis: str |
 
 def probabilistic_sample(workspace: Workspace, project_id: str, sample: int, analysis: str | None = None) -> dict:
     """RF-16, RF-21: the model of the sample ``sample`` (from 1) of the current probabilistic result of ``analysis`` (the
-    first failure with one by default), as the file writes it, and its values by variable."""
+    first failure with one by default), as the file writes it, and its values by variable. The factor of a random shear
+    strength (``property.<key>.strength``, review R02-19) is only in the values: the file has no field for it."""
 
     from ogr_suprablock.core.probabilistic.run import sample_model
 

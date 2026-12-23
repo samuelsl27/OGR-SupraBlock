@@ -76,12 +76,14 @@ BOLT_PARAMETER_NAMES: dict[str, str] = {
     "shear_capacity": Term("shear capacity"),
 }
 SIMPLE_FORCE = Term("force")
+#: the factor of a random shear strength (review R02-19): only in a probabilistic analysis
+STRENGTH_FACTOR = Term("shear strength factor")
 #: the data of a bolt pattern that are variables (R02-13, RF-1c)
 PATTERN_NAMES: dict[str, Term] = {"length": Term("length"), "horizontal_spacing": Term("horizontal spacing"),
                                   "vertical_spacing": Term("vertical spacing")}
 TERMS: tuple[str, ...] = tuple(v for v in PARAMETER_NAMES.values() if isinstance(v, Term)) + (
     Term("dip"), Term("dip direction"), Term("waviness"), Term("water pressure"), Term("spacing")) + tuple(
-    BOLT_PARAMETER_NAMES.values()) + (SIMPLE_FORCE,) + tuple(PATTERN_NAMES.values())
+    BOLT_PARAMETER_NAMES.values()) + (SIMPLE_FORCE, STRENGTH_FACTOR) + tuple(PATTERN_NAMES.values())
 
 
 def bolt_parameter_name(prop, key: str) -> Term:
