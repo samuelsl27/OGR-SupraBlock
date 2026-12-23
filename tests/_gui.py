@@ -71,6 +71,7 @@ def program():
 
     from ogr_ui import qt_catalog, themes
     from ogr_ui.i18n import current_language, set_language
+    from ogr_ui.themes import suite_style
 
     from ogr_suprablock.gui.app import SupraBlockApp, preferences
     from ogr_suprablock.gui.views import controller as views_controller
@@ -79,6 +80,7 @@ def program():
     application = qapp()
     install()
     language, sheet = current_language(), application.styleSheet()
+    styled = suite_style.installed(application)
     prefs = preferences()
     prefs.settings().clear()
     controller = SupraBlockApp(application, prefs)
@@ -101,6 +103,8 @@ def program():
         if application.styleSheet() != sheet:
             themes.apply_theme(application, "light")  # the light palette back
             application.setStyleSheet(sheet)
+        if suite_style.installed(application) and not styled:  # ``apply_saved_look`` puts it on
+            themes.remove_style(application)
         themes.forget_color_scheme(application)  # review R01-23, RF-2: the colour scheme back to the system's
 
 

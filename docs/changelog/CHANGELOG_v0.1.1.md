@@ -18,9 +18,24 @@ Not released yet: these notes grow with each change until the release.
   sensitivity and probabilistic analyses all change alike; toppling does not
   use this rule. Comes with OGR-CoreBlock v0.1.24.
 
+## Small improvements
+
+- **The editors write enough decimals in MPa, tonnes, tons/ft² and ksf**: five
+  in MPa («0.02417», before «0.02»), three in tonnes. In kPa and psf nothing
+  changes, nor do the decimals chosen in the display options.
+- **Most number boxes say why they do not take a key**: a comma, a figure that
+  takes the number out of its range or one decimal too many does not go in, and
+  a note under the box says so. Before, «150» in a box up to 100 was shown and
+  counted as 15.
+- The arrows of the numeric fields and the chosen row of a list are easy to see
+  in both themes.
+- The statistics row of the joint orientations is always in its place, grey with
+  its reason in a deterministic analysis; and the bolt efficiency methods have
+  their names in Spanish.
+
 ## Under the hood
 
-- OGR-CoreBlock v0.1.24 (from v0.1.19) and OGR-GUI v0.2.6: the dialogs that keep
+- OGR-CoreBlock v0.1.27 (from v0.1.19) and OGR-GUI v0.2.8: the dialogs that keep
   their size, the colour scheme of the theme, the faces of a block drawn in
   front of the slope and the OpenGL test of the Windows program now come from
   the shared libraries, and this program's own copies are gone.
@@ -40,9 +55,25 @@ Not released yet: these notes grow with each change until the release.
   planos, en el análisis determinista, de sensibilidad y probabilístico; el
   vuelco no usa esta regla. Llega con OGR-CoreBlock v0.1.24.
 
+### Mejoras pequeñas
+
+- **Los editores escriben decimales suficientes en MPa, toneladas, tons/ft² y
+  ksf**: cinco en MPa («0.02417», antes «0.02») y tres en toneladas. En kPa y
+  psf no cambia nada, ni cambian los decimales elegidos en las opciones de
+  visualización.
+- **La mayoría de las casillas numéricas dicen por qué no admiten una tecla**: una
+  coma, una cifra que saca el número de su rango o un decimal de más no entran, y
+  un aviso bajo la casilla lo dice. Antes, «150» en una casilla de hasta 100 se
+  veía y valía 15.
+- Las flechas de los campos numéricos y la fila elegida de una lista se ven bien
+  en los dos temas.
+- La fila de la estadística de las orientaciones está siempre en su sitio, en
+  gris con su motivo en un análisis determinista; y los métodos de eficiencia de
+  los bulones tienen su nombre en español.
+
 ### Por dentro
 
-- OGR-CoreBlock v0.1.24 (antes v0.1.19) y OGR-GUI v0.2.6: los diálogos que no
+- OGR-CoreBlock v0.1.27 (antes v0.1.19) y OGR-GUI v0.2.8: los diálogos que no
   cambian de tamaño, el esquema de color del tema, las caras de un bloque
   dibujadas delante del talud y la prueba de OpenGL del programa de Windows
   vienen ahora de las bibliotecas comunes, y las copias propias de este

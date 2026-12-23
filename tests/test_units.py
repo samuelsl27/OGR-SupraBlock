@@ -4,7 +4,8 @@
 
 External reference: the exact definitions of OGR-CoreBlock 012 (NIST SP 811, appendix B):
 1 ft = 0.3048 m, so 15 m = 49.2126 ft; 1 lbf/ft³ = 0.1570874638462 kN/m³, so 26 kN/m³ = 165.514
-lbs/ft³. Tolerance: the exact text with the default decimals (2).
+lbs/ft³. Tolerance: the exact text with the default decimals of the
+unit (2; 5 in MPa, so that a step is 0.01 kPa as in kPa: OGR-CoreBlock 012, RF-12).
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ def test_a_value_is_written_in_the_system_of_the_project():
     assert units.write(15.0, "length", "metric_kpa") == "15.00 m"
     assert units.write(15.0, "length", "imperial_psf") == "49.21 ft"
     assert units.write(26.0, "unit_weight", "imperial_psf") == "165.51 lbs/ft³"
-    assert units.write(100.0, "stress", "metric_mpa") == "0.10 MPa"
+    assert units.write(100.0, "stress", "metric_mpa") == "0.10000 MPa"  # 5 in MPa since OGR-CoreBlock v0.1.26
     assert units.label("metric_kpa") == "Metric, stress as kPa"
     assert units.UNIT_KEYS[1] == units.DEFAULT_UNITS == "metric_kpa" and len(units.UNIT_KEYS) == 6
 

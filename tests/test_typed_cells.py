@@ -17,6 +17,9 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QAbstractItemView, QAbstractSpinBox, QApplication, QLineEdit
 
 TYPED = ("70", "125.5", "-3")
+#: what is typed in the panel, whose dip direction goes from 0 to 360: since OGR-GUI 0.2.8 (its spec 016) a key that
+#: takes the number out of the range of the box does not go in, and the box says so
+TYPED_IN_RANGE = ("70", "125.5", "3")
 #: milliseconds between a click and a key, or two keys
 PAUSE = 20
 
@@ -97,19 +100,20 @@ def _orientations(window):
 
 
 def _both(window):
-    """The two tables whose editor selects its value on entering: the panel (column of the dip direction) and the
-    orientations of a set (OGR-CoreBlock), with that column."""
+    """The two tables whose editor selects its value on entering, with the column of the dip direction and what is typed
+    in it: the panel, and the orientations of a set (OGR-CoreBlock), which keep a number out of the range written, with
+    its reason."""
 
-    return ((_panel(window), 3), (_orientations(window), 1))
+    return ((_panel(window), 3, TYPED_IN_RANGE), (_orientations(window), 1, TYPED))
 
 
 def test_one_click_and_what_is_typed_stays_whole_in_the_panel_and_in_the_orientations():
-    """RF-1: «70», «125.5» and «-3» with one click, each key kept."""
+    """RF-1: «70», «125.5» and «3» in the panel, «-3» in the orientations, with one click, each key kept."""
 
     with program() as app:
         window = app.new_project()
-        for view, column in _both(window):
-            for text in TYPED:
+        for view, column, typed in _both(window):
+            for text in typed:
                 assert _typed_with_one_click(view, 0, column, text) == text, (type(view).__name__, text)
 
 
@@ -139,8 +143,8 @@ def test_a_double_click_or_f2_opens_the_cell_with_its_value_selected():
 
     with program() as app:
         window = app.new_project()
-        for view, column in _both(window):
-            for text in TYPED:
+        for view, column, typed in _both(window):
+            for text in typed:
                 _open(view, 1, column, double=True)
                 line = _line(view)
                 assert line.selectedText() == _body(line) != "", (type(view).__name__, line.text())
@@ -159,7 +163,7 @@ def test_a_double_click_then_select_all_then_typing_keeps_every_key():
 
     with program() as app:
         window = app.new_project()
-        for view, column in _both(window):
+        for view, column, _typed in _both(window):
             _open(view, 2, column, double=True)
             QTest.keyClick(QApplication.focusWidget(), Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
             _pause()
@@ -174,7 +178,7 @@ def test_a_first_key_that_does_not_go_in_leaves_the_value_selected():
 
     with program() as app:
         window = app.new_project()
-        for view, column in _both(window):
+        for view, column, _typed in _both(window):
             assert _typed_with_one_click(view, 0, column, "a7") == "7", type(view).__name__
 
 
