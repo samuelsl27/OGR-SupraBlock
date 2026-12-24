@@ -99,9 +99,9 @@ instantánea de lo que imprime hoy el código.
   las tres roturas, uno de ellos probabilístico, con su resultado publicado y su
   fuente en el resumen del proyecto.
 - **Importación** de juntas de una tabla CSV (buzamiento y dirección, rumbo y
-  buzamiento, o el polo) o del proyecto de un programa de redes
-  estereográficas, contando polos, familias y planos repetidos y diciendo qué
-  deja fuera.
+  buzamiento, o el polo) o de un programa de redes estereográficas: sus
+  proyectos de las versiones 7 y 8 y el archivo de resultados de la versión 9,
+  contando polos, familias y planos repetidos y diciendo qué deja fuera.
 
 <img src="docs/images/stereonet-es.png" alt="La pestaña de la estereográfica: círculos máximos de la cara del talud, la cara superior y las cuatro juntas, las direcciones de deslizamiento de la cuña y del bloque plano, los límites laterales de la plana y del vuelco, las roturas marcadas en rojo y una leyenda con cada plano y su resultado" width="860">
 
@@ -370,8 +370,8 @@ inseguro**.
 | **Vuelco por flexión** (spec 018) | Usa el momento resistente de la referencia, calibrado y documentado como tal; la especificación sigue abierta hasta contrastar el artículo completo de Aydan et al. (1989) | Tomarlo como calibrado, no como independiente |
 | **Optimización de mallas de bulones** | Correcta; con miles de cuñas, menos de un minuto por búsqueda | — |
 
-Aún no está (previsto como especificaciones): importar juntas de versiones
-antiguas del programa de redes estereográficas, ver un bloque desde una gráfica y modelos de ejemplo.
+No se leen los proyectos de las versiones 5, 6 y 9 del programa de redes estereográficas. Desde la
+versión 9, exporta el archivo de resultados; un proyecto más antiguo, ábrelo con la 8 y guárdalo.
 
 **Y en general:**
 
@@ -428,7 +428,7 @@ y los desinstala.
 
 Python **3.11 o posterior** y **git**. El núcleo compartido `ogr-coreblock` se
 instala desde su repositorio de GitHub en la etiqueta que fija
-`pyproject.toml` (hoy `v0.1.27`), así que la instalación necesita acceso a ese
+`pyproject.toml` (hoy `v0.1.28`), así que la instalación necesita acceso a ese
 repositorio.
 
 ```bash

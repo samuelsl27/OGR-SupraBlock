@@ -150,8 +150,9 @@ def joints_import(workspace: Workspace, project_id: str, path: str | Path, plane
                   compute: bool | None = None) -> dict:
     """«Joints > Import Joints…» (RF-18): the joints of a file, as one step «Import joints». The file is a CSV
     table (its name ends in .csv; dip and dip direction, strike and dip, or trend and plunge of the pole, and
-    optionally the set and the quantity), or a project of a stereonet program, version 8 (its archive or its
-    data text alone), recognised by its content (OGR-CoreBlock 011; review R01-19, RF-4). The options are those
+    optionally the set and the quantity), a project of a stereonet program, version 7 or 8 (its archive or
+    its data text alone), or the results file of its version 9, recognised by its content (OGR-CoreBlock 011; review
+    R01-19, RF-4). The options are those
     of ``core.joints.importing.ImportOptions``; ``names`` gives the names of the sets made (``joint_set`` with
     «{n}», ``unassigned``, ``user_planes``). What it brought and what was left out is in ``import``; an import
     that would bring nothing is refused with why."""

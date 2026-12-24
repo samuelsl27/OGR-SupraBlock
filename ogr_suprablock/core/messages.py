@@ -305,9 +305,11 @@ MESSAGES: dict[str, str] = {
     # importing joints (spec 003, RF-18; the reasons of OGR-CoreBlock 011)
     "import.not_a_joint_file": "{name} is not a file of joints this program reads {found}",
     "import.version_unknown": "{name}: this program does not read the version {found} of the file",
+    "import.version_missing": "{name}: the file does not say its version, so it is not read",
     "import.orientation_format_unknown": "{name}: the orientation format «{found}» is unknown",
     "import.archive_unsafe": "{name}: the archive has a member that is not safe to open ({found})",
     "import.archive_too_large": "{name}: the archive is too large to be opened",
+    "import.archive_damaged": "{name}: the file is damaged or incomplete ({found})",
     "import.no_data": "{name}: the archive has no joint data",
     "import.csv_columns_unknown": "{name}: the columns are not those of an orientation (dip and dip direction, "
                                   "strike and dip, or trend and plunge of the pole): {found}",

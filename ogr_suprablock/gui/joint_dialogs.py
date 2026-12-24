@@ -927,7 +927,12 @@ def _not_imported_text(key: str) -> str:
              "report": tr("the report"), "set_windows": tr("the windows of the sets"), "views": tr("the views"),
              "oriented_core": tr("oriented cores"), "curved_borehole": tr("curved boreholes"),
              "clinorule": tr("clinorule traverses"), "borehole_surveys": tr("borehole surveys"),
-             "traverse_type_unknown": tr("traverses of an unknown kind")}
+             "traverse_type_unknown": tr("traverses of an unknown kind"),
+             # R02-18: the results file of version 9
+             "other_files": tr("the other data inside the file"), "other_data": tr("unknown data"),
+             "set_statistics": tr("the statistics of the sets (computed here)"), "user_planes": tr("the user planes"),
+             "traverses": tr("the traverses"), "spacing_statistics": tr("the spacing statistics"),
+             "persistence_statistics": tr("the persistence statistics")}
     return texts.get(key, key)
 
 

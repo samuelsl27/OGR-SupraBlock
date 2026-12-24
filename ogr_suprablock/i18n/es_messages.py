@@ -311,10 +311,13 @@ ES: dict[str, str] = {
         "{name} no es un fichero de juntas que lea este programa {found}",
     "{name}: this program does not read the version {found} of the file":
         "{name}: este programa no lee la versión {found} del fichero",
+    "{name}: the file does not say its version, so it is not read":
+        "{name}: el fichero no dice su versión y no se lee",
     "{name}: the orientation format «{found}» is unknown": "{name}: no se conoce el formato de orientación «{found}»",
     "{name}: the archive has a member that is not safe to open ({found})":
         "{name}: el archivo tiene un miembro que no es seguro abrir ({found})",
     "{name}: the archive is too large to be opened": "{name}: el archivo es demasiado grande para abrirlo",
+    "{name}: the file is damaged or incomplete ({found})": "{name}: el fichero está dañado o incompleto ({found})",
     "{name}: the archive has no joint data": "{name}: el archivo no tiene datos de juntas",
     "{name}: the columns are not those of an orientation (dip and dip direction, strike and dip, or trend and "
     "plunge of the pole): {found}":
