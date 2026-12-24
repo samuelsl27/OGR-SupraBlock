@@ -108,7 +108,7 @@ def joint_file(window) -> str:
     last parenthesis, so the words go before it."""
 
     path, _ = _open_name(window, tr("Import Joints"),
-                         tr("Joint files: CSV tables and stereonet projects (*)") + ";;" + tr("CSV tables (*.csv)"))
+                         tr("Joint files: CSV tables and stereonet projects and results (*)") + ";;" + tr("CSV tables (*.csv)"))
     return path
 
 

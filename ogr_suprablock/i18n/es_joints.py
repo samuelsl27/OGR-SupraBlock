@@ -28,8 +28,8 @@ ES: dict[str, str] = {
     "Import Joints": "Importar juntas",
     "Import Joints…": "Importar juntas…",
     "CSV tables (*.csv)": "Tablas CSV (*.csv)",
-    "Joint files: CSV tables and stereonet projects (*)":
-        "Ficheros de juntas: tablas CSV y proyectos estereográficos (*)",
+    "Joint files: CSV tables and stereonet projects and results (*)":
+        "Ficheros de juntas: tablas CSV y proyectos y resultados estereográficos (*)",
     "All files (*)": "Todos los ficheros (*)",
     # the dialog of the orientations (RF-1 to RF-5b, RF-7)
     "Joint sets": "Familias",
@@ -135,6 +135,14 @@ ES: dict[str, str] = {
     "clinorule traverses": "tramos de clinorregla",
     "borehole surveys": "registros de sondeos",
     "traverses of an unknown kind": "tramos de tipo desconocido",
+    # review R02-18: the results file of version 9
+    "the other data inside the file": "los otros datos que lleva dentro",
+    "unknown data": "datos desconocidos",
+    "the statistics of the sets (computed here)": "las estadísticas de las familias (se calculan aquí)",
+    "the user planes": "los planos de usuario",
+    "the traverses": "los tramos de muestreo",
+    "the spacing statistics": "las estadísticas de espaciado",
+    "the persistence statistics": "las estadísticas de persistencia",
     # the panel (RF-24)
     "Joints Panel": "Panel de juntas",
     # review R02-21, RF-2, RF-2b, RF-3

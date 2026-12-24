@@ -70,7 +70,7 @@ def test_rf1_the_filter_chosen_shows_every_file_and_says_the_tables_and_the_proj
     with program() as app:
         window = app.new_project()
         first, second = _filters(window)
-        assert first == "Joint files: CSV tables and stereonet projects (*)"
+        assert first == "Joint files: CSV tables and stereonet projects and results (*)"
         assert _patterns(first) == ["*"] and _patterns(second) == ["*.csv"]
         assert second == "CSV tables (*.csv)"
         sample = _sample()
@@ -79,7 +79,7 @@ def test_rf1_the_filter_chosen_shows_every_file_and_says_the_tables_and_the_proj
         set_language("es")
         window = app.new_project()
         first, second = _filters(window)
-        assert first == "Ficheros de juntas: tablas CSV y proyectos estereográficos (*)"
+        assert first == "Ficheros de juntas: tablas CSV y proyectos y resultados estereográficos (*)"
         assert second == "Tablas CSV (*.csv)"
         assert _patterns(first) == ["*"] and _patterns(second) == ["*.csv"]
 
@@ -205,4 +205,5 @@ def test_rf4_the_description_of_the_import_says_the_files_it_reads():
 
     text = " ".join(joints_import.__doc__.split())
     assert "CSV table" in text and "stereonet program" in text and "recognised by its content" in text
-    assert "`joints_import` from a CSV table or a stereonet project" in " ".join(GUIDE.split())
+    assert "version 7 or 8" in text and "results file of its version 9" in text  # R02-18
+    assert "`joints_import` from a CSV table, a stereonet project or its results file" in " ".join(GUIDE.split())

@@ -3,9 +3,9 @@
 """Importing joints from a file (spec 003, RF-18, RF-18b; plan, «Importación en
 `core/joints/importing.py`»).
 
-OGR-CoreBlock 011 reads the file (``JointImport``: the project of version 8 of the stereonet program,
-the archive or its data text alone, or a CSV table, recognised by their content): every pole with its
-plane and set, the sets, the user planes and what was left out. Here the options choose what of it
+OGR-CoreBlock 011 reads the file (``JointImport``: the project of version 7 or 8 of the stereonet
+program, the archive or its data text alone, the results file of its version 9 (review R02-18), or a CSV
+table, recognised by their content): every pole with its plane and set, the sets, the user planes and what was left out. Here the options choose what of it
 becomes sets of this project:
 
 - **planes**: ``"poles"`` (every pole), ``"means"`` (the mean plane of each set of the file, Fisher
@@ -46,7 +46,7 @@ from ogr_suprablock.core.messages import FieldError, ProjectError, Said, say
 PLANES = ("poles", "means", "user")
 #: the reasons of OGR-CoreBlock 011 a file is not read at all, and the message that says each
 _FILE_REASONS = ("not_a_joint_file", "version_unknown", "orientation_format_unknown", "archive_unsafe",
-                 "archive_too_large", "no_data", "csv_columns_unknown")
+                 "archive_too_large", "archive_damaged", "no_data", "csv_columns_unknown")
 
 
 @dataclass(frozen=True)
@@ -79,6 +79,7 @@ class ImportReport:
     """What an import gives: the ``joints`` after it (None when nothing would be imported, with the
     ``reason``), how many sets it made, how many orientations it brought and how many repeated ones it
     left out, and what OGR-CoreBlock 011 left out of the file: the ``skipped`` rows, the ``notices``
+    (the line of each; in a results file, the place of the pole in its list, from 1)
     and the keys of what the file brings and is ``not_imported``."""
 
     joints: Joints | None
@@ -101,8 +102,8 @@ class ImportReport:
 
 
 def read_joint_file(path) -> "JointImport":  # noqa: F821  (ogr_coreblock.io, imported when used)
-    """The joints of a file, by its content: a CSV table if its name ends in .csv, the project of the
-    stereonet program otherwise (OGR-CoreBlock 011). A file that cannot be read raises
+    """The joints of a file, by its content: a CSV table if its name ends in .csv, a project or a
+    results file of the stereonet program otherwise (OGR-CoreBlock 011). A file that cannot be read raises
     :class:`ProjectError` with why."""
 
     from ogr_coreblock.io import JointImport, JointImportError
@@ -114,6 +115,8 @@ def read_joint_file(path) -> "JointImport":  # noqa: F821  (ogr_coreblock.io, im
         return JointImport.from_file(path)
     except JointImportError as error:
         code = f"import.{error.reason}" if error.reason in _FILE_REASONS else "import.not_a_joint_file"
+        if error.reason == "version_unknown" and not error.found:
+            code = "import.version_missing"  # R02-18: a results file that does not say its version
         raise ProjectError(say(code, name=path.name, found=error.found or "")) from error
     except OSError as error:
         raise ProjectError(say("import.cannot_read", name=path.name, reason=error.strerror or str(error))) from error

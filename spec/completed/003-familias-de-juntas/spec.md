@@ -25,6 +25,9 @@
 > esconde con «Ver > Familias fuera del análisis»; el botón de asignar la propiedad va sin dos puntos.
 > **Cambiada por R02-23 (2026-12-24)**: la página del agua de la propiedad dice a la vista por qué su presión está en gris y
 > dónde se activa; al cambiar de modelo una propiedad con ondulación, el diálogo dice que se conserva y se suma.
+> **Cambiada por R02-18 (2026-12-24)**: con OGR-CoreBlock `v0.1.28`, RF-18 lee también los proyectos de la versión 7 y el
+> archivo de resultados de la versión 9 del programa estereográfico; el filtro del diálogo lo dice, y un archivo dañado o
+> sin versión da su propio error. Las versiones 5 y 6 y el proyecto de la 9 no se leen.
 
 ## Dependencias
 
@@ -137,7 +140,7 @@ Combinaciones de cada rotura:
 
 Importación:
 
-- **RF-18** (evento): CUANDO el usuario importe un fichero de orientaciones con OGR-CoreBlock 011 (proyecto de la versión 8 del programa de redes estereográficas, en archivo o su texto de datos solo, o tabla CSV), EL SISTEMA permitirá elegir qué planos importar (todos los polos, los planos medios de las familias del fichero o los planos de usuario), conservar las familias del fichero como familias o volcarlo todo en una familia elegida, reemplazar las familias existentes o añadir a ellas, importar los polos sin familia en una familia aparte, la propiedad de junta de lo importado (por defecto la primera) y, con planos medios, la ponderación de Terzaghi (1965). Antes de aceptar dice cuántas orientaciones y familias entrarán y qué se queda fuera (filas que no se leen, avisos, orientaciones repetidas dentro de una familia, lo que el fichero trae y no se importa).
+- **RF-18** (evento): CUANDO el usuario importe un fichero de orientaciones con OGR-CoreBlock 011 (proyecto de la versión 7 u 8 del programa de redes estereográficas, en archivo o su texto de datos solo, archivo de resultados de su versión 9, o tabla CSV), EL SISTEMA permitirá elegir qué planos importar (todos los polos, los planos medios de las familias del fichero o los planos de usuario), conservar las familias del fichero como familias o volcarlo todo en una familia elegida, reemplazar las familias existentes o añadir a ellas, importar los polos sin familia en una familia aparte, la propiedad de junta de lo importado (por defecto la primera) y, con planos medios, la ponderación de Terzaghi (1965). Antes de aceptar dice cuántas orientaciones y familias entrarán y qué se queda fuera (filas que no se leen, avisos, orientaciones repetidas dentro de una familia, lo que el fichero trae y no se importa).
 - **RF-18b** (ubicuo): EL SISTEMA no importará dos veces la misma orientación dentro de una familia: la repetida se descarta y se cuenta.
 - **RF-20** (ubicuo): EL SISTEMA guardará cada cambio de los diálogos de juntas, de la importación y del panel como una sola entrada de deshacer, con nombre («Joint orientations» / «Orientaciones de juntas», «Joint properties» / «Propiedades de junta», «Import joints» / «Importar juntas», «Joint orientation» / «Orientación de junta»).
 
@@ -271,8 +274,8 @@ reglas. Se le resumen al terminar.]
 6. **Rumbo y buzamiento en la tabla.** La tabla común de OGR-CoreBlock 016a solo admite buzamiento y
    dirección de buzamiento; el convenio de rumbo (regla de la mano derecha) lo tiene C-002 y la
    importación lo lee (C-011). No se añade a la tabla en esta spec.
-7. **Formatos de importación.** Los de OGR-CoreBlock 011: el proyecto de la versión 8 del programa de
-   redes estereográficas (el archivo o su texto de datos) y CSV en inglés o español. El diálogo de abrir
+7. **Formatos de importación.** Los de OGR-CoreBlock 011: el proyecto de las versiones 7 y 8 del programa de
+   redes estereográficas (el archivo o su texto de datos), el archivo de resultados de la 9 (R02-18) y CSV en inglés o español. El diálogo de abrir
    no nombra extensiones del programa de referencia (regla 9; spec 001, decisión 37): ofrece «Tablas CSV»
    y «Todos los ficheros», y OGR-CoreBlock reconoce el fichero por su contenido.
 

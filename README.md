@@ -96,8 +96,9 @@ prints today.
   failures, one of them probabilistic, with their published result and its
   source in the project summary.
 - **Import** of joints from a CSV table (dip and dip direction, strike and dip,
-  or the pole) or from a stereonet program's project, with the count of poles,
-  sets and repeated planes and what was left out.
+  or the pole) or from a stereonet program: its projects of versions 7 and 8 and
+  the results file of version 9, with the count of poles, sets and repeated planes
+  and what was left out.
 
 <img src="docs/images/stereonet-en.png" alt="The stereonet tab: great circles of the slope face, the upper face and the four joints, the sliding directions of the wedge and the planar block, the lateral limits of planar and toppling failure, the failures circled in red and a legend with each plane and its result" width="860">
 
@@ -353,8 +354,8 @@ is ahead of the installers. The first two rows affect **only the installers of
 | **Block-flexure toppling** (spec 018) | It uses the resisting moment of the reference, calibrated, documented as such; the specification stays open until the full paper of Aydan et al. (1989) is checked | Treat it as calibrated, not as independent |
 | **Optimization of bolt patterns** | Correct; with thousands of wedges, under a minute per search | — |
 
-Not there yet (planned as specifications): importing joints from older versions of
-the stereonet program, viewing a block from a chart and example models.
+Not read: the projects of versions 5, 6 and 9 of the stereonet program. From version 9,
+export the results file; open an older project with version 8 and save it.
 
 **And in general:**
 

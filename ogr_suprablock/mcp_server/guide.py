@@ -71,7 +71,7 @@ quantity, units|project_id, to='units'|'internal')` converts when you need it.
   groundwater method and its elevation or percent filled, the water of the crack). `water.ponded.enters_joints` lets the
   ponded water into the joints of the wedge and the planar failure (pervious faces); off, it only pushes on the faces.
 * Joints (`joint_orientations_set`, `joint_properties_set`, `joint_orientation_set` for one joint, `joints_import` from
-  a CSV table or a stereonet project): joint sets, each with its orientations (dip, dip_direction, property), its
+  a CSV table, a stereonet project or its results file): joint sets, each with its orientations (dip, dip_direction, property), its
   planar and toppling settings (lateral limits, spacing, base property); the joint properties (strength model and parameters, waviness, water);
   the basal joint set. In a probabilistic analysis the spacing of a set takes a distribution
   (`toppling.spacing_distribution`), sampled once per sample for all its joints. A joint property draws its parameters

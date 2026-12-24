@@ -77,6 +77,12 @@ Not released yet: these notes grow with each change until the release.
   pattern or its spot bolt, chosen in its dialog. With the pointer over it, the
   view says which it is, its property and its length. Off the bolts, a double
   click opens the tab of the failure, as before.
+- **Joints from versions 7 and 9 of the stereonet program** (review R02-18).
+  *Joints > Import Joints…*, the API and the MCP server read, besides the
+  projects of version 8, those of version 7 and the results file that version 9
+  exports, with its sets and its Terzaghi weights. The results file of tutorial 8
+  gives the published factors of safety: 0.342, 0.342 and 0.814 with every set.
+  The projects of versions 5, 6 and 9 are not read.
 - The project file goes to version 28. Older projects open with the ponded water
   out of the joints and the parameters as random variables, and keep their
   results.
@@ -215,6 +221,13 @@ Not released yet: these notes grow with each change until the release.
   su malla o su bulón suelto, ya elegido en su diálogo. Con el puntero encima, la
   vista dice cuál es, su propiedad y su longitud. Fuera de los bulones, el doble
   clic abre la pestaña de la rotura, como antes.
+- **Juntas de las versiones 7 y 9 del programa de redes estereográficas**
+  (revisión R02-18). *Juntas > Importar juntas…*, la API y el servidor MCP leen,
+  además de los proyectos de la versión 8, los de la 7 y el archivo de resultados
+  que exporta la 9, con sus familias y sus pesos de Terzaghi. El archivo de
+  resultados del tutorial 8 da los factores de seguridad publicados: 0,342, 0,342
+  y 0,814 con todas las familias. Los proyectos de las versiones 5, 6 y 9 no se
+  leen.
 - El archivo de proyecto pasa a la versión 28. Los proyectos anteriores se abren
   con el agua encharcada fuera de las juntas y los parámetros como variables
   aleatorias, y conservan sus resultados.
