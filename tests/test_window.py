@@ -47,7 +47,7 @@ def test_the_program_starts_with_the_default_project_and_every_action_in_a_menu(
         file_menu = [a.text() for a in window.menus["file"].actions() if not a.isSeparator()]
         assert file_menu == ["New", "Open…", "Open Recent", "Open Example",  # R02-22
                              "Open File Location", "Save", "Save As…",
-                             "Project Summary…", "Report Generator…", "Export 3D Geometry…", "Print…",  # spec 016
+                             "Project Summary…", "Report Generator…", "Export 3D Geometry…", "Page Setup…", "Print…",  # spec 016, R02-25
                              "Batch Compute…",  # spec 017
                              "Close", "Preferences…", "Exit"]
         assert window.calc_label.text() == "Ready"  # no analysis registered: nothing to compute

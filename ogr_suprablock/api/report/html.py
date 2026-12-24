@@ -23,6 +23,15 @@ FONTS = {"sans": "'Segoe UI', Arial, 'DejaVu Sans', sans-serif",
 ACCENT = "#1f4e79"
 RULE = "#9db3c8"
 SHADE = "#e8eef4"
+#: how much of white the rules and the shade of the headers have over a colour of the user (review R02-25, RF-3c): what
+#: RULE and SHADE have over ACCENT
+RULE_WHITE, SHADE_WHITE = 0.57, 0.90
+#: the most a picture of the user takes, in CSS pixels: the width of the figures, and the height of a page of letter
+#: size less a line for its caption (review R02-25, RF-3)
+IMAGE_WIDTH, IMAGE_HEIGHT = 620, 780
+#: how much less of the page a table is given with a font of the user, which may be wider than Arial (Verdana, a
+#: monospaced one; review R02-25, RF-3c)
+OWN_FONT_MARGIN = 1.3
 #: the width of the paper and its margin at each side (the pages of the window lay it out so: ``gui.report.pages``)
 PAPER_WIDTH_MM = {"a4": 210.0, "letter": 215.9}
 MARGIN_MM = 15.0
@@ -111,27 +120,49 @@ def esc(text) -> str:
     return html.escape(str(text), quote=True)
 
 
-def css(style: str) -> str:
-    """The style sheet of the report in ``style`` («sans» or «serif»). The padding of the cells is in CSS pixels (1/96
+def colours(accent: str = "") -> tuple[str, str, str]:
+    """The colour of the titles, of the rules and of the headers of the tables: those of the program, or ``accent``
+    («#rrggbb») and two lighter ones of it (review R02-25, RF-3c)."""
+
+    if not accent:
+        return ACCENT, RULE, SHADE
+    parts = [int(accent[i:i + 2], 16) for i in (1, 3, 5)]
+
+    def lighter(white: float) -> str:
+        return "#" + "".join(f"{round(p + (255 - p) * white):02x}" for p in parts)
+
+    return accent, lighter(RULE_WHITE), lighter(SHADE_WHITE)
+
+
+def families(style: str, font: str = "") -> str:
+    """The families of the text: ``font``, the one of the user, before those of ``style`` (review R02-25, RF-3c)."""
+
+    found = FONTS.get(style, FONTS["sans"])
+    return f"'{font}', {found}" if font else found
+
+
+def css(style: str, accent: str = "", font: str = "") -> str:
+    """The style sheet of the report in ``style`` («sans» or «serif»), with the colour and the font of the user. The padding of the cells is in CSS pixels (1/96
     in), the unit Qt's ``QTextDocument`` takes for it (a padding in points it ignores, and the numbers of two columns
     touched: R01-10, RF-2); a browser reads them the same."""
 
-    font = FONTS.get(style, FONTS["sans"])
+    font = families(style, font)
+    title, rule, shade = colours(accent)
     return (f"body {{ font-family: {font}; font-size: 10pt; color: #000000; }}\n"
-            f"h1 {{ font-size: 16pt; color: {ACCENT}; margin-top: 14pt; margin-bottom: 6pt; }}\n"
-            f"h2 {{ font-size: 12.5pt; color: {ACCENT}; margin-top: 10pt; margin-bottom: 4pt; }}\n"
+            f"h1 {{ font-size: 16pt; color: {title}; margin-top: 14pt; margin-bottom: 6pt; }}\n"
+            f"h2 {{ font-size: 12.5pt; color: {title}; margin-top: 10pt; margin-bottom: 4pt; }}\n"
             f"h3 {{ font-size: 11pt; color: #000000; margin-top: 8pt; margin-bottom: 3pt; }}\n"
             f"h4 {{ font-size: 9pt; font-weight: normal; color: #555555; margin-top: 4pt; margin-bottom: 2pt; }}\n"
             f"table {{ border-collapse: collapse; margin-bottom: 6pt; }}\n"
-            f"th {{ background-color: {SHADE}; text-align: left; font-weight: bold; }}\n"
-            f"td, th {{ border: 1px solid {RULE}; padding: 1px 6px; }}\n"
+            f"th {{ background-color: {shade}; text-align: left; font-weight: bold; }}\n"
+            f"td, th {{ border: 1px solid {rule}; padding: 1px 6px; }}\n"
             f"td.number {{ text-align: right; }}\n"
             # R01-10, RF-2: the type of a wide table by a class (a style on each cell took the rules and the padding)
             f"td.small, th.small {{ font-size: {SMALL_TYPE:g}pt; }}\n"
             f"p.note {{ color: #555555; font-size: 9pt; }}\n"
             f"p.warning {{ color: #8a1c1c; }}\n"
             f"p.cover {{ text-align: center; font-size: 12pt; }}\n"
-            f"p.cover-title {{ text-align: center; font-size: 24pt; font-weight: bold; color: {ACCENT}; }}\n"
+            f"p.cover-title {{ text-align: center; font-size: 24pt; font-weight: bold; color: {title}; }}\n"
             f"p.caption {{ text-align: center; font-size: 9pt; color: #333333; }}\n"
             f"p.comment {{ background-color: #fff8dc; padding: 4pt; }}\n")
 
@@ -222,6 +253,20 @@ def image(png: bytes, caption: str = "", width: int = 620) -> str:
     return f'<p align="center"><img src="data:image/png;base64,{data}" width="{width}"></p>{text}'
 
 
-def document(title: str, body: str, style: str, language: str) -> str:
+def picture(raw: bytes, caption: str = "") -> str:
+    """A picture of the user (PNG or JPEG) at its size, a CSS pixel each of its own, or smaller when it does not fit in
+    the page; never bigger (review R02-25, RF-3)."""
+
+    from ogr_suprablock.core.report.model import image_size
+
+    kind, width, height = image_size(raw)
+    scale = min(1.0, IMAGE_WIDTH / width, IMAGE_HEIGHT / height)
+    data = base64.b64encode(raw).decode("ascii")
+    text = paragraph(caption, "caption") if caption else ""
+    return (f'<p align="center"><img src="data:image/{kind};base64,{data}" width="{max(1, round(width * scale))}" '
+            f'height="{max(1, round(height * scale))}"></p>{text}')
+
+
+def document(title: str, body: str, style: str, language: str, accent: str = "", font: str = "") -> str:
     return (f'<!DOCTYPE html>\n<html lang="{esc(language)}"><head><meta charset="utf-8">'
-            f"<title>{esc(title)}</title><style>\n{css(style)}</style></head>\n<body>\n{body}\n</body></html>\n")
+            f"<title>{esc(title)}</title><style>\n{css(style, accent, font)}</style></head>\n<body>\n{body}\n</body></html>\n")

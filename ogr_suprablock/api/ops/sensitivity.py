@@ -52,6 +52,7 @@ TEXTS = {
     "percent": "Percent of Range (%)",
     "fs": "Factor of Safety: {variable}",
     "stable": "∞ (stable)",
+    "fs_axis": "Factor of Safety",  # review R02-25, RF-4
 }
 
 
@@ -225,12 +226,16 @@ def sensitivity_table(workspace: Workspace, project_id: str, chart: Mapping, tra
 def sensitivity_export(workspace: Workspace, project_id: str, chart: Mapping, path: str, kind: str | None = None,
                        translate: Translate | None = None) -> dict:
     """RF-14: the table of a sweep to CSV or to Excel (by ``kind`` or by the suffix of ``path``), the whole values in
-    the units of the project and the units in the header; a stable point is written «∞ (stable)»."""
+    the units of the project and the units in the header; a stable point is written «∞ (stable)».
+    In Excel, with the chart itself beside the table (review R02-25, RF-4)."""
 
     table = sensitivity_table(workspace, project_id, chart, translate)
     cells = [[t if isinstance(v, float) and math.isinf(v) else v for v, t in zip(vs, ts)]
              for vs, ts in zip(table["values"], table["texts"])]
-    from ogr_suprablock.api.export import write_table  # imported when used: not at start (spec 001, «Rendimiento»)
+    # imported when used: not at start (spec 001, «Rendimiento»)
+    from ogr_suprablock.api.chart_xml import native_chart
+    from ogr_suprablock.api.export import write_table
 
-    written = write_table(path, table["header"], cells, kind, "Sensitivity")
+    written = write_table(path, table["header"], cells, kind, "Sensitivity",
+                          native_chart(chart, table["header"], cells, translate or _same))
     return {"path": str(written), "rows": len(cells), "columns": len(table["header"])}

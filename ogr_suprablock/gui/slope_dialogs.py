@@ -22,6 +22,7 @@ from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QFormLayout,
     QHBoxLayout,
     QLabel,
@@ -41,7 +42,16 @@ from ogr_suprablock.api import units as unit_systems
 from ogr_suprablock.core.messages import ProjectError
 from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.probabilistic.distribution import of as distribution_of
-from ogr_suprablock.core.slope.model import DISTRIBUTED, Slope, field_of, turned_upper_face
+from ogr_suprablock.core.slope.model import (
+    DIP_DIP_DIRECTION,
+    DISTRIBUTED,
+    FISHER,
+    FISHER_K,
+    FISHER_STD,
+    Slope,
+    field_of,
+    turned_upper_face,
+)
 from ogr_suprablock.core.slope.section import SLOPE
 from ogr_suprablock.gui import analysis_off
 
@@ -477,6 +487,7 @@ class SlopeGeometryEditor(QWidget):
         fields.addLayout(crack)
         self._number(crack, "tension_crack", "dip", tr("Dip"))
         self._number(crack, "tension_crack", "dip_direction", tr("Dip direction"))
+        self._crack_statistics(crack)
         self._number(crack, "tension_crack", "distance", tr("Distance from crest"))
         self._check(crack, "tension_crack", "use_minimum_area", tr("Define minimum area"))
         self._number(crack, "tension_crack", "minimum_area", tr("Minimum area"))
@@ -519,9 +530,10 @@ class SlopeGeometryEditor(QWidget):
         widget.setProperty("figure_key", key)
         widget.installEventFilter(self._pointer)
         inner = getattr(widget, "lineEdit", None)
+        inner = inner() if inner is not None else None  # a combo that is not editable has none
         if inner is not None:
-            inner().setProperty("figure_key", key)
-            inner().installEventFilter(self._pointer)
+            inner.setProperty("figure_key", key)
+            inner.installEventFilter(self._pointer)
 
     def _number(self, form: QFormLayout, group: str, name: str, label: str, beside_it: QWidget | None = None) -> None:
         """The row of a datum; ``beside_it``, a widget at its right."""
@@ -551,6 +563,100 @@ class SlopeGeometryEditor(QWidget):
         row.addWidget(box, 1)
         row.addWidget(beside_it)
         form.addRow(label, row)
+
+    # ---- how the orientation of the crack varies (review R02-25, RF-1)
+    #: the deviation (degrees) proposed for a crack that has none yet
+    DEVIATION = 10.0
+
+    def _crack_statistics(self, form: QFormLayout) -> None:
+        """In a probabilistic analysis: the dip and the dip direction each with its distribution, or a Fisher
+        distribution of the plane, with a deviation or a K (one box for each, the one in use shown)."""
+
+        self.crack_method = None
+        if not self.probabilistic:
+            return
+        found = self.slope.crack_statistics
+        self.crack_method, self.crack_option = QComboBox(), QComboBox()
+        self.crack_method.setObjectName("crack_statistics.method")
+        self.crack_option.setObjectName("crack_statistics.fisher_option")
+        for combo, items, chosen in (
+                (self.crack_method, ((tr("Distributions of dip and dip direction"), DIP_DIP_DIRECTION),
+                                     (tr("Fisher distribution"), FISHER)), found.method),
+                (self.crack_option, ((tr("Standard deviation"), FISHER_STD), (tr("Fisher K"), FISHER_K)),
+                 found.fisher_option)):
+            for text, value in items:
+                combo.addItem(text, value)
+            combo.setCurrentIndex(combo.findData(chosen))
+            self._watch(combo, "tension_crack.exists")
+        self.crack_dispersion = {FISHER_STD: ValueBox(quantity=Quantity.ANGLE, units=self.units, minimum=0.0),
+                                 FISHER_K: ValueBox(quantity=Quantity.DIMENSIONLESS, units=self.units, minimum=0.0)}
+        given = self.DEVIATION if found.fisher is None else found.fisher
+        if found.fisher is None and found.fisher_option == FISHER_K:
+            given = self._converted(given, FISHER_K)
+        row = QHBoxLayout()
+        row.addWidget(self.crack_option)
+        for option, box in self.crack_dispersion.items():
+            box.set_internal(given if option == found.fisher_option else self._converted(given, option))
+            box.setObjectName(f"crack_statistics.fisher:{option}")
+            box.setVisible(option == found.fisher_option)
+            box.valueChanged.connect(self._changed)
+            box.reason_changed.connect(self._changed)
+            self._watch(box, "tension_crack.exists")
+            row.addWidget(box, 1)
+        form.addRow(tr("Orientation varies by"), self.crack_method)
+        form.addRow(tr("Fisher dispersion"), row)
+        self.crack_method.currentIndexChanged.connect(self._changed)
+        self.crack_option.currentIndexChanged.connect(self._crack_option_chosen)
+
+    @staticmethod
+    def _converted(value: float, option: str) -> float:
+        """The dispersion in the other ``option``: K = (81°/θ)² (Butler 1992, OGR-CoreBlock 010); 0, a fixed plane, is
+        0 in both."""
+
+        from ogr_coreblock.statistics import fisher_deviation, fisher_k
+
+        if not value > 0.0:
+            return 0.0
+        return float((fisher_k if option == FISHER_K else fisher_deviation)(value).value[0])
+
+    def _crack_option_chosen(self, *_args) -> None:
+        """RF-1c: the same dispersion, written the other way."""
+
+        option = self.crack_option.currentData()
+        other = self.crack_dispersion[FISHER_STD if option == FISHER_K else FISHER_K]
+        if not other.invalid_reason():
+            self.crack_dispersion[option].set_internal(self._converted(other.internal_value(), option))
+        for key, box in self.crack_dispersion.items():
+            box.setVisible(key == option)
+        self._changed()
+
+    def _update_crack_statistics(self, crack: bool) -> None:
+        """Grey, saying why: all of it without the crack, the dispersion with the distributions apart, and those
+        distributions with Fisher (RF-1b), which keep what they had."""
+
+        if self.crack_method is None:
+            return
+        fisher = self.crack_method.currentData() == FISHER
+        off = analysis_off.reason("wedge", "planar") if not self.crack_used else \
+            "" if crack else tr("Tick «Tension crack exists» to define the crack")
+        only = off or ("" if fisher else tr("Only with the Fisher distribution"))
+        for widget, reason in ((self.crack_method, off), (self.crack_option, only),
+                               *((box, only) for box in self.crack_dispersion.values())):
+            widget.setEnabled(not reason)
+            _say(widget, reason)
+        if not off:
+            for key in ("tension_crack.dip", "tension_crack.dip_direction"):
+                self.distributions[key].setEnabled(not fisher)
+                self.distributions[key].setToolTip(
+                    tr("With the Fisher distribution the plane varies as a whole: this distribution is kept and not "
+                       "sampled") if fisher else tr("Statistical distribution"))
+
+    def _crack_values(self) -> dict:
+        option = self.crack_option.currentData()
+        method = self.crack_method.currentData()
+        kept = method == FISHER or self.slope.crack_statistics.fisher is not None  # the one proposed is not written
+        return {"method": method, "fisher_option": option,
+                "fisher": self.crack_dispersion[option].internal_value() if kept else None}
 
     def _check(self, form: QFormLayout, group: str, name: str, label: str) -> None:
         key = f"{group}.{name}"
@@ -592,6 +698,7 @@ class SlopeGeometryEditor(QWidget):
             self._enable("tension_crack.minimum_area", crack and checked["tension_crack.use_minimum_area"],
                          tr("Tick «Tension crack exists» and «Define minimum area» to give a minimum area")
                          if not crack else tr("Tick «Define minimum area» to give a minimum area"))
+        self._update_crack_statistics(crack)
         self.figure.set_state(checked["face.overhanging"], crack)
         geometry = None
         if not self._box_reason():
@@ -708,6 +815,10 @@ class SlopeGeometryEditor(QWidget):
                     field=tr("Upper face dip"), reason=reason, dip=self.units.text(turned[0], Quantity.ANGLE),
                     direction=self.units.text(turned[1], Quantity.ANGLE))
             return tr("{field}: {reason}").format(field=self.labels[key], reason=reason)
+        if self.crack_method is not None:
+            box = self.crack_dispersion[self.crack_option.currentData()]
+            if box.isEnabled() and box.invalid_reason():
+                return tr("{field}: {reason}").format(field=tr("Fisher dispersion"), reason=box.invalid_reason())
         return ""
 
     # ---- what the dialog asks
@@ -730,6 +841,8 @@ class SlopeGeometryEditor(QWidget):
             from ogr_suprablock.gui.probabilistic.distribution import written
 
             out["distributions"] = written(self.distributions)
+        if self.crack_method is not None:  # review R02-25, RF-1
+            out["crack_statistics"] = self._crack_values()
         return out
 
     def _shape(self) -> dict:
@@ -757,6 +870,9 @@ class SlopeGeometryEditor(QWidget):
             box.set_units(self.units)
         for button in self.distributions.values():
             button.set_units(self.units)
+        if self.crack_method is not None:
+            for box in self.crack_dispersion.values():
+                box.set_units(self.units)
         self._update()
 
 

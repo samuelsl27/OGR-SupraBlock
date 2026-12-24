@@ -88,7 +88,14 @@ from ogr_suprablock.api.ops.support import (
 )
 from ogr_suprablock.api.ops.slope import critical_crack, slope_geometry_set, slope_get, slope_properties_set
 from ogr_suprablock.api.ops.summary import summary_get, summary_set
-from ogr_suprablock.api.ops.report import report_html, report_options_get, report_options_set, report_save
+from ogr_suprablock.api.ops.report import (
+    report_html,
+    report_image_add,
+    report_image_delete,
+    report_options_get,
+    report_options_set,
+    report_save,
+)
 from ogr_suprablock.api.ops.geometry import geometry_export
 from ogr_suprablock.api.ops.units import units_convert
 from ogr_suprablock.api.ops.water import phreatic_surface_delete, phreatic_surface_set, water_get, water_pressure
@@ -181,6 +188,8 @@ OPERATIONS: dict[str, Callable] = {
     # spec 016: the report and the 3D geometry
     "report_options_get": report_options_get,
     "report_options_set": report_options_set,
+    "report_image_add": report_image_add,  # review R02-25
+    "report_image_delete": report_image_delete,
     "report_html": report_html,
     "report_save": report_save,
     "geometry_export": geometry_export,

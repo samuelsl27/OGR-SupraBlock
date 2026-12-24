@@ -24,10 +24,12 @@ ADDED = {"settings_set": ("barton_bandis_limit", "bolt_tension_only"), "chart_cu
          "chart_bench": ("zero_cell",),  # R02-24
          "probabilistic_summary": ("uncapped",),  # R02-09
          # R02-13: the distributions of the pressures and of the seismic coefficients
-         "pressure_loads_set": ("distributions",), "seismic_load_set": ("distributions",)}
+         "pressure_loads_set": ("distributions",), "seismic_load_set": ("distributions",),
+         "slope_geometry_set": ("crack_statistics",)}  # R02-25: the Fisher distribution of the crack
 #: the tools a later change added (R01-35: the critical tension crack of a planar block; R02-12: the bolts of a block and
 #: their export; R02-22: the example models); the rest stay as they were
-NEW_TOOLS = ("critical_crack", "block_bolts", "block_bolts_export", "example_list", "example_open")
+NEW_TOOLS = ("critical_crack", "block_bolts", "block_bolts_export", "example_list", "example_open",
+             "report_image_add", "report_image_delete")  # R02-25
 #: the arguments whose schema a later change rewrote, and whether it rewrote the description of the tool, by its name
 #: (R01-13: the cumulative plot is drawn at every value by default, its intervals, ``bins``, are optional; the scatter
 #: and the cumulative plots say the range of the factor of safety they show at first; R01-25: the pressures and the point
@@ -35,7 +37,7 @@ NEW_TOOLS = ("critical_crack", "block_bolts", "block_bolts_export", "example_lis
 #: the normals)
 CHANGED = {"chart_cumulative": (("bins",), True), "chart_scatter": ((), True),
            "pressure_loads_set": (("slope_face", "upper_face"), True), "point_loads_set": (("loads",), True),
-           "slope_geometry_set": (("upper_face",), False), "loads_get": ((), True), "support_get": ((), True),
+           "slope_geometry_set": (("upper_face",), True), "loads_get": ((), True), "support_get": ((), True),
            "project_new": ((), True),  # R01-25: a new project names its two joint properties
            "joints_import": ((), True),  # R01-19: the import says the files it reads
            # R01-31: the bolt properties say their statistics, and the examples give them and the spacing's
@@ -57,7 +59,10 @@ CHANGED = {"chart_cumulative": (("bins",), True), "chart_scatter": ((), True),
            # R02-09: the statistics of the wedge and the planar failure take the cap of 100 by default
            "probabilistic_summary": ((), True),
            # R02-21: the exported table gives the set of each joint and its number in it
-           "results_export": ((), True)}
+           "results_export": ((), True),
+           # R02-25: the pictures, the colour and the font of the report; the chart in the workbook
+           "report_options_get": ((), True), "report_options_set": (("fields",), True), "chart_export": ((), True),
+           "sensitivity_export": ((), True)}
 
 
 def _without_added(name: str, tool: dict) -> dict:

@@ -12,6 +12,9 @@
 > largas se parten en líneas que caben. **Cambiada por R02-09 (2026-12-24)**: los diálogos del histograma y de la
 > acumulada del FS de la cuña y la plana traen marcado el tope de 100, y la nota del tope sale solo si algún FS lo toma
 > (RF-6). Las operaciones de la API siguen sin tope si no se pide.
+> **Cambiada por R02-25 (2026-12-24)**: el xlsx de una gráfica y el de la sensibilidad (spec 011) llevan, junto a la
+> tabla, el gráfico nativo de la hoja de cálculo: barras, puntos o líneas que toman sus valores de las celdas
+> (`api/chart_xml.py`, con la biblioteca estándar). La tabla y el CSV no cambian.
 
 ## Dependencias
 

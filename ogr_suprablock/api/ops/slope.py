@@ -67,13 +67,17 @@ def _change(workspace: Workspace, project_id: str, step: str, changes: Mapping[s
 def slope_geometry_set(workspace: Workspace, project_id: str, origin: Sequence[float] | None = None,
                        face: Mapping[str, Any] | None = None, upper_face: Mapping[str, Any] | None = None,
                        base: Mapping[str, Any] | None = None, tension_crack: Mapping[str, Any] | None = None,
-                       distributions: Mapping[str, Any] | None = None, compute: bool | None = None) -> dict:
+                       distributions: Mapping[str, Any] | None = None,
+                       crack_statistics: Mapping[str, Any] | None = None, compute: bool | None = None) -> dict:
     """«Slope > Geometry…»: one step «Slope geometry» for everything changed at once (RF-18); none
     when nothing changes. A value out of range (RF-16) or faces that make no slope (RF-17) are
     refused, and the model is left as it was. ``distributions``: those of the data of the slope by their key
-    (``face.dip``), each as the file writes it or None to take it away (spec 012, RF-2)."""
+    (``face.dip``), each as the file writes it or None to take it away (spec 012, RF-2). ``crack_statistics``:
+    how the orientation of the crack varies in a probabilistic analysis, in part (review R02-25, RF-1d): ``method``
+    ``dip_dip_direction`` or ``fisher``, ``fisher_option`` ``std`` (degrees) or ``k``, and the dispersion ``fisher``."""
 
-    given = {"origin": origin, "face": face, "upper_face": upper_face, "base": base, "tension_crack": tension_crack}
+    given = {"origin": origin, "face": face, "upper_face": upper_face, "base": base, "tension_crack": tension_crack,
+             "crack_statistics": crack_statistics}
     if distributions is not None:
         current = SLOPE.write(workspace.get(project_id).project.section("slope"))["distributions"]
         given["distributions"] = merged_distributions(current, distributions)

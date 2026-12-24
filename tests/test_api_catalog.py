@@ -160,7 +160,7 @@ def test_decision5_every_operation_has_its_kind_and_an_example_and_every_example
         assert not (set(PATHS) & set(HIDDEN)) and names, name
     with _folder() as folder:
         for file_name, text in FILES.items():
-            (folder / file_name).write_bytes(text.encode("utf-8"))
+            (folder / file_name).write_bytes(text if isinstance(text, bytes) else text.encode("utf-8"))
         workspace = Workspace(auto_compute=True)
         main = call(workspace, "project_new")["project_id"]
         other, previous = None, None
@@ -246,5 +246,6 @@ def test_spec019_rf2_the_core_finds_nothing_missing_in_the_program_and_its_messa
         assert not set(READ_PATHS.get(name, ())) & set(WRITE_PATHS.get(name, ())), name
     assert {n for n, kind in CATALOG.kinds.items() if kind == "file"} <= set(WRITE_PATHS)
     # what an operation reads is what a person opens; what it writes, what a person saves or exports
-    assert set(READ_PATHS) == {"project_open", "project_validate", "joints_import", "result_filter_import", "batch_run"}
+    assert set(READ_PATHS) == {"project_open", "project_validate", "joints_import", "result_filter_import", "batch_run",
+                               "report_image_add"}  # review R02-25
     assert WRITE_PATHS["batch_run"] == ("output_folder",) and WRITE_PATHS["project_save"] == ("path",)

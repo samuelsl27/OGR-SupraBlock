@@ -32,6 +32,15 @@ ES: dict[str, str] = {
     "Bench width": "Anchura de berma",
     "Overall base inclination (for toppling)": "Inclinación general de la base (para el vuelco)",
     "Inclination": "Inclinación",
+    # review R02-25, RF-1: how the orientation of the crack varies
+    "Orientation varies by": "La orientación varía por",
+    "Distributions of dip and dip direction": "Distribuciones del buzamiento y de la dirección de buzamiento",
+    "Fisher K": "K de Fisher",
+    "Only with the Fisher distribution": "Solo con la distribución de Fisher",
+    "Fisher distribution": "Distribución de Fisher",
+    "Fisher dispersion": "Dispersión de Fisher",
+    "With the Fisher distribution the plane varies as a whole: this distribution is kept and not sampled":
+        "Con la distribución de Fisher varía el plano entero: esta distribución se guarda y no se muestrea",
     "Tension crack exists": "Hay grieta de tracción",
     "Distance from crest": "Distancia a la cresta",
     "Define minimum area": "Área mínima de grieta",

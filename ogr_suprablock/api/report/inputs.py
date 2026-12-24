@@ -215,10 +215,10 @@ def _strength_row(ctx: Context, name: str, distribution) -> list[str]:
             ctx.number(distribution.std, "dimensionless"), "—", "—", "—", "—"]
 
 
-def _fisher_row(ctx: Context, variable, family, orientation) -> list[str]:
+def _fisher_row(ctx: Context, name: str, option: str, given: float, dip: float, dip_direction: float) -> list[str]:
     """The row of an orientation drawn from a Fisher distribution (Fisher 1953): what the user gave, θ or K, and the
     other from it, K = (81°/θ)² and θ = 81°/√K (Butler 1992, OGR-CoreBlock 010's ``fisher_k``); the mean, the dip
-    and the dip direction of the joint."""
+    and the dip direction of the plane."""
 
     import math
 
@@ -226,17 +226,13 @@ def _fisher_row(ctx: Context, variable, family, orientation) -> list[str]:
 
     from ogr_suprablock.core.joints.model import FISHER_K
 
-    fields = variable.columns[0].name.fields
-    name = ctx.t(VARIABLE_TEXTS["fisher_basal"]).format(row=fields["row"]) if "row" in fields \
-        else ctx.t(VARIABLE_TEXTS["fisher_joint"]).format(number=fields["number"])
-    given = float(orientation.fisher)
-    if family.fisher_option == FISHER_K:
+    if option == FISHER_K:
         k, theta = given, 81.0 / math.sqrt(given)
         text = f"K = {ctx.number(k)} (θ = {ctx.number(theta, 'angle')})"
     else:
         theta, k = given, float(fisher_k(given).value[0])
         text = f"θ = {ctx.number(theta, 'angle')} (K = {ctx.number(k)})"
-    mean = f"{ctx.number(orientation.dip, 'angle')} / {ctx.number(orientation.dip_direction, 'angle')}"
+    mean = f"{ctx.number(dip, 'angle')} / {ctx.number(dip_direction, 'angle')}"
     return [name, f"Fisher, {text}", mean, "—", "—", "—", "—", "—"]  # a proper name, the same in every language
 
 
@@ -248,7 +244,11 @@ def _orientation_rows(ctx: Context, variable) -> list[list[str]]:
     family = joints.basal_set() if set_key == BASAL_KEY else next(f for f in joints.families if f.key == set_key)
     orientation = family.orientations[int(row)]
     if family.statistics == FISHER:
-        return [_fisher_row(ctx, variable, family, orientation)]
+        fields = variable.columns[0].name.fields
+        name = ctx.t(VARIABLE_TEXTS["fisher_basal"]).format(row=fields["row"]) if "row" in fields \
+            else ctx.t(VARIABLE_TEXTS["fisher_joint"]).format(number=fields["number"])
+        return [_fisher_row(ctx, name, family.fisher_option, float(orientation.fisher), orientation.dip,
+                            orientation.dip_direction)]
     out = []
     for column, distribution, mean in ((variable.columns[0], orientation.dip_stats, orientation.dip),
                                        (variable.columns[1], orientation.dip_direction_stats,
@@ -278,6 +278,11 @@ def random_variables(ctx: Context) -> str:
     for variable in variables:
         if variable.key.startswith("orientation."):
             rows += _orientation_rows(ctx, variable)
+        elif variable.key == "slope.tension_crack.orientation":  # review R02-25, RF-1d
+            slope = ctx.project.section("slope")
+            found, crack = slope.crack_statistics, slope.tension_crack
+            rows.append(_fisher_row(ctx, t(VARIABLE_TEXTS["fisher_crack"]), found.fisher_option, float(found.fisher),
+                                    crack.dip, crack.dip_direction))
         else:
             column = variable.columns[0]
             if variable.key.startswith("property.") and variable.key.endswith(".strength"):

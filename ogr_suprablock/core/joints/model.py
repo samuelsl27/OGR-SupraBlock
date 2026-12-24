@@ -25,7 +25,17 @@ from ogr_coreblock.strength import MODELS, WAVINESS, StrengthModel
 
 from ogr_suprablock.core.messages import FieldError
 from ogr_suprablock.core.probabilistic.distribution import Distribution, Pairs, pairs
-from ogr_suprablock.core.slope.model import ANGLE, AZIMUTH, NOT_NEGATIVE, POSITIVE, Rule
+from ogr_suprablock.core.slope.model import (
+    ANGLE,
+    AZIMUTH,
+    DIP_DIP_DIRECTION,
+    FISHER,
+    FISHER_K,
+    FISHER_STD,
+    NOT_NEGATIVE,
+    POSITIVE,
+    Rule,
+)
 
 #: The colours a new set or property takes, in order, the first not in use: the palette of Okabe and Ito
 #: (2008, «Color Universal Design»), told apart by readers with colour blindness, that of the blocks of
@@ -51,9 +61,8 @@ BASAL_COLOUR = "#999999"
 LATERAL_LIMITS = Rule(0.0, 90.0)
 #: how the orientations of a set vary in a probabilistic analysis (spec 012, RF-3; decision 5): their dip and dip
 #: direction sampled apart, or Fisher (1953) about each one; the Fisher dispersion as a deviation in degrees or a K
-DIP_DIP_DIRECTION, FISHER = "dip_dip_direction", "fisher"
+#: (the keys are those of the tension crack, review R02-25: ``core.slope.model``)
 ORIENTATION_STATISTICS = (DIP_DIP_DIRECTION, FISHER)
-FISHER_STD, FISHER_K = "std", "k"
 FISHER_OPTIONS = (FISHER_STD, FISHER_K)
 #: the correlation of cohesion and friction by default (spec 012, RF-4; OGR-CoreBlock 010, ``DEFAULT_CORRELATION``)
 DEFAULT_CORRELATION = -0.5

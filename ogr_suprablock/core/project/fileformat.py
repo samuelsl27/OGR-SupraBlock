@@ -37,7 +37,8 @@ property). Version 22: R02-04 (``slope.automatic_length``). Version 23: R02-11 (
 Version 24: R02-13 (the distributions of the pressures and of the seismic coefficients in ``loads.distributions``).
 Version 25: R02-15 (``settings.toppling.bolt_tension_only``). Version 26: R02-10 (``water.ponded.enters_joints``).
 Version 27: R02-19 (``random`` and ``strength`` in the statistics of each joint property). Version 28: R02-17
-(``bonded_percent`` in each bolt property).
+(``bonded_percent`` in each bolt property). Version 29: R02-25 (``slope.crack_statistics``, and ``images``, ``accent``,
+``font`` and ``view_page`` in ``report``).
 """
 
 from __future__ import annotations
@@ -78,8 +79,10 @@ SUFFIX = ".ogrsb"
 #: 23: R02-11 adds the option of the force diagrams of the bolts; 24: R02-13 adds the distributions of the pressures and
 #: of the seismic coefficients; 25: R02-15 adds the bolts of the toppling at their tensile capacity alone;
 #: 26: R02-10 adds whether the ponded water enters the joints; 27: R02-19 adds the random shear strength of each joint
-#: property; 28: R02-17 adds the bonded length of a bolt property as a percentage of the bolt)
-CURRENT_VERSION = 28
+#: property; 28: R02-17 adds the bonded length of a bolt property as a percentage of the bolt;
+#: 29: R02-25 adds the Fisher distribution of the tension crack, the pictures, the colour and the font of the report and
+#: the header and footer of a printed view)
+CURRENT_VERSION = 29
 
 
 def _version_1_to_2(document: dict) -> dict:
@@ -522,6 +525,23 @@ def _version_27_to_28(document: dict) -> dict:
     return document
 
 
+def _version_28_to_29(document: dict) -> dict:
+    """R02-25, RF-6: a file of version 28 opens with the dip and the dip direction of the crack apart, as it was, and
+    the report and the printed views without anything new."""
+
+    model = document.get("model")
+    if isinstance(model, dict):
+        model = dict(model)
+        if isinstance(model.get("slope"), dict):
+            model["slope"] = {"crack_statistics": {"method": "dip_dip_direction", "fisher_option": "std",
+                                                   "fisher": None}, **model["slope"]}
+        if isinstance(model.get("report"), dict):
+            model["report"] = {"images": [], "accent": "", "font": "",
+                               "view_page": {"header": "", "own_footer": False, "footer": ""}, **model["report"]}
+        document["model"] = model
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3, 3: _version_3_to_4,
                                                  4: _version_4_to_5, 5: _version_5_to_6, 6: _version_6_to_7,
@@ -534,7 +554,8 @@ MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version
                                                  20: _version_20_to_21, 21: _version_21_to_22,
                                                  22: _version_22_to_23, 23: _version_23_to_24,
                                                  24: _version_24_to_25, 25: _version_25_to_26,
-                                                 26: _version_26_to_27, 27: _version_27_to_28}
+                                                 26: _version_26_to_27, 27: _version_27_to_28,
+                                                 28: _version_28_to_29}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")

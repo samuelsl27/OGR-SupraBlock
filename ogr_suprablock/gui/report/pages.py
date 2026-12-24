@@ -30,7 +30,7 @@ from PySide6.QtGui import (
     QTextOption,
 )
 
-from ogr_suprablock.api.report.html import FONTS, MARGIN_MM
+from ogr_suprablock.api.report.html import MARGIN_MM, colours, families
 from ogr_suprablock.api.report.texts import FRAME
 from ogr_suprablock.core.messages import Said, say
 
@@ -59,6 +59,8 @@ class ReportPages:
         self.watermark = options.watermark.strip()
         self.page_size = options.page_size
         self.style = options.style
+        self.font = options.font  # review R02-25, RF-3c
+        self.rule = colours(options.accent)[1]
         self.translate = translate
         self._buffer = QBuffer(QByteArray())
         self._buffer.open(QIODevice.OpenModeFlag.WriteOnly)
@@ -202,7 +204,7 @@ class ReportPages:
         """The font of the style of the report (the families of its style sheet) at ``size`` points."""
 
         font = QFont()
-        font.setFamilies([f.strip().strip("'") for f in FONTS.get(self.style, FONTS["sans"]).split(",")])
+        font.setFamilies([f.strip().strip("'") for f in families(self.style, self.font).split(",")])
         font.setPointSizeF(size)
         font.setBold(bold)
         return font
@@ -211,7 +213,7 @@ class ReportPages:
         """Page ``index`` (from 0) in the coordinates of the reference device (the painter is scaled to it)."""
 
         total = self.page_count()
-        ink, rule = QColor("#333333"), QColor("#9db3c8")
+        ink, rule = QColor("#333333"), QColor(self.rule)
         if self.watermark:
             painter.save()
             painter.translate(self.width / 2.0, self.height / 2.0)

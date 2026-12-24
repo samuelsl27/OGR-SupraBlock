@@ -17,6 +17,7 @@ MAPPED: dict[str, str] = {
     "save_as": "project_save",
     "close": "project_close",
     "exit": "project_close",
+    "page_setup": "report_options_set",  # review R02-25: its «view_page»
     "undo": "undo",
     "redo": "redo",
     "history": "history_go_to",
@@ -90,6 +91,7 @@ UI_ONLY: dict[str, str] = {
     "find_command": "it finds and runs the other actions of the menus, each of them in this inventory",
     "open_location": "it opens the system's file explorer; nothing of the project changes",
     "preferences": "the language and the theme belong to the program, not to a project",
+    "dark_theme": "the theme belongs to the program, not to a project",
     "show_toolbar": "it shows or hides a part of the window",
     "show_status_bar": "it shows or hides a part of the window",
     "show_joint_panel": "it shows or hides a part of the window; what the panel edits is joint_orientation_set",

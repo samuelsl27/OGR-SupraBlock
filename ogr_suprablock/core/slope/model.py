@@ -98,12 +98,29 @@ class Material:
     rock_tensile_strength: float = 0.0
 
 
+#: how an orientation varies in a probabilistic analysis: that of the joints of a set (spec 012, RF-3) and that of the
+#: tension crack (review R02-25, RF-1)
+DIP_DIP_DIRECTION, FISHER = "dip_dip_direction", "fisher"
+FISHER_STD, FISHER_K = "std", "k"
+
+
+@dataclass(frozen=True)
+class CrackStatistics:
+    """R02-25, RF-1: the dip and the dip direction of the crack each with its distribution, or its plane drawn from a
+    Fisher distribution (Fisher 1953) of a standard deviation (degrees) or a K, ``fisher``; None or 0, a fixed plane."""
+
+    method: str = DIP_DIP_DIRECTION
+    fisher_option: str = FISHER_STD
+    fisher: float | None = None
+
+
 @dataclass(frozen=True)
 class Slope:
     """The whole slope. ``origin``: the mid-point of the crest (m, RF-1). ``distributions``: the distribution of each
     datum of :data:`DISTRIBUTED` that has one, by its key (spec 012, RF-2), sorted pairs. ``automatic_length``: the
     slope length with an automatic length (m): :data:`AUTOMATIC_LENGTH` units of length of the project, which the API
-    sets from its unit system (review R02-04, RF-1; 25 m in a metric project); it is not given."""
+    sets from its unit system (review R02-04, RF-1; 25 m in a metric project); it is not given.
+    ``crack_statistics``: how the orientation of the crack varies (review R02-25, RF-1)."""
 
     origin: tuple[float, float, float] = (0.0, 0.0, 0.0)
     face: SlopeFace = field(default_factory=SlopeFace)
@@ -113,6 +130,7 @@ class Slope:
     material: Material = field(default_factory=Material)
     distributions: Pairs = ()
     automatic_length: float = AUTOMATIC_LENGTH
+    crack_statistics: CrackStatistics = field(default_factory=CrackStatistics)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "distributions", pairs(self.distributions))  # sorted, without «none»
@@ -249,6 +267,17 @@ def check_slope(slope: Slope, path: str = "model.slope") -> None:
             problem = f.rule.problem(value, f"{path}.{group}.{f.name}")
             if problem is not None:
                 raise problem
+    found = slope.crack_statistics  # review R02-25, RF-1c
+    for name, allowed in (("method", (DIP_DIP_DIRECTION, FISHER)), ("fisher_option", (FISHER_STD, FISHER_K))):
+        if getattr(found, name) not in allowed:
+            raise FieldError("field.choice", f"{path}.crack_statistics.{name}", found=getattr(found, name),
+                             allowed=", ".join(allowed))
+    if found.fisher is not None:
+        if not math.isfinite(found.fisher):
+            raise FieldError("field.not_finite", f"{path}.crack_statistics.fisher", found=f"{found.fisher}")
+        problem = NOT_NEGATIVE.problem(found.fisher, f"{path}.crack_statistics.fisher")
+        if problem is not None:
+            raise problem
     # review R02-04, RF-1: the automatic length, which a file of format 22 keeps
     if not math.isfinite(slope.automatic_length):
         raise FieldError("field.not_finite", f"{path}.automatic_length", found=f"{slope.automatic_length}")

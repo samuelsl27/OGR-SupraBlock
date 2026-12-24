@@ -105,7 +105,7 @@ def test_t1_a_file_of_version_20_opens_without_them_and_its_results_stay_current
 
     with analyses():
         old = fileformat.from_bytes((DATA / "format_v20.ogrsb").read_bytes(), UNIT_KEYS)
-        current = fileformat.from_bytes((DATA / "format_v28.ogrsb").read_bytes(), UNIT_KEYS)
+        current = fileformat.from_bytes((DATA / "format_v29.ogrsb").read_bytes(), UNIT_KEYS)
     assert old.converted_from == 20 and current.converted_from is None
     assert all(f.spacing_stats is None for f in old.project.section("joints").families)
     assert all(not p.distributions for p in old.project.section("support").bolt_properties)

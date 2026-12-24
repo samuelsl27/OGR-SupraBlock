@@ -10,6 +10,39 @@ ES: dict[str, str] = {
     # the messages of the core
     "{path}: «{found}» is not a date written 2026-12-31T23:59:00":
         "{path}: «{found}» no es una fecha escrita 2026-12-31T23:59:00",
+    # review R02-25
+    "Page setup": "Configuración de página", "Page Setup": "Configurar página", "Page Setup…": "Configurar página…",
+    "The header and the footer of the printed views and charts":
+        "La cabecera y el pie de las vistas y gráficas impresas",
+    "Project summary at the foot": "Resumen del proyecto al pie",
+    "Footer:": "Pie:",
+    "For «Print…», with any view or chart. The report has its own in «Report Generator…».":
+        "Para «Imprimir…», con cualquier vista o gráfica. El informe tiene los suyos en «Generador de informes…».",
+    "Untick «Project summary at the foot» to write another":
+        "Desmarca «Resumen del proyecto al pie» para escribir otro",
+    "Add Picture": "Añadir imagen", "Add Picture…": "Añadir imagen…",
+    "PNG and JPEG pictures (*.png *.jpg *.jpeg)": "Imágenes PNG y JPEG (*.png *.jpg *.jpeg)",
+    "Pictures": "Imágenes", "Caption:": "Pie de imagen:",
+    "A PNG or JPEG picture of up to 10 MB, which is kept in the project":
+        "Una imagen PNG o JPEG de hasta 10 MB, que se guarda en el proyecto",
+    "Choose a picture of the list": "Elige una imagen de la lista",
+    "Font:": "Fuente:", "That of the style": "La del estilo",
+    "{font} (not in this computer)": "{font} (no está en este equipo)",
+    "Colour:": "Color:", "Default": "Por defecto",
+    "The colour of the titles, the headers of the tables and the rules":
+        "El color de los títulos, las cabeceras de las tablas y las reglas",
+    "It is the colour of the program already": "Ya es el color del programa",
+    "{name} cannot be read: {reason}": "{name} no se puede leer: {reason}",
+    "{path}: «{name}» is not a PNG or JPEG picture, or it is damaged":
+        "{path}: «{name}» no es una imagen PNG ni JPEG, o está dañada",
+    "{path}: «{name}» is over {most} MB: use a smaller picture":
+        "{path}: «{name}» pasa de {most} MB: usa una imagen más pequeña",
+    "The pictures of the report are added with report_image_add and taken away with report_image_delete":
+        "Las imágenes del informe se añaden con report_image_add y se quitan con report_image_delete",
+    "There is no picture {index} in the report": "No hay ninguna imagen {index} en el informe",
+    "{path}: «{found}» is not a colour written #rrggbb": "{path}: «{found}» no es un color escrito #rrggbb",
+    "{path}: «{found}» is not a name of font": "{path}: «{found}» no es un nombre de fuente",
+    "Tension crack · dip and dip direction": "Grieta de tracción · buzamiento y dirección de buzamiento",
     "{name} cannot be written: {reason}": "{name} no se puede escribir: {reason}",
     "There is no block whose results belong to the model: compute first":
         "No hay ningún bloque con resultados al día: calcule antes",

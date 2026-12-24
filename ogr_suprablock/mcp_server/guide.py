@@ -66,7 +66,8 @@ quantity, units|project_id, to='units'|'internal')` converts when you need it.
 
 ## The model
 * Slope (`slope_geometry_set`): the slope face (dip, dip_direction, height, length), the upper face (dip,
-  dip_direction, bench width), the overall base inclination (toppling), the tension crack. `slope_properties_set`:
+  dip_direction, bench width), the overall base inclination (toppling), the tension crack (its orientation may vary
+  with a Fisher distribution in a probabilistic analysis: `crack_statistics`). `slope_properties_set`:
   the unit weight of the rock, the strength of the intact rock (block flexure toppling) and the water (ponded,
   groundwater method and its elevation or percent filled, the water of the crack). `water.ponded.enters_joints` lets the
   ponded water into the joints of the wedge and the planar failure (pervious faces); off, it only pushes on the faces.
@@ -103,8 +104,9 @@ quantity, units|project_id, to='units'|'internal')` converts when you need it.
   (the blocks of a toppling joint, with the forces of the water and of the bolts on each), `block_bolts` (the bolts that
   act on a wedge or a planar block, with their sums), `block_view` (the geometry of a block), `probabilistic_summary`, `bench_table`,
   `chart_*` (the data of the charts), `sensitivity_table`.
-* Exports: `results_export`, `toppling_blocks_export`, `block_bolts_export`, `chart_export`, `sensitivity_export` (CSV or Excel),
-  `report_save` (HTML), `geometry_export` (DXF or OBJ).
+* Exports: `results_export`, `toppling_blocks_export`, `block_bolts_export`, `chart_export`, `sensitivity_export` (CSV, or
+  Excel with the chart drawn beside its table), `report_save` (HTML; its sections, colour and font with
+  `report_options_set`, a picture of a file with `report_image_add`), `geometry_export` (DXF or OBJ).
 
 ## Long calculations
 compute, sensitivity_run, critical_crack and batch_run answer their result when they end within 2 s; otherwise

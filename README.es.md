@@ -209,7 +209,7 @@ Los contornos de presión se pueden dibujar sobre las caras de los bloques.
 (cámara, encuadre, opacidad, aristas, el bloque sacado del talud, filtros de
 modos y de datos), la sección 2D con cotas y fuerzas, el detalle del
 resultado y la tabla de todos los bloques con filtros, columnas a elegir y
-exportación a CSV o Excel. La **estereográfica** con los límites cinemáticos;
+exportación a CSV o Excel (una gráfica va a Excel con su tabla y dibujada). La **estereográfica** con los límites cinemáticos;
 **histogramas**, gráficas de **dispersión** y **acumuladas** con ajuste de
 distribuciones, donde un doble clic enseña el bloque más cercano; el **filtro
 de modos** con un volumen o un peso mínimo, y el **escalado** de un bloque a lo
@@ -218,7 +218,7 @@ que se ve en el campo.
 Un **informe** en el idioma del programa (u otro) y en las unidades del
 proyecto: portada, resumen, ajustes, talud, juntas, agua, cargas,
 sostenimiento, resumen de resultados, datos de cada bloque, la tabla de
-bloques y figuras; se guarda en PDF o HTML autónomo, se imprime o se copia. La
+bloques, figuras e imágenes propias, con el color y la fuente que se elijan; se guarda en PDF o HTML autónomo, se imprime o se copia. La
 geometría 3D sale a **DXF** u **OBJ** y todo el resultado a un libro de Excel.
 
 <img src="docs/images/report-es.png" alt="El Generador de informes: el índice de navegación, la portada del informe con las tres roturas en 3D y las opciones de visibilidad de secciones y de diseño" width="860">

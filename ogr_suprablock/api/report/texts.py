@@ -242,6 +242,7 @@ VARIABLE_TEXTS: dict[str, str] = {
     "second": "Second variable", "coefficient": "Correlation coefficient",
     "none": "No datum has a distribution that varies: every sample is the model with its means",
     "fisher_joint": "Joint {number} · dip and dip direction",
+    "fisher_crack": "Tension crack · dip and dip direction",
     "fisher_basal": "Basal joint B{row} · dip and dip direction",
 }
 #: the kinds of distribution (OGR-CoreBlock 010; their Spanish is OGR-CoreBlock's, of its editor of distributions)
