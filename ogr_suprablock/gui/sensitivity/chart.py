@@ -8,6 +8,8 @@ its range (several: 0 % is «from», 100 % is «to»), and the design factor of 
 block (or out of the range of its datum) leaves a gap: the curve is cut, never joined across it (RF-10); a block stable
 without limit is a triangle on the top edge, out of the scale (RF-11, B11). The legend says, for each curve, how many
 points have no block or are stable and where it crosses the design factor of safety (RF-9); the crossings are marked.
+Where it runs along it, a band with its two ends says so, and the entries of the legend are in lines that fit in the
+chart (R02-24, RF-3).
 Its lowest point is marked with a hollow square and said in the legend (review R01-35, RF-3); a flat curve has none.
 Each curve has its colour and its marker (B4: never the colour alone). The colours are those of the theme each time it
 draws, as the chart of the editors of OGR-CoreBlock, and the numbers have a decimal point. Over a point, the value of
@@ -24,6 +26,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+import numpy as np
 from ogr_ui.i18n import tr
 from ogr_ui.themes import theme_color
 from PySide6.QtCore import QEvent, Qt, Signal
@@ -31,6 +34,7 @@ from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QMenu, QSizePolicy, QToolBar, QVBoxLayout, QWidget
 
 from ogr_suprablock.gui.charts.options import MOST_LABELS, Allowed, ChartOptions, OptionsPanel, apply_options, positive
+from ogr_suprablock.gui.charts.wrapping import fit_legend
 
 #: the colours of the curves: the palette of Okabe and Ito (2008), as the blocks and the sets (OGR-CoreBlock 015)
 CURVE_COLOURS = ("#e69f00", "#56b4e9", "#009e73", "#cc79a7", "#0072b2", "#d55e00", "#f0e442", "#999999")
@@ -46,7 +50,8 @@ class Curve:
     """A curve as drawn: its label and unit, the values of the variable in the unit of the project, the factors of
     safety (None where there is none), the states of the points (``ok``, ``none``, ``invalid``, ``stable``) and the
     values where it crosses the design factor of safety; ``minimum`` its lowest point (value, factor of safety), None
-    without one (review R01-35, RF-3)."""
+    without one (review R01-35, RF-3); ``stretches`` the ranges (lowest, highest value) in which it stays at the design
+    factor of safety (R02-24, RF-3)."""
 
     label: str
     unit: str
@@ -57,6 +62,7 @@ class Curve:
     start: float = 0.0
     stop: float = 1.0
     minimum: tuple | None = None
+    stretches: list = field(default_factory=list)
 
     def percent(self, value: float) -> float:
         return 100.0 * (value - self.start) / (self.stop - self.start)
@@ -109,11 +115,13 @@ class SensitivityChart(QWidget):
         self.data: ChartData | None = None
         self.options = ChartOptions()
         self.legend_texts: list[str] = []
+        self._legend_entries: list[str] = []  # those and the design factor of safety, before being cut in lines
         self.tip = ""
         self._tip_artist = None
         self.draws = 0
         self.canvas.mpl_connect("motion_notify_event", self._moved)
         self.canvas.mpl_connect("figure_leave_event", lambda _e: self._show_tip(""))
+        self.canvas.mpl_connect("resize_event", lambda _e: self._fit())  # R02-24, RF-3b
 
     # ---- data
     def set_data(self, data: ChartData) -> None:
@@ -173,9 +181,14 @@ class SensitivityChart(QWidget):
             value, fs = curve.minimum
             shown = number(value, self.data.decimals) + (f" {curve.unit}" if curve.unit else "")
             parts.append(tr("lowest FS {fs} at {value}").format(fs=number(fs, self.data.decimals), value=shown))
+        def written(value: float) -> str:
+            return number(value, self.data.decimals) + (f" {curve.unit}" if curve.unit else "")
+
+        for low, high in curve.stretches:  # R02-24, RF-3
+            parts.append(tr("FS = {fs} from {low} to {high}").format(fs=number(self.data.design_fs, 3),
+                                                                     low=written(low), high=written(high)))
         if curve.crossings:
-            decimals = self.data.decimals
-            values = ", ".join(number(v, decimals) + (f" {curve.unit}" if curve.unit else "") for v in curve.crossings)
+            values = ", ".join(written(v) for v in curve.crossings)
             parts.append(tr("FS = {fs} at {values}").format(fs=number(self.data.design_fs, 3), values=values))
         return "; ".join(parts)
 
@@ -225,6 +238,11 @@ class SensitivityChart(QWidget):
                     else:
                         ax.plot(stable, [0.98] * len(stable), transform=edge, linestyle="none", marker="^",
                                 markersize=7, color=colour, clip_on=False)
+                for low, high in curve.stretches:  # R02-24, RF-3: a band and its ends, not a circle at each point
+                    ends = [curve.percent(v) if data.percent else v for v in (low, high)]
+                    plot(ends, [data.design_fs] * 2, color=colour, linewidth=8.0, alpha=0.3, solid_capstyle="butt")
+                    plot(ends, [data.design_fs] * 2, linestyle="none", marker="o", markersize=9,
+                         markerfacecolor="none", markeredgewidth=1.4, color=colour)
                 if curve.crossings:
                     cross = [curve.percent(v) if data.percent else v for v in curve.crossings]
                     plot(cross, [data.design_fs] * len(cross), linestyle="none", marker="o", markersize=9,
@@ -242,6 +260,7 @@ class SensitivityChart(QWidget):
             (ax.axvline if swap else ax.axhline)(data.design_fs, color=theme_color("error"), linewidth=1.0,
                                                   linestyle="--",
                                                   label=tr("Design FS = {fs}").format(fs=number(data.design_fs, 3)))
+            self._legend_entries = ax.get_legend_handles_labels()[1]
             x_label, y_label = self.x_label(), tr("Factor of Safety")
             if swap:
                 x_label, y_label = y_label, x_label
@@ -255,15 +274,25 @@ class SensitivityChart(QWidget):
             apply_options(ax, options, self.allowed())
             if options.legend:
                 legend = ax.legend(fontsize=_FONT, facecolor=background, edgecolor=grid, framealpha=0.9, loc="best")
+                legend.set_in_layout(False)  # R02-24, RF-3b: it fits in the axes; it does not make them smaller
                 for text in legend.get_texts():
                     text.set_color(ink)
             for axis in (ax.xaxis, ax.yaxis):  # a decimal point, even if a program asked matplotlib for the locale
                 formatter = axis.get_major_formatter()
                 if isinstance(formatter, ScalarFormatter):
                     formatter.set_useLocale(False)
-        self.figure.tight_layout()
+        self._fit()
         self.canvas.draw()
         self.draws += 1
+
+    def _fit(self) -> None:
+        """The axes in the figure, and the legend in the axes, at the size the chart has (R02-24, RF-3b)."""
+
+        try:
+            self.figure.tight_layout()
+        except (ValueError, np.linalg.LinAlgError):  # a figure too small to lay out: as it is
+            pass
+        fit_legend(self.axes, self._legend_entries)
 
     def zoom_all(self) -> None:
         """Everything in view again (RF-14): the limits of the options are dropped."""

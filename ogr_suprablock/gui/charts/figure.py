@@ -28,6 +28,7 @@ from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QSizePolicy, QVBoxLayout, QWidget
 
 from ogr_suprablock.gui.charts.options import MARKERS, MOST_LABELS, Allowed, ChartOptions, apply_options, positive
+from ogr_suprablock.gui.charts.wrapping import fit_legend, fit_text
 
 #: how near (pixels) the pointer must be to a point to be told its data
 NEAR = 12.0
@@ -70,8 +71,10 @@ class ChartFigure(QWidget):
         self.draws = 0
         self.legend_texts: list[str] = []
         self.footer_text = ""
+        self._footer = None  # its artist in the figure
         self.canvas.mpl_connect("motion_notify_event", self._moved)
         self.canvas.mpl_connect("figure_leave_event", lambda _e: self._show_tip(""))
+        self.canvas.mpl_connect("resize_event", lambda _e: self._fit())  # R02-24, RF-3b
         self.canvas.mpl_connect("button_press_event", self._pressed)
 
     # ---- data
@@ -164,6 +167,7 @@ class ChartFigure(QWidget):
         ax.tick_params(colors=ink, labelsize=_FONT)
         self.legend_texts = []
         self.footer_text = ""
+        self._footer = None
         chart = self.chart
         if chart is not None:
             allowed = self.allowed()
@@ -184,6 +188,7 @@ class ChartFigure(QWidget):
             apply_options(ax, self.options, allowed)
             if self.options.legend and ax.get_legend_handles_labels()[0]:
                 legend = ax.legend(fontsize=_FONT, facecolor=background, edgecolor=grid, framealpha=0.9, loc="best")
+                legend.set_in_layout(False)  # R02-24, RF-3b
                 for text in legend.get_texts():
                     text.set_color(ink)
                 self.legend_texts = [t.get_text() for t in legend.get_texts()]
@@ -193,17 +198,29 @@ class ChartFigure(QWidget):
                     formatter.set_useLocale(False)
             lines = list(chart.get("footer") or []) + list(chart.get("notes") or [])
             self.footer_text = "\n".join(lines)
-            bottom = 0.0
             if lines:
-                self.figure.text(0.5, 0.01, self.footer_text, ha="center", va="bottom", color=ink, fontsize=_FONT,
-                                 wrap=True)
-                bottom = min(0.45, 0.035 * len(lines) + 0.02)
-            try:
-                self.figure.tight_layout(rect=(0.0, bottom, 1.0, 1.0))
-            except (ValueError, np.linalg.LinAlgError):  # a figure too small to lay out: as it is
-                pass
+                self._footer = self.figure.text(0.5, 0.01, self.footer_text, ha="center", va="bottom", color=ink,
+                                                fontsize=_FONT)
+            self._fit()
         self.canvas.draw()
         self.draws += 1
+
+    def _fit(self) -> None:
+        """The notes, the axes above them and the legend in the axes, at the size the chart has (R02-24, RF-3b and RF-4:
+        a note in several lines went over the axis)."""
+
+        if self.chart is None:
+            return
+        width, height = self.figure.bbox.width, self.figure.bbox.height
+        bottom = 0.0
+        if self._footer is not None:
+            fit_text(self._footer, self.footer_text, 0.97 * width)
+            bottom = min(0.45, self._footer.get_window_extent().height / height + 0.02)
+        try:
+            self.figure.tight_layout(rect=(0.0, bottom, 1.0, 1.0))
+        except (ValueError, np.linalg.LinAlgError):  # a figure too small to lay out: as it is
+            pass
+        fit_legend(self.axes, self.legend_texts)
 
     def _view(self, ax, allowed: Allowed) -> None:
         """Review R01-13, RF-2: the range of the factor of safety the API chose as the automatic limits of its axis, with

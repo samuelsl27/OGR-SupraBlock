@@ -21,6 +21,7 @@ OWN_TOOLS = ("server_info", "job_get", "job_cancel", "job_list")
 #: factor of safety)
 ADDED = {"settings_set": ("barton_bandis_limit", "bolt_tension_only"), "chart_cumulative": ("full_range",),
          "chart_scatter": ("full_range",),
+         "chart_bench": ("zero_cell",),  # R02-24
          # R02-13: the distributions of the pressures and of the seismic coefficients
          "pressure_loads_set": ("distributions",), "seismic_load_set": ("distributions",)}
 #: the tools a later change added (R01-35: the critical tension crack of a planar block; R02-12: the bolts of a block and

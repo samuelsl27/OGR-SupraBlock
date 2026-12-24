@@ -111,6 +111,22 @@ ES: dict[str, str] = {
     "Force to Prevent Toppling": "Fuerza que impide el vuelco",
     "Force to Prevent Sliding": "Fuerza que impide el deslizamiento",
     "Transmitted Force": "Fuerza transmitida",
+    # R02-24, RF-1: the forces on the upper face of a toppling block
+    "Force from Above (Toppling)": "Fuerza de encima (vuelco)",
+    "Force from Above (Sliding)": "Fuerza de encima (deslizamiento)",
+    "Force from Above (Flexure)": "Fuerza de encima (flexión)",
+    "Force from Above (Shearing)": "Fuerza de encima (corte)",
+    "Force from the Block Above": "Fuerza del bloque de encima",
+    "Shear on the Joint Above": "Corte en la junta de encima",
+    "Pn-1: the force this block passes to the one below": "Pn-1: la fuerza que este bloque pasa al de abajo",
+    "Qn-1: the shear on the joint with the block below": "Qn-1: el corte en la junta con el bloque de abajo",
+    "Pn: the force the block above passes to this one; zero when the block above is stable or there is none":
+        "Pn: la fuerza que el bloque de encima pasa a este; cero si el de encima es estable o no hay",
+    "Qn: the shear on the joint with the block above": "Qn: el corte en la junta con el bloque de encima",
+    "The part of Pn of this mode: Pn is the largest of them; zero when the block above is stable":
+        "La parte de Pn de este modo: Pn es la mayor de ellas; cero si el bloque de encima es estable",
+    "The height over the base of this block at which the force from the block above (Pn) acts":
+        "La altura sobre la base de este bloque a la que actúa la fuerza del bloque de encima (Pn)",
     "Height of the Thrust": "Altura del empuje",
     "Relative Height of the Thrust": "Altura relativa del empuje",
     "Shear on the Joint": "Corte en la junta",
@@ -259,6 +275,16 @@ ES: dict[str, str] = {
     'Every row of the table to CSV or Excel, whatever the filter': 'Todas las filas de la tabla a CSV o Excel, sea cual sea el filtro',
     'Excel workbooks (*.xlsx)': 'Libros de Excel (*.xlsx)',
     'Export All Rows…': 'Exportar todas las filas…',
+    # R02-24
+    'Export All Rows and Columns…': 'Exportar todas las filas y columnas…',
+    'Every row and every column of the table to CSV or Excel, whatever the filter and the columns shown':
+        'Todas las filas y todas las columnas de la tabla a CSV o Excel, sean cuales sean el filtro y las columnas que se '
+        'ven',
+    'Show All': 'Mostrar todas',
+    'Show every column of the list; with a search, only those found':
+        'Muestra todas las columnas de la lista; con una búsqueda, solo las encontradas',
+    'The columns are saved with the project: changing them marks it as modified. «Undo» brings them back.':
+        'Las columnas se guardan con el proyecto: cambiarlas lo marca como modificado. «Deshacer» las recupera.',
     'Export Filter': 'Exportar el filtro',
     'Export Table': 'Exportar la tabla',
     'Export Table…': 'Exportar la tabla…',

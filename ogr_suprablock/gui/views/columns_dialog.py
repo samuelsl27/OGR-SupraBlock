@@ -6,11 +6,12 @@ columns» per failure changed."""
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
     QHBoxLayout,
+    QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
@@ -23,6 +24,21 @@ from ogr_ui.i18n import tr
 
 from ogr_suprablock.core.views.columns import ANALYSES, COLUMNS, default_columns
 from ogr_suprablock.gui.views.common import analysis_name
+
+
+#: the columns in view when the dialog opens (R02-24, RF-2b: a failure has some fifty)
+ROWS_IN_VIEW = 14
+
+
+class _ColumnsList(QListWidget):
+    """The list, which asks for the height of :data:`ROWS_IN_VIEW` rows: Qt gives every list the same size hint."""
+
+    def sizeHint(self) -> QSize:  # noqa: N802 (Qt API)
+        hint = super().sizeHint()
+        row = self.sizeHintForRow(0)
+        if row > 0:
+            hint.setHeight(ROWS_IN_VIEW * row + 2 * self.frameWidth())
+        return hint
 
 
 class ColumnsEditor(QWidget):
@@ -41,7 +57,7 @@ class ColumnsEditor(QWidget):
         self.search.setPlaceholderText(tr("Search columns…"))
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self._filter)
-        self.list = QListWidget()
+        self.list = _ColumnsList()
         self.list.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
         self.list.itemChanged.connect(self._edited)
         self.list.model().rowsMoved.connect(self._edited)
@@ -53,8 +69,12 @@ class ColumnsEditor(QWidget):
         self.up.clicked.connect(lambda: self._move(-1))
         self.down.clicked.connect(lambda: self._move(1))
         self.defaults.clicked.connect(self._defaults)
+        # R02-24, RF-2b: every column of the list; with a search, those it finds
+        self.show_all = QPushButton(tr("Show All"))
+        self.show_all.setToolTip(tr("Show every column of the list; with a search, only those found"))
+        self.show_all.clicked.connect(self._show_all)
         buttons = QVBoxLayout()
-        for button in (self.up, self.down, self.defaults):
+        for button in (self.up, self.down, self.show_all, self.defaults):
             buttons.addWidget(button)
         buttons.addStretch(1)
         body = QHBoxLayout()
@@ -65,6 +85,11 @@ class ColumnsEditor(QWidget):
         layout.addWidget(self.choice)
         layout.addWidget(self.search)
         layout.addLayout(body, 1)
+        # R02-24, RF-5
+        self.note = QLabel(tr("The columns are saved with the project: changing them marks it as modified. «Undo» brings "
+                              "them back."))
+        self.note.setWordWrap(True)
+        layout.addWidget(self.note)
         self._fill()
 
     @staticmethod
@@ -120,6 +145,15 @@ class ColumnsEditor(QWidget):
         self.state[self.analysis] = self._order(self.analysis, list(default_columns(self.analysis)))
         self._fill()
         self.changed.emit()
+
+    def _show_all(self) -> None:
+        self.list.blockSignals(True)  # one change, not one per column
+        for i in range(self.list.count()):
+            item = self.list.item(i)
+            if not item.isHidden():
+                item.setCheckState(Qt.CheckState.Checked)
+        self.list.blockSignals(False)
+        self._edited()
 
     def set_checked(self, key: str, checked: bool) -> None:
         for i in range(self.list.count()):

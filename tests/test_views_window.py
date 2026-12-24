@@ -61,7 +61,9 @@ def test_every_order_of_the_views_is_in_a_menu_says_why_when_off_and_the_search_
                            # spec 013: the tables of the bench design
                            "bench_results",
                            "table_columns", "result_filters", "clear_filter", "export_table",
-                           "export_all", "toppling_details",
+                           "export_all",
+                           "export_all_columns",  # R02-24
+                           "toppling_details",
                            # R02-12: the bolts of the block in view
                            "export_block_bolts",
                            # R02-11: the force diagram of each bolt

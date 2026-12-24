@@ -50,6 +50,8 @@ MOST_BINS = 500
 #: the charts of the bench design: against the bench face angle and against the backbreak cell (RF-15)
 ANGLE_CHARTS = ("probability_of_failure", "probability_of_sliding", "normalized", "mean_volume", "minimum_width")
 CELL_CHARTS = ("occurrence", "cumulative", "sliding", "failure")
+#: those of the blocks generated, which say how many give no valid block (R02-24, RF-4)
+OCCURRENCE_CHARTS = ("occurrence", "cumulative")
 BENCH_CHARTS = ANGLE_CHARTS + CELL_CHARTS
 #: those of the toppling (spec 013, decision 9)
 TOPPLING_CHARTS = ANGLE_CHARTS[:3]
@@ -105,6 +107,8 @@ TEXTS = {
     "bench_width": "Bench width",
     "angle_curve": "{angle}°",
     "unreliable": "Hollow marker: fewer than {count} valid blocks in the cell",
+    "not_formed": "Blocks generated without a valid block: {angles}",  # R02-24, RF-4
+    "not_formed_angle": "{angle}°: {count} of {generated} ({percent} %)",
     "not_applicable": "Points without value («not applicable»): {count}",
     "lower": "Lower limit ({unit})",
     "upper": "Upper limit ({unit})",
@@ -586,13 +590,15 @@ def chart_cumulative(workspace: Workspace, project_id: str, analysis: str, varia
 
 
 def chart_bench(workspace: Workspace, project_id: str, analysis: str, chart: str = "probability_of_failure",
-                translate: Translate | None = None) -> dict:
+                zero_cell: bool = False, translate: Translate | None = None) -> dict:
     """RF-15, RF-16: a chart of the bench design of ``analysis``: against the bench face angle (one curve), or against
     the backbreak cell (a curve per angle). Each point is the cell of ``bench_table`` (spec 013): None («not
     applicable») leaves a gap; a cell with fewer valid blocks than reliable in the second analysis is hollow; the
     minimum bench width has the bench width of each angle and the threshold in its title. The filter of the results
     does not apply (spec 010, RF-14)."""
 
+    # R02-24, RF-4: the occurrence and its cumulative say how many of the blocks generated give no valid block at each
+    # angle; with ``zero_cell`` their curves start with them, at a backbreak of 0 (RF-4b)
     # review R01-13, RF-3: the title says the chart against the angle or the cell; ``title_swapped``, the other way
 
     from ogr_suprablock.api.ops.bench import bench_table
@@ -604,6 +610,8 @@ def chart_bench(workspace: Workspace, project_id: str, analysis: str, chart: str
         raise FieldError("field.choice", "chart", found=str(chart), allowed=", ".join(BENCH_CHARTS))
     if analysis == "toppling" and chart not in TOPPLING_CHARTS:
         raise ApiError(say("charts.not_toppling"))
+    if zero_cell and chart not in OCCURRENCE_CHARTS:
+        raise ApiError(say("charts.no_zero_cell", path="zero_cell"))
     table = bench_table(workspace, project_id, analysis, translate=translate)
     if not table["angles"]:
         raise ApiError(say("charts.no_bench_angle"))
@@ -629,6 +637,9 @@ def chart_bench(workspace: Workspace, project_id: str, analysis: str, chart: str
         column = _CELL_COLUMN[chart]
         hollow_note = False
         y_label = x_label = ""
+        # the columns «Blocks generated» and «Valid blocks» of the table by angle
+        formed = {float(row[0]): (int(row[2]), int(row[3])) for row in table["values"]}
+        missing = []
         for angle in table["angles"]:
             cells = bench_table(workspace, project_id, analysis, angle=angle, translate=translate)["cells"]
             x_label, y_label = cells["header"][0], cells["header"][column]
@@ -639,8 +650,19 @@ def chart_bench(workspace: Workspace, project_id: str, analysis: str, chart: str
                 hollow = [row[4] is not None and row[4] < cells["reliable"] and row[column] is not None
                           for row in cells["values"]]
                 hollow_note = hollow_note or any(hollow)
+            if chart in OCCURRENCE_CHARTS:
+                generated, valid = formed[float(angle)]
+                share = (generated - valid) / generated if generated else 0.0
+                missing.append(translate(TEXTS["not_formed_angle"]).format(
+                    angle=f"{angle:g}", count=generated - valid, generated=generated, percent=f"{100.0 * share:.1f}"))
+                if zero_cell:
+                    xs = [0.0, *xs]
+                    ys = [share, *((y + share for y in ys) if chart == "cumulative" else ys)]
+                    hollow = [False, *hollow]
             curves.append({"label": translate(TEXTS["angle_curve"]).format(angle=f"{angle:g}"), "x": xs, "y": ys,
                            "hollow": hollow})
+        if missing:
+            notes.append(translate(TEXTS["not_formed"]).format(angles="; ".join(missing)))
         if hollow_note:
             notes.append(translate(TEXTS["unreliable"]).format(count=cells["reliable"]))
         title = translate(TEXTS["bench_cell"]).format(chart=translate(BENCH_NAMES[chart]), analysis=name)
@@ -651,7 +673,8 @@ def chart_bench(workspace: Workspace, project_id: str, analysis: str, chart: str
     if table.get("second_note") and chart in ("sliding", "failure"):
         notes.append(table["second_note"])
     return {"kind": "bench", "analysis": analysis, "units": table["units"],
-            "request": {"analysis": analysis, "chart": chart}, "title": title, "title_swapped": swapped,
+            "request": {"analysis": analysis, "chart": chart, "zero_cell": bool(zero_cell)}, "title": title,
+            "title_swapped": swapped,
             "x_label": x_label,
             "y_label": y_label, "places": places, "curves": curves, "guide": guide,
             "threshold": table["threshold"], "footer": [], "notes": notes}

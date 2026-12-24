@@ -10,6 +10,10 @@
 > cada cara marcada, la magnitud de cada carga puntual, el espesor y la resistencia de la gunita y la longitud y los
 > espaciados de cada malla (`loads.…`, `support.…`); un espaciado menor que la milésima parte de la mayor dimensión de la
 > cara deja el punto sin valor.
+> **Cambiada por R02-24 (2026-12-24)**: los puntos seguidos a menos de 1e-9 (relativo) del FS de diseño son un tramo,
+> «FS = 1 de 45 ° a 55 °», con una banda y sus dos extremos en el dibujo; antes, cada cambio de la última cifra era un
+> cruce (RF-9; `stretches` en la curva, y `crossings` da sus extremos). La leyenda se parte en líneas que caben en el
+> gráfico.
 
 ## Dependencias
 

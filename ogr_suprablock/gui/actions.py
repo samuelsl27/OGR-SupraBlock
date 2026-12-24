@@ -207,6 +207,9 @@ ACTIONS: tuple[ActionSpec, ...] = (
                "Excel", separator_before=True),
     ActionSpec("export_all", "Export All Rows…", "results", "", "Every row of the table to CSV or Excel, whatever the "
                "filter"),
+    # R02-24, RF-2
+    ActionSpec("export_all_columns", "Export All Rows and Columns…", "results", "", "Every row and every column of the "
+               "table to CSV or Excel, whatever the filter and the columns shown"),
     ActionSpec("toppling_details", "Toppling Block Details…", "results", "", "Every block of the toppling joint in "
                "view, from the toe"),
     # R02-12, RF-4: the table of the bolts of the block in view

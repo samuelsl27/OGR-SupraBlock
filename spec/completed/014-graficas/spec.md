@@ -6,7 +6,10 @@
 > quedó abierta. **Cambiada por R02-20 (2026-12-23)**: doble clic en la dispersión, el histograma o la acumulada elige el
 > bloque más cercano en pantalla entre los que se ven (en el histograma, por su valor), como su fila de la tabla, y abre
 > la pestaña de su rotura con los detalles; una gráfica desfasada no elige y dice por qué. La API da el ID del bloque de
-> cada valor del histograma y de la acumulada (RF-18).
+> cada valor del histograma y de la acumulada (RF-18). **Cambiada por R02-24 (2026-12-24)**: las gráficas de ocurrencia y de
+> ocurrencia acumulada por celda dicen cuántos de los bloques generados no dan un bloque válido en cada ángulo, y con
+> `zero_cell` empiezan en el retroceso 0 con esa probabilidad, también en su tabla (RF-15). Las leyendas y las notas
+> largas se parten en líneas que caben.
 
 ## Dependencias
 

@@ -7,7 +7,8 @@
 > dimensión de su plano; el espaciado pequeño reduce la sección en la razón entre la persistencia y esa dimensión sin
 > cambiar el largo, y el diálogo y el informe dicen qué se mide (RF-22 y RF-23; decisiones 6 y 8). **Cambiada por
 > R01-25 (2026-12-16)**: la longitud automática es de 25 m y no por metro, así que con ella la junta 1 también se mide
-> por la mayor dimensión de su plano; con la longitud de traza, en la sección.
+> por la mayor dimensión de su plano; con la longitud de traza, en la sección. **R02-24 (2026-12-24)**: las gráficas de
+> ocurrencia por celda dicen los bloques generados sin bloque válido (spec 014); las tablas no cambian.
 
 ## Dependencias
 
