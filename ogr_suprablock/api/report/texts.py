@@ -167,6 +167,7 @@ LOAD_LABELS: dict[str, str] = {
 #: the support (spec 009)
 SUPPORT_LABELS: dict[str, str] = {
     "name": "Name", "kind": "Bolt type", "active": "Active", "efficiency": "Bolt orientation efficiency",
+    "bonded_percent": "{percent} % of the bolt length",
     "use_shear": "Use shear capacity", "pattern": "Pattern {number}", "spot": "Spot bolt {number}",
     "property": "Bolt property", "length": "Bolt length", "orientation": "Orientation", "trend": "Trend",
     "plunge": "Plunge", "face": "Installation face", "horizontal_spacing": "Horizontal spacing",

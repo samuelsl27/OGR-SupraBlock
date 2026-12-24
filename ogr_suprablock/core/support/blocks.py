@@ -25,12 +25,13 @@ Units: lengths in m, areas in m², forces and weights in kN, stresses in kPa.
 
 from __future__ import annotations
 
-from typing import NamedTuple
+from typing import Mapping, NamedTuple
 
 import numpy as np
 from ogr_coreblock.design import DesignStandard, design_bolts, design_shotcrete
 from ogr_coreblock.geometry import BlockLayout
 from ogr_coreblock.support import BoltFailure, DeformationMode, bolt_crossing, bolt_forces, shotcrete_force
+from ogr_coreblock.support.properties import BONDED_LENGTH
 
 from ogr_suprablock.core.slope.geometry import SlopeGeometry
 from ogr_suprablock.core.support.layout import Source, frame, sources
@@ -178,7 +179,8 @@ def _heads_on(source: Source, f, polygons: _Polygons) -> tuple[np.ndarray, np.nd
 
 
 def _design_properties(support: Support, standard: DesignStandard) -> dict:
-    """Per property key: (type, design parameters (6,), design table (K, 2), method, shear, active)."""
+    """Per property key: (type, design parameters (6,), design table (K, 2), method, shear, active, bonded percentage
+    or None). The parameters of a bolt are those :func:`design_bolt` gives for its length."""
 
     out = {}
     rows = max([2] + [len(p.table) for p in support.bolt_properties])
@@ -186,8 +188,21 @@ def _design_properties(support: Support, standard: DesignStandard) -> dict:
         found = design_bolts(np.array([int(prop.bolt_type)]), prop.values()[None], prop.table_array(rows)[None],
                              standard)
         out[prop.key] = (int(prop.bolt_type), found.params[0, 0], found.table[0, 0], int(prop.efficiency_method),
-                         bool(prop.use_shear), bool(prop.active))
+                         bool(prop.use_shear), bool(prop.active), prop.used_bonded_percent())
     return out
+
+
+def design_bolt(properties: Mapping[str, tuple], key: str, length: float) -> tuple:
+    """The design properties of a bolt of ``length`` (m) of the property ``key`` of :func:`_design_properties`, its
+    bonded length worked out when it is a percentage of its own (R02-17, RF-1b): the only place where it is."""
+
+    found = properties[key]
+    percent = found[6]
+    if percent is None:
+        return found
+    params = np.array(found[1], dtype=float)
+    params[BONDED_LENGTH] = percent / 100.0 * length
+    return (found[0], params, *found[2:])
 
 
 def bolts_on_blocks(support: Support | None, geometry: SlopeGeometry, origin, roles, kinds, layout: BlockLayout,
@@ -231,7 +246,7 @@ def bolts_on_blocks(support: Support | None, geometry: SlopeGeometry, origin, ro
     for at in pick[single[source_of[pick]]]:  # R02-08, RF-1: the crossing that decides whether a bolt acts, no other
         spots[block_of[at]].append(found[source_of[at]].number)
     props = _design_properties(support, standard)
-    order = [props[s.property] for s in found]  # per source
+    order = [design_bolt(props, s.property, s.length) for s in found]  # per source
     of = source_of[pick]
     kind = np.array([o[0] for o in order])[of][:, None]
     params = np.array([o[1] for o in order])[of][:, None]

@@ -14,6 +14,7 @@
 > «FS = 1 de 45 ° a 55 °», con una banda y sus dos extremos en el dibujo; antes, cada cambio de la última cifra era un
 > cruce (RF-9; `stretches` en la curva, y `crossings` da sus extremos). La leyenda se parte en líneas que caben en el
 > gráfico.
+> **Cambiada por R02-17 (2026-12-24)**: la longitud adherida dada en % no es variable; en metros, como antes.
 
 ## Dependencias
 

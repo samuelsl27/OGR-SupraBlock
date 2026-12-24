@@ -63,7 +63,21 @@ Not released yet: these notes grow with each change until the release.
 - **The panel of joints tells the sets out of the analysis**: «(not in the
   analysis)» after the name, in italics, and *View → «Joint Sets Not in the
   Analysis»* hides them.
-- The project file goes to version 27. Older projects open with the ponded water
+- **The bonded length of a grouted dowel can be a percentage of the bolt**
+  (review R02-17). In «Support > Bolt Properties…», the box «In %»: each pattern
+  and each spot bolt takes that part of its own length, measured from its end,
+  in the three failures, the force diagram, the views and the report. Given so
+  it is not a sensitivity or random variable; in metres nothing changes.
+- **The place of a bolt pattern with a click** (review R02-17). «Select
+  Location…», in the dialog of the patterns, puts the dialog aside; a click on
+  the slope face or the upper face of a 3D view brings it back with that face
+  and the offsets of the point, where a bolt of the first row goes. Esc leaves
+  everything as it was, and nothing changes in the project until Apply or OK.
+- **A double click on a bolt of a 3D view opens its data** (review R02-17): its
+  pattern or its spot bolt, chosen in its dialog. With the pointer over it, the
+  view says which it is, its property and its length. Off the bolts, a double
+  click opens the tab of the failure, as before.
+- The project file goes to version 28. Older projects open with the ponded water
   out of the joints and the parameters as random variables, and keep their
   results.
 
@@ -186,7 +200,22 @@ Not released yet: these notes grow with each change until the release.
   juntas del informe dan los dos números.
 - **El panel de juntas distingue las familias fuera del análisis**: «(fuera del
   análisis)» tras el nombre, en cursiva, y una orden del menú «Ver» las esconde.
-- El archivo de proyecto pasa a la versión 27. Los proyectos anteriores se abren
+- **La longitud adherida de un inyectado puede darse en % de la del bulón**
+  (revisión R02-17). En «Sostenimiento > Propiedades de bulón…», la casilla
+  «En %»: cada malla y cada bulón suelto toma esa parte de su propia longitud,
+  medida desde su extremo, en las tres roturas, el diagrama de fuerza, las
+  vistas y el informe. Dada así no es variable de sensibilidad ni aleatoria; en
+  metros nada cambia.
+- **El sitio de una malla de bulones con un clic** (revisión R02-17). «Elegir en
+  la vista…», en el diálogo de las mallas, lo aparta; un clic en la cara del
+  talud o en la superior de una vista 3D lo devuelve con esa cara y los desfases
+  del punto, donde va un bulón de la primera fila. Esc lo deja todo como estaba,
+  y nada cambia en el proyecto hasta «Aplicar» o «Aceptar».
+- **Un doble clic en un bulón de una vista 3D abre sus datos** (revisión R02-17):
+  su malla o su bulón suelto, ya elegido en su diálogo. Con el puntero encima, la
+  vista dice cuál es, su propiedad y su longitud. Fuera de los bulones, el doble
+  clic abre la pestaña de la rotura, como antes.
+- El archivo de proyecto pasa a la versión 28. Los proyectos anteriores se abren
   con el agua encharcada fuera de las juntas y los parámetros como variables
   aleatorias, y conservan sus resultados.
 

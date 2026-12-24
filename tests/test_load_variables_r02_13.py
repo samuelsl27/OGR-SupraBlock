@@ -294,10 +294,10 @@ def test_rf4_a_file_of_version_23_opens_without_them_and_with_its_results():
     from ogr_suprablock.core.project import fileformat
 
     data = ROOT / "tests" / "data"
-    assert fileformat.CURRENT_VERSION == 27
+    assert fileformat.CURRENT_VERSION == 28
     with analyses():
         old = fileformat.from_bytes((data / "format_v23.ogrsb").read_bytes(), UNIT_KEYS)
-        current = (data / "format_v27.ogrsb").read_bytes()
+        current = (data / "format_v28.ogrsb").read_bytes()
         assert old.converted_from == 23 and fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
         assert fileformat.to_bytes(old.project, old.results, "0.0.0", "0.0.0") == current
         document = json.loads(current)

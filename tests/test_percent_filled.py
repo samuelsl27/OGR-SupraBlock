@@ -100,12 +100,12 @@ def test_t1_a_file_of_version_17_opens_full_at_mid_height():
     """RF-4: version 18; a file of version 17 is converted with 100 % and the peak at mid-height, and the sample of
     the current version is that conversion (19 since R01-12, which only adds the minimum size)."""
 
-    assert fileformat.CURRENT_VERSION == 27
+    assert fileformat.CURRENT_VERSION == 28
     with analyses():  # the samples were written with no analysis registered
         seventeen = fileformat.from_bytes((DATA / "format_v17.ogrsb").read_bytes(), UNIT_KEYS)
         assert seventeen.converted_from == 17
         assert seventeen.project.section("water").groundwater == Groundwater()
-        current = (DATA / "format_v27.ogrsb").read_bytes()
+        current = (DATA / "format_v28.ogrsb").read_bytes()
         assert fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
         assert fileformat.to_bytes(seventeen.project, seventeen.results, "0.0.0", "0.0.0") == current
 

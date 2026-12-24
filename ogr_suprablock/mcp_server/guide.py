@@ -84,7 +84,8 @@ quantity, units|project_id, to='units'|'internal')` converts when you need it.
   `spot_bolts_set`, `shotcrete_set`). A bolt property in use takes distributions of the parameters of its type
   (`statistics.distributions`: `tensile_capacity`, `plate_capacity`, `anchor_capacity`, `bond_strength`,
   `bonded_length`, `shear_capacity`), which reach all its bolts; they are also variables of `sensitivity_run`
-  (`bolt.<key>.<parameter>`). The pressures and the seismic coefficients take `distributions` in their operation
+  (`bolt.<key>.<parameter>`). The bonded length of a grouted dowel is in m, or with `bonded_percent` (over 0, up to
+  100) that percentage of the length of each bolt; it is then no variable. The pressures and the seismic coefficients take `distributions` in their operation
   (`slope_face.pressure`, `upper_face.pressure`; `seismic.horizontal`, `seismic.vertical`, `seismic.coefficient`), and
   the magnitude of a point load its `distribution`. The pressures, the point loads, the shotcrete and the length and
   spacings of each bolt pattern are variables of `sensitivity_run` too (`sensitivity_variables` gives the keys). A set

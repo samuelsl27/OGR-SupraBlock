@@ -117,6 +117,7 @@ ES.update({
     "Cosine tension/shear": "Coseno tracción/corte", "Linear tension/shear": "Lineal tracción/corte",
     "Tensile only or shear only": "Solo tracción o solo corte", "Tensile capacity": "Capacidad a tracción",
     "Plate capacity": "Capacidad de la placa", "Anchor capacity": "Capacidad del anclaje",
+    "{percent} % of the bolt length": "{percent} % de la longitud del bulón",
     "Bonded length": "Longitud adherida", "Shear capacity": "Capacidad a corte",
     # the results
     "{analysis} Analysis Minimum FS": "FS mínimo del análisis de {lower}",

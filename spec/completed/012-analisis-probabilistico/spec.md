@@ -17,6 +17,8 @@
 > **Cambiada por R02-09 (2026-12-24)**: las estadísticas del FS de la cuña y la plana llevan por defecto el tope de 100
 > (RF-13, RF-14, RF-19) en el resumen, el informe y la API, que dicen el tope y cuántos FS lo toman. El vuelco no lo
 > lleva: su búsqueda tiene su propio límite. El resumen que se guarda con el resultado sigue siendo el de los FS finitos.
+> **Cambiada por R02-17 (2026-12-24)**: la longitud adherida dada en % no es variable aleatoria; su distribución se
+> conserva para cuando vuelva a darse en metros.
 
 ## Dependencias
 

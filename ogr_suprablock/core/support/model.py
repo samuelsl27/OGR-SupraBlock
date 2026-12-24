@@ -35,8 +35,8 @@ from ogr_suprablock.core.slope.model import AZIMUTH, NOT_NEGATIVE, POSITIVE, Fie
 #: the types of bolt by their keys (OGR-CoreBlock 008), in the order of ``BoltType``
 KIND_OF: dict[str, BoltType] = {info.key: kind for kind, info in BOLT_TYPES.items()}
 KINDS: tuple[str, ...] = tuple(KIND_OF)
-SIMPLE, MECHANICAL, USER_DEFINED = (BOLT_TYPES[k].key for k in (BoltType.SIMPLE, BoltType.MECHANICAL,
-                                                                 BoltType.USER_DEFINED))
+SIMPLE, MECHANICAL, GROUTED, USER_DEFINED = (BOLT_TYPES[k].key for k in (BoltType.SIMPLE, BoltType.MECHANICAL,
+                                                                          BoltType.GROUTED, BoltType.USER_DEFINED))
 #: the efficiency methods a property may use (OGR-CoreBlock 008, RF-12)
 EFFICIENCY_OF: dict[str, EfficiencyMethod] = {"cosine": EfficiencyMethod.COSINE, "linear": EfficiencyMethod.LINEAR,
                                               "binary": EfficiencyMethod.BINARY}
@@ -53,6 +53,8 @@ LAYOUTS: tuple[str, ...] = (SQUARE, RECTANGLE)
 
 #: the plunge of a bolt: down positive
 PLUNGE = Rule(-90.0, 90.0)
+#: the bonded length as a percentage of the length of the bolt (R02-17, RF-1): over 0, up to the whole bolt
+PERCENT = Rule(0.0, 100.0, include_low=False)
 #: any finite number (an offset, a position along the crest)
 ANY = Rule()
 #: the key and the colour of the bolt property of a new project (RF-1): the blue of the palette of Okabe and Ito
@@ -76,7 +78,8 @@ class BoltProperty:
     its shear capacity. The defaults are those of the common editor of OGR-CoreBlock 016b: mechanically anchored,
     active, with the cosine efficiency, without shear. In a probabilistic analysis, the ``distributions`` of its
     parameters by their key (``tensile_capacity``…, those of ``BOLT_PARAMETERS``; review R01-31, RF-3): kept for all,
-    sampled for those :func:`bolt_variables` gives."""
+    sampled for those :func:`bolt_variables` gives. ``bonded_percent`` (R02-17, RF-1): the bonded length of a grouted
+    dowel as a percentage of the length of each bolt, in place of the one in ``parameters`` (m); None: that one."""
 
     key: str
     name: str
@@ -89,6 +92,7 @@ class BoltProperty:
     efficiency: str = "cosine"
     use_shear: bool = False
     distributions: Pairs = ()
+    bonded_percent: float | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "distributions", pairs(self.distributions))  # sorted, without «none»
@@ -101,6 +105,11 @@ class BoltProperty:
         """The six parameters of its type as OGR-CoreBlock takes them."""
 
         return np.array(self.parameters[self.kind], dtype=float)
+
+    def used_bonded_percent(self) -> float | None:
+        """The bonded percentage its type uses: only a grouted dowel has a bonded length (R02-17, RF-1)."""
+
+        return self.bonded_percent if self.bolt_type == BoltType.GROUTED else None
 
     @property
     def efficiency_method(self) -> EfficiencyMethod:
@@ -138,7 +147,8 @@ class BoltVariable:
 def bolt_variables(prop: BoltProperty) -> tuple[BoltVariable, ...]:
     """The parameters of ``prop`` that are variables of the sensitivity and of the probabilistic analysis (review
     R01-31, RF-2, RF-3): the capacities of its type (``BOLT_TYPES[…].slots`` of OGR-CoreBlock 008), its shear capacity
-    when it uses it, the bonded length only when finite (a bolt bonded along its whole length has no mean to vary);
+    when it uses it, the bonded length only when finite (a bolt bonded along its whole length has no mean to vary) and
+    given in metres (as a percentage it is another one in each bolt: R02-17, RF-1c);
     none of a user-defined bolt, given by its table. As the help of the program of reference says of the bolts in a
     probabilistic analysis; never the orientation nor the efficiency method."""
 
@@ -150,7 +160,7 @@ def bolt_variables(prop: BoltProperty) -> tuple[BoltVariable, ...]:
     out = []
     for slot in slots:
         value = float(values[slot])
-        if slot == BONDED_LENGTH and not math.isfinite(value):
+        if slot == BONDED_LENGTH and (not math.isfinite(value) or prop.used_bonded_percent() is not None):
             continue
         info = BOLT_PARAMETERS[slot]
         out.append(BoltVariable(slot, info.key, _QUANTITY_OF_UNIT[info.unit], value))
@@ -374,6 +384,9 @@ def _check_property(prop: BoltProperty, path: str) -> None:
         # what OGR-CoreBlock checks besides, should it ever ask more of a type
         if bad_parameters(np.array([int(KIND_OF[key])]), np.array(values, dtype=float)[None], np.array([shear]))[0]:
             raise FieldError("field.not_negative", where, found=", ".join(f"{v:g}" for v in values))
+    if prop.bonded_percent is not None:  # R02-17, RF-1; over 0 said apart: 100 is allowed
+        for rule in (POSITIVE, Rule(PERCENT.low, PERCENT.high)):
+            check_number(prop.bonded_percent, rule, f"{path}.bonded_percent")
     if prop.kind == USER_DEFINED or prop.table:
         if bad_table(np.array([int(BoltType.USER_DEFINED)]), prop.table_array()[None])[0]:
             raise FieldError("support.bad_table", f"{path}.table")

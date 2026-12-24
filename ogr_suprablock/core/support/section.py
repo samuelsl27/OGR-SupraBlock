@@ -6,7 +6,7 @@ Written in the order of the dialogs, in internal units::
 
     {"bolt_properties": [{"key", "name", "colour", "kind", "parameters": {kind: [6 numbers]}, "table": [[d, c], …],
                           "active", "use_efficiency", "efficiency", "use_shear",
-                          "statistics": {"distributions": {parameter: distribution}}}, …],
+                          "bonded_percent", "statistics": {"distributions": {parameter: distribution}}}, …],
      "patterns": [{"property", "length", "orientation", "trend", "plunge", "face", "horizontal_spacing",
                    "vertical_spacing", "horizontal_offset", "vertical_offset", "optimize", "layout", "interval",
                    "ratio"}, …],
@@ -14,6 +14,8 @@ Written in the order of the dialogs, in internal units::
      "shotcrete": {"apply", "thickness", "strength", "unit_weight"}}
 
 The bonded length of a bolt bonded along its whole length is infinite: the file writes it ``null`` (strict JSON).
+``bonded_percent`` is the bonded length as a percentage of that of each bolt, or ``null`` when it is the one in m of the
+parameters (R02-17; format version 28); the fingerprint takes it only when given, so older results stay up to date.
 The fingerprint of the model leaves out what no result uses: names and colours, the shotcrete not applied, the
 spacing of an optimized pattern (the optimization finds it) and the optimization of one that is not, and the
 distributions of the bolt properties (review R01-31: the fingerprint of the probabilistic analysis takes them). The
@@ -42,6 +44,7 @@ from ogr_suprablock.core.support.model import (
     BOLT_DISTRIBUTED,
     CHOICES,
     FIELDS,
+    GROUTED,
     KINDS,
     BoltPattern,
     BoltProperty,
@@ -53,7 +56,7 @@ from ogr_suprablock.core.support.model import (
 
 _KEYS = ("bolt_properties", "patterns", "spot_bolts", "shotcrete")
 _PROPERTY = ("key", "name", "colour", "kind", "parameters", "table", "active", "use_efficiency", "efficiency",
-             "use_shear", "statistics")
+             "use_shear", "bonded_percent", "statistics")
 
 
 def _list(data: Any, path: str) -> list:
@@ -108,13 +111,16 @@ def _read_property(data: Any, path: str) -> BoltProperty:
         if len(items) != 2:
             raise FieldError("field.count", where, count=2, found=len(items))
         table.append((expect_number(items[0], f"{where}[0]"), expect_number(items[1], f"{where}[1]")))
+    percent = given["bonded_percent"]
+    if percent is not None:  # R02-17
+        percent = expect_number(percent, f"{path}.bonded_percent")
     statistics = expect_object(given["statistics"], f"{path}.statistics", ("distributions",))  # review R01-31
     return BoltProperty(texts["key"], texts["name"], texts["colour"], kind, values, tuple(table),
                         expect_bool(given["active"], f"{path}.active"),
                         expect_bool(given["use_efficiency"], f"{path}.use_efficiency"), efficiency,
                         expect_bool(given["use_shear"], f"{path}.use_shear"),
                         read_distributions(statistics["distributions"], f"{path}.statistics.distributions",
-                                           BOLT_DISTRIBUTED))
+                                           BOLT_DISTRIBUTED), percent)
 
 
 def _write_property(prop: BoltProperty) -> dict:
@@ -123,6 +129,7 @@ def _write_property(prop: BoltProperty) -> dict:
                                  for slot, v in enumerate(prop.parameters[key])] for key in KINDS},
             "table": [[float(d), float(c)] for d, c in prop.table], "active": bool(prop.active),
             "use_efficiency": bool(prop.use_efficiency), "efficiency": prop.efficiency, "use_shear": bool(prop.use_shear),
+            "bonded_percent": None if prop.bonded_percent is None else float(prop.bonded_percent),
             "statistics": {"distributions": write_distributions(prop.distributions)}}
 
 
@@ -160,6 +167,8 @@ class SupportSection:
         data = self.write(value)
         for prop in data["bolt_properties"]:
             del prop["name"], prop["colour"], prop["statistics"]
+            if prop["bonded_percent"] is None:  # R02-17, RF-1d: a model without it keeps the fingerprint it had
+                del prop["bonded_percent"]
         for pattern in data["patterns"]:
             if pattern["optimize"]:
                 del pattern["horizontal_spacing"], pattern["vertical_spacing"]
@@ -181,7 +190,7 @@ class SupportSection:
             if key == "shotcrete" and isinstance(change, Mapping):
                 data[key] = {**data[key], **change}
             elif key == "bolt_properties" and isinstance(change, (list, tuple)):
-                data[key] = [kept_bolt_statistics(value, item) for item in change]
+                data[key] = [kept_bolt_data(value, item) for item in change]
             elif key in ("bolt_properties", "patterns", "spot_bolts") and isinstance(change, (list, tuple)):
                 data[key] = [dict(item) if isinstance(item, Mapping) else item for item in change]
             else:
@@ -189,10 +198,11 @@ class SupportSection:
         return self.read(data, path)
 
 
-def kept_bolt_statistics(support: Support, item: Any) -> Any:
+def kept_bolt_data(support: Support, item: Any) -> Any:
     """``item`` (a bolt property as the file writes it) with the statistics of the property of its key in ``support``
     (or none) when it does not give them (review R01-31: the common editor of bolt properties of OGR-CoreBlock 016b
-    knows nothing of them, and applying it does not wipe them)."""
+    knows nothing of them, and applying it does not wipe them); and, as well, with its bonded percentage, unless
+    ``item`` gives another bonded length in m, which is then the one meant (R02-17)."""
 
     if not isinstance(item, Mapping):
         return item
@@ -200,7 +210,19 @@ def kept_bolt_statistics(support: Support, item: Any) -> Any:
     if "statistics" not in item:
         found = support.property(item.get("key"))
         item["statistics"] = {"distributions": write_distributions(found.distributions) if found is not None else {}}
+    if "bonded_percent" not in item:
+        found = support.property(item.get("key"))
+        same = found is not None and _bonded_written(item) == _bonded_written(_write_property(found))
+        item["bonded_percent"] = found.bonded_percent if same else None
     return item
+
+
+def _bonded_written(item: Mapping) -> Any:
+    """The bonded length (m) of the grouted dowel of a property as the file writes it; None when whole or not there."""
+
+    parameters = item.get("parameters")
+    values = parameters.get(GROUTED) if isinstance(parameters, Mapping) else None
+    return values[BONDED_LENGTH] if isinstance(values, (list, tuple)) and len(values) > BONDED_LENGTH else None
 
 
 SUPPORT = SupportSection()

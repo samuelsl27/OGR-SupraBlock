@@ -161,8 +161,9 @@ Los contornos de presión se pueden dibujar sobre las caras de los bloques.
   puntuales**, **sismo** (coeficientes horizontal y vertical, por dirección e
   inmersión o como vector) y el punto de aplicación de las fuerzas en el
   vuelco.
-- **Sostenimiento**: mallas de bulones en la cara del talud o la superior,
-  bulones sueltos colocados tecleando dos distancias o con un clic en 3D,
+- **Sostenimiento**: mallas de bulones en la cara del talud o la superior
+  y bulones sueltos, colocados tecleando dos distancias o con un clic en 3D
+  (un doble clic en un bulón abre sus datos),
   **gunita** y **siete tipos de bulón** (fuerza simple, de anclaje mecánico,
   barra cementada, cable, split set, swellex y de usuario), activos o pasivos,
   con eficiencia de orientación por coseno, lineal o binaria y cortante

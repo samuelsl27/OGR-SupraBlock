@@ -550,6 +550,10 @@ def bolt_properties(ctx: Context) -> str | None:
         values = prop["parameters"][prop["kind"]]
         for slot in slots[prop["kind"]]:
             parameter = BOLT_PARAMETERS[slot]
+            if parameter.key == "bonded_length" and prop["bonded_percent"] is not None:  # R02-17, RF-1b
+                rows.append((f"{t(BOLT_PARAMETER_NAMES[parameter.key])} ({parameter.symbol})",
+                             t(SUPPORT_LABELS["bonded_percent"]).format(percent=f"{prop['bonded_percent']:g}")))
+                continue
             rows.append((f"{t(BOLT_PARAMETER_NAMES[parameter.key])} ({parameter.symbol})",
                          ctx.number(values[slot], _BOLT_QUANTITY.get(parameter.unit, "dimensionless"))))
         rows.append((t(SUPPORT_LABELS["efficiency"]), ctx.choice(prop["efficiency"]) if prop["use_efficiency"]

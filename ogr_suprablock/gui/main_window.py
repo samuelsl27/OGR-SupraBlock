@@ -87,6 +87,9 @@ class MainWindow(QMainWindow):
         self.actions_by_key: dict[str, QAction] = {}
         self.menus: dict[str, QMenu] = {}
         self.history_dialog: HistoryDialog | None = None
+        #: the dialog of the bolt patterns while it is aside for a click in a view (R02-17, RF-2)
+        self._locating = None
+        self._orders_off: list[QAction] = []
         #: the folder used last in this window, this session (``ogr_ui.file_folders``; R01-15, RF-2)
         self._own_folder: str | None = None
         self._build_actions()
@@ -136,7 +139,7 @@ class MainWindow(QMainWindow):
         """A calculation of this window is running, or one of its dialogs is open: rebuilding it
         now (a new language) would lose them (spec 001, «Casos límite»)."""
 
-        if getattr(self, "task_worker", None) is not None:
+        if getattr(self, "task_worker", None) is not None or self._locating is not None:
             return True
         dialogs = (getattr(self, "settings_dialog", None), self.history_dialog, getattr(self, "slope_dialog", None),
                    getattr(self, "joint_dialog", None), getattr(self, "water_dialog", None),
@@ -1195,15 +1198,95 @@ class MainWindow(QMainWindow):
         self._open_support(lambda got, units: BoltStatisticsEditor(got, units), lambda: tr("Bolt Statistics"),
                            "bolt_properties_set")
 
-    def do_bolt_patterns(self) -> None:
+    def edit_bolt(self, source: str) -> None:
+        """R02-17, RF-3: the dialog of the pattern or the spot bolt ``source`` («pattern:1»), with it chosen. A result
+        older than the model may name one that is no longer there: the dialog opens as from the menu."""
+
+        kind, _, number = source.partition(":")
+        key = "bolt_patterns" if kind == "pattern" else "spot_bolts"
+        if not self.actions_by_key[key].isEnabled():
+            return
+        dialog = self.do_bolt_patterns() if kind == "pattern" else self.do_spot_bolts()
+        if dialog is not None and int(number) <= dialog.editor.list.count():
+            dialog.editor.list.setCurrentRow(int(number) - 1)
+
+    def do_bolt_patterns(self):
         from ogr_suprablock.gui.support_dialogs import BoltPatternsEditor
 
         # review R01-05, RF-5: the spacing the last calculation applied, with what the optimization said
         states = self.document.states()
         optimization, last = self._optimization(states), self._optimization(states, current=False)
-        self._open_support(lambda got, units: BoltPatternsEditor(got, units, probabilistic=self.probabilistic(),
-                                                                 optimization=optimization, last=last),
-                           lambda: tr("Bolt Patterns"), "bolt_patterns_set")
+        dialog = self._open_support(lambda got, units: BoltPatternsEditor(got, units, probabilistic=self.probabilistic(),
+                                                                          optimization=optimization, last=last),
+                                    lambda: tr("Bolt Patterns"), "bolt_patterns_set")
+        if dialog is not None:
+            dialog.editor.location_requested.connect(self.choose_pattern_location)
+        return dialog
+
+    # -------------------------------------------------------- the place of a pattern with a click (R02-17, RF-2)
+
+    def choose_pattern_location(self) -> None:
+        """«Select Location…» of the bolt patterns: the dialog goes aside, with what is typed in it, until a left click
+        on the slope face or the upper face of a 3D view, or Esc. Meanwhile, as while it is open, nothing changes the
+        model: the menus, the tool bar and the joint panel are off, and the orders too, for their shortcuts."""
+
+        self.do_place_spot_bolt(False)
+        self._locating, self._dialog_place = self.support_dialog, self.support_dialog.pos()
+        self._locating.hide()
+        self._orders_off = [a for a in self.actions_by_key.values() if a.isEnabled()]
+        for action in self._orders_off:
+            action.setEnabled(False)
+        for widget in (self.menuBar(), self.toolbar, self.joint_panel):
+            widget.setEnabled(False)
+        self._pick_in_views(self.locate_pattern, self.leave_pattern_location)
+        self.activateWindow()
+        self.statusBar().showMessage(tr("Click on the slope face or the upper face of a 3D view: a bolt of the first row "
+                                        "of the pattern goes there; Esc cancels"))
+
+    def locate_pattern(self, start, direction) -> bool:
+        """RF-2: the pattern shown in the dialog, through the point of the slope the line of sight (``start``,
+        ``direction``) meets first; off the slope it says so and goes on waiting (RF-2b). Whether it was placed."""
+
+        from ogr_suprablock.core.support.layout import spot_on_slope
+
+        place = spot_on_slope(self.document.project.section("slope"), start, direction)
+        if place is None:
+            self.statusBar().showMessage(tr("That is not the slope face nor the upper face: click on one of them; Esc "
+                                            "cancels"))
+            return False
+        self._locating.editor.set_location(place.face, place.horizontal, place.vertical)
+        self.leave_pattern_location()
+        return True
+
+    def leave_pattern_location(self) -> None:
+        """The dialog of the patterns back where it was."""
+
+        dialog, self._locating = self._locating, None
+        self._pick_in_views(None)
+        for item in (*self._orders_off, self.menuBar(), self.toolbar, self.joint_panel):
+            item.setEnabled(True)
+        self.statusBar().clearMessage()
+        if dialog is not None and isValid(dialog):
+            dialog.open()
+            dialog.move(self._dialog_place)
+
+    def _pick_in_views(self, pick, leave=None) -> None:
+        """Give each left click on a 3D view to ``pick`` (its line of sight: start, direction) until it is None, with a
+        cross as the pointer and Esc calling ``leave`` (review R01-25, RF-8; R02-17, RF-2)."""
+
+        for pane in self.views.panes():
+            pane.pick = pick
+            if pane.view is not None:
+                if pick is not None:
+                    pane.view.canvas.setCursor(Qt.CursorShape.CrossCursor)
+                else:
+                    pane.view.canvas.unsetCursor()
+        self._leave_pick = leave
+        if not hasattr(self, "_leave_placing"):
+            from PySide6.QtGui import QShortcut
+
+            self._leave_placing = QShortcut(QKeySequence(Qt.Key.Key_Escape), self, lambda: self._leave_pick())
+        self._leave_placing.setEnabled(pick is not None)
 
     # -------------------------------------------------------- a spot bolt with a click (review R01-25, RF-8)
 
@@ -1215,18 +1298,7 @@ class MainWindow(QMainWindow):
         placing = action.isChecked() if checked is None else bool(checked)
         if action.isChecked() != placing:
             action.setChecked(placing)
-        for pane in self.views.panes():
-            pane.pick = self.place_spot_bolt if placing else None
-            if pane.view is not None:
-                if placing:
-                    pane.view.canvas.setCursor(Qt.CursorShape.CrossCursor)
-                else:
-                    pane.view.canvas.unsetCursor()
-        if not hasattr(self, "_leave_placing"):
-            from PySide6.QtGui import QShortcut
-
-            self._leave_placing = QShortcut(QKeySequence(Qt.Key.Key_Escape), self, lambda: self.do_place_spot_bolt(False))
-        self._leave_placing.setEnabled(placing)
+        self._pick_in_views(self.place_spot_bolt if placing else None, lambda: self.do_place_spot_bolt(False))
         if placing:
             self.statusBar().showMessage(tr("Click on the slope face or the upper face of a 3D view to place a spot "
                                             "bolt; Esc cancels"))
@@ -1267,18 +1339,19 @@ class MainWindow(QMainWindow):
             down=units.text(place.vertical, Quantity.LENGTH)), 15000)
         return True
 
-    def do_spot_bolts(self) -> None:
+    def do_spot_bolts(self):
         from ogr_suprablock.gui.support_dialogs import SpotBoltsEditor
 
-        self._open_support(SpotBoltsEditor, lambda: tr("Spot Bolts"), "spot_bolts_set")
+        return self._open_support(SpotBoltsEditor, lambda: tr("Spot Bolts"), "spot_bolts_set")
 
     def do_shotcrete(self) -> None:
         from ogr_suprablock.gui.support_dialogs import ShotcretePage
 
         self._open_support(ShotcretePage, lambda: tr("Shotcrete properties"), "shotcrete_set")
 
-    def _open_support(self, make, title, operation: str) -> None:
-        """The editor in the dialog of OGR-CoreBlock 016, modal to this window, applied through the API (RF-22)."""
+    def _open_support(self, make, title, operation: str):
+        """The editor in the dialog of OGR-CoreBlock 016, modal to this window, applied through the API (RF-22); the
+        dialog, or None when the support could not be read."""
 
         from ogr_coreblock.ui.editors.fields import EditorDialog
 
@@ -1286,12 +1359,13 @@ class MainWindow(QMainWindow):
 
         got = self.run("support_get")
         if got is None:
-            return
+            return None
         dialog = EditorDialog(make(got, units_of(got["units"])), title, self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.applied.connect(lambda values: self.apply_support(operation, values))
         self.support_dialog = dialog
         open_placed(dialog)
+        return dialog
 
     def apply_support(self, operation: str, values: dict) -> None:
         if self.run(operation, compute=False, **values) is None:

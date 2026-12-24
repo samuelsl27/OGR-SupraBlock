@@ -25,6 +25,8 @@
 > (RF-25); se leen del resultado, que no cambia. «Exportar todas las filas y columnas…» exporta la tabla entera sin tocar
 > las columnas que se ven. El diálogo de columnas tiene «Mostrar todas», abre con catorce a la vista y dice que se guardan
 > con el proyecto (RF-10).
+> **Cambiada por R02-17 (2026-12-24)**: el puntero sobre un bulón dice su malla o bulón suelto, su propiedad y su
+> longitud, y un doble clic en él abre sus datos en lugar de la pestaña de la rotura (RF-3).
 
 ## Dependencias
 

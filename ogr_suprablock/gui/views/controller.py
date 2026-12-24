@@ -312,6 +312,7 @@ class ViewsController(QObject):
     def _connect_pane(self, pane) -> None:
         pane.activated.connect(self.activate)
         pane.opened.connect(self.open_or_back)
+        pane.bolt_opened.connect(self.window.edit_bolt)  # R02-17, RF-3
         pane.status.connect(self._view_status)
 
     def _message(self, analysis: str) -> str:

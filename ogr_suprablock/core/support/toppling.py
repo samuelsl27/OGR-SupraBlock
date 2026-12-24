@@ -75,7 +75,7 @@ from ogr_coreblock.support import BoltType, force_diagram
 from ogr_coreblock.support.properties import TENSILE
 
 from ogr_suprablock.core.slope.geometry import SlopeGeometry
-from ogr_suprablock.core.support.blocks import _design_properties
+from ogr_suprablock.core.support.blocks import _design_properties, design_bolt
 from ogr_suprablock.core.support.layout import frame, sources
 from ogr_suprablock.core.support.model import SLOPE_FACE, Support
 
@@ -231,7 +231,7 @@ def toppling_bolts(support: Support | None, section, geometry: SlopeGeometry, or
         planar = np.array([float(b @ back), float(b[2])])  # the projection on the section, |planar| ≤ 1
         if np.linalg.norm(planar) <= _TINY:
             continue
-        kind, params, table, *_ = props[source.property]
+        kind, params, table, *_ = design_bolt(props, source.property, source.length)
         whole = float(params[TENSILE]) if tension_only and kind not in (BoltType.SIMPLE, BoltType.USER_DEFINED) else None
         rows = source.rows(reach, length)
         if source.single and not rows:  # below the toe or behind the last block (R02-01, RF-4)
