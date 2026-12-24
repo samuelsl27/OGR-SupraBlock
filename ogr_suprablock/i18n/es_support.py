@@ -33,6 +33,26 @@ ES: dict[str, str] = {
     "upper face": "cara superior",
     "Spot bolt {number} placed on the {face}: {along} along the crest, {down} from the crest":
         "Bulón suelto {number} colocado en la {face}: {along} a lo largo de la cresta, {down} desde la cresta",
+    # R02-17: the place of a pattern with a click, and a bolt of a view
+    "Select Location…": "Elegir en la vista…",
+    "Click on the slope face or the upper face of a 3D view: a bolt of the first row goes there, with the rows below it "
+    "on the slope face, behind it on the upper face":
+        "Haz clic en la cara del talud o en la superior de una vista 3D: allí va un bulón de la primera fila, con las "
+        "demás por debajo en la cara del talud y por detrás en la superior",
+    "Click on the slope face or the upper face of a 3D view: a bolt of the first row of the pattern goes there; Esc "
+    "cancels":
+        "Haz clic en la cara del talud o en la superior de una vista 3D: allí va un bulón de la primera fila de la malla; "
+        "Esc cancela",
+    "{bolt} — {property}, {length}; double-click to edit it":
+        "{bolt} — {property}, {length}; doble clic para editarlo",
+    # R02-17: the bonded length in %
+    "In %:": "En %:",
+    "The bonded length of each bolt is this percentage of its own length, measured from its end":
+        "La longitud adherida de cada bulón es este porcentaje de su propia longitud, medido desde su extremo",
+    "Only with the bonded length in % of the bolt length": "Solo con la longitud adherida en % de la del bulón",
+    "The bonded length is given in % of the bolt length": "La longitud adherida se da en % de la del bulón",
+    "The bonded length must be over 0 % and up to 100 % of the bolt length":
+        "La longitud adherida debe ser mayor que 0 % y como mucho el 100 % de la del bulón",
     # the steps of the history (RF-22)
     "Bolt properties": "Propiedades de bulón",
     "Bolt patterns": "Mallas de bulones",

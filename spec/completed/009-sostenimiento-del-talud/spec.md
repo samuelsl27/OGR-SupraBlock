@@ -18,6 +18,10 @@
 > con la casilla, como par (decisión de la propietaria del 2026-12-20). El programa de referencia lo trata como anclado en
 > la roca, con la casilla y sin ella. Con la casilla el FS puede subir a saltos y superar el del bulón anclado.
 > El resultado avisa, por junta, del bulón que actúa como par y del bulón suelto que acaba antes de la roca y no actúa.
+> **Cambiada por R02-17 (2026-12-24)**: la longitud adherida de un inyectado puede darse en % de la de cada bulón
+> (`bonded_percent`, mayor que 0 y hasta 100; formato 28), y todo el programa la resuelve con cada longitud. «Elegir en la
+> vista…», en el diálogo de mallas (RF-7), fija la cara y los desfases con un clic: allí queda un bulón de la primera
+> fila.
 
 ## Dependencias
 

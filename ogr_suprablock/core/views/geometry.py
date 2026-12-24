@@ -609,8 +609,9 @@ def toppling_arrows(project, orientation: Mapping, blocks: list[TopplingBlock]) 
 @dataclass(frozen=True, eq=False)
 class TopplingBolt:
     """A bolt of a toppling block drawn in 3D (review R01-17, RF-1, RF-2): the index of its block, where it is drawn
-    from (the anchor of its plate), its end, the sides of its plate, its direction, its property and its length (R02-11:
-    its head is its length before its end, whatever it is drawn from)."""
+    from (the anchor of its plate), its end, the sides of its plate, its direction, its property, its length (R02-11:
+    its head is its length before its end, whatever it is drawn from) and the pattern or spot bolt it is of
+    (``pattern:1``, R02-17)."""
 
     block: int
     start: np.ndarray
@@ -620,6 +621,7 @@ class TopplingBolt:
     direction: np.ndarray
     property: str
     length: float
+    source: str = ""
 
 
 def toppling_bolts(project, orientation: Mapping, blocks: list[TopplingBlock]) -> list[TopplingBolt]:
@@ -654,7 +656,8 @@ def toppling_bolts(project, orientation: Mapping, blocks: list[TopplingBlock]) -
     out = []
     for k, head, direction, end, source in bolts:
         anchor, starts, ends = bolt_plate(blocks[k].polyhedron, head, direction, side)
-        out.append(TopplingBolt(k, anchor, end, starts, ends, direction, source.property, float(source.length)))
+        out.append(TopplingBolt(k, anchor, end, starts, ends, direction, source.property, float(source.length),
+                                source.name))
     return out
 
 

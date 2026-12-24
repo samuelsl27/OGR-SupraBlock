@@ -14,6 +14,8 @@ first.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 from ogr_coreblock.ui.view3d import Arrows3D, Block3D, ScalarField3D, Segments3D, Surface3D, View3DData
 from ogr_ui.contours import ContourSettings
@@ -176,6 +178,34 @@ def _diagrams(key: str, drawing: BoltDrawing, bolts, scale: float, total: int) -
                        DIAGRAM_WIDTH, key)]
 
 
+@dataclass(frozen=True)
+class BoltSegments(Segments3D):
+    """The bolts of a block, with the pattern or spot bolt each is of (``pattern:1``; R02-17, RF-3). They are not
+    ``pickable``: a click and a drag on them stay those of the block."""
+
+    sources: tuple = ()
+
+
+def _bolt_layer(project, key: str, starts, ends, colours, bolts) -> BoltSegments:
+    """The layer of ``bolts`` (source, property, length), each saying what it is under the pointer (R02-17, RF-3b)."""
+
+    from ogr_coreblock.units import Quantity
+
+    from ogr_suprablock.gui.slope_dialogs import units_of
+
+    units, support = units_of(project.units), project.section("support")
+    tips = []
+    for source, property_, length in bolts:
+        kind, _, number = source.partition(":")
+        prop = support.property(property_)
+        name = tr("Pattern {number}") if kind == "pattern" else tr("Spot bolt {number}")
+        tips.append(tr("{bolt} — {property}, {length}; double-click to edit it").format(
+            bolt=name.format(number=number), property=prop.name if prop is not None else property_,
+            length=units.text(length, Quantity.LENGTH)))
+    return BoltSegments(f"{key}:bolts", tr("Bolts"), starts, ends, tuple(colours), BOLT_WIDTH, key, tips=tuple(tips),
+                        sources=tuple(source for source, _p, _n in bolts))
+
+
 def _bolts(project, key: str, row, solid: geo.Polyhedron, diagrams: bool) -> list:
     """The bolts of a wedge or a planar block from their head (spec 009), in the colour of their property (R02-11,
     RF-2), and a plate at the head of each in the plane of the face (review R01-17, RF-2), in a layer of its own: the
@@ -197,7 +227,8 @@ def _bolts(project, key: str, row, solid: geo.Polyhedron, diagrams: bool) -> lis
         plate_starts.append(s)
         plate_ends.append(e)
         plate_colours += [colour] * len(s)
-    out = [Segments3D(f"{key}:bolts", tr("Bolts"), starts, ends, colours, BOLT_WIDTH, key),
+    out = [_bolt_layer(project, key, starts, ends, colours,
+                       [(b.get("source", ""), b.get("property", ""), float(b["length"])) for b in bolts]),
            Segments3D(f"{key}:plates", tr("Bolt plates"), np.vstack(plate_starts), np.vstack(plate_ends),
                       tuple(plate_colours), 2.5, key)]
     out += _bonded(key, tr("Bonded length"), drawing, drawn)
@@ -225,8 +256,8 @@ def _toppling_bolts(project, row, found, keys: list, diagrams: bool) -> list:
     for k, bolts in sorted(by_block.items()):
         key = keys[k]
         colours = [drawing.colour(b.property, BOLT_COLOURS[""]) for b in bolts]
-        out.append(Segments3D(f"{key}:bolts", tr("Bolts"), np.array([b.start for b in bolts]),
-                              np.array([b.end for b in bolts]), tuple(colours), BOLT_WIDTH, key))
+        out.append(_bolt_layer(project, key, np.array([b.start for b in bolts]), np.array([b.end for b in bolts]),
+                               colours, [(b.source, b.property, b.length) for b in bolts]))
         out.append(Segments3D(f"{key}:plates", tr("Bolt plates"), np.vstack([b.plate_starts for b in bolts]),
                               np.vstack([b.plate_ends for b in bolts]),
                               tuple(c for c, b in zip(colours, bolts) for _ in b.plate_starts), 2.5, key))

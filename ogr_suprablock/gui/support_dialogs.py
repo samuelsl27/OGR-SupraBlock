@@ -6,8 +6,9 @@ Four editors, each put in the ``EditorDialog`` of OGR-CoreBlock 016 (Apply, OK a
 datum is bad) by «Support»:
 
 - :class:`BoltPropertiesPage`: the common editor of bolt properties of OGR-CoreBlock 016b, saying who uses each one (a
-  property in use is not deleted);
-- :class:`BoltPatternsEditor`: the list of the bolt patterns and the data of the one chosen, with its optimization;
+  property in use is not deleted), and with the bonded length as a percentage of that of each bolt (R02-17);
+- :class:`BoltPatternsEditor`: the list of the bolt patterns and the data of the one chosen, with its optimization and
+  its place chosen with a click (R02-17);
 - :class:`SpotBoltsEditor`: the list of the spot bolts and the data of the one chosen;
 - :class:`ShotcretePage`: its box and the common editor of shotcrete of OGR-CoreBlock 016b, with the note that it is
   not applied to the toppling.
@@ -27,6 +28,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QFormLayout,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QListWidget,
@@ -46,6 +48,7 @@ from ogr_suprablock.core.support.model import (
     LAYOUTS,
     NORMAL,
     ORIENTATIONS,
+    PERCENT,
     SQUARE,
     field_of,
 )
@@ -84,7 +87,8 @@ def _to_editor(data: dict):
                   for key, values in data["parameters"].items()}
     return EditorProperty(data["key"], data["name"], data["colour"], KIND_OF[data["kind"]], parameters,
                           tuple((float(d), float(c)) for d, c in data["table"]), bool(data["active"]),
-                          bool(data["use_efficiency"]), EFFICIENCY_OF[data["efficiency"]], bool(data["use_shear"]))
+                          bool(data["use_efficiency"]), EFFICIENCY_OF[data["efficiency"]], bool(data["use_shear"]),
+                          {"bonded_percent": data["bonded_percent"]})  # R02-17
 
 
 def _from_editor(item) -> dict:
@@ -97,12 +101,12 @@ def _from_editor(item) -> dict:
                            for kind, values in item.parameters.items()},
             "table": [[float(d), float(c)] for d, c in item.table], "active": bool(item.active),
             "use_efficiency": bool(item.use_efficiency), "efficiency": names[method],
-            "use_shear": bool(item.use_shear)}
+            "use_shear": bool(item.use_shear), "bonded_percent": item.extra.get("bonded_percent")}
 
 
 def _properties_editor_class():
-    """The common editor of bolt properties, saying who uses each one (imported when first used: it brings the
-    charts)."""
+    """The common editor of bolt properties, saying who uses each one and with the bonded length of a grouted dowel as a
+    percentage of that of each bolt (R02-17, RF-1; imported when first used: it brings the charts)."""
 
     from ogr_coreblock.ui.editors.bolts import BoltPropertiesEditor
 
@@ -116,6 +120,98 @@ def _properties_editor_class():
                 texts["used"] = tr("{users}: give them another property first").format(
                     users=_users_text(*self.users[item.key]))
             return texts
+
+        # ---- the bonded length in % (R02-17, RF-1): it goes in the ``extra`` of the property
+        def _start(self) -> None:
+            self.percent_check = QCheckBox()
+            self.percent = ValueBox(units=self.units, minimum=PERCENT.low, maximum=PERCENT.high,
+                                    include_minimum=PERCENT.include_low, include_maximum=PERCENT.include_high)
+            self.percent.setSuffix(" %")
+            self.percent.setObjectName("bonded_percent")
+            self.percent.setMaximumWidth(self.percent.fontMetrics().horizontalAdvance("100.00 %") + 34)  # under the picture
+            grid = next(g for g in self.detail.findChildren(QGridLayout) if g.indexOf(self.whole_length) >= 0)
+            self.bonded_ways = QWidget()
+            grid.replaceWidget(self.whole_length, self.bonded_ways)
+            ways, given = QVBoxLayout(self.bonded_ways), QHBoxLayout()
+            ways.setContentsMargins(0, 0, 0, 0)
+            given.addWidget(self.percent_check)
+            given.addWidget(self.percent)
+            given.addStretch(1)
+            ways.addWidget(self.whole_length)
+            ways.addLayout(given)
+            self.percent_check.toggled.connect(self._percent_chosen)
+            self.whole_length.toggled.connect(self._whole_chosen)
+            self.percent.valueChanged.connect(self._edited)
+            self.percent.reason_changed.connect(self._reason_changed)
+            super()._start()
+
+        def _percent_chosen(self, on: bool) -> None:
+            if self._loading:
+                return
+            if on and self.whole_length.isChecked():
+                self._loading = True
+                self.whole_length.setChecked(False)  # one way or the other
+                self._loading = False
+            self._edited()
+
+        def _whole_chosen(self, on: bool) -> None:
+            if on and not self._loading and self.percent_check.isChecked():
+                self.percent_check.setChecked(False)
+
+        def _load_parameters(self, item) -> None:
+            super()._load_parameters(item)
+            percent = item.extra.get("bonded_percent")
+            self.percent_check.setChecked(percent is not None)
+            if percent is None:  # off: the one its length in m is of the bolt of the diagram, to start from
+                bonded, length = item.parameters[BoltType.GROUTED][4], self.diagram_length.internal_value()
+                percent = max(round(100.0 * min(bonded / length, 1.0), 1), 0.1) if length > 0.0 else PERCENT.high
+            elif item.kind == BoltType.GROUTED:
+                self.whole_length.setChecked(False)
+            self.percent.set_internal(percent)
+
+        def store(self, item):
+            percent = self.percent.internal_value() if self.percent_check.isChecked() else None
+            return super().store(item).replace(extra={**item.extra, "bonded_percent": percent})
+
+        def _show_kind(self, item=None) -> None:
+            super()._show_kind(item)
+            item = item or self.current()
+            if item is None:
+                return
+            self.bonded_ways.setVisible(item.kind == BoltType.GROUTED)
+            on = self.percent_check.isChecked()
+            _enable(self.percent, on, tr("Only with the bonded length in % of the bolt length"))
+            if on and item.kind == BoltType.GROUTED:
+                box = self.parameter_rows["bonded_length"].box
+                box.setEnabled(False)
+                box.setToolTip(tr("The bonded length is given in % of the bolt length"))
+
+        def detail_reason(self, item, current: bool) -> str:
+            percent = item.extra.get("bonded_percent")
+            if item.kind == BoltType.GROUTED and percent is not None:
+                if current and self.percent.invalid_reason():
+                    return self.percent.invalid_reason()
+                if PERCENT.problem(percent, "bonded_percent") is not None:
+                    return tr("The bonded length must be over 0 % and up to 100 % of the bolt length")
+            return super().detail_reason(item, current)
+
+        def _diagram(self):
+            item, length = self.current(), self.diagram_length.internal_value()
+            percent = item.extra.get("bonded_percent")
+            if item.kind != BoltType.GROUTED or percent is None:
+                return super()._diagram()
+            from ogr_coreblock.support import force_diagram
+
+            x, _result = super()._diagram()
+            values = item.with_parameter("bonded_length", percent / 100.0 * length).values()
+            return x, force_diagram(int(item.kind), values, length, x, item.table_array())
+
+        def retranslate(self) -> None:
+            if hasattr(self, "percent_check"):
+                self.percent_check.setText(tr("In %:"))
+                self.percent_check.setToolTip(tr("The bonded length of each bolt is this percentage of its own length, "
+                                                 "measured from its end"))
+            super().retranslate()
 
     return Editor
 
@@ -398,6 +494,8 @@ class BoltPatternsEditor(_ItemsEditor):
     decision 10)."""
 
     group = "pattern"
+    #: R02-17, RF-2: the place of the pattern shown is to be chosen with a click in a 3D view
+    location_requested = Signal()
 
     def __init__(self, got: dict, units, parent=None, probabilistic: bool = False,
                  optimization: dict | None = None, last: dict | None = None) -> None:
@@ -419,6 +517,12 @@ class BoltPatternsEditor(_ItemsEditor):
             box = self._box(name)
             self.boxes[name], self.labels[name] = box, label
             self.form.addRow(label + ":", box)
+        self.location_button = QPushButton(tr("Select Location…"))  # R02-17, RF-2
+        self.location_button.setToolTip(tr("Click on the slope face or the upper face of a 3D view: a bolt of the first "
+                                           "row goes there, with the rows below it on the slope face, behind it on the "
+                                           "upper face"))
+        self.location_button.clicked.connect(self.location_requested)
+        self.form.addRow("", self.location_button)
         self.along_note = note_label()
         self.along_note.setText(tr("The vertical spacing and offset are measured along the face, perpendicular to the "
                                    "crest, from the crest; the horizontal ones along the crest from its mid-point."))
@@ -456,6 +560,18 @@ class BoltPatternsEditor(_ItemsEditor):
 
         self.optimization, self.last = optimization, last
         self.applied_note.setText(applied_text(optimization))
+
+    def set_location(self, face: str, horizontal: float, vertical: float) -> None:
+        """R02-17, RF-2: the pattern shown on ``face``, with its first row through the point at ``horizontal`` along the
+        crest and ``vertical`` from it (m), to the thousandth of the unit shown."""
+
+        self._loading = True
+        self.face.setCurrentIndex(self.face.findData(face))
+        for name, value in (("horizontal_offset", horizontal), ("vertical_offset", vertical)):
+            shown = round(self.units.shown(value, Quantity.LENGTH), 3)
+            self.boxes[name].set_internal(self.units.internal(shown, Quantity.LENGTH))
+        self._loading = False
+        self._edited()
 
     def _leave_spacing(self, on: bool) -> None:
         """R02-14, RF-2: without the optimization, the boxes keep the last spacing it applied; as they were when none

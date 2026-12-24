@@ -4,8 +4,8 @@
 
 The view of OGR-CoreBlock 015 with, over it, the title the program gives (the failure and its factor of safety, or why
 there is none) and, under it, the block in view («Block 2»). A frame marks the active view in «All Analyses». A click
-makes it active; a double click asks for the tab of its failure. Until VTK is loaded (in the background, decision 9) the
-view is a label that says so; the data given meanwhile is kept and drawn when it arrives.
+makes it active; a double click asks for the tab of its failure or, on a bolt, for its data (R02-17). Until
+VTK is loaded (in the background, decision 9) the view is a label that says so; the data given meanwhile is kept and drawn when it arrives.
 
 R01-09: the view frames the whole slope (``frame="all"`` of OGR-CoreBlock v0.1.12: the blocks and the surroundings it
 draws), or the blocks when it is asked to, after each data it is given and when it changes size; OGR-CoreBlock keeps the
@@ -30,6 +30,7 @@ TARGETS = {"slope": SLOPE, "block": "blocks"}
 class AnalysisPane(QFrame):
     activated = Signal(str)
     opened = Signal(str)
+    bolt_opened = Signal(str)  # R02-17, RF-3: the pattern or spot bolt of a bolt double-clicked («pattern:1»)
     status = Signal(str)
     chosen = Signal(str)  # the key of a block clicked in the view
 
@@ -43,6 +44,7 @@ class AnalysisPane(QFrame):
         #: review R01-25, RF-8: while a spot bolt is placed, what a left click on the view is given, (start,
         #: direction) of its line of sight; None otherwise
         self.pick = None
+        self._picked = False  # the last click was for ``pick``: a double click is that click twice, no order
         self._data = None
         self._title = ""
         layout = QVBoxLayout(self)
@@ -175,20 +177,39 @@ class AnalysisPane(QFrame):
                            rect.height())
         return None
 
+    def bolt_at(self, pos) -> str:
+        """The pattern or spot bolt of the bolt drawn under ``pos`` of the canvas («pattern:1»; R02-17, RF-3), or ""."""
+
+        found = self.view.segment_at(pos, "tip") if self.view is not None else None
+        if found is None:
+            return ""
+        layer = next((s for s in self.view.data().segments if s.key == found[0]), None)
+        sources = getattr(layer, "sources", ())
+        return sources[found[1]] if found[1] < len(sources) else ""
+
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 (Qt API)
         if self.pick is not None and self.view is not None and watched is self.view.canvas and event.type() in (
                 QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease) and \
                 event.button() == Qt.MouseButton.LeftButton:
             # review R01-25, RF-8: the click places the bolt and is no turn of the camera nor a choice of block
             if event.type() == QEvent.Type.MouseButtonPress:
+                self._picked = True
                 self.activated.emit(self.analysis)
                 found = self.line_of_sight(event.position())
                 if found is not None:
                     self.pick(*found)
             return True
         if event.type() == QEvent.Type.MouseButtonPress:
+            self._picked = False
             self.activated.emit(self.analysis)
         elif event.type() == QEvent.Type.MouseButtonDblClick:
+            if self._picked:
+                return True
+            bolt = self.bolt_at(event.position()) if self.view is not None and watched is self.view.canvas and \
+                event.button() == Qt.MouseButton.LeftButton else ""
+            if bolt:
+                self.bolt_opened.emit(bolt)
+                return True
             self.opened.emit(self.analysis)
             return True
         return super().eventFilter(watched, event)

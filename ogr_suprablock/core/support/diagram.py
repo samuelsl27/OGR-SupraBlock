@@ -22,7 +22,7 @@ from ogr_coreblock.design import NONE
 from ogr_coreblock.support import BoltFailure, BoltType, force_diagram
 from ogr_coreblock.support.properties import BONDED_LENGTH
 
-from ogr_suprablock.core.support.blocks import FAILURES, _design_properties
+from ogr_suprablock.core.support.blocks import FAILURES, _design_properties, design_bolt
 
 #: the types bonded to the rock (OGR-CoreBlock 008, RF-5, RF-6): the grouted dowel along its bonded length, the others
 #: along the whole bolt
@@ -132,6 +132,9 @@ class BoltDrawing:
         found = self._properties.get(key)
         if found is None or found.bolt_type not in _BONDED:
             return 0.0
+        percent = found.used_bonded_percent()
+        if percent is not None:  # R02-17, RF-1b
+            return percent / 100.0 * length
         return min(float(found.values()[BONDED_LENGTH]), length) if found.bolt_type == BoltType.GROUTED else length
 
     def pieces(self, key: str, length: float) -> tuple[Piece, ...]:
@@ -143,7 +146,7 @@ class BoltDrawing:
         if where not in self._pieces:
             if self._design is None:
                 self._design = _design_properties(self._support, self._standard)
-            kind, params, table = self._design[key][:3]
+            kind, params, table = design_bolt(self._design, key, float(length))[:3]
             self._pieces[where] = diagram_pieces(kind, np.asarray(params, dtype=float), np.asarray(table, dtype=float),
                                                  float(length))
         return self._pieces[where]

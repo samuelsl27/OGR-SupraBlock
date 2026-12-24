@@ -153,8 +153,9 @@ the block faces.
 - **Loads**: pressure on the slope face or the upper face, **point loads**,
   **seismic** load (horizontal and vertical coefficients, by trend and plunge or
   as a vector) and the application point of the forces in toppling.
-- **Rock support**: bolt patterns on the slope face or the upper face, spot
-  bolts placed by typing two distances or with a click in 3D, **shotcrete** and
+- **Rock support**: bolt patterns on the slope face or the upper face and spot
+  bolts, placed by typing two distances or with a click in 3D (a double click on
+  a bolt opens its data), **shotcrete** and
   **seven bolt types** (simple bolt force, mechanically anchored, grouted
   dowel, cable bolt, split set, swellex, user-defined), active or passive, with
   cosine, linear or binary orientation efficiency and optional shear, the capacity
