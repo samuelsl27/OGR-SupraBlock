@@ -404,6 +404,7 @@ MESSAGES: dict[str, str] = {
     "charts.only_probabilistic": "{analysis}: the cumulative plot needs a probabilistic result",
     "charts.no_distribution": "{variable} is not a datum sampled with a distribution",
     "charts.not_toppling": "Not in the toppling: its blocks have no backbreak, volume or cells",
+    "charts.no_zero_cell": "Only in the charts of occurrence and of cumulative occurrence of the backbreak cells",
     "charts.no_bench_angle": "The bench design has no bench face angle computed",
     # the project summary, the report and the 3D geometry (spec 016, RF-1, RF-12, RF-15)
     "summary.date": "{path}: «{found}» is not a date written 2026-12-31T23:59:00",

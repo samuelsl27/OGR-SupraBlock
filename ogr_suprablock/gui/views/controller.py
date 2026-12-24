@@ -803,9 +803,13 @@ class ViewsController(QObject):
             label = Said(name["code"], fields).render(tr)
             lowest = found.get("minimum")  # review R01-35, RF-3 (a sweep of before has none)
             curves.append(Curve(label, unit_symbol(units, quantity, power), [convert(v) for v in found["values"]],
-                                list(found["fs"]), list(found["states"]), [convert(v) for v in found["crossings"]],
+                                list(found["fs"]), list(found["states"]),
+                                [convert(low) for low, high in found["stretches"] if low == high],
                                 convert(found["from"]), convert(found["to"]),
-                                None if lowest is None else (convert(lowest["value"]), float(lowest["fs"]))))
+                                None if lowest is None else (convert(lowest["value"]), float(lowest["fs"])),
+                                # R02-24, RF-3: along the design factor of safety, from the lowest value to the highest
+                                [tuple(sorted((convert(low), convert(high)))) for low, high in found["stretches"]
+                                 if low != high]))
         analysis = result["analysis"]
         name = analysis_name(analysis)
         title, swapped = titles(curves[0].label if len(curves) == 1 else None, name, tr)
@@ -966,7 +970,8 @@ class ViewsController(QObject):
         actions = self.window.actions_by_key
         menu = table_menu(self.table, [actions["show_min_fs"], None, actions["table_columns"],
                                        actions["result_filters"], actions["clear_filter"], None,
-                                       actions["export_table"], actions["export_all"]])
+                                       actions["export_table"], actions["export_all"],
+                                       actions["export_all_columns"]])
         menu.popup(where)
 
     def _bolts_menu(self, where: QPoint) -> None:

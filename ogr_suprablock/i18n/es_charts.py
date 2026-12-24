@@ -173,6 +173,16 @@ ES: dict[str, str] = {
     "Points: {count}": "Puntos: {count}",
     "Hollow marker: fewer than {count} valid blocks in the cell":
         "Marcador hueco: menos de {count} bloques válidos en la celda",
+    # R02-24, RF-4
+    "Blocks generated without a valid block: {angles}": "Bloques generados sin bloque válido: {angles}",
+    "{angle}°: {count} of {generated} ({percent} %)": "{angle}°: {count} de {generated} ({percent} %)",
+    "Only in the charts of occurrence and of cumulative occurrence of the backbreak cells":
+        "Solo en las gráficas de ocurrencia y de ocurrencia acumulada de las celdas de retroceso",
+    "Start at a backbreak of 0 with the blocks not formed": "Empezar en el retroceso 0 con los bloques que no se forman",
+    "The first point is the probability that a block generated gives no valid block; the cumulative curve starts from it "
+    "and ends at 1":
+        "El primer punto es la probabilidad de que un bloque generado no dé un bloque válido; la curva acumulada parte de "
+        "él y acaba en 1",
     "Points without value («not applicable»): {count}": "Puntos sin valor («no aplicable»): {count}",
     "Lower limit ({unit})": "Límite inferior ({unit})",
     "Upper limit ({unit})": "Límite superior ({unit})",

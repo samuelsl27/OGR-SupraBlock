@@ -104,6 +104,19 @@ Not released yet: these notes grow with each change until the release.
 - The statistics row of the joint orientations is always in its place, grey with
   its reason in a deterministic analysis; and the bolt efficiency methods have
   their names in Spanish.
+- **Both faces of each toppling block** (review R02-24). The details of the
+  toppling blocks give, besides the force each passes to the one below, the one
+  it takes from the block above, its part by mode and the shear on that joint.
+  The tip of each header says which face it is of.
+- *Export All Rows and Columns…* writes the whole table without changing the
+  columns shown. The dialog of the columns has *Show All*, opens with fourteen in
+  view and says that they are saved with the project (review R02-24).
+- A sensitivity curve that runs along the design factor of safety says so,
+  «FS = 1 from 45 ° to 55 °»; the last figure of each point was taken for a
+  crossing. The legends and the notes of the charts fit in them (review R02-24).
+- The charts of occurrence by backbreak cell say how many of the blocks generated
+  give no valid block at each angle, and can start with them at a backbreak of 0
+  (`zero_cell` in the API and the MCP server; review R02-24).
 
 ## Under the hood
 
@@ -216,6 +229,19 @@ Not released yet: these notes grow with each change until the release.
 - La fila de la estadística de las orientaciones está siempre en su sitio, en
   gris con su motivo en un análisis determinista; y los métodos de eficiencia de
   los bulones tienen su nombre en español.
+- **Las dos caras de cada bloque de vuelco** (revisión R02-24). Los detalles de los
+  bloques de vuelco dan, además de la fuerza que cada uno pasa al de abajo, la que
+  recibe del de encima, su parte por modo y el corte de esa junta. La ayuda de
+  cada cabecera dice de qué cara es.
+- *Exportar todas las filas y columnas…* escribe la tabla entera sin cambiar las
+  columnas que se ven. El diálogo de columnas tiene *Mostrar todas*, abre con
+  catorce a la vista y dice que se guardan con el proyecto (revisión R02-24).
+- Una curva de sensibilidad que va por el factor de seguridad de diseño lo dice,
+  «FS = 1 de 45 ° a 55 °»; la última cifra de cada punto se tomaba por un cruce.
+  Las leyendas y las notas de las gráficas caben en ellas (revisión R02-24).
+- Las gráficas de ocurrencia por celda de retroceso dicen cuántos de los bloques
+  generados no dan un bloque válido en cada ángulo, y pueden empezar con ellos en
+  el retroceso 0 (`zero_cell` en la API y el servidor MCP; revisión R02-24).
 
 ### Por dentro
 

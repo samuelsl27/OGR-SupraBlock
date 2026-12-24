@@ -112,6 +112,7 @@ ES: dict[str, str] = {
     "points without block: {count}": "puntos sin bloque: {count}",
     "stable points (∞): {count}": "puntos estables (∞): {count}",
     "FS = {fs} at {values}": "FS = {fs} en {values}",
+    "FS = {fs} from {low} to {high}": "FS = {fs} de {low} a {high}",  # R02-24
     "Design FS = {fs}": "FS de diseño = {fs}",
     "out of date: the model has changed": "desfasada: el modelo ha cambiado",
     "{variable} = {value} · FS {fs}": "{variable} = {value} · FS {fs}",

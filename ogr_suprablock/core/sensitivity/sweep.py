@@ -14,7 +14,7 @@ Each point says its state: ``ok`` with its factor of safety; ``none`` when the b
 the value is outside the range of its datum (an open end, the friction angle at 90°: RF-10); ``stable`` when the block
 is stable without limit, or the toppling search stops at its upper limit (spec 006): out of the scale (RF-11, B11).
 The values at which a curve crosses the design factor of safety are interpolated linearly between two points with a
-value (RF-9). The lowest point of each curve is its ``minimum`` (review R01-35, RF-3).
+value (RF-9); consecutive points at it are a stretch (``stretches``, R02-24, RF-3). The lowest point of each curve is its ``minimum`` (review R01-35, RF-3).
 
 Units: internal, as the analyses.
 """
@@ -114,26 +114,42 @@ def _support_at(support, key: str, value: float):
     return with_support_value(support, key, value)
 
 
-def crossings(xs: Sequence[float], fs: Sequence[float | None], level: float) -> list[float]:
-    """The values at which a curve crosses ``level``: linear between two consecutive points with a value (RF-9)."""
+#: two factors of safety this close (relative) are the same: a curve whose points all are has no minimum (R01-35), and a
+#: point this close to the design factor is at it (R02-24, RF-3)
+FLAT = 1e-9
 
-    out: list[float] = []
-    for i in range(len(xs)):
-        a = fs[i]
-        if a is None:
-            continue
-        if a == level and (not out or out[-1] != xs[i]):
-            out.append(float(xs[i]))
-        if i + 1 < len(xs) and fs[i + 1] is not None:
-            b = fs[i + 1]
-            if (a - level) * (b - level) < 0.0:
-                t = (level - a) / (b - a)
-                out.append(float(xs[i] + t * (xs[i + 1] - xs[i])))
+
+def stretches(xs: Sequence[float], fs: Sequence[float | None], level: float) -> list[list[float]]:
+    """Where a curve is at ``level`` (R02-24, RF-3), each as [first, last] along the sweep: consecutive points at it, or
+    a single value (first = last), a point or the linear crossing between two consecutive points (RF-9). At it is within
+    :data:`FLAT`: the last figure of a curve that runs along the level goes up and down, and it does not cross it."""
+
+    out: list[list[float]] = []
+    running = False  # the point before is at the level
+    before: tuple[float, float] | None = None  # the point before, when it has a value off the level
+    for x, f in zip(xs, fs):
+        x = float(x)
+        if f is None:
+            running, before = False, None
+        elif abs(f - level) <= FLAT * max(1.0, abs(level)):
+            if running:
+                out[-1][1] = x
+            else:
+                out.append([x, x])
+            running, before = True, None
+        else:
+            if before is not None and (before[1] - level) * (f - level) < 0.0:
+                at = before[0] + (level - before[1]) / (f - before[1]) * (x - before[0])
+                out.append([at, at])
+            running, before = False, (x, f)
     return out
 
 
-#: two factors of safety this close (relative) are the same: a curve whose points all are has no minimum (R01-35)
-FLAT = 1e-9
+def crossings(xs: Sequence[float], fs: Sequence[float | None], level: float) -> list[float]:
+    """The values at which a curve crosses ``level``: linear between two consecutive points with a value (RF-9), and the
+    ends of each stretch at it (:func:`stretches`)."""
+
+    return [x for low, high in stretches(xs, fs, level) for x in ((low,) if low == high else (low, high))]
 
 
 def lowest(xs: Sequence[float], fs: Sequence[float | None], states: Sequence[str]) -> dict | None:
@@ -196,6 +212,7 @@ def sweep(project, block: Block, rows: Sequence[Row], intervals: int = DEFAULT_I
                        "quantity": var.quantity, "power": var.power, "from": float(row.start), "to": float(row.stop),
                        "current": var.current, "values": xs, "fs": fs, "states": states,
                        "crossings": crossings(xs, fs, design_fs),
+                       "stretches": stretches(xs, fs, design_fs),  # R02-24, RF-3
                        "minimum": lowest(xs, fs, states),  # review R01-35, RF-3
                        "missing": sum(s in (NONE, INVALID) for s in states),
                        "stable": sum(s == STABLE for s in states)})

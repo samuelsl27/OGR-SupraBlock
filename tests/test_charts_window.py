@@ -413,7 +413,8 @@ def test_the_scatter_cumulative_and_bench_dialogs():
         model = bench.chart.model()
         assert model.item(0).isEnabled() and not model.item(4).isEnabled()  # RF-15: the toppling has three
         assert "Not in the toppling" in model.item(4).toolTip()
-        assert bench.values() == {"analysis": "toppling", "chart": "probability_of_failure"}
+        assert bench.values() == {"analysis": "toppling", "chart": "probability_of_failure",
+                                  "zero_cell": False}  # R02-24
 
 
 # ------------------------------------------------------------ T10: the sensitivity chart with the panel (RF-17)

@@ -76,7 +76,8 @@ def test_the_toppling_blocks_have_their_details():
     block = orientation["blocks"][0]
     # spec 018: the kind of block and the needs of a column belong to the block flexure toppling, empty with the block
     # toppling of the default project; R02-03, RF-2: the bolts of a block, none without support (their force, 0)
-    empty = ("column", "flexural_force", "shearing_force", "bolts")
+    empty = ("column", "flexural_force", "shearing_force", "bolts",
+             "above_flexural", "above_shearing")  # R02-24: the same needs, of the block above
     assert value(column("toppling_blocks", "bolt_force"), block) == 0.0
     for col in COLUMNS["toppling_blocks"]:
         if col.key in empty:

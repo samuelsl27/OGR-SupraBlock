@@ -47,6 +47,7 @@ from ogr_suprablock.core.views.columns import (
     probabilistic_columns,
     rows,
     mode_name,
+    toppling_block_rows,
     toppling_row_name,
     value,
 )
@@ -601,7 +602,8 @@ def toppling_blocks(workspace: Workspace, project_id: str, orientation_id: int |
 
         orientation = full_row(project, data, "toppling", orientation)
     keys = [c.key for c in COLUMNS["toppling_blocks"]]
-    table = _table(project, "toppling_blocks", list(orientation["blocks"]), keys, translate, {})
+    # R02-24, RF-1: each block with the one above, whose force it takes
+    table = _table(project, "toppling_blocks", toppling_block_rows(orientation["blocks"]), keys, translate, {})
     return {"orientation": orientation_id, "joint": orientation["joint"], "title": translate(TITLES["toppling_blocks"]),
             # review R01-27, RF-1: the joint by its number in the table of joints, with the ID of its row; with several
             # joint sets, by its set and its number in it (review R02-21, RF-1)

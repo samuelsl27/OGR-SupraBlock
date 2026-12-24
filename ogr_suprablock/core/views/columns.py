@@ -538,6 +538,46 @@ def _water_force(face: str) -> Callable[[Mapping, Mapping], Any]:
     return read
 
 
+#: which face each force between the blocks is of, in the notation of Goodman and Bray (1976) (R02-24, RF-1b; keys of
+#: ``tr()``)
+LOWER_FORCE_NOTE = "Pn-1: the force this block passes to the one below"
+LOWER_SHEAR_NOTE = "Qn-1: the shear on the joint with the block below"
+UPPER_FORCE_NOTE = "Pn: the force the block above passes to this one; zero when the block above is stable or there is none"
+UPPER_SHEAR_NOTE = "Qn: the shear on the joint with the block above"
+UPPER_PART_NOTE = "The part of Pn of this mode: Pn is the largest of them; zero when the block above is stable"
+THRUST_NOTE = "The height over the base of this block at which the force from the block above (Pn) acts"
+
+
+def toppling_block_rows(blocks: list[Mapping]) -> list[Mapping]:
+    """The blocks of a toppling joint, from the toe, each with the one that leans on it in ``above`` (R02-24, RF-1): the
+    next one when it is of the inside of a group, None when it is the toe of another group or stands alone. It is read,
+    not kept in the result."""
+
+    out = []
+    for block, following in zip(blocks, [*blocks[1:], None]):
+        leans = following is not None and following["type"] == "group"
+        out.append({**block, "above": following if leans else None})
+    return out
+
+
+def _from_above(key: str) -> Callable[[Mapping, Mapping], Any]:
+    """The force ``key`` of the block above, kN/m (Goodman and Bray 1976: Pn and Qn are the Pn-1 and the Qn-1 of the next
+    block). A stable block passes no force, whatever it needs. None for the needs the kind of the block above has not
+    (the flexure of a block, the toppling of a column)."""
+
+    flexure_only = key in ("flexural_force", "shearing_force")
+
+    def read(row, _context):
+        above = row.get("above")
+        if above is None:
+            return None if flexure_only and not row.get("column") else 0.0
+        found = above.get(key)
+        if found is None or key in ("normal_force", "joint_shear"):
+            return found
+        return found if above["normal_force"] > 0.0 else 0.0
+    return read
+
+
 def _toppling_block_columns() -> tuple[Column, ...]:
     c = Column
     return (
@@ -554,10 +594,23 @@ def _toppling_block_columns() -> tuple[Column, ...]:
         c("column", "Kind of Block", "text", lambda r, _x: Text(_KINDS[r["column"]]) if r.get("column") else None),
         c("flexural_force", "Force to Prevent Flexure", "force_per_length", _get("flexural_force")),
         c("shearing_force", "Force to Prevent Shearing", "force_per_length", _get("shearing_force")),
-        c("normal_force", "Transmitted Force", "force_per_length", _get("normal_force"), True),
-        c("thrust_height", "Height of the Thrust", "length", _get("thrust_height"), True),
+        c("normal_force", "Transmitted Force", "force_per_length", _get("normal_force"), True, note=LOWER_FORCE_NOTE),
+        c("joint_shear", "Shear on the Joint", "force_per_length", _get("joint_shear"), True, note=LOWER_SHEAR_NOTE),
+        # R02-24, RF-1: the same on the upper face, read from the block above
+        c("above_toppling", "Force from Above (Toppling)", "force_per_length", _from_above("toppling_force"), True,
+          note=UPPER_PART_NOTE),
+        c("above_sliding", "Force from Above (Sliding)", "force_per_length", _from_above("sliding_force"), True,
+          note=UPPER_PART_NOTE),
+        c("above_flexural", "Force from Above (Flexure)", "force_per_length", _from_above("flexural_force"),
+          note=UPPER_PART_NOTE),
+        c("above_shearing", "Force from Above (Shearing)", "force_per_length", _from_above("shearing_force"),
+          note=UPPER_PART_NOTE),
+        c("above_force", "Force from the Block Above", "force_per_length", _from_above("normal_force"), True,
+          note=UPPER_FORCE_NOTE),
+        c("above_shear", "Shear on the Joint Above", "force_per_length", _from_above("joint_shear"), True,
+          note=UPPER_SHEAR_NOTE),
+        c("thrust_height", "Height of the Thrust", "length", _get("thrust_height"), True, note=THRUST_NOTE),
         c("thrust_ratio", "Relative Height of the Thrust", "dimensionless", _get("thrust_ratio"), True),
-        c("joint_shear", "Shear on the Joint", "force_per_length", _get("joint_shear"), True),
         c("base_normal", "Normal Force on the Base", "force_per_length", _get("base_normal"), True,
           note=BASE_NORMAL_NOTE),
         c("base_shear", "Shear Force on the Base", "force_per_length", _get("base_shear"), True),

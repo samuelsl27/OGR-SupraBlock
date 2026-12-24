@@ -1466,7 +1466,7 @@ class MainWindow(QMainWindow):
         has_rows = bool(views.kept_rows(views.state.active))
         gate(actions["show_min_fs"], has_rows, tr("The analysis in view has no block to show"))
         has_table = views.current(views.state.active) is not None if views.state.active in views.tabs else False
-        for key in ("export_table", "export_all"):
+        for key in ("export_table", "export_all", "export_all_columns"):
             gate(actions[key], has_table, tr("The analysis in view has no results that belong to the model"))
         gate(actions["clear_filter"], project.section("views").active_filter() is not None, tr("No filter is applied"))
         toppling = views.current("toppling")
@@ -1844,14 +1844,15 @@ class MainWindow(QMainWindow):
     def do_clear_filter(self) -> None:
         self.run_views("result_filter_apply", filter_name=None)
 
-    def _export(self, filtered: bool) -> None:
+    def _export(self, filtered: bool, columns: str | None = None) -> None:
         analysis = self.views.state.active
         name = {"wedge": tr("Wedge Results"), "planar": tr("Planar Results"),
                 "toppling": tr("Toppling Results")}.get(analysis, "results")
         path = questions.table_file(self, name)
         if not path:
             return
-        done = self.run("results_export", analysis=analysis, path=path, filtered=filtered, translate=tr)
+        done = self.run("results_export", analysis=analysis, path=path, filtered=filtered, columns=columns,
+                        translate=tr)
         if done is not None:
             self.statusBar().showMessage(rows_exported(done["rows"]).format(rows=done["rows"],
                                                                                      name=Path(path).name), 8000)
@@ -1861,6 +1862,11 @@ class MainWindow(QMainWindow):
 
     def do_export_all(self) -> None:
         self._export(filtered=False)
+
+    def do_export_all_columns(self) -> None:
+        """R02-24, RF-2: everything the table has, without touching the columns shown."""
+
+        self._export(filtered=False, columns="all")
 
     def do_toppling_details(self) -> None:
         from ogr_suprablock.gui.views.table import TopplingDetails

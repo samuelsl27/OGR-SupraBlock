@@ -19,7 +19,12 @@
 > varias familias, una junta se enseña por su familia y su número en ella, «Set 4: Joint 44», en la tabla, los detalles,
 > las vistas y la barra, con el número en el proyecto en la ayuda; el valor de la celda (exportación, filtros, lotes) no
 > cambia. La familia y el número en ella son columnas nuevas, que la exportación añade con varias familias. Un clic en
-> la cabecera de una columna de texto ordena, con los números en su orden (RF-10; antes daba un error).
+> la cabecera de una columna de texto ordena, con los números en su orden (RF-10; antes daba un error). **Cambiada por
+> R02-24 (2026-12-24)**: la ventana de bloques del vuelco da también la cara superior de cada bloque, la fuerza que recibe
+> del de encima (Pn), sus partes por modo y el corte de esa junta (Qn), y la ayuda de cada cabecera dice de qué cara es
+> (RF-25); se leen del resultado, que no cambia. «Exportar todas las filas y columnas…» exporta la tabla entera sin tocar
+> las columnas que se ven. El diálogo de columnas tiene «Mostrar todas», abre con catorce a la vista y dice que se guardan
+> con el proyecto (RF-10).
 
 ## Dependencias
 

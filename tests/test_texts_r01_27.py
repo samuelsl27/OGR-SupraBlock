@@ -179,7 +179,11 @@ def test_t3_the_columns_of_the_shear_strength_say_what_they_include_and_no_other
         {("block_bolts", "against")}
     # R02-07: the water forces of a toppling block and the effective normal force on its base
     water = {("toppling_blocks", k) for k in ("base_normal", "water_base", "water_rear", "water_front", "water_top")}
-    assert noted == {(a, k) for a, keys in STRENGTH_COLUMNS.items() for k in keys} | support | water
+    # R02-24: which face of a toppling block each force is of
+    faces = {("toppling_blocks", k) for k in ("normal_force", "joint_shear", "above_toppling", "above_sliding",
+                                              "above_flexural", "above_shearing", "above_force", "above_shear",
+                                              "thrust_height")}
+    assert noted == {(a, k) for a, keys in STRENGTH_COLUMNS.items() for k in keys} | support | water | faces
     workspace, pid = _computed()
     for analysis, keys in STRENGTH_COLUMNS.items():
         table = call(workspace, "results_table", project_id=pid, analysis=analysis, columns=["id", *keys, "fs"])

@@ -43,7 +43,7 @@ from ogr_coreblock.units import Quantity
 from ogr_ui.columns import fit_columns, list_width
 from ogr_ui.i18n import tr
 
-from ogr_suprablock.api.ops.charts import BENCH_CHARTS, BENCH_NAMES, FIT_NAMES
+from ogr_suprablock.api.ops.charts import BENCH_CHARTS, BENCH_NAMES, FIT_NAMES, OCCURRENCE_CHARTS
 from ogr_suprablock.gui.views.common import analysis_name
 
 #: the defaults (OGR-CoreBlock 010, RF-18; spec 012, RF-14)
@@ -104,6 +104,7 @@ class ChartEditor(QWidget):
         self.relative, self.fit, self.input, self.regression = QCheckBox(), QCheckBox(), QCheckBox(), QCheckBox()
         self.group = QCheckBox()  # review R01-13, RF-1: the intervals of the cumulative plot, an option
         self.full_range = QCheckBox()  # review R01-13, RF-4
+        self.zero_cell = QCheckBox()  # R02-24, RF-4b
         self.cap_box = QCheckBox()
         self.cap = QDoubleSpinBox()
         self.cap.setRange(1.0, 1e6)
@@ -141,7 +142,9 @@ class ChartEditor(QWidget):
             layout.addWidget(self.input)
         if kind == "scatter":
             layout.addWidget(self.regression)
-        if kind != "bench":
+        if kind == "bench":
+            layout.addWidget(self.zero_cell)
+        else:
             layout.addLayout(cap_row)
         if kind in ("scatter", "cumulative"):
             layout.addWidget(self.full_range)
@@ -174,7 +177,7 @@ class ChartEditor(QWidget):
         for box in (self.variable, self.x, self.y, self.chart):
             box.currentIndexChanged.connect(self._gate)
         for box in (self.relative, self.fit, self.input, self.regression, self.cap_box, self.group, self.full_range,
-                    *self.candidates.values()):
+                    self.zero_cell, *self.candidates.values()):
             box.toggled.connect(self._gate)
         self.bins.valueChanged.connect(lambda _v: self.changed.emit())
         self.cap.valueChanged.connect(lambda _v: self.changed.emit())
@@ -220,6 +223,7 @@ class ChartEditor(QWidget):
         self.bins.setValue(int(given.get("bins") or DEFAULT_BINS))
         self.group.setChecked(given.get("bins") is not None)
         self.full_range.setChecked(bool(given.get("full_range", False)))
+        self.zero_cell.setChecked(bool(given.get("zero_cell", False)))
         self.relative.setChecked(bool(given.get("relative", False)))
         self.fit.setChecked(bool(given.get("fit", False)))
         chosen_candidates = set(given.get("candidates") or FIT_NAMES)
@@ -318,9 +322,13 @@ class ChartEditor(QWidget):
             return ""
         return tr("Only for a datum sampled with a distribution (not an orientation of Fisher)")
 
+    def zero_cell_reason(self) -> str:
+        return "" if self.chart.currentData() in OCCURRENCE_CHARTS else \
+            tr("Only in the charts of occurrence and of cumulative occurrence of the backbreak cells")
+
     def _gate(self, *_args) -> None:
         for box, reason in ((self.cap_box, self.cap_reason()), (self.input, self.input_reason()),
-                            (self.full_range, self.cap_reason())):
+                            (self.full_range, self.cap_reason()), (self.zero_cell, self.zero_cell_reason())):
             box.setEnabled(not reason)
             box.setToolTip(reason)
             if reason:
@@ -360,7 +368,8 @@ class ChartEditor(QWidget):
             out.update(x=self.x.currentData(), y=self.y.currentData(), regression_line=self.regression.isChecked(),
                        highlight=rules, cap=cap, full_range=full_range)
         if self.kind == "bench":
-            out.update(chart=self.chart.currentData())
+            out.update(chart=self.chart.currentData(),
+                       zero_cell=self.zero_cell.isEnabled() and self.zero_cell.isChecked())
         return out
 
     def invalid_reason(self) -> str:
@@ -399,6 +408,9 @@ class ChartEditor(QWidget):
         self.full_range.setText(tr("Full range of the factor of safety"))
         self.full_range.setStatusTip(tr("Without it, the factor of safety is shown at first up to the outer fence of its "
                                         "values (Q3 + 3·IQR), never below twice the design factor"))
+        self.zero_cell.setText(tr("Start at a backbreak of 0 with the blocks not formed"))
+        self.zero_cell.setStatusTip(tr("The first point is the probability that a block generated gives no valid block; "
+                                       "the cumulative curve starts from it and ends at 1"))
         self.highlight.setText(tr("Highlight data"))
         self.add_button.setText(tr("Add Rule"))
         self.delete_button.setText(tr("Delete Rule"))
