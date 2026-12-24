@@ -275,7 +275,9 @@ def _notes(source: _Source, plotted: Sequence[np.ndarray], cap: float | None,
                 with np.errstate(invalid="ignore"):
                     taken |= ~np.isnan(found) & (found >= cap)
         count = int(taken.sum())
-        notes.append(translate(TEXTS["capped_one" if count == 1 else "capped"]).format(cap=f"{cap:g}", count=count))
+        if count:  # review R02-09: the dialogs propose the cap, and most charts have no factor that takes it
+            notes.append(translate(TEXTS["capped_one" if count == 1 else "capped"]).format(cap=f"{cap:g}",
+                                                                                           count=count))
     if missing.any():
         notes.append(translate(TEXTS["missing"]).format(count=int(missing.sum())))
     return notes

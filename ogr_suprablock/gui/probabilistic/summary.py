@@ -4,10 +4,12 @@
 
 A window that is not modal, a column per failure with a current probabilistic result: the blocks generated, valid,
 invalid, failing, stable and stable without limit; the probabilities of failure and of sliding with their criterion;
-the mean, the standard deviation, the minimum and the maximum of the factor of safety, said to be of the finite
-factors (B11); the reliability indices with their hypothesis; the method, the samples and the seed used. The box of
-the cap (RF-14) gives the statistics of the factors capped instead, the cap written in their names. «Copy» writes the
-table, tab-separated. Everything comes from the API (``probabilistic_summary``): nothing is counted here.
+the mean, the standard deviation, the minimum and the maximum of the factor of safety; the reliability indices with
+their hypothesis; the method, the samples and the seed used. The box of the cap (RF-14), ticked at first (review
+R02-09), gives the statistics of the factors capped; without it, those of the finite factors (B11). The cap is of the
+wedge and the planar failure (the search of the toppling has its own limit): two rows say, for each failure, the cap and
+how many factors take it. «Copy» writes the table, tab-separated. Everything comes from the API
+(``probabilistic_summary``): nothing is counted here.
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ from ogr_ui.i18n import tr
 from ogr_ui.numbers import format_number
 from ogr_suprablock.api.ops import call
 from ogr_suprablock.core.messages import ProjectError
+from ogr_suprablock.core.probabilistic.summary import DEFAULT_CAP, default_cap
 from ogr_suprablock.gui.views.common import analysis_name, probability_text
 
 
@@ -57,9 +60,8 @@ class SummaryWindow(QDialog):
         self.cap = QDoubleSpinBox()
         self.cap.setRange(1.0, 1e6)
         self.cap.setDecimals(1)
-        self.cap.setValue(100.0)
-        self.cap.setEnabled(False)
-        self.cap_box.toggled.connect(self.cap.setEnabled)
+        self.cap.setValue(DEFAULT_CAP)
+        self.cap_box.setChecked(True)  # review R02-09, RF-1
         self.cap_box.toggled.connect(self.refresh)
         self.cap.valueChanged.connect(self.refresh)
         self.note = QLabel()
@@ -91,10 +93,10 @@ class SummaryWindow(QDialog):
     def summaries(self) -> dict:
         """What the API gives, with the cap when it is ticked; empty without a probabilistic result."""
 
-        cap = self.cap.value() if self.cap_box.isChecked() else None
+        asked = {"cap": self.cap.value()} if self.cap_box.isChecked() else {"uncapped": True}
         try:
             return call(self.window.app.workspace, "probabilistic_summary", project_id=self.window.project_id,
-                        cap=cap)["summaries"]
+                        **asked)["summaries"]
         except ProjectError:
             return {}
 
@@ -102,17 +104,11 @@ class SummaryWindow(QDialog):
         """(name, the text of each failure) of each row of the table."""
 
         keys = list(found)
-        capped = self.cap_box.isChecked()
         percent = bool(self.window.document.project.section("views").display.get("results", {}).get(
             "probability_percent", False))
-        cap_text = f"{self.cap.value():g}"
 
         def each(read):
             return [read(found[k]) for k in keys]
-
-        def stat(name: str) -> str:
-            return tr("{name} (capped at {cap})").format(name=name, cap=cap_text) if capped else \
-                tr("{name} (finite factors)").format(name=name)
 
         design = f"{float(next(iter(found.values()))['design_fs']):g}" if found else "1"
         method = {"latin_hypercube": tr("Latin Hypercube"), "monte_carlo": tr("Monte Carlo")}
@@ -129,10 +125,13 @@ class SummaryWindow(QDialog):
             (tr("Failed blocks"), each(lambda s: str(s["failed"]))),
             (tr("Stable blocks"), each(lambda s: str(s["stable"]))),
             (tr("Stable without limit"), each(lambda s: str(s["infinite"]))),
-            (stat(tr("Mean FS")), each(lambda s: _number(s["mean"]))),
-            (stat(tr("Standard deviation of FS")), each(lambda s: _number(s["std"]))),
-            (stat(tr("Minimum FS")), each(lambda s: _number(s["minimum"]))),
-            (stat(tr("Maximum FS")), each(lambda s: _number(s["maximum"]))),
+            (tr("Cap of the FS in the statistics"),  # review R02-09, RF-1b
+             each(lambda s: tr("none") if s["cap"] is None else f"{s['cap']:g}")),
+            (tr("Factors that take the cap"), each(lambda s: "—" if s["cap"] is None else str(s["capped"]))),
+            (tr("Mean FS"), each(lambda s: _number(s["mean"]))),
+            (tr("Standard deviation of FS"), each(lambda s: _number(s["std"]))),
+            (tr("Minimum FS"), each(lambda s: _number(s["minimum"]))),
+            (tr("Maximum FS"), each(lambda s: _number(s["maximum"]))),
             (tr("Reliability index (normal)"), each(lambda s: _number(s["reliability_normal"]))),
             (tr("Reliability index (lognormal)"), each(lambda s: _number(s["reliability_lognormal"]))),
             (tr("Sampling method"), each(lambda s: method.get(s["method"], s["method"]))),
@@ -140,8 +139,20 @@ class SummaryWindow(QDialog):
             (tr("Seed used"), each(lambda s: str(s["seed"]))),
         ]
 
+    def _gate(self, found: dict) -> None:
+        """The cap is of the wedge and the planar failure: grey with its reason without them (B6)."""
+
+        applies = not found or any(default_cap(key) is not None for key in found)
+        reason = "" if applies else tr("Only for the wedge and the planar failure: the search of the toppling has its own "
+                                       "limit")
+        self.cap_box.setEnabled(applies)
+        self.cap_box.setToolTip(reason)
+        self.cap.setEnabled(applies and self.cap_box.isChecked())
+        self.cap.setToolTip(reason)
+
     def refresh(self, *_args) -> None:
         found = self.summaries()
+        self._gate(found)
         rows = self.rows(found) if found else []
         self.table.clear()
         self.table.setColumnCount(len(found))
@@ -159,8 +170,10 @@ class SummaryWindow(QDialog):
             notes.append(tr("There is no probabilistic result of the model: compute it first"))
         elif any(s.get("no_variables") for s in found.values()):
             notes.append(tr("No datum has a distribution that varies: every sample is the deterministic model"))
-        notes.append(tr("The blocks generated are every combination of joints of every sample; the statistics of the "
-                        "factor of safety leave out the blocks stable without limit unless they are capped."))
+        notes.append(tr("The blocks generated are every combination of joints of every sample. With a cap, the greater "
+                        "factors of safety and those of the blocks stable without limit count as the cap in the mean, "
+                        "the deviation, the maximum and the reliability indices; without it, the latter are left out. "
+                        "The probabilities do not change."))
         self.note.setText("\n".join(notes))
 
     def text(self) -> str:

@@ -22,6 +22,7 @@ OWN_TOOLS = ("server_info", "job_get", "job_cancel", "job_list")
 ADDED = {"settings_set": ("barton_bandis_limit", "bolt_tension_only"), "chart_cumulative": ("full_range",),
          "chart_scatter": ("full_range",),
          "chart_bench": ("zero_cell",),  # R02-24
+         "probabilistic_summary": ("uncapped",),  # R02-09
          # R02-13: the distributions of the pressures and of the seismic coefficients
          "pressure_loads_set": ("distributions",), "seismic_load_set": ("distributions",)}
 #: the tools a later change added (R01-35: the critical tension crack of a planar block; R02-12: the bolts of a block and
@@ -53,6 +54,8 @@ CHANGED = {"chart_cumulative": (("bins",), True), "chart_scatter": ((), True),
            "joint_properties_set": ((), True),
            # and the factor of a sample is only in its values
            "probabilistic_sample": ((), True),
+           # R02-09: the statistics of the wedge and the planar failure take the cap of 100 by default
+           "probabilistic_summary": ((), True),
            # R02-21: the exported table gives the set of each joint and its number in it
            "results_export": ((), True)}
 

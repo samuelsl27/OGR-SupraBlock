@@ -335,13 +335,13 @@ def test_the_cumulative_dialog_asks_every_value_by_default():
 
     qapp()
     editor = ChartEditor("cumulative", _CHOICES, None)
-    assert editor.values() == {"analysis": "wedge", "variable": "fs", "bins": None, "cap": None, "full_range": False}
+    assert editor.values() == {"analysis": "wedge", "variable": "fs", "bins": None, "cap": 100.0, "full_range": False}
     assert not editor.bins.isEnabled() and editor.bins.toolTip() == "Only when grouped in intervals"
     editor.group.setChecked(True)
     editor.bins.setValue(12)
     editor.full_range.setChecked(True)
     assert editor.bins.isEnabled()
-    assert editor.values() == {"analysis": "wedge", "variable": "fs", "bins": 12, "cap": None, "full_range": True}
+    assert editor.values() == {"analysis": "wedge", "variable": "fs", "bins": 12, "cap": 100.0, "full_range": True}
     again = ChartEditor("cumulative", _CHOICES, None, initial=editor.values())  # «Change Chart Data…»
     assert again.group.isChecked() and again.bins.value() == 12 and again.full_range.isChecked()
 

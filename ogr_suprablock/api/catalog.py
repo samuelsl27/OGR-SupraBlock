@@ -290,6 +290,8 @@ PARAMETERS: dict[str, str] = {
     "variable": "The variable plotted (chart_variables lists them; «fs» the factor of safety).",
     "bins": "The number of intervals of the chart.",
     "cap": "The largest factor of safety the statistics take (a larger one counts as this).",
+    "uncapped": "The statistics of the finite factors of safety, without the cap of 100 the wedge and the planar failure "
+                "take by default.",
     "zero_cell": "Start the curves with the blocks generated without a valid block, at a backbreak of 0: only in the "
                  "charts «occurrence» and «cumulative».",
     "full_range": "Show every factor of safety: without it, the axis of the factor of safety goes at first up to the "

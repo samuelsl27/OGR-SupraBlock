@@ -352,6 +352,7 @@ MESSAGES: dict[str, str] = {
                            "does not keep its code under «if __name__ == \"__main__\":»: the samples were computed in "
                            "this process, one after another",
     "processes.stopped": "A process of the calculation stopped ({reason}): its samples were computed in this process",
+    "probabilistic.cap_and_uncapped": "Give a cap of the factor of safety or ask for none (uncapped), not both",
     "probabilistic.no_sample": "There is no sample {sample}: the samples go from 1 to {samples}",
     "probabilistic.property": "Joint property «{name}» · {what}",
     "probabilistic.point_load": "Point load {number} · magnitude",

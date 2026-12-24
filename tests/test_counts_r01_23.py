@@ -38,6 +38,10 @@ SINGULAR = {
     "{count} blocks are stable whatever the forces (FS ∞): they are counted as stable and kept out of the statistics "
     "of the factor of safety": "1 block is stable whatever the forces (FS ∞): it is counted as stable and kept out of "
                                "the statistics of the factor of safety",
+    # R02-09
+    "{count} blocks are stable whatever the forces (FS ∞): they are counted as stable and take the cap in the statistics "
+    "of the factor of safety": "1 block is stable whatever the forces (FS ∞): it is counted as stable and takes the cap "
+                               "in the statistics of the factor of safety",
     "{count} blocks smaller than the minimum size are left out of these results: they count as valid blocks that do "
     "not fail": "1 block smaller than the minimum size is left out of these results: it counts as a valid block that "
                 "does not fail",

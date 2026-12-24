@@ -166,6 +166,25 @@ ES.update({
     "Sampling: {method}, 1 sample, seed {seed}": "Muestreo: {method}, 1 muestra, semilla {seed}",  # R01-23, RF-3
     "The block of least factor of safety of {total}; the whole table is exported to CSV or Excel":
         "El bloque de menor factor de seguridad de {total}; la tabla completa se exporta a CSV o Excel",
+    # review R02-09
+    "Mean FS (capped at {cap})": "FS medio (recortado a {cap})",
+    "Standard deviation of FS (capped at {cap})": "Desviación típica del FS (recortado a {cap})",
+    "{count} blocks are stable whatever the forces (FS ∞): they are counted as stable and take the cap in the statistics "
+    "of the factor of safety":
+        "{count} bloques son estables sean cuales sean las fuerzas (FS ∞): cuentan como estables y toman el tope en las "
+        "estadísticas del factor de seguridad",
+    "1 block is stable whatever the forces (FS ∞): it is counted as stable and takes the cap in the statistics of the "
+    "factor of safety":
+        "1 bloque es estable sean cuales sean las fuerzas (FS ∞): cuenta como estable y toma el tope en las estadísticas "
+        "del factor de seguridad",
+    "{count} factors of safety of {cap} or more count as {cap} in the mean, the standard deviation and the reliability "
+    "index; the tables give their value":
+        "{count} factores de seguridad de {cap} o más cuentan como {cap} en la media, la desviación típica y el índice de "
+        "fiabilidad; las tablas dan su valor",
+    "1 factor of safety of {cap} or more counts as {cap} in the mean, the standard deviation and the reliability index; "
+    "the tables give its value":
+        "1 factor de seguridad de {cap} o más cuenta como {cap} en la media, la desviación típica y el índice de "
+        "fiabilidad; las tablas dan su valor",
     "Mean FS (finite factors)": "FS medio (factores finitos)",
     "Standard deviation of FS (finite factors)": "Desviación típica del FS (factores finitos)",
     # the scaling and the forces that are favourable

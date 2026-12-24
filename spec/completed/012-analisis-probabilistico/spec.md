@@ -14,6 +14,9 @@
 > **Cambiada por R02-19 (2026-12-23)**: una propiedad de junta puede sortear su resistencia a corte en lugar de los
 > parámetros de su modelo: un factor de media 1 por muestra (`property.<clave>.strength`), lognormal o gamma con su
 > coeficiente de variación, que no toca la ondulación ni la resistencia a tracción (formato 27).
+> **Cambiada por R02-09 (2026-12-24)**: las estadísticas del FS de la cuña y la plana llevan por defecto el tope de 100
+> (RF-13, RF-14, RF-19) en el resumen, el informe y la API, que dicen el tope y cuántos FS lo toman. El vuelco no lo
+> lleva: su búsqueda tiene su propio límite. El resumen que se guarda con el resultado sigue siendo el de los FS finitos.
 
 ## Dependencias
 
@@ -123,8 +126,8 @@ Resultados:
 
 - **RF-11** (ubicuo): EL SISTEMA calculará por rotura la probabilidad de rotura = bloques que fallan (válidos con FS menor que el FS de diseño) / bloques generados, y la probabilidad de deslizamiento = bloques que fallan / bloques válidos; generados son todas las combinaciones de juntas de todas las muestras (decisión 3); y dará los recuentos de generados, válidos, inválidos, que fallan y estables.
 - **RF-12** (ubicuo): EL SISTEMA contará como inválida la combinación que no forma bloque con la muestra; con la spec 015, también la que excluye el filtro de modos.
-- **RF-13** (ubicuo): EL SISTEMA contará los bloques infinitamente estables (y los de vuelco en el tope de su búsqueda, spec 006) como estables en la probabilidad de rotura, los separará en las estadísticas del FS (número y proporción aparte) y calculará media, desviación (n − 1), mínimo y máximo del FS solo con los bloques de FS finito, diciéndolo junto a cada estadística.
-- **RF-14** (no deseado): SI el usuario pide estadísticas con un tope de FS (para comparar con la referencia), ENTONCES EL SISTEMA las dará como opción explícita con el tope escrito en la etiqueta (por defecto 100), nunca por defecto.
+- **RF-13** (ubicuo): EL SISTEMA contará los bloques infinitamente estables (y los de vuelco en el tope de su búsqueda, spec 006) como estables en la probabilidad de rotura, los separará en las estadísticas del FS (número y proporción aparte) y calculará media, desviación (n − 1), mínimo y máximo del FS solo con los bloques de FS finito, salvo con el tope de RF-14.
+- **RF-14** (ubicuo, R02-09): EL SISTEMA dará por defecto las estadísticas de la cuña y la plana con el FS recortado a 100, el convenio de la referencia (los infinitos toman el tope), diciendo el tope y cuántos FS lo toman; el usuario podrá cambiarlo o quitarlo. Los recuentos, las probabilidades, el FS mínimo y la tabla no cambian.
 - **RF-15** (ubicuo): EL SISTEMA mostrará en el título de cada vista la probabilidad de rotura con su criterio («Wedge PF (FS < 1): 0.342»), en tanto por uno o por ciento según las opciones de presentación, y en la barra de estado el FS mínimo de cada rotura.
 - **RF-16** (ubicuo): EL SISTEMA mostrará en la tabla una fila por bloque muestreado con su número de muestra, sus datos muestreados y sus resultados, y dibujará al principio el bloque de FS mínimo; «Show Mean FS Result» / «Ver el de FS medio» y «Show Minimum FS Result» / «Ver el de FS mínimo», en el menú «Resultados» y en el buscador de órdenes, cambian entre ese bloque y el bloque medio.
 - **RF-17** (ubicuo): EL SISTEMA dará junto a la probabilidad de rotura el índice de fiabilidad con la hipótesis normal, β = (μ − FS_d)/σ, y con la lognormal, β_LN = ln((μ/FS_d)/√(1 + V²))/√(ln(1 + V²)), V = σ/μ, de los FS finitos, diciendo la hipótesis de cada uno (decisión 4).

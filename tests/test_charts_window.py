@@ -356,7 +356,7 @@ def test_the_histogram_dialog_gives_its_request():
         dialog = window.open_chart_dialog("histogram")
         editor = dialog.editor
         assert [editor.failure.itemData(i) for i in range(editor.failure.count())] == ["wedge", "planar", "toppling"]
-        assert editor.values() == {"analysis": "wedge", "variable": "fs", "bins": 30, "cap": None, "relative": False,
+        assert editor.values() == {"analysis": "wedge", "variable": "fs", "bins": 30, "cap": 100.0, "relative": False,
                                    "fit": False, "candidates": ["normal", "uniform", "triangular", "beta",
                                                                 "exponential", "lognormal", "gamma"],
                                    "input_distribution": False, "highlight": []}

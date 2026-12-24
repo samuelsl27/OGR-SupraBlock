@@ -35,7 +35,7 @@ _ROLE_COLOURS = {"face": "stereo_face", "upper_face": "stereo_upper_face", "tens
                  "wedge": "stereo_wedge", "planar": "stereo_planar", "toppling": "stereo_toppling",
                  "joint": "stereo_wedge"}
 
-#: review R01-24, RF-2: more numbered joints than this and the net opens with the poles alone (111 joints give 2297
+#: review R01-24, RF-2: more numbered joints than this and the net opens with the poles alone (111 joints give 2300
 #: wedge intersections; 12 give 66 at most)
 MANY_JOINTS = 12
 #: review R01-24, RF-3: the contrast with the canvas of a colour that carries a label (WCAG 2.1, 1.4.3, text) and of

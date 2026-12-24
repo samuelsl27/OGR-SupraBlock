@@ -219,6 +219,16 @@ RESULT_TEXTS: dict[str, str] = {
     "sampling": "Sampling: {method}, {samples} samples, seed {seed}",
     "sampling_one": "Sampling: {method}, 1 sample, seed {seed}",  # review R01-23, RF-3
     "generated": "Blocks generated", "valid": "Valid blocks", "failed_blocks": "Failed blocks",
+    # review R02-09, RF-1b: the statistics with the cap of the wedge and the planar failure
+    "mean_fs_capped": "Mean FS (capped at {cap})", "std_fs_capped": "Standard deviation of FS (capped at {cap})",
+    "infinite_capped": "{count} blocks are stable whatever the forces (FS ∞): they are counted as stable and take the "
+                       "cap in the statistics of the factor of safety",
+    "infinite_capped_one": "1 block is stable whatever the forces (FS ∞): it is counted as stable and takes the cap in "
+                           "the statistics of the factor of safety",
+    "capped": "{count} factors of safety of {cap} or more count as {cap} in the mean, the standard deviation and the "
+              "reliability index; the tables give their value",
+    "capped_one": "1 factor of safety of {cap} or more counts as {cap} in the mean, the standard deviation and the "
+                  "reliability index; the tables give its value",
     "mean_fs": "Mean FS (finite factors)", "std_fs": "Standard deviation of FS (finite factors)",
     "reliability": "Reliability index (normal)",
 }

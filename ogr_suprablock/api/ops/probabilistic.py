@@ -68,12 +68,14 @@ def _probabilistic_data(workspace: Workspace, project_id: str, analysis: str) ->
 
 
 def probabilistic_summary(workspace: Workspace, project_id: str, analysis: str | None = None,
-                          cap: float | None = None) -> dict:
+                          cap: float | None = None, uncapped: bool = False) -> dict:
     """RF-11, RF-13, RF-14, RF-17, RF-19: the summary of each failure with a current probabilistic result (or of
-    ``analysis``): the counts, the probabilities, the statistics of the finite factors (or, with ``cap``, of the factors
-    capped), the reliability indices, the method, the samples and the seed used."""
+    ``analysis``): the counts, the probabilities, the statistics of the factors capped (``cap``, and ``capped``: how many
+    take it), the reliability indices, the method, the samples and the seed used. Without ``cap``, that of 100 in the
+    wedge and the planar failure and none in the toppling, whose search has its own limit; a ``cap`` is of the toppling
+    only when it is the ``analysis`` asked for. With ``uncapped``, the statistics of the finite factors."""
 
-    from ogr_suprablock.core.probabilistic.summary import DEFAULT_CAP, summary
+    from ogr_suprablock.core.probabilistic.summary import DEFAULT_CAP, default_cap, summary
 
     document = workspace.get(project_id)
     keys = (analysis,) if analysis is not None else tuple(
@@ -83,11 +85,16 @@ def probabilistic_summary(workspace: Workspace, project_id: str, analysis: str |
         raise ApiError(say("probabilistic.not_probabilistic"))
     if cap is not None and not (float(cap) > 0.0):
         raise ApiError(say("field.positive", path="cap", found=f"{cap}"))
+    if cap is not None and uncapped:
+        raise ApiError(say("probabilistic.cap_and_uncapped"))
     out = {}
     for key in keys:
         data = _probabilistic_data(workspace, project_id, key)
         found = data["probabilistic"]
-        out[key] = {**summary(data, key, None if cap is None else float(cap)), "method": found["method"],
+        used = None if uncapped else default_cap(key)  # review R02-09, RF-1
+        if cap is not None and (used is not None or analysis == key):
+            used = float(cap)
+        out[key] = {"capped": 0, **summary(data, key, used), "method": found["method"],
                     "samples": found["samples"], "seed": found["seed"], "no_variables": found["no_variables"],
                     "min_fs": data.get("min_fs"), "critical": data.get("critical")}
     return {"units": document.project.units, "default_cap": DEFAULT_CAP, "summaries": out}
