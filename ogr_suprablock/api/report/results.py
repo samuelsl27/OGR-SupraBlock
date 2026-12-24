@@ -129,9 +129,11 @@ def results_summary(ctx: Context) -> str | None:
         rows = []
         probabilistic = data.get("probabilistic")
         if probabilistic is not None:
-            from ogr_suprablock.core.probabilistic.summary import summary
+            from ogr_suprablock.core.probabilistic.summary import default_cap, summary
 
-            found = summary(data, analysis)
+            cap = default_cap(analysis)  # review R02-09, RF-1
+            found = summary(data, analysis, cap)
+            cap_text, kind = ("", "") if cap is None else (f"{cap:g}", "_capped")
             design = ctx.number(found["design_fs"], "safety_factor")
             rows += [(t(RESULT_TEXTS["probability"]).format(analysis=name, design=design),
                       _probability(found["probability_of_failure"])),
@@ -142,8 +144,8 @@ def results_summary(ctx: Context) -> str | None:
                      (t(RESULT_TEXTS["failed_blocks"]), str(found["failed"])),
                      *([(t(RESULT_TEXTS["discarded"]), str(found["discarded"]))]  # review R01-12, RF-2
                        if found.get("discarded") else []),
-                     (t(RESULT_TEXTS["mean_fs"]), ctx.number(found["mean"], "safety_factor")),
-                     (t(RESULT_TEXTS["std_fs"]), ctx.number(found["std"], "safety_factor")),
+                     (t(RESULT_TEXTS[f"mean_fs{kind}"]).format(cap=cap_text), ctx.number(found["mean"], "safety_factor")),
+                     (t(RESULT_TEXTS[f"std_fs{kind}"]).format(cap=cap_text), ctx.number(found["std"], "safety_factor")),
                      (t(RESULT_TEXTS["reliability"]), ctx.number(found["reliability_normal"]))]
         # «lower»: the name inside a sentence, for the languages that write it so («análisis de cuña»)
         rows += [(t(RESULT_TEXTS["min_fs"]).format(analysis=name, lower=name.lower()),
@@ -167,8 +169,11 @@ def results_summary(ctx: Context) -> str | None:
                 body.append(html.paragraph(modes, "note"))
         if probabilistic is not None:
             if found["infinite"]:
-                body.append(html.paragraph(t(RESULT_TEXTS[_counted("infinite", found["infinite"])]).format(
+                body.append(html.paragraph(t(RESULT_TEXTS[_counted(f"infinite{kind}", found["infinite"])]).format(
                     count=found["infinite"]), "note"))
+            if found.get("capped"):  # review R02-09, RF-1b
+                body.append(html.paragraph(t(RESULT_TEXTS[_counted("capped", found["capped"])]).format(
+                    count=found["capped"], cap=cap_text), "note"))
             body.append(html.paragraph(t(RESULT_TEXTS[_counted("sampling", probabilistic["samples"])]).format(
                 method=ctx.choice(probabilistic["method"]), samples=probabilistic["samples"],
                 seed=probabilistic["seed"]), "note"))

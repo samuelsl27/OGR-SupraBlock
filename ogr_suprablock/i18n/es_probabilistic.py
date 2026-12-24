@@ -34,6 +34,8 @@ ES: dict[str, str] = {
     "Only in a deterministic analysis": "Solo en análisis determinista",
     "The analysis is not probabilistic": "El análisis no es probabilístico",
     "{analysis}: there is no probabilistic result of the model": "{analysis}: no hay resultado probabilístico del modelo",
+    "Give a cap of the factor of safety or ask for none (uncapped), not both":
+        "Da un tope del factor de seguridad o pide que no haya (uncapped), no las dos cosas",
     "There is no sample {sample}: the samples go from 1 to {samples}":
         "No hay muestra {sample}: las muestras van de 1 a {samples}",
     "Joint property «{name}» · {what}": "Propiedad de junta «{name}» · {what}",
@@ -152,8 +154,11 @@ ES: dict[str, str] = {
     "Standard deviation of FS": "Desviación estándar del FS",
     "Minimum FS": "FS mínimo",
     "Maximum FS": "FS máximo",
-    "{name} (finite factors)": "{name} (factores finitos)",
-    "{name} (capped at {cap})": "{name} (recortado a {cap})",
+    # review R02-09
+    "Cap of the FS in the statistics": "Tope del FS en las estadísticas",
+    "Factors that take the cap": "Factores que toman el tope",
+    "Only for the wedge and the planar failure: the search of the toppling has its own limit":
+        "Solo para la cuña y la plana: la búsqueda del vuelco tiene su propio límite",
     "Reliability index (normal)": "Índice de fiabilidad (normal)",
     "Reliability index (lognormal)": "Índice de fiabilidad (lognormal)",
     "Samples": "Muestras",
@@ -161,10 +166,12 @@ ES: dict[str, str] = {
     "Statistics with the factor of safety capped at": "Estadísticas con el factor de seguridad recortado a",
     "There is no probabilistic result of the model: compute it first":
         "No hay resultado probabilístico del modelo: calcúlalo primero",
-    "The blocks generated are every combination of joints of every sample; the statistics of the factor of safety "
-    "leave out the blocks stable without limit unless they are capped.":
-        "Los bloques generados son todas las combinaciones de juntas de todas las muestras; las estadísticas del factor "
-        "de seguridad dejan fuera los bloques estables sin límite salvo con el recorte.",
+    "The blocks generated are every combination of joints of every sample. With a cap, the greater factors of safety and "
+    "those of the blocks stable without limit count as the cap in the mean, the deviation, the maximum and the "
+    "reliability indices; without it, the latter are left out. The probabilities do not change.":
+        "Los bloques generados son todas las combinaciones de juntas de todas las muestras. Con el tope, los factores de "
+        "seguridad mayores y los de los bloques estables sin límite cuentan como el tope en la media, la desviación, el "
+        "máximo y los índices de fiabilidad; sin él, los de estos últimos quedan fuera. Las probabilidades no cambian.",
     "Wedge: samples": "Cuña: muestras",
     "Planar: samples": "Plana: muestras",
     "Toppling: samples": "Vuelco: muestras",

@@ -11,7 +11,8 @@ the bench; and the rules of the highlight (variable, comparison, value and upper
 user, with the number boxes of OGR-CoreBlock 016: they select on entering and say in line why a value is not valid).
 What cannot apply is grey with its reason (B6); OK is grey with its reason while something is not valid. Review R01-13:
 the cumulative plot is of every value unless «Group in intervals» is ticked, and the scatter and the cumulative plots
-show every factor of safety with «Full range of the factor of safety».
+show every factor of safety with «Full range of the factor of safety». Review R02-09: the histogram and the cumulative
+plot of the factor of safety of the wedge and the planar failure propose the cap of 100.
 
 ``choices`` is what ``chart_variables`` gives for each failure; ``values()`` gives the request of the operation of
 the API (internal units).
@@ -44,11 +45,11 @@ from ogr_ui.columns import fit_columns, list_width
 from ogr_ui.i18n import tr
 
 from ogr_suprablock.api.ops.charts import BENCH_CHARTS, BENCH_NAMES, FIT_NAMES, OCCURRENCE_CHARTS
+from ogr_suprablock.core.probabilistic.summary import DEFAULT_CAP, default_cap
 from ogr_suprablock.gui.views.common import analysis_name
 
 #: the defaults (OGR-CoreBlock 010, RF-18; spec 012, RF-14)
 DEFAULT_BINS = 30
-DEFAULT_CAP = 100.0
 #: the comparisons of a rule (RF-4) and how they are written
 OPERATORS = (("<", "<"), ("<=", "≤"), (">", ">"), (">=", "≥"), ("range", "Range"))
 #: the titles of the dialogs (texts of the interface)
@@ -84,6 +85,8 @@ class ChartEditor(QWidget):
         self.choices = choices
         self.units = units
         given = dict(initial or {})
+        if given.get("variable", "fs") != "fs":
+            given.pop("cap", None)  # R02-09: a chart of another datum says nothing of the cap
         self.analysis = given.get("analysis") or analysis
         if self.analysis not in choices:
             self.analysis = next(iter(choices))
@@ -110,6 +113,7 @@ class ChartEditor(QWidget):
         self.cap.setRange(1.0, 1e6)
         self.cap.setDecimals(1)
         self.cap.setValue(DEFAULT_CAP)
+        self._cap_kept: bool | None = None  # R02-09: the tick of the cap while it is grey, None when it is not
         self.candidates = {key: QCheckBox() for key in FIT_NAMES}
         self.variable_label, self.x_label, self.y_label = QLabel(), QLabel(), QLabel()
         self.chart_label, self.bins_label = QLabel(), QLabel()
@@ -198,6 +202,11 @@ class ChartEditor(QWidget):
         combo.setCurrentIndex(max(0, combo.findData(chosen if chosen is not None else "fs")))
         combo.blockSignals(False)
 
+    def _proposed_cap(self) -> float | None:
+        """The cap a new chart of the failure in view asks for (review R02-09, RF-2)."""
+
+        return default_cap(self.analysis) if self.kind in ("histogram", "cumulative") else None
+
     def _fill(self, given: dict) -> None:
         """The fields of the failure in view, with what ``given`` asks where it still applies."""
 
@@ -231,9 +240,10 @@ class ChartEditor(QWidget):
             box.setChecked(key in chosen_candidates)
         self.input.setChecked(bool(given.get("input_distribution", False)))
         self.regression.setChecked(bool(given.get("regression_line", False)))
-        self.cap_box.setChecked(given.get("cap") is not None)
-        if given.get("cap") is not None:
-            self.cap.setValue(float(given["cap"]))
+        cap = given["cap"] if "cap" in given else self._proposed_cap()  # a chart asked without a cap stays so
+        self._cap_kept = None
+        self.cap_box.setChecked(cap is not None)
+        self.cap.setValue(DEFAULT_CAP if cap is None else float(cap))
         self.table.setRowCount(0)
         rules = [r for r in given.get("highlight") or [] if self._variable(r["variable"]) is not None]
         self.highlight.setChecked(bool(rules))
@@ -242,6 +252,11 @@ class ChartEditor(QWidget):
 
     def _switch(self, _index: int) -> None:
         values = self.values()
+        # R02-09: a cap the user changed goes to the other failure; the one proposed does not, each has its own
+        ticked = self.cap_box.isChecked() if self._cap_kept is None else self._cap_kept
+        values["cap"] = float(self.cap.value()) if ticked else None
+        if values["cap"] == self._proposed_cap():
+            del values["cap"]
         self.analysis = self.failure.currentData()
         self._fill({k: v for k, v in values.items() if k != "analysis"})
         self._gate()
@@ -331,6 +346,12 @@ class ChartEditor(QWidget):
                             (self.full_range, self.cap_reason()), (self.zero_cell, self.zero_cell_reason())):
             box.setEnabled(not reason)
             box.setToolTip(reason)
+            if box is self.cap_box:  # R02-09: back on the factor of safety, as it was
+                if reason and self._cap_kept is None:
+                    self._cap_kept = box.isChecked()
+                elif not reason and self._cap_kept is not None:
+                    kept, self._cap_kept = self._cap_kept, None
+                    box.setChecked(kept)
             if reason:
                 box.setChecked(False)
         self.cap.setEnabled(self.cap_box.isEnabled() and self.cap_box.isChecked())

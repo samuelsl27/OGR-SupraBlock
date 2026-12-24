@@ -242,6 +242,16 @@ Not released yet: these notes grow with each change until the release.
 - Las gráficas de ocurrencia por celda de retroceso dicen cuántos de los bloques
   generados no dan un bloque válido en cada ángulo, y pueden empezar con ellos en
   el retroceso 0 (`zero_cell` en la API y el servidor MCP; revisión R02-24).
+- **Tope de 100 en las estadísticas del FS** (revisión R02-09). La media, la
+  desviación, el máximo y los índices de fiabilidad de la cuña y la plana cuentan
+  como 100 los factores mayores y los infinitos, como el programa de referencia:
+  una sola cuña casi sin volumen movía la media. El resumen probabilístico y el
+  informe dicen el tope y cuántos lo toman, y los diálogos del histograma y de la
+  acumulada lo traen marcado. Se puede quitar o cambiar (`cap` y `uncapped` en la
+  API y el servidor MCP). Las tablas, el FS mínimo y las probabilidades no cambian.
+- Las cuñas casi sin volumen que antes se perdían se calculan desde
+  OGR-CoreBlock v0.1.23, con el FS de la referencia; un test lo fija (revisión
+  R02-09).
 
 ### Por dentro
 

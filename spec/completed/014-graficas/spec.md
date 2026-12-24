@@ -9,7 +9,9 @@
 > cada valor del histograma y de la acumulada (RF-18). **Cambiada por R02-24 (2026-12-24)**: las gráficas de ocurrencia y de
 > ocurrencia acumulada por celda dicen cuántos de los bloques generados no dan un bloque válido en cada ángulo, y con
 > `zero_cell` empiezan en el retroceso 0 con esa probabilidad, también en su tabla (RF-15). Las leyendas y las notas
-> largas se parten en líneas que caben.
+> largas se parten en líneas que caben. **Cambiada por R02-09 (2026-12-24)**: los diálogos del histograma y de la
+> acumulada del FS de la cuña y la plana traen marcado el tope de 100, y la nota del tope sale solo si algún FS lo toma
+> (RF-6). Las operaciones de la API siguen sin tope si no se pide.
 
 ## Dependencias
 

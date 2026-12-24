@@ -102,7 +102,7 @@ def test_the_summary_with_and_without_a_cap_and_the_model_of_a_sample():
     found = call(workspace, "probabilistic_summary", project_id=pid)
     assert set(found["summaries"]) == {"wedge", "planar", "toppling"} and found["default_cap"] == 100.0
     wedge = found["summaries"]["wedge"]
-    assert wedge["generated"] == 48 and wedge["seed"] == 10116 and wedge["samples"] == 8 and wedge["cap"] is None
+    assert wedge["generated"] == 48 and wedge["seed"] == 10116 and wedge["samples"] == 8 and wedge["cap"] == 100.0
     capped = call(workspace, "probabilistic_summary", project_id=pid, analysis="wedge", cap=1.0)["summaries"]["wedge"]
     assert capped["cap"] == 1.0 and capped["maximum"] <= 1.0 and capped["probability_of_failure"] == \
         wedge["probability_of_failure"]

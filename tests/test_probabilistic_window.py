@@ -293,11 +293,14 @@ def test_the_summary_of_each_failure_with_its_cap():
         assert [summary.table.horizontalHeaderItem(c).text() for c in range(3)] == ["Wedge", "Planar", "Toppling"]
         names = [summary.table.verticalHeaderItem(r).text() for r in range(summary.table.rowCount())]
         assert names[:2] == ["Probability of failure (FS < 1, failed / generated)",  # R01-08, RF-4
-                            "Probability of sliding (failed / valid)"] and "Mean FS (finite factors)" in names
+                            "Probability of sliding (failed / valid)"] and "Mean FS" in names
         assert "Seed used" in names and summary.table.item(names.index("Seed used"), 0).text() == "10116"
-        summary.cap_box.setChecked(True)
-        names = [summary.table.verticalHeaderItem(r).text() for r in range(summary.table.rowCount())]
-        assert "Mean FS (capped at 100)" in names
+        # R02-09: the cap of 100 at first, of the wedge and the planar failure, said for each one
+        row = names.index("Cap of the FS in the statistics")
+        assert summary.cap_box.isChecked() and summary.cap.isEnabled()
+        assert [summary.table.item(row, c).text() for c in range(3)] == ["100", "100", "none"]
+        summary.cap_box.setChecked(False)
+        assert [summary.table.item(row, c).text() for c in range(3)] == ["none"] * 3 and not summary.cap.isEnabled()
         assert summary.text().startswith("\tWedge\tPlanar\tToppling")
         summary.close()
 

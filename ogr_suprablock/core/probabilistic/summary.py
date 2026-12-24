@@ -18,8 +18,10 @@ has.
 A block left out for being under the minimum size (review R01-12, RF-1) is a **valid block that does not fail**: it
 counts among the valid and the stable ones (``discarded`` says how many), not in the statistics of the factor.
 
-With a cap (RF-14, only when asked), the factors above it and the infinite ones take the cap, as the reference program
-does with 100, and enter the statistics.
+With a cap (RF-14), the factors above it and the infinite ones take the cap, as the reference program does with 100, and
+enter the statistics; the counts and the probabilities do not change. What is shown takes by default that of
+:func:`default_cap` (review R02-09): a few wedges of almost no volume, with factors of hundreds, govern the mean
+otherwise. The summary kept with a result has none (``cap`` None).
 
 Units: factors of safety, probabilities, counts and indices without unit.
 """
@@ -35,6 +37,13 @@ import numpy as np
 ROWS_KEY = {"wedge": "wedges", "planar": "blocks", "toppling": "orientations"}
 #: the cap the reference program puts on the factors of safety (RF-14; capture 162 and its batch results)
 DEFAULT_CAP = 100.0
+
+
+def default_cap(analysis: str) -> float | None:
+    """The cap the statistics of ``analysis`` take unless another is asked (review R02-09, RF-1): 100 in the wedge and the
+    planar failure; None in the toppling, whose search of the factor has its own limit (spec 006)."""
+
+    return DEFAULT_CAP if analysis in ("wedge", "planar") else None
 
 
 def factor(row: Mapping) -> float:
@@ -66,8 +75,8 @@ def _number(value) -> float | None:
 
 def summary(data: Mapping, analysis: str, cap: float | None = None) -> dict:
     """The counts, the probabilities, the statistics of the factor and the reliability indices of a probabilistic
-    result of ``analysis`` (RF-11, RF-13, RF-17); with ``cap``, the statistics of the factors capped (RF-14). A value
-    that is not defined (no valid block, fewer than two finite ones) is None."""
+    result of ``analysis`` (RF-11, RF-13, RF-17); with ``cap``, the statistics of the factors capped (RF-14) and
+    how many take it (``capped``). A value that is not defined (no valid block, fewer than two finite ones) is None."""
 
     from ogr_coreblock.statistics import fs_statistics, reliability_index, value_statistics
 
@@ -96,6 +105,8 @@ def summary(data: Mapping, analysis: str, cap: float | None = None) -> dict:
         mean, std = float(stats.mean[0]), float(stats.std[0])
         minimum, maximum = float(stats.minimum[0]), float(stats.maximum[0])
         out["cap"] = float(cap)
+        with np.errstate(invalid="ignore"):
+            out["capped"] = int((values >= float(cap)).sum())  # review R02-09, RF-1b
     index = reliability_index(mean / design, std / design)
     out.update({"mean": _number(mean), "std": _number(std), "minimum": _number(minimum), "maximum": _number(maximum),
                 "reliability_normal": _number(index.normal[0]), "reliability_lognormal": _number(index.lognormal[0])})
