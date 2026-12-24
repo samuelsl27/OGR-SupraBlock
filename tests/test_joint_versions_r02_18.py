@@ -9,7 +9,9 @@ name, and the test is skipped with the reason when they are not there."""
 
 from __future__ import annotations
 
+import io
 import unittest
+import zipfile
 
 import numpy as np
 from _gui import answers, folder, program, qapp
@@ -144,6 +146,27 @@ def test_rf3_a_results_file_cut_in_half_is_refused_as_damaged():
             assert error.said.code == "import.archive_damaged", error.said
         else:
             raise AssertionError("read")
+
+
+def test_rf3_a_damaged_project_is_refused_as_damaged():
+    """OGR-CoreBlock v0.1.29: before, the error of the ZIP library went through."""
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("data", "a line of the project\n" * 50)
+    whole = buffer.getvalue()
+    start = 30 + len("data")
+    broken = whole[:start] + bytes([whole[start] ^ 0xFF]) + whole[start + 1:]
+    with folder() as where:
+        for name, raw in (("cut", whole[:len(whole) // 2]), ("broken", broken)):
+            path = where / name
+            path.write_bytes(raw)
+            try:
+                read_joint_file(path)
+            except ProjectError as error:
+                assert error.said.code == "import.archive_damaged", (name, error.said)
+            else:
+                raise AssertionError(name)
 
 
 def test_rf4_every_key_of_a_results_file_that_is_not_imported_has_its_words():

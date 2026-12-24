@@ -82,7 +82,8 @@ Not released yet: these notes grow with each change until the release.
   projects of version 8, those of version 7 and the results file that version 9
   exports, with its sets and its Terzaghi weights. The results file of tutorial 8
   gives the published factors of safety: 0.342, 0.342 and 0.814 with every set.
-  The projects of versions 5, 6 and 9 are not read.
+  The projects of versions 5, 6 and 9 are not read. A damaged file says that it is
+  damaged.
 - The project file goes to version 28. Older projects open with the ponded water
   out of the joints and the parameters as random variables, and keep their
   results.
@@ -140,7 +141,7 @@ Not released yet: these notes grow with each change until the release.
 
 ## Under the hood
 
-- OGR-CoreBlock v0.1.28 (from v0.1.19) and OGR-GUI v0.2.8: the dialogs that keep
+- OGR-CoreBlock v0.1.29 (from v0.1.19) and OGR-GUI v0.2.8: the dialogs that keep
   their size, the colour scheme of the theme, the faces of a block drawn in
   front of the slope and the OpenGL test of the Windows program now come from
   the shared libraries, and this program's own copies are gone.
@@ -227,7 +228,7 @@ Not released yet: these notes grow with each change until the release.
   que exporta la 9, con sus familias y sus pesos de Terzaghi. El archivo de
   resultados del tutorial 8 da los factores de seguridad publicados: 0,342, 0,342
   y 0,814 con todas las familias. Los proyectos de las versiones 5, 6 y 9 no se
-  leen.
+  leen. Un archivo dañado dice que lo está.
 - El archivo de proyecto pasa a la versión 28. Los proyectos anteriores se abren
   con el agua encharcada fuera de las juntas y los parámetros como variables
   aleatorias, y conservan sus resultados.
@@ -297,7 +298,7 @@ Not released yet: these notes grow with each change until the release.
 
 ### Por dentro
 
-- OGR-CoreBlock v0.1.28 (antes v0.1.19) y OGR-GUI v0.2.8: los diálogos que no
+- OGR-CoreBlock v0.1.29 (antes v0.1.19) y OGR-GUI v0.2.8: los diálogos que no
   cambian de tamaño, el esquema de color del tema, las caras de un bloque
   dibujadas delante del talud y la prueba de OpenGL del programa de Windows
   vienen ahora de las bibliotecas comunes, y las copias propias de este
