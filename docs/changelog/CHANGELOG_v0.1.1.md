@@ -84,7 +84,19 @@ Not released yet: these notes grow with each change until the release.
   gives the published factors of safety: 0.342, 0.342 and 0.814 with every set.
   The projects of versions 5, 6 and 9 are not read. A damaged file says that it is
   damaged.
-- The project file goes to version 28. Older projects open with the ponded water
+- **The orientation of the tension crack with a Fisher distribution** (review
+  R02-25). In a probabilistic analysis, «Slope > Geometry…» lets the crack vary
+  around its mean plane, with a standard deviation in degrees or a K, as the
+  joints do, instead of its dip and its dip direction apart.
+- **Your pictures, colour and font in the report** (review R02-25). The Report
+  Generator puts PNG or JPEG pictures (up to 10 MB each) after the section you
+  choose, with their caption; they are kept in the project. The titles, the
+  headers of the tables and the rules take the colour you choose, and the text
+  the font.
+- **The Excel file of a chart has the chart** (review R02-25), drawn by the
+  spreadsheet from the cells of the table: the histogram, the scatter and
+  cumulative plots, the bench design and the sensitivity analysis.
+- The project file goes to version 29. Older projects open with the ponded water
   out of the joints and the parameters as random variables, and keep their
   results.
 
@@ -125,6 +137,10 @@ Not released yet: these notes grow with each change until the release.
 - The statistics row of the joint orientations is always in its place, grey with
   its reason in a deterministic analysis; and the bolt efficiency methods have
   their names in Spanish.
+- *View > Dark Theme* changes the theme in one click, in every window (review
+  R02-25).
+- *File > Page Setup…* gives the header and the footer of the printed views and
+  charts; without it, the project summary at the foot, as before (review R02-25).
 - **Both faces of each toppling block** (review R02-24). The details of the
   toppling blocks give, besides the force each passes to the one below, the one
   it takes from the block above, its part by mode and the shear on that joint.
@@ -229,7 +245,20 @@ Not released yet: these notes grow with each change until the release.
   resultados del tutorial 8 da los factores de seguridad publicados: 0,342, 0,342
   y 0,814 con todas las familias. Los proyectos de las versiones 5, 6 y 9 no se
   leen. Un archivo dañado dice que lo está.
-- El archivo de proyecto pasa a la versión 28. Los proyectos anteriores se abren
+- **La orientación de la grieta de tracción con una distribución de Fisher**
+  (revisión R02-25). En un análisis probabilístico, «Talud > Geometría…» deja que
+  la grieta varíe alrededor de su plano medio, con una desviación típica en
+  grados o una K, como las juntas, en lugar de su buzamiento y su dirección de
+  buzamiento por separado.
+- **Imágenes, color y fuente propios en el informe** (revisión R02-25). El
+  generador de informes pone imágenes PNG o JPEG (hasta 10 MB cada una) tras la
+  sección que se elija, con su pie; se guardan en el proyecto. Los títulos, las
+  cabeceras de las tablas y las reglas toman el color elegido, y el texto, la
+  fuente.
+- **El Excel de una gráfica lleva la gráfica** (revisión R02-25), dibujada por la
+  hoja de cálculo con las celdas de la tabla: el histograma, la dispersión, la
+  acumulada, el diseño de banco y la sensibilidad.
+- El archivo de proyecto pasa a la versión 29. Los proyectos anteriores se abren
   con el agua encharcada fuera de las juntas y los parámetros como variables
   aleatorias, y conservan sus resultados.
 
@@ -272,6 +301,10 @@ Not released yet: these notes grow with each change until the release.
 - La fila de la estadística de las orientaciones está siempre en su sitio, en
   gris con su motivo en un análisis determinista; y los métodos de eficiencia de
   los bulones tienen su nombre en español.
+- *Ver > Tema oscuro* cambia el tema con un clic, en todas las ventanas
+  (revisión R02-25).
+- *Archivo > Configurar página…* da la cabecera y el pie de las vistas y gráficas
+  impresas; sin ella, el resumen del proyecto al pie, como antes (revisión R02-25).
 - **Las dos caras de cada bloque de vuelco** (revisión R02-24). Los detalles de los
   bloques de vuelco dan, además de la fuerza que cada uno pasa al de abajo, la que
   recibe del de encima, su parte por modo y el corte de esa junta. La ayuda de

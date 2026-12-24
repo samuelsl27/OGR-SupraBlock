@@ -16,6 +16,9 @@
 > el idioma de la ventana; no va a los recientes y «Guardar» pregunta dónde.
 > **Cambiada por R02-23 (2026-12-24)**: los diálogos se abren centrados en su ventana y enteros en su pantalla, sea cual
 > sea el resto de ventanas abiertas (`gui/dialog_place.py`); los que recuerdan su sitio siguen igual.
+> **Cambiada por R02-25 (2026-12-24)**: «Ver > Tema oscuro» cambia el tema en todas las ventanas y lo recuerda, como las
+> preferencias; su marca dice el tema activo, se cambie donde se cambie. «Archivo > Configurar página…» da la cabecera y
+> el pie de las vistas impresas (spec 016). Formato 29.
 
 ## Dependencias
 

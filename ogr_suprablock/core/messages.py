@@ -412,6 +412,15 @@ MESSAGES: dict[str, str] = {
     # the project summary, the report and the 3D geometry (spec 016, RF-1, RF-12, RF-15)
     "summary.date": "{path}: «{found}» is not a date written 2026-12-31T23:59:00",
     "report.not_written": "{name} cannot be written: {reason}",
+    # review R02-25, RF-3: the pictures, the colour and the font of the user
+    "report.not_read": "{name} cannot be read: {reason}",
+    "report.image_unknown": "{path}: «{name}» is not a PNG or JPEG picture, or it is damaged",
+    "report.image_too_big": "{path}: «{name}» is over {most} MB: use a smaller picture",
+    "report.no_image": "There is no picture {index} in the report",
+    "report.images_apart": "The pictures of the report are added with report_image_add and taken away with "
+                           "report_image_delete",
+    "report.colour": "{path}: «{found}» is not a colour written #rrggbb",
+    "report.font": "{path}: «{found}» is not a name of font",
     "geometry.nothing": "There is no block whose results belong to the model: compute first",
     "geometry.unknown_format": "{path}: the 3D geometry is written as DXF or OBJ, not «{found}»",
     "geometry.unknown_blocks": "{path}: the blocks are «viewed» or «table», not «{found}»",

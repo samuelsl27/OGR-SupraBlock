@@ -71,7 +71,8 @@ class Context:
         from ogr_suprablock.api.report import html
         from ogr_suprablock.api.report.texts import FRAME
 
-        width = html.content_width_pt(self.project.section("report").page_size)
+        options = self.project.section("report")
+        width = html.content_width_pt(options.page_size) / (html.OWN_FONT_MARGIN if options.font else 1.0)
         return html.grid(header, rows, numbers, width=width, part=self.t(FRAME["table_part"]))
 
     def choice(self, key: str) -> str:

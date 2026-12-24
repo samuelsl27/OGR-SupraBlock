@@ -198,7 +198,7 @@ the block faces.
 framing, opacity, edges, the block moved out of the slope, filters of modes
 and data), the 2D section with dimensions and forces, the result details and
 the table of every block with filters, chosen columns and export to CSV or
-Excel. The **stereonet** with kinematic limits; **histograms**, **scatter** and
+Excel (a chart goes to Excel with its table and drawn). The **stereonet** with kinematic limits; **histograms**, **scatter** and
 **cumulative** plots with distribution fitting, where a double click shows the
 nearest block; the **mode filter** with a
 minimum volume or weight, and the **scaling** of a block to what is seen in the
@@ -206,7 +206,8 @@ field.
 
 A **report** in the program's language (or another) and the project's units:
 cover, summary, settings, slope, joints, water, loads, support, results
-summary, data of each block, the table of blocks and figures; saved as PDF or
+summary, data of each block, the table of blocks, figures and your
+own pictures, with the colour and the font you choose; saved as PDF or
 self-contained HTML, printed or copied. The 3D geometry goes to **DXF** or
 **OBJ**, the whole result to an Excel workbook.
 

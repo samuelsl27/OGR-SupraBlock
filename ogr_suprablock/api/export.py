@@ -7,7 +7,8 @@ and the whole value of each number (``repr``: 17 significant figures), ``inf`` a
 
 Excel: an Office Open XML workbook (ECMA-376, SpreadsheetML) of one sheet written with the standard library, without a
 dependency (the owner's choice): the four parts a reader needs (``[Content_Types].xml``, the relationships, the
-workbook and the sheet), numbers as numbers and texts as inline strings, the header row in bold.
+workbook and the sheet), numbers as numbers and texts as inline strings, the header row in bold. The table of a chart takes with it a chart the
+spreadsheet draws (review R02-25, RF-4; ``api.chart_xml``).
 """
 
 from __future__ import annotations
@@ -64,9 +65,10 @@ def _xml_text(text: str) -> str:
     return escape(clean)
 
 
-def _sheet(header: Sequence[str], rows: Sequence[Sequence[Cell]]) -> str:
+def _sheet(header: Sequence[str], rows: Sequence[Sequence[Cell]], drawing: bool = False) -> str:
     lines = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
-             '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>']
+             '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+             'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetData>']
     for r, row in enumerate([list(header)] + [list(x) for x in rows], start=1):
         cells = []
         for c, value in enumerate(row):
@@ -80,7 +82,7 @@ def _sheet(header: Sequence[str], rows: Sequence[Sequence[Cell]]) -> str:
                 cells.append(f'<c r="{ref}" t="inlineStr"{style}><is><t xml:space="preserve">'
                              f'{_xml_text(_cell_text(value))}</t></is></c>')
         lines.append(f'<row r="{r}">{"".join(cells)}</row>')
-    lines.append("</sheetData></worksheet>")
+    lines.append("</sheetData>" + ('<drawing r:id="rId1"/>' if drawing else "") + "</worksheet>")
     return "".join(lines)
 
 
@@ -116,6 +118,17 @@ _STYLES = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
            '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>'
            '</styleSheet>')
 
+#: the parts of a chart, of the first sheet: their types and the relationship of each with the one before
+_CHART_TYPES = ('<Override PartName="/xl/drawings/drawing1.xml" '
+                'ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>'
+                '<Override PartName="/xl/charts/chart1.xml" '
+                'ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>')
+_ONE_REL = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Id="rId1" '
+            'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/{kind}" '
+            'Target="{target}"/></Relationships>')
+
 Sheet = tuple[str, Sequence[str], Sequence[Sequence[Cell]]]
 
 
@@ -131,8 +144,9 @@ def _sheet_name(sheet: str, taken: set[str]) -> str:
     return name
 
 
-def workbook_bytes(sheets: Sequence[Sheet]) -> bytes:
-    """A workbook of one sheet per ``(name, header, rows)`` (spec 017, decision 27), in their order."""
+def workbook_bytes(sheets: Sequence[Sheet], chart=None) -> bytes:
+    """A workbook of one sheet per ``(name, header, rows)`` (spec 017, decision 27), in their order. ``chart``: a
+    ``chart_xml.NativeChart`` over the first sheet, drawn beside its table (review R02-25, RF-4)."""
 
     taken: set[str] = set()
     names = [_sheet_name(name, taken) for name, _header, _rows in sheets]
@@ -151,21 +165,31 @@ def workbook_bytes(sheets: Sequence[Sheet]) -> bytes:
                    'Target="styles.xml"/></Relationships>')
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("[Content_Types].xml",
-                         _CONTENT_TYPES.format(sheets="".join(_SHEET_TYPE.format(n=i) for i in range(1, count + 1))))
+        types = "".join(_SHEET_TYPE.format(n=i) for i in range(1, count + 1)) + (_CHART_TYPES if chart else "")
+        archive.writestr("[Content_Types].xml", _CONTENT_TYPES.format(sheets=types))
         archive.writestr("_rels/.rels", _ROOT_RELS)
         archive.writestr("xl/workbook.xml", workbook)
         archive.writestr("xl/_rels/workbook.xml.rels", relations)
         archive.writestr("xl/styles.xml", _STYLES)
         for i, (_name, header, rows) in enumerate(sheets, start=1):
-            archive.writestr(f"xl/worksheets/sheet{i}.xml", _sheet(header, rows))
+            archive.writestr(f"xl/worksheets/sheet{i}.xml", _sheet(header, rows, chart is not None and i == 1))
+        if chart is not None:
+            from ogr_suprablock.api.chart_xml import chart_part, drawing_part
+
+            archive.writestr("xl/worksheets/_rels/sheet1.xml.rels",
+                             _ONE_REL.format(kind="drawing", target="../drawings/drawing1.xml"))
+            archive.writestr("xl/drawings/drawing1.xml", drawing_part(chart))
+            archive.writestr("xl/drawings/_rels/drawing1.xml.rels",
+                             _ONE_REL.format(kind="chart", target="../charts/chart1.xml"))
+            archive.writestr("xl/charts/chart1.xml", chart_part(chart, names[0]))
     return buffer.getvalue()
 
 
-def xlsx_bytes(header: Sequence[str], rows: Sequence[Sequence[Cell]], sheet: str = "Results") -> bytes:
+def xlsx_bytes(header: Sequence[str], rows: Sequence[Sequence[Cell]], sheet: str = "Results",
+               chart=None) -> bytes:
     """A workbook of one sheet named ``sheet`` (at most 31 characters, without : \\ / ? * [ ])."""
 
-    return workbook_bytes([(sheet, header, rows)])
+    return workbook_bytes([(sheet, header, rows)], chart)
 
 
 def csv_sections_bytes(sheets: Sequence[Sheet]) -> bytes:
@@ -188,11 +212,12 @@ FORMATS = ("csv", "xlsx")
 
 
 def write_table(path: Path | str, header: Sequence[str], rows: Sequence[Sequence[Cell]], kind: str | None = None,
-                sheet: str = "Results") -> Path:
-    """Write the table to ``path`` as ``kind`` («csv» or «xlsx»; by default, by its suffix)."""
+                sheet: str = "Results", chart=None) -> Path:
+    """Write the table to ``path`` as ``kind`` («csv» or «xlsx»; by default, by its suffix), in Excel with ``chart``
+    (:func:`workbook_bytes`)."""
 
     path = Path(path)
     kind = kind or ("xlsx" if path.suffix.lower() == ".xlsx" else "csv")
-    data = xlsx_bytes(header, rows, sheet) if kind == "xlsx" else csv_bytes(header, rows)
+    data = xlsx_bytes(header, rows, sheet, chart) if kind == "xlsx" else csv_bytes(header, rows)
     path.write_bytes(data)
     return path

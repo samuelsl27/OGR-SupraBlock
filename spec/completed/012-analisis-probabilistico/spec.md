@@ -19,6 +19,9 @@
 > lleva: su búsqueda tiene su propio límite. El resumen que se guarda con el resultado sigue siendo el de los FS finitos.
 > **Cambiada por R02-17 (2026-12-24)**: la longitud adherida dada en % no es variable aleatoria; su distribución se
 > conserva para cuando vuelva a darse en metros.
+> **Cambiada por R02-25 (2026-12-24)**: la grieta de tracción sortea su plano con Fisher (1953), como las juntas
+> (`slope.tension_crack.orientation`); las distribuciones del buzamiento y de la dirección se guardan sin usarlas. La
+> huella del probabilístico la toma solo si se usa (formato 29).
 
 ## Dependencias
 

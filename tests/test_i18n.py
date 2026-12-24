@@ -203,7 +203,7 @@ def used_keys() -> set[str]:
     from ogr_suprablock.api.ops import summary as summary_ops
     from ogr_suprablock.api.report.texts import all_texts
 
-    keys |= {report_ops.STEP, summary_ops.STEP} | all_texts() | set(result_ops.FAVOURABLE_NAMES.values())
+    keys |= {report_ops.STEP, report_ops.PAGE_STEP, summary_ops.STEP} | all_texts() | set(result_ops.FAVOURABLE_NAMES.values())
     from ogr_suprablock.gui.report import summary_dialog, window as report_window
 
     keys |= set(summary_dialog.LABELS.values()) | set(report_window.STYLE_NAMES.values())

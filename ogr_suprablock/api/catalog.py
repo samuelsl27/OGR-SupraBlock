@@ -26,6 +26,8 @@ pictures). ``OPEN_ENDED`` names the one parameter of the operations that take op
 
 from __future__ import annotations
 
+import base64
+
 from ogr_coreblock.automation.program import Catalog
 
 KINDS: dict[str, str] = {
@@ -55,6 +57,7 @@ KINDS: dict[str, str] = {
     "mode_filter_get": "read", "mode_filter_set": "edit", "scale_get": "read", "scale_set": "edit",
     "summary_get": "read", "summary_set": "edit",
     "report_options_get": "read", "report_options_set": "edit", "report_html": "read", "report_save": "file",
+    "report_image_add": "edit", "report_image_delete": "edit",  # review R02-25
     "geometry_export": "file",
     "history": "read", "history_go_to": "history", "undo": "history", "redo": "history",
     "units_convert": "read", "batch_run": "file",
@@ -63,14 +66,16 @@ KINDS: dict[str, str] = {
 }
 
 #: operations that take something away (the hint «destructive» of the MCP tools); Undo brings an edit back
-DESTRUCTIVE = ("project_close", "phreatic_surface_delete")
+DESTRUCTIVE = ("project_close", "phreatic_surface_delete", "report_image_delete")
 
 #: decision 16: what may take long (a job of the MCP server)
 LONG = ("compute", "sensitivity_run", "batch_run", "critical_crack")  # R01-35: ~90 calculations of a block
 
 #: files the walk reads that no step writes
-FILES: dict[str, str] = {
+FILES: dict[str, str | bytes] = {
     "joints.csv": "Dip;Dip direction;Set\n45;125;A\n46;126;A\n30;185;B\n31;184;B\n",
+    # review R02-25: a picture for the report, a PNG of one grey pixel
+    "site.png": base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAAggCBd81ytgAAAABJRU5ErkJggg=="),
 }
 
 _FILTER = {"name": "FS < 1", "root": {"mode": "and", "items": [{"field": "fs", "operator": "<", "value": 1.0}]}}
@@ -203,7 +208,9 @@ EXAMPLES: tuple[tuple[str, dict], ...] = (
     ("summary_set", {"title": "Bench 3", "author": "A. Engineer"}),
     ("report_options_get", {}),
     ("report_options_set", {"watermark": "DRAFT"}),
+    ("report_image_add", {"path": "{folder}/site.png", "after": "slope", "caption": "The bench from the north"}),
     ("report_html", {}),
+    ("report_image_delete", {"image": 1}),
     ("report_save", {"path": "{folder}/report.html"}),
     ("geometry_export", {"path": "{folder}/slope.dxf"}),
     # files of projects, and the batch (spec 017)
@@ -253,6 +260,12 @@ PARAMETERS: dict[str, str] = {
     "origin": "The origin of the slope [x, y, z], metres.",
     "base": "The overall base (inclination in degrees).",
     "tension_crack": "The tension crack (exists, dip, dip_direction, distance m, use_minimum_area, minimum_area m2).",
+    "crack_statistics": "How the orientation of the crack varies in a probabilistic analysis: {method: "
+                        "dip_dip_direction or fisher, fisher_option: std (degrees) or k, fisher: the dispersion}; "
+                        "those given change.",
+    "after": "The section of the report the picture goes after, as report_options_get names them («slope»).",
+    "caption": "The caption of the picture (empty: none).",
+    "image": "The number of the picture, from 1, in the order of report_options_get.",
     "distributions": "The distributions of the data of this dialog for the probabilistic analysis, by the path of the "
                      "datum: {kind, std, relative_minimum, relative_maximum}.",
     "material": "The rock (unit_weight kN/m3, rock_friction_angle, rock_cohesion kPa, rock_tensile_strength kPa).",
@@ -371,6 +384,7 @@ PARAMETERS: dict[str, str] = {
 READ_PATHS: dict[str, tuple[str, ...]] = {
     "project_open": ("path",), "project_validate": ("path",), "joints_import": ("path",),
     "result_filter_import": ("path",),
+    "report_image_add": ("path",),  # review R02-25
     # the projects of a batch are only read: their results go to «output_folder» (spec 017, decisions 19, 20, 22)
     "batch_run": ("paths",),
 }
@@ -391,7 +405,7 @@ OPEN_ENDED: dict[str, tuple[str, str]] = {
     "summary_set": ("fields", "The fields of the project summary and their values, as summary_get writes them "
                               "(title, analysis, author, company, comments…)."),
     "report_options_set": ("fields", "The options of the report and their values, as report_options_get writes them "
-                                     "(sections, comments, style, header, footer, watermark…)."),
+                                     "(sections, comments, style, accent, font, header, footer, watermark, view_page…)."),
 }
 
 #: what a call from outside cannot give: functions of the window (cancel, progress, translator) and its pictures

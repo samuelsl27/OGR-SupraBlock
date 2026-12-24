@@ -51,6 +51,8 @@ ES: dict[str, str] = {
     "The model has not been changed yet": "Todavía no se ha cambiado el modelo",
     "Toolbar": "Barra de herramientas",
     "Show or hide the toolbar": "Muestra u oculta la barra de herramientas",
+    "Dark Theme": "Tema oscuro",  # review R02-25, RF-2
+    "Dark or light theme, in every window of the program": "Tema oscuro o claro, en todas las ventanas del programa",
     "Status Bar": "Barra de estado",
     "Show or hide the status bar": "Muestra u oculta la barra de estado",
     "Compute": "Calcular",

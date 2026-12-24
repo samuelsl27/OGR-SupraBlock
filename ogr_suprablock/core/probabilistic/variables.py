@@ -28,6 +28,10 @@ the position of the point where the joints meet on the face (``persistence.posit
 (toe): one value of each per sample, for all its pairs. With the bench design on, the dip of the slope face is not
 sampled (its RF-17): the bench design sweeps it; nor is the bench width, which the bench design gives.
 
+With review R02-25 (RF-1): the tension crack can vary as a plane, drawn from a Fisher distribution: one variable,
+``slope.tension_crack.orientation``, with the columns of its dip and its dip direction, whose own distributions are then
+kept and not sampled.
+
 The sampling is OGR-CoreBlock 010's (``Sampling``): Monte Carlo or Latin Hypercube (McKay, Beckman and Conover 1979),
 one sequence of random numbers per variable from the seed and its key (so adding or removing one changes no other), the
 Fisher distribution (Fisher 1953) with K = (81°/θ)² from a deviation θ (Butler 1992), the dip and dip direction apart
@@ -173,6 +177,26 @@ def _used_loads(loads, key: str) -> bool:
 SWEPT = ("face.dip", "upper_face.bench_width")
 
 
+#: the data of the crack a Fisher distribution of its plane replaces (review R02-25, RF-1b)
+CRACK_PLANE = ("tension_crack.dip", "tension_crack.dip_direction")
+
+
+def _crack_variable(slope) -> list[Variable]:
+    """The plane of the tension crack drawn from its Fisher distribution (review R02-25, RF-1), as a joint's; none
+    with a dispersion of 0 or none given."""
+
+    from ogr_coreblock.statistics import FisherVariable
+
+    found = slope.crack_statistics
+    k = _fisher_k(found, found.fisher)
+    if k is None:
+        return []
+    keys = [f"slope.{key}" for key in CRACK_PLANE]
+    crack = slope.tension_crack
+    return [Variable("slope.tension_crack.orientation", tuple(Column(k_, say(NAMES[k_][0]), "angle") for k_ in keys),
+                     FisherVariable("slope.tension_crack.orientation", crack.dip, crack.dip_direction, k))]
+
+
 def _section_variables(project) -> list[Variable]:
     from ogr_suprablock.core.loads.model import DISTRIBUTED as LOADS
     from ogr_suprablock.core.slope.model import DISTRIBUTED as SLOPE
@@ -184,6 +208,7 @@ def _section_variables(project) -> list[Variable]:
 
     swept = design_on(project)  # spec 013, RF-17: the bench design sweeps the dip of the face
     flexure = project.section("settings").toppling_model == "block_flexure"
+    fisher = slope.tension_crack.exists and slope.crack_statistics.method == FISHER  # review R02-25, RF-1b
     for head, section, used, order in (("slope", slope, _used_slope, SLOPE), ("water", water, _used_water, WATER),
                                        ("loads", loads, _used_loads, LOADS)):
         for key, distribution in sorted(section.distributions, key=lambda pair: order.index(pair[0])):
@@ -191,10 +216,14 @@ def _section_variables(project) -> list[Variable]:
                 continue
             if key in FLEXURE_ONLY and not flexure:
                 continue
+            if fisher and head == "slope" and key in CRACK_PLANE:
+                continue
             group, name = key.split(".")
             full = f"{head}.{key}"
             code, quantity = NAMES[full]
             out.append(_scalar(full, say(code), quantity, distribution, getattr(getattr(section, group), name)))
+        if fisher and head == "slope":
+            out += _crack_variable(slope)
     for index, load in enumerate(loads.point_loads):
         if load.distribution is not None and load.distribution.varies():
             key = f"loads.point_loads.{index}.magnitude"
@@ -573,6 +602,10 @@ def fingerprint_data(project) -> dict | None:
                  if p.random == STRENGTH}
     if strengths:  # review R02-19: without any, the fingerprint of format 26
         found["strengths"] = strengths
+    crack = project.section("slope").crack_statistics
+    if project.section("slope").tension_crack.exists and crack.method == FISHER:
+        # review R02-25: with the dip and the dip direction apart, the fingerprint of format 28
+        found["crack"] = [crack.fisher_option, None if crack.fisher is None else float(crack.fisher)]
     bench = _bench_fingerprint(project)
     if bench is not None:  # without it, the fingerprint of format 12 (spec 013)
         found["bench"] = bench

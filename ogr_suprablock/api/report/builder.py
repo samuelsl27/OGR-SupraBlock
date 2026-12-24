@@ -4,8 +4,8 @@
 API»).
 
 The sections in the order of :data:`ogr_suprablock.core.report.model.SECTIONS`, each shown when its box is ticked and
-it has data (decision 6), with an anchor the table of contents points at; the comments of the user after their
-section; the figures the window took (it gives their PNG). The table of contents can carry the page of each section:
+it has data (decision 6), with an anchor the table of contents points at; the pictures and the comments of the user
+after their section; the figures the window took (it gives their PNG). The table of contents can carry the page of each section:
 the window lays the document out once, finds the pages and builds it again with them (``pages``).
 """
 
@@ -136,16 +136,19 @@ def build(workspace, project_id: str, translate: Translate | None = None, langua
             hidden.append(key)
         if progress is not None:
             progress(done, total)
-    comments: dict[str, list[str]] = {}
+    # what the user puts after a section: the pictures (review R02-25, RF-3) and the comments
+    added: dict[str, str] = {}
+    for image in options.images:
+        added[image.after] = added.get(image.after, "") + html.picture(image.raw(), image.caption.strip())
     for comment in options.comments:
         if comment.text.strip():
-            comments.setdefault(comment.after, []).append(comment.text.strip())
+            added[comment.after] = added.get(comment.after, "") + html.paragraph(comment.text.strip(), "comment")
     title = project_title(ctx)
     parts = []
     first = True  # nothing is on the page yet: no break before the first thing written
     if options.shown("cover"):
         parts.append(_cover(ctx, cover_png, today))
-        parts.append("".join(html.paragraph(c, "comment") for c in comments.get("cover", ())))
+        parts.append(added.get("cover", ""))
         first = False
     if options.shown("toc") and content:
         parts.append(html.heading(1, t(SECTION_TITLES["toc"]), "toc", page_break=not first))
@@ -155,26 +158,27 @@ def build(workspace, project_id: str, translate: Translate | None = None, langua
             rows.append(f'<tr><td><a href="#{html.anchor(key)}">{html.esc(name)}</a></td>'
                         f'<td align="right" width="12%">{html.esc(page)}</td></tr>')
         parts.append(f'<table width="{html.TABLE_WIDTH}" cellspacing="0" cellpadding="2" class="toc">' + "".join(rows) + "</table>")
-        parts.append("".join(html.paragraph(c, "comment") for c in comments.get("toc", ())))
+        parts.append(added.get("toc", ""))
         first = False
     if options.shown("title"):
         parts.append(html.heading(1, title, "title", page_break=not first))
         analysis = ctx.project.section("summary").analysis.strip()
         if analysis:
             parts.append(html.paragraph(analysis))
-        parts.append("".join(html.paragraph(c, "comment") for c in comments.get("title", ())))
+        parts.append(added.get("title", ""))
         first = False
     for index, (key, name, body) in enumerate(content):
         brk = not first and (options.page_breaks or (index == 0 and not options.shown("title")))
         parts.append(html.heading(1, name, key, page_break=brk))
         parts.append(body)
-        parts.append("".join(html.paragraph(c, "comment") for c in comments.get(key, ())))
+        parts.append(added.get(key, ""))
         first = False
     if not content and not parts:
         parts.append(html.paragraph(t(FRAME["no_data"])))
     if progress is not None:
         progress(total, total)
-    document = html.document(title, "\n".join(p for p in parts if p), options.style, language)
+    document = html.document(title, "\n".join(p for p in parts if p), options.style, language,
+                             options.accent, options.font)
     return {"html": document, "title": title, "footer": footer_text(ctx, today), "header": options.header or title,
             "language": language,
             "sections": [{"key": k, "title": n, "anchor": html.anchor(k)} for k, n, _b in content],

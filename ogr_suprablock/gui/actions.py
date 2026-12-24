@@ -68,6 +68,8 @@ ACTIONS: tuple[ActionSpec, ...] = (
                "look at its pages and export it to PDF or HTML"),
     ActionSpec("export_geometry", "Export 3D Geometry…", "file", "", "The slope, the blocks, their joints, the water "
                "and the bolts to DXF or OBJ"),
+    # review R02-25, RF-5
+    ActionSpec("page_setup", "Page Setup…", "file", "", "The header and the footer of the printed views and charts"),
     ActionSpec("print_view", "Print…", "file", "Ctrl+P", "Print the view or the chart in view, with the project "
                "summary at its foot"),
     # spec 017: the batch calculation (RF-12)
@@ -92,6 +94,9 @@ ACTIONS: tuple[ActionSpec, ...] = (
     ActionSpec("show_excluded_joints", "Joint Sets Not in the Analysis", "view", "",  # review R02-21, RF-2
                "Show or hide, in the joints panel, the joints of the sets that are not in the analysis",
                checkable=True),
+    # review R02-25, RF-2: the theme of the preferences, in one click
+    ActionSpec("dark_theme", "Dark Theme", "view", "", "Dark or light theme, in every window of the program",
+               checkable=True, separator_before=True),
     # spec 010: the views (RF-4, RF-7, RF-22 to RF-24, RF-28, RF-29)
     ActionSpec("show_section_2d", "2D Section", "view", "", "Show or hide the 2D section beside the 3D view of the "
                "tab of an analysis", checkable=True, separator_before=True),

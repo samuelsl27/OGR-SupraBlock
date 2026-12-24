@@ -17,7 +17,7 @@ pictures of the views and the pages are made on the thread of the window and tak
 from __future__ import annotations
 
 from PySide6.QtCore import QBuffer, QByteArray, QEventLoop, QIODevice, QSize, Qt
-from PySide6.QtGui import QAction, QImage
+from PySide6.QtGui import QAction, QFontDatabase, QImage
 from PySide6.QtPrintSupport import QPrinter, QPrintPreviewWidget
 from PySide6.QtWidgets import (
     QApplication,
@@ -43,10 +43,12 @@ from ogr_ui.background import TaskCancelled, run_task
 from ogr_ui.i18n import tr
 from ogr_suprablock.api.report.texts import SECTION_TITLES
 from ogr_suprablock.core.messages import ProjectError, Said
-from ogr_suprablock.core.report.model import MOST_TABLE_ROWS, SECTIONS
+from ogr_suprablock.api.report.html import ACCENT
+from ogr_suprablock.core.report.model import MOST_TABLE_ROWS, SECTIONS, font_taken
 from ogr_suprablock.gui import questions
 from ogr_suprablock.gui.report.pages import ReportPages, page_layout
 from ogr_suprablock.gui.report.translate import report_language, report_translator
+from ogr_suprablock.gui.views.display_dialog import ColourButton
 from ogr_suprablock.gui.window_places import REPORT_KEY
 
 #: the names of the choices of the options (texts of the interface)
@@ -188,6 +190,30 @@ class ReportWindow(QMainWindow):
         form = QFormLayout(design)
         self.style_box = self._combo(STYLE_NAMES, "style")
         form.addRow(tr("Style:"), self.style_box)
+        # review R02-25, RF-3c: the font and the colour of the user
+        self.font_box = QComboBox()
+        self.font_box.setObjectName("report_font")
+        self.font_box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.font_box.setMinimumContentsLength(16)
+        self.font_box.addItem(tr("That of the style"), "")
+        for name in QFontDatabase.families():
+            if font_taken(name) and not QFontDatabase.isPrivateFamily(name):
+                self.font_box.addItem(name, name)
+        self.font_box.currentIndexChanged.connect(lambda _i: self._set_option(font=self.font_box.currentData()))
+        form.addRow(tr("Font:"), self.font_box)
+        self.accent = ColourButton(ACCENT)
+        self.accent.setObjectName("report_accent")
+        self.accent.setFixedWidth(84)
+        self.accent.setToolTip(tr("The colour of the titles, the headers of the tables and the rules"))
+        self.accent.colour_changed.connect(lambda colour: self._set_option(accent=colour))
+        self.accent_reset = QPushButton(tr("Default"))
+        self.accent_reset.setObjectName("report_accent_reset")
+        self.accent_reset.clicked.connect(lambda: self._set_option(accent=""))
+        colour_row = QHBoxLayout()
+        colour_row.addWidget(self.accent)
+        colour_row.addWidget(self.accent_reset)
+        colour_row.addStretch(1)
+        form.addRow(tr("Colour:"), colour_row)
         self.page_box = self._combo(PAGE_NAMES, "page_size")
         form.addRow(tr("Page size:"), self.page_box)
         self.language_box = self._combo(LANGUAGE_NAMES, "language")
@@ -222,6 +248,34 @@ class ReportWindow(QMainWindow):
         self.figure_list.itemChanged.connect(lambda _item: None if self._filling else self.generate())
         inner_figures.addWidget(self.figure_list)
         layout.addWidget(figures)
+        # review R02-25, RF-3: the pictures of the user
+        pictures = QGroupBox(tr("Pictures"))
+        inner_pictures = QVBoxLayout(pictures)
+        self.picture_list = QListWidget()
+        self.picture_list.setObjectName("report_pictures")
+        self.picture_list.setMaximumHeight(90)
+        self.picture_list.currentRowChanged.connect(lambda _row: self._picture_chosen())
+        inner_pictures.addWidget(self.picture_list)
+        self.picture_after = QComboBox()
+        self.picture_after.setObjectName("report_picture_after")
+        for key in SECTIONS:
+            self.picture_after.addItem(tr(SECTION_TITLES[key]), key)
+        self.picture_caption = QLineEdit()
+        self.picture_caption.setPlaceholderText(tr("None"))
+        place = QFormLayout()
+        place.addRow(tr("After:"), self.picture_after)
+        place.addRow(tr("Caption:"), self.picture_caption)
+        inner_pictures.addLayout(place)
+        self.picture_add, self.picture_delete = QPushButton(tr("Add Picture…")), QPushButton(tr("Delete"))
+        self.picture_add.setToolTip(tr("A PNG or JPEG picture of up to 10 MB, which is kept in the project"))
+        self.picture_add.clicked.connect(lambda: self.add_picture())
+        self.picture_delete.clicked.connect(lambda: self.remove_picture(self.picture_list.currentRow()))
+        picture_buttons = QHBoxLayout()
+        picture_buttons.addWidget(self.picture_add)
+        picture_buttons.addWidget(self.picture_delete)
+        picture_buttons.addStretch(1)
+        inner_pictures.addLayout(picture_buttons)
+        layout.addWidget(pictures)
         comments = QGroupBox(tr("Comments"))
         inner_comments = QVBoxLayout(comments)
         self.comment_list = QListWidget()
@@ -279,6 +333,19 @@ class ReportWindow(QMainWindow):
             for box, value in ((self.style_box, options.style), (self.page_box, options.page_size),
                                (self.language_box, options.language)):
                 box.setCurrentIndex(max(0, box.findData(value)))
+            if options.font and self.font_box.findData(options.font) < 0:  # of the computer it was chosen in
+                self.font_box.addItem(tr("{font} (not in this computer)").format(font=options.font), options.font)
+            self.font_box.setCurrentIndex(self.font_box.findData(options.font))
+            self.accent.set_colour(options.accent or ACCENT)
+            reason = "" if options.accent else tr("It is the colour of the program already")
+            self.accent_reset.setEnabled(not reason)
+            self.accent_reset.setToolTip(reason)
+            self.accent_reset.setProperty("disabled_reason", reason)
+            self.picture_list.clear()
+            for image in options.images:
+                text = f"{tr(SECTION_TITLES[image.after])}: {image.name}"
+                self.picture_list.addItem(f"{text} — {image.caption}" if image.caption else text)
+            self._picture_chosen()
             self.cover_image.setChecked(options.cover_image)
             self.header.setText(options.header)
             self.footer.setChecked(options.footer)
@@ -318,6 +385,38 @@ class ReportWindow(QMainWindow):
         if self.main.run("report_options_set", **fields) is not None:
             self.main.refresh()
             self.fill()
+
+    # ---- the pictures of the user (review R02-25, RF-3)
+    def _picture_chosen(self) -> None:
+        reason = "" if self.picture_list.currentRow() >= 0 else tr("Choose a picture of the list")
+        self.picture_delete.setEnabled(not reason)
+        self.picture_delete.setToolTip(reason)
+        self.picture_delete.setProperty("disabled_reason", reason)
+
+    def _picture_step(self, operation: str, **arguments) -> bool:
+        """An operation of the pictures; why not, in the status bar of this window (RF-3b)."""
+
+        try:
+            self.main.run_raw(operation, **arguments)
+        except ProjectError as error:
+            self.statusBar().showMessage(error.said.render(tr), 15000)
+            return False
+        self.main.refresh()
+        self.fill()
+        return True
+
+    def add_picture(self, path: str | None = None) -> bool:
+        path = path or questions.image_file(self)
+        if not path:
+            return False
+        done = self._picture_step("report_image_add", path=path, after=self.picture_after.currentData(),
+                                  caption=self.picture_caption.text().strip())
+        if done:
+            self.picture_caption.clear()
+        return done
+
+    def remove_picture(self, row: int) -> bool:
+        return row >= 0 and self._picture_step("report_image_delete", image=row + 1)
 
     def add_comment(self, after: str, text: str) -> None:
         if not text.strip():

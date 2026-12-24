@@ -17,6 +17,9 @@
 > **Cambiada por R02-23 (2026-12-24)**: con la longitud automática, su casilla gris enseña la que se usa (25); la tecleada se
 > guarda y vuelve al desmarcarla. El botón del buzamiento negativo dice los dos planos, el que queda y el escrito. Al
 > cambiar la dirección de la cara del talud, un botón ofrece girar también la cara superior que tenía la misma.
+> **Cambiada por R02-25 (2026-12-24)**: en un análisis probabilístico, la orientación de la grieta puede variar con una
+> distribución de Fisher (σ en grados o K) en lugar de su buzamiento y su dirección por separado (`slope.crack_statistics`,
+> formato 29); el diálogo y el informe la dicen.
 
 ## Dependencias
 

@@ -12,6 +12,9 @@
 > contacto tiene ondulación, que su resistencia la incluye y con qué ángulo. **Cambiada por R02-21 (2026-12-23)**: con
 > varias familias, el informe nombra cada junta por su familia y su número en ella («Set 4: Joint 44»), y la tabla de
 > juntas da los dos números.
+> **Cambiada por R02-25 (2026-12-24)**: el informe lleva imágenes PNG o JPEG del usuario tras la sección que elija, con su
+> pie, guardadas en el proyecto (hasta 10 MB cada una), y un color y una fuente propios; las vistas impresas, la cabecera
+> y el pie de «Configurar página…» (`report_image_add`, `report_image_delete`, `report_options_set`). Formato 29.
 
 ## Dependencias
 

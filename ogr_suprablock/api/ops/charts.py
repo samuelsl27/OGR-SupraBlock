@@ -102,6 +102,7 @@ TEXTS = {
     "missing": "Blocks without a value excluded: {count}",
     "and": " and ",
     "regression": "Regression: α = {alpha}, β = {beta}, r = {r}",
+    "regression_name": "Regression line",  # review R02-25, RF-4: in the legend of the spreadsheet
     "no_regression": "Regression: not defined (all the abscissae are equal)",
     "points": "Points: {count}",
     "bench_width": "Bench width",
@@ -773,12 +774,16 @@ def chart_table(workspace: Workspace, project_id: str, chart: Mapping, translate
 def chart_export(workspace: Workspace, project_id: str, chart: Mapping, path: str, kind: str | None = None,
                  translate: Translate | None = None) -> dict:
     """RF-3: the table of a chart to CSV or to Excel (by ``kind`` or by the suffix of ``path``), the whole values in
-    the units of the project and the units in the header."""
+    the units of the project and the units in the header; in Excel, with the chart itself beside the table (review
+    R02-25, RF-4)."""
 
     table = chart_table(workspace, project_id, chart, translate)
     cells = [[t if isinstance(v, float) and math.isinf(v) else v for v, t in zip(vs, ts)]
              for vs, ts in zip(table["values"], table["texts"])]
-    from ogr_suprablock.api.export import write_table  # imported when used: not at start (spec 001, «Rendimiento»)
+    # imported when used: not at start (spec 001, «Rendimiento»)
+    from ogr_suprablock.api.chart_xml import native_chart
+    from ogr_suprablock.api.export import write_table
 
-    written = write_table(path, table["header"], cells, kind, "Chart")
+    written = write_table(path, table["header"], cells, kind, "Chart",
+                          native_chart(chart, table["header"], cells, translate or _same))
     return {"path": str(written), "rows": len(cells), "columns": len(table["header"])}

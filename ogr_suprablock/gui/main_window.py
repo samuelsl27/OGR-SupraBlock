@@ -18,7 +18,7 @@ from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import QLabel, QMainWindow, QMenu, QMessageBox, QToolButton
 from shiboken6 import isValid
 
-from ogr_ui import command_search, disabled_reasons
+from ogr_ui import command_search, disabled_reasons, themes
 from ogr_ui.background import TaskCancelled, run_task
 from ogr_ui.i18n import tr
 from ogr_ui.numbers import format_number
@@ -147,6 +147,7 @@ class MainWindow(QMainWindow):
                    getattr(self, "views_dialog", None), getattr(self, "contour_dialog", None),
                    getattr(self, "sensitivity_dialog", None), getattr(self, "chart_dialog", None),
                    getattr(self, "summary_dialog", None), getattr(self, "report_window", None),  # spec 016
+                   getattr(self, "page_dialog", None),  # review R02-25
                    getattr(self, "batch_dialog", None),  # spec 017
                    getattr(self, "critical_crack_dialog", None))  # review R01-35
         # a dialog deletes itself when it closes: what is left of it is no open dialog
@@ -322,6 +323,7 @@ class MainWindow(QMainWindow):
             gate(self.actions_by_key["compute"], bool(document.out_of_date()),
                  tr("The results already belong to the model"))
         self.actions_by_key["auto_compute"].setChecked(self.app.auto_compute)
+        self.show_theme()
         # the phreatic surface (spec 007, RF-21): added once, then edited and deleted
         surface = bool(document.project.section("water").phreatic_surface)
         gate(self.actions_by_key["phreatic_add"], not surface,
@@ -732,7 +734,12 @@ class MainWindow(QMainWindow):
         return window
 
     def print_footer(self) -> str:
-        """RF-2: the project summary at the foot of a printed view."""
+        """RF-2: the project summary at the foot of a printed view, or the text of «Page Setup…» (review R02-25,
+        RF-5)."""
+
+        page = self.document.project.section("report").view_page
+        if page.own_footer:
+            return page.footer.strip()
 
         from ogr_suprablock.api.report.builder import footer_text
         from ogr_suprablock.api.report.context import Context
@@ -746,7 +753,27 @@ class MainWindow(QMainWindow):
 
         self.views.ensure_loaded()
         image, footer = self.views.image(), self.print_footer()
-        return bool(questions.print_preview(self, lambda device: paint_view(device, image, footer)))
+        header = self.document.project.section("report").view_page.header.strip()  # review R02-25, RF-5
+        return bool(questions.print_preview(self, lambda device: paint_view(device, image, footer, header)))
+
+    def do_page_setup(self):
+        """Review R02-25, RF-5: the header and the footer of the printed views; one step of the history."""
+
+        from ogr_coreblock.ui.editors import EditorDialog
+
+        from ogr_suprablock.gui.report.page_setup import PageSetupEditor
+
+        editor = PageSetupEditor(self.document.project.section("report").view_page)
+        dialog = EditorDialog(editor, lambda: tr("Page Setup"), self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.applied.connect(self.apply_page_setup)
+        self.page_dialog = dialog
+        open_placed(dialog)
+        return dialog
+
+    def apply_page_setup(self, values: dict) -> None:
+        if self.run("report_options_set", view_page=values) is not None:
+            self.refresh()
 
     def do_export_geometry(self) -> bool:
         """RF-12: the slope, the blocks, their joints, the water and the bolts to DXF or OBJ."""
@@ -851,6 +878,16 @@ class MainWindow(QMainWindow):
 
     def do_show_excluded_joints(self, shown: bool) -> None:
         self.joint_panel.show_excluded(shown)
+
+    def do_dark_theme(self, on: bool) -> None:
+        """Review R02-25, RF-2: as «Preferences…» does, in every window and kept for the next session."""
+
+        self.app.change_theme("dark" if on else "light")
+
+    def show_theme(self) -> None:
+        """The mark of «Dark Theme» says the theme active, wherever it was changed (review R02-25, RF-2)."""
+
+        self.actions_by_key["dark_theme"].setChecked(themes.current_theme(self.app.qapp) == "dark")
 
     # -------------------------------------------------------- Analysis (RF-19 to RF-27)
 

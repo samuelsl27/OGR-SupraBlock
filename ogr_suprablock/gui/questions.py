@@ -182,6 +182,13 @@ def ask_many_samples(window, samples: int, minutes: float) -> bool:
     return box.clickedButton() is compute
 
 
+def image_file(window) -> str:
+    """The picture to put in the report (review R02-25, RF-3), or ''."""
+
+    path, _ = _open_name(window, tr("Add Picture"), tr("PNG and JPEG pictures (*.png *.jpg *.jpeg)"))
+    return path
+
+
 def report_file(window, kind: str, name: str = "") -> str:
     """Where to write the report (spec 016, RF-9): «pdf» or «html»; '' when cancelled."""
 

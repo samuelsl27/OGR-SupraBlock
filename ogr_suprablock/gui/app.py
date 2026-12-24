@@ -398,6 +398,10 @@ class SupraBlockApp:
             window.set_toolbar_icons()  # R01-15, RF-5: an icon keeps the colours of the theme it was built with
             window.set_status_icons()  # review R01-23, RF-1: the icons of the failures too
             window.views.refresh_stereonet()  # review R01-24, RF-3: its colours, readable on the new canvas
+            window.show_theme()  # review R02-25, RF-2
+        dialog = self._preferences_dialog
+        if dialog is not None and isValid(dialog):  # open: it would put the theme before back when it is saved
+            dialog.cbo_theme.setCurrentIndex(dialog.cbo_theme.findData(name))
         self._restack(front)
 
     def change_language(self, code: str) -> None:
