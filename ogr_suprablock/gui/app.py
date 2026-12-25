@@ -20,14 +20,11 @@ from pathlib import Path
 from PySide6.QtCore import QTimer
 from shiboken6 import isValid
 
-import ogr_coreblock
-import ogr_ui
 from ogr_ui import qt_catalog, themes
 from ogr_ui.dialogs.preferences_dialog import PreferencesDialog
 from ogr_ui.i18n import current_language, set_language, tr
 from ogr_ui.user_prefs import Preferences
 
-import ogr_suprablock
 from ogr_suprablock.api import units
 from ogr_suprablock.api.ops import call
 from ogr_suprablock.api.workspace import Workspace
@@ -488,13 +485,6 @@ class SupraBlockApp:
             self.window_used(front)
 
         QTimer.singleShot(SETTLE_MS, settle)
-
-    def about_text(self) -> str:
-        return tr("OGR SupraBlock {program}\nOGR-CoreBlock {core}\nOGR-GUI {gui}\n\n"
-                  "Rock slope stability against planar, wedge and toppling failure.\n"
-                  "© 2026 Samuel Sáez López (UPCT). AGPL-3.0-or-later.").format(
-            program=ogr_suprablock.__version__, core=ogr_coreblock.__version__, gui=ogr_ui.__version__)
-
 
 def apply_saved_look(qapp, prefs: Preferences) -> None:
     """The language and the theme of the last session, before any window is built."""

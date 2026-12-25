@@ -255,7 +255,8 @@ ACTIONS: tuple[ActionSpec, ...] = (
     ActionSpec("reset_layout", "Reset Layout", "window", "", "Back to one tab at a time"),
     ActionSpec("save_layout", "Save Layout", "window", "", "Keep the layout of the tabs for later", separator_before=True),
     ActionSpec("load_layout", "Load Layout", "window", "", "Put back the layout kept"),
-    ActionSpec("about", "About OGR SupraBlock", "help", "", "The versions of the program and of its parts"),
+    ActionSpec("about", "About OGR SupraBlock", "help", "", "The versions of the program and of its "
+               "parts, its author and its licence"),
 )
 
 ACTION_KEYS = tuple(spec.key for spec in ACTIONS)

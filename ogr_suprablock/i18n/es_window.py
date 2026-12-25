@@ -65,14 +65,35 @@ ES: dict[str, str] = {
     "Project Settings…": "Ajustes del proyecto…",
     "Units and analyses of the project": "Unidades y análisis del proyecto",
     "About OGR SupraBlock": "Acerca de OGR SupraBlock",
-    "The versions of the program and of its parts": "Las versiones del programa y de sus partes",
+    "The versions of the program and of its parts, its author and its licence":
+        "Las versiones del programa y de sus partes, su autor y su licencia",
+    # decision 47: the dialog «About» and its link
+    "Opening in your browser: {url}": "Se abre en el navegador: {url}",
+    "No browser could be opened; the address is {url}":
+        "No se ha podido abrir ningún navegador; la dirección es {url}",
+    "OpenGeoRock suite": "Suite OpenGeoRock",
+    "Version": "Versión",
+    "Core": "Núcleo",
+    "Interface": "Interfaz",
+    "Licence": "Licencia",
+    "Institution": "Institución",
+    "Website": "Sitio web",
+    "OGR SupraBlock is an open-source program for the stability of rock slopes against planar, wedge and toppling "
+    "failure, computed together on one model of the slope and its joints. It is part of OpenGeoRock, a suite of "
+    "geotechnical programs.":
+        "OGR SupraBlock es un programa de código abierto para la estabilidad de taludes rocosos frente a rotura plana, en "
+        "cuña y por vuelco, calculadas a la vez sobre un mismo modelo del talud y de sus juntas. Forma parte de "
+        "OpenGeoRock, una suite de programas geotécnicos.",
+    "© 2026 Samuel Sáez López. Released under the GNU Affero General Public License v3.0 or later.":
+        "© 2026 Samuel Sáez López. Publicado con la licencia GNU Affero General Public License v3.0 o posterior.",
+    "You may use it freely, also for professional engineering work. If you modify it and let others use your version "
+    "remotely over a network, you must offer them its source.":
+        "Se puede usar libremente, también para trabajo profesional de ingeniería. Quien lo modifique y deje que otros "
+        "usen su versión a distancia por una red tiene que ofrecerles su código.",
+    "There is no warranty of any kind: check the results against independent calculations before relying on them.":
+        "No hay garantía de ningún tipo: los resultados deben comprobarse con cálculos independientes antes de basar "
+        "nada en ellos.",
     "Bring this project's window to the front": "Trae al frente la ventana de este proyecto",
-    "OGR SupraBlock {program}\nOGR-CoreBlock {core}\nOGR-GUI {gui}\n\n"
-    "Rock slope stability against planar, wedge and toppling failure.\n"
-    "© 2026 Samuel Sáez López (UPCT). AGPL-3.0-or-later.":
-        "OGR SupraBlock {program}\nOGR-CoreBlock {core}\nOGR-GUI {gui}\n\n"
-        "Estabilidad de taludes rocosos frente a rotura plana, en cuña y por vuelco.\n"
-        "© 2026 Samuel Sáez López (UPCT). AGPL-3.0-or-later.",
     # the title and the status bar (RF-32)
     "{name}[*] — OGR SupraBlock": "{name}[*] — OGR SupraBlock",
     "Ready": "Listo",

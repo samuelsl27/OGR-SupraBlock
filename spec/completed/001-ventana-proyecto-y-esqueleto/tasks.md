@@ -353,7 +353,7 @@ T31 espera a la etiqueta de OGR-CoreBlock que fije `ogr-gui` `v0.2.1` (sección 
 
 ## Cambio del 2026-12-25 (decisión 47; «Acerca de»)
 
-- [ ] **T34** «Acerca de OGR SupraBlock» como el de OGR InfraBlock (`tests/test_about.py`) — RF-31
+- [x] **T34** «Acerca de OGR SupraBlock» como el de OGR InfraBlock (`tests/test_about.py`) — RF-31
   - Hecho cuando: el diálogo dice sus datos en los dos idiomas, con el icono de la aplicación o sin él; el enlace pasa por
     una sola función, que los tests sustituyen, y la barra de estado dice la dirección; los textos se leen a 4,5:1 en los
     dos temas, también si el tema cambia con el diálogo abierto; comparado en capturas con los otros dos.

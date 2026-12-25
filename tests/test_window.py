@@ -19,11 +19,8 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QPushButton
 
-import ogr_coreblock
-import ogr_ui
 from ogr_ui.testing import menus
 
-import ogr_suprablock
 from ogr_suprablock.gui import questions
 
 
@@ -51,16 +48,6 @@ def test_the_program_starts_with_the_default_project_and_every_action_in_a_menu(
                              "Batch Compute…",  # spec 017
                              "Close", "Preferences…", "Exit"]
         assert window.calc_label.text() == "Ready"  # no analysis registered: nothing to compute
-
-
-def test_about_gives_the_versions():
-    with program() as app:
-        text = app.about_text()
-        for version in (ogr_suprablock.__version__, ogr_coreblock.__version__, ogr_ui.__version__):
-            assert version in text
-        window = app.new_project()
-        window.do_about()
-        assert window.about_box.isVisible() and "OGR-CoreBlock" in window.about_box.text()
 
 
 # ------------------------------------------------------------ T15: File
