@@ -483,6 +483,11 @@ ES: dict[str, str] = {
     'Water forces': 'Fuerzas del agua',
     'Weight, driving and normal forces': 'Peso, fuerzas motora y normal',
     'Width of the thrust line': 'Grosor de la línea de empuje',
+    # R02-28, RF-3
+    'Wireframe': 'Alámbrico',
+    'Width of the edges': 'Grosor de las aristas',
+    'The wireframe always shows the edges': 'El modo alámbrico siempre muestra las aristas',
+    'The wireframe has no faces to show the contours on': 'El modo alámbrico no tiene caras donde mostrar los contornos',
     'Water': 'Agua',
     'Seismic': 'Sismo',
     'External': 'Externas',

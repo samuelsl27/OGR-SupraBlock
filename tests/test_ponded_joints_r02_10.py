@@ -86,11 +86,11 @@ def test_t2_the_option_is_off_and_is_read_and_written():
 def test_t2_a_file_of_version_25_opens_with_it_off():
     """RF-7: version 26; the sample of the current version is the conversion of that of version 25."""
 
-    assert fileformat.CURRENT_VERSION == 29
+    assert fileformat.CURRENT_VERSION == 30
     with analyses():
         old = fileformat.from_bytes((DATA / "format_v25.ogrsb").read_bytes(), UNIT_KEYS)
         assert old.converted_from == 25 and old.project.section("water").ponded.enters_joints is False
-        current = (DATA / "format_v29.ogrsb").read_bytes()
+        current = (DATA / "format_v30.ogrsb").read_bytes()
         assert fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
         assert fileformat.to_bytes(old.project, old.results, "0.0.0", "0.0.0") == current
 

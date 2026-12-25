@@ -129,10 +129,10 @@ def test_rf1_it_moves_the_result():
 
 def test_rf6_a_file_of_version_28_opens_as_it_was_with_its_results():
     data = ROOT / "tests" / "data"
-    assert fileformat.CURRENT_VERSION == 29
+    assert fileformat.CURRENT_VERSION == 30
     with analyses():
         old = fileformat.from_bytes((data / "format_v28.ogrsb").read_bytes(), UNIT_KEYS)
-        current = (data / "format_v29.ogrsb").read_bytes()
+        current = (data / "format_v30.ogrsb").read_bytes()
         assert old.converted_from == 28
         assert fileformat.to_bytes(old.project, old.results, "0.0.0", "0.0.0") == current
         assert old.project.section("slope").crack_statistics == CrackStatistics()

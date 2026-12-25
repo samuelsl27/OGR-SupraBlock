@@ -111,7 +111,7 @@ Not released yet: these notes grow with each change until the release.
 - **The Excel file of a chart has the chart** (review R02-25), drawn by the
   spreadsheet from the cells of the table: the histogram, the scatter and
   cumulative plots, the bench design and the sensitivity analysis.
-- The project file goes to version 29. Older projects open with the ponded water
+- The project file goes to version 30. Older projects open with the ponded water
   out of the joints and the parameters as random variables, and keep their
   results.
 
@@ -169,10 +169,21 @@ Not released yet: these notes grow with each change until the release.
 - The charts of occurrence by backbreak cell say how many of the blocks generated
   give no valid block at each angle, and can start with them at a backbreak of 0
   (`zero_cell` in the API and the MCP server; review R02-24).
+- Bench chart *Cumulative Mean Volume of Failed Blocks*, for the wedge and the
+  planar failure: at each bench face angle, the sum of the mean volumes of the
+  angles of the series up to it. A note says that it depends on the interval
+  between angles (`cumulative_mean_volume` in the API and the MCP server; review
+  R02-28).
+- **Drawing options** (review R02-28), kept with the project. In the stereonet,
+  the shape and the size of the poles and of the intersections. In the contours,
+  the palettes Turbo, Magma, Plasma, Cividis and Batlow, the bands by their size
+  and a table of colours of one's own. In the 3D view, *Wireframe*, also in its
+  menu, and the *Width of the edges*. *Show edges* chosen in the menu of the view
+  is now kept too. The projects of before are drawn as they were.
 
 ## Under the hood
 
-- OGR-CoreBlock v0.1.29 (from v0.1.19) and OGR-GUI v0.2.8: the dialogs that keep
+- OGR-CoreBlock v0.1.30 (from v0.1.19) and OGR-GUI v0.2.11: the dialogs that keep
   their size, the colour scheme of the theme, the faces of a block drawn in
   front of the slope and the OpenGL test of the Windows program now come from
   the shared libraries, and this program's own copies are gone.
@@ -288,7 +299,7 @@ Not released yet: these notes grow with each change until the release.
 - **El Excel de una gráfica lleva la gráfica** (revisión R02-25), dibujada por la
   hoja de cálculo con las celdas de la tabla: el histograma, la dispersión, la
   acumulada, el diseño de banco y la sensibilidad.
-- El archivo de proyecto pasa a la versión 29. Los proyectos anteriores se abren
+- El archivo de proyecto pasa a la versión 30. Los proyectos anteriores se abren
   con el agua encharcada fuera de las juntas y los parámetros como variables
   aleatorias, y conservan sus resultados.
 
@@ -352,6 +363,13 @@ Not released yet: these notes grow with each change until the release.
   cuña y la plana: en cada ángulo de cara, la suma de los volúmenes medios de los
   ángulos de la serie hasta él. Una nota avisa de que depende del intervalo entre
   ángulos (`cumulative_mean_volume` en la API y el servidor MCP; revisión R02-28).
+- **Opciones de dibujo** (revisión R02-28), que se guardan con el proyecto. En la
+  estereográfica, la forma y el tamaño de los polos y de las intersecciones. En
+  los contornos, las paletas Turbo, Magma, Plasma, Cividis y Batlow, las bandas
+  por su tamaño y una tabla de colores propia. En la vista 3D, *Alámbrico*,
+  también en su menú, y el *Grosor de las aristas*. *Mostrar las aristas*,
+  elegido en el menú de la vista, ahora también se guarda. Los proyectos
+  anteriores se dibujan como hasta ahora.
 - **Tope de 100 en las estadísticas del FS** (revisión R02-09). La media, la
   desviación, el máximo y los índices de fiabilidad de la cuña y la plana cuentan
   como 100 los factores mayores y los infinitos, como el programa de referencia:
@@ -365,7 +383,7 @@ Not released yet: these notes grow with each change until the release.
 
 ### Por dentro
 
-- OGR-CoreBlock v0.1.29 (antes v0.1.19) y OGR-GUI v0.2.8: los diálogos que no
+- OGR-CoreBlock v0.1.30 (antes v0.1.19) y OGR-GUI v0.2.11: los diálogos que no
   cambian de tamaño, el esquema de color del tema, las caras de un bloque
   dibujadas delante del talud y la prueba de OpenGL del programa de Windows
   vienen ahora de las bibliotecas comunes, y las copias propias de este

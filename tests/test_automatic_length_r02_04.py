@@ -100,7 +100,7 @@ def test_a_file_of_version_21_opens_with_25_m_and_the_sample_of_the_current_vers
     from ogr_suprablock.core.project import fileformat
 
     data = ROOT / "tests" / "data"
-    assert fileformat.CURRENT_VERSION == 29
+    assert fileformat.CURRENT_VERSION == 30
     document = json.loads((data / "format_v21.ogrsb").read_text(encoding="utf-8"))
     document["units"] = "imperial_tons"
     document["model"]["slope"]["face"]["use_default_length"] = True
@@ -108,7 +108,7 @@ def test_a_file_of_version_21_opens_with_25_m_and_the_sample_of_the_current_vers
         old = fileformat.from_document(document, UNIT_KEYS)
         assert old.converted_from == 21 and old.project.section("slope").automatic_length == 25.0
         twenty_one = fileformat.from_bytes((data / "format_v21.ogrsb").read_bytes(), UNIT_KEYS)
-        current = (data / "format_v29.ogrsb").read_bytes()
+        current = (data / "format_v30.ogrsb").read_bytes()
         assert fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
         assert fileformat.to_bytes(twenty_one.project, twenty_one.results, "0.0.0", "0.0.0") == current
 

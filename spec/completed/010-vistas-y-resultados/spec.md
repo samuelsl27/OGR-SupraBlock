@@ -27,6 +27,9 @@
 > con el proyecto (RF-10).
 > **Cambiada por R02-17 (2026-12-24)**: el puntero sobre un bulón dice su malla o bulón suelto, su propiedad y su
 > longitud, y un doble clic en él abre sus datos en lugar de la pestaña de la rotura (RF-3).
+> **Cambiada por R02-28 (2026-12-25)**: la vista 3D tiene el modo alámbrico y el grosor de las aristas (RF-23; formato 30),
+> y lo que se elige en su menú se guarda. Con OGR-CoreBlock `v0.1.30`, la estereográfica deja elegir la forma y el tamaño de
+> polos e intersecciones, y los contornos, cinco paletas más, el tamaño de intervalo y una tabla propia (sin cambio de formato).
 
 ## Dependencias
 
@@ -142,7 +145,7 @@ Estereográfica:
 Barra de estado, datos al pasar y opciones:
 
 - **RF-22** (ubicuo): EL SISTEMA mostrará en la barra de estado el FS mínimo de cada rotura con su icono, el bloque visto, el filtro aplicado y, al pasar sobre una vista, el dato del elemento bajo el cursor (bloque de la vista 3D; coordenadas x, z de la sección 2D, en el marco de la 007; plano o polo de la estereográfica), con el modo de datos «Data Tips: None / Minimum / Maximum» / «Datos: ninguno / mínimos / completos» (OGR-GUI).
-- **RF-23** (evento): CUANDO el usuario elija «Display Options…» / «Opciones de visualización…», EL SISTEMA abrirá un diálogo con: decimales por magnitud (los de OGR-CoreBlock 012: coordenadas 2, FS 3, gráficas 4, el resto 2), que usan también la tabla, el detalle y la barra de estado; colores (talud, plano de rotura, bloque, superficie freática, agua encharcada, cargas, fuerzas de agua, sísmica y externa, gunita, fila vista, modos del vuelco y planos de la estereográfica por rotura); vista 3D (opacidad del talud, aristas, agua encharcada, superficie freática, contornos de agua, talud en la vista del vuelco); vista 2D (fuerzas de agua, sísmica y externas, motora y normal, escala, cotas, relleno de agua, línea de empuje y su grosor); el modo de los datos al pasar; con «Defaults…» / «Por defecto…» que guarda o restaura los del usuario (decisión 4). Cada opción mueve el dibujo o el número que nombra (regla 7).
+- **RF-23** (evento): CUANDO el usuario elija «Display Options…» / «Opciones de visualización…», EL SISTEMA abrirá un diálogo con: decimales por magnitud (los de OGR-CoreBlock 012: coordenadas 2, FS 3, gráficas 4, el resto 2), que usan también la tabla, el detalle y la barra de estado; colores (talud, plano de rotura, bloque, superficie freática, agua encharcada, cargas, fuerzas de agua, sísmica y externa, gunita, fila vista, modos del vuelco y planos de la estereográfica por rotura); vista 3D (opacidad del talud, aristas, modo alámbrico y grosor de las aristas (R02-28), agua encharcada, superficie freática, contornos de agua, talud en la vista del vuelco); vista 2D (fuerzas de agua, sísmica y externas, motora y normal, escala, cotas, relleno de agua, línea de empuje y su grosor); el modo de los datos al pasar; con «Defaults…» / «Por defecto…» que guarda o restaura los del usuario (decisión 4). Cada opción mueve el dibujo o el número que nombra (regla 7).
 - **RF-24** (evento): CUANDO el usuario elija «Copy to Clipboard» / «Copiar al portapapeles», EL SISTEMA copiará la vista activa como imagen (en «Todos los análisis», las vistas a la vez; en una pestaña, su 3D y su 2D; la estereográfica).
 
 Recibido de las specs 006–009:
@@ -217,7 +220,7 @@ menú, Barra de estado, leyenda, gráfico (color nunca solo, «…» legible, no
 - Animaciones de la rotura.
 - Ventanas flotantes en varios monitores.
 - El «filtro de selección» de la referencia (sin documentar; decisión 10).
-- Mostrar u ocultar el cubo y los ejes (B10: siempre visibles) y el modo alámbrico.
+- Mostrar u ocultar el cubo y los ejes (B10: siempre visibles). *(El modo alámbrico, que estaba aquí, lo pidió la propietaria el 2026-12-25: R02-28.)*
 - La forma de los diagramas de fuerza a lo largo de cada bulón: los bulones se colorean por su modo de fallo (decisión 11). *(Hecho por R02-11, 2026-12-23: el diagrama se dibuja sobre el bulón, que toma el color de su propiedad.)*
 
 ## Criterios de finalización
