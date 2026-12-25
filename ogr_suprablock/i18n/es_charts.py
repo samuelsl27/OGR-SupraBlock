@@ -173,6 +173,10 @@ ES: dict[str, str] = {
     "Points: {count}": "Puntos: {count}",
     "Hollow marker: fewer than {count} valid blocks in the cell":
         "Marcador hueco: menos de {count} bloques válidos en la celda",
+    # R02-28, RF-4
+    "Cumulative mean volume of failed blocks ({unit})": "Volumen medio acumulado de los bloques que fallan ({unit})",
+    "Sum of the mean volumes of the angles up to each one: it depends on the interval between angles":
+        "Suma de los volúmenes medios de los ángulos hasta cada uno: depende del intervalo entre ángulos",
     # R02-24, RF-4
     "Blocks generated without a valid block: {angles}": "Bloques generados sin bloque válido: {angles}",
     "{angle}°: {count} of {generated} ({percent} %)": "{angle}°: {count} de {generated} ({percent} %)",
@@ -204,6 +208,7 @@ ES: dict[str, str] = {
     "Total Probability of Sliding": "Probabilidad total de deslizamiento",
     "Normalized Frequency of Failed Blocks": "Frecuencia normalizada de bloques que fallan",
     "Mean Volume of Failed Blocks": "Volumen medio de los bloques que fallan",
+    "Cumulative Mean Volume of Failed Blocks": "Volumen medio acumulado de los bloques que fallan",
     "Minimum Bench Width": "Anchura mínima de berma",
     "Cell Probability of Occurrence": "Probabilidad de ocurrencia de la celda",
     "Cell Cumulative Probability of Occurrence": "Probabilidad de ocurrencia acumulada de la celda",

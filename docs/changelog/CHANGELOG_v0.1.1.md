@@ -348,6 +348,10 @@ Not released yet: these notes grow with each change until the release.
 - Las gráficas de ocurrencia por celda de retroceso dicen cuántos de los bloques
   generados no dan un bloque válido en cada ángulo, y pueden empezar con ellos en
   el retroceso 0 (`zero_cell` en la API y el servidor MCP; revisión R02-24).
+- Gráfica del banco *Volumen medio acumulado de los bloques que fallan*, en la
+  cuña y la plana: en cada ángulo de cara, la suma de los volúmenes medios de los
+  ángulos de la serie hasta él. Una nota avisa de que depende del intervalo entre
+  ángulos (`cumulative_mean_volume` en la API y el servidor MCP; revisión R02-28).
 - **Tope de 100 en las estadísticas del FS** (revisión R02-09). La media, la
   desviación, el máximo y los índices de fiabilidad de la cuña y la plana cuentan
   como 100 los factores mayores y los infinitos, como el programa de referencia:

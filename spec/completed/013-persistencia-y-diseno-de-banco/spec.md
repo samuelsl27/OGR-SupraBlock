@@ -8,7 +8,8 @@
 > cambiar el largo, y el diálogo y el informe dicen qué se mide (RF-22 y RF-23; decisiones 6 y 8). **Cambiada por
 > R01-25 (2026-12-16)**: la longitud automática es de 25 m y no por metro, así que con ella la junta 1 también se mide
 > por la mayor dimensión de su plano; con la longitud de traza, en la sección. **R02-24 (2026-12-24)**: las gráficas de
-> ocurrencia por celda dicen los bloques generados sin bloque válido (spec 014); las tablas no cambian.
+> ocurrencia por celda dicen los bloques generados sin bloque válido (spec 014); las tablas no cambian. **R02-28 (2026-12-25)**: el volumen
+> medio acumulado ya tiene definición y se dibuja (decisión 18; spec 014, RF-15).
 
 ## Dependencias
 
@@ -186,7 +187,7 @@ Lista de OGR-GUI que aplica: Diálogo, Acción y entrada de menú, Proceso largo
 - Persistencia en determinista (el escalado de la spec 015 es la herramienta determinista).
 - Redes de fracturas discretas (DFN) y análisis de la corta entera.
 - Diseño económico (coste de limpieza frente a ángulo).
-- El «volumen medio acumulado» de la referencia (decisión 18) y el tamaño mínimo de bloque (no existe en las specs
+- El tamaño mínimo de bloque (no existe en las specs
   004–005; los casos (b) y (c) lo aplican en el test).
 - Las gráficas del banco (spec 014).
 
@@ -274,8 +275,11 @@ cinco dudas del borrador se cierran con la documentación (1, 6, 13, 14) o con l
 17. **Ángulo recomendado (RF-13).** El borrador decía «para elegir el ángulo más empinado que deja bermas suficientes»
     sin pedirlo; la teoría lo define (Langford et al. 2014; Carvalho 2002: la frecuencia normalizada con el 20 % de
     roturas admitido, 1 − umbral). Se dan los dos ángulos; elegir es del usuario.
-18. **Sin «volumen medio acumulado».** La referencia lo grafica sin definirlo en ninguna parte de su ayuda ni de su
-    teoría; no se inventa (fuera de alcance).
+18. **«Volumen medio acumulado» (cambiada por R02-28, 2026-12-25).** La referencia lo grafica sin definirlo en su ayuda ni
+    en su teoría, y por eso quedó fuera. Leída su gráfica del tutorial 6 ángulo a ángulo, es la suma, en orden, de los
+    volúmenes medios de los bloques que fallan en los ángulos de la serie hasta cada uno. Depende del intervalo entre
+    ángulos, y la gráfica lo dice. Un ángulo en que no falla ningún bloque no suma nada: decisión propia, sin caso
+    externo. Se saca de la columna del volumen medio: ni los resultados guardados ni las tablas cambian.
 19. **Dónde vive (RF-21).** La persistencia y el banco son datos del modelo (sección `bench`, formato 13); solo entran
     en la huella del modelo en probabilístico. Los resultados del banco van en el resultado probabilístico de cada
     rotura (`bench`), con los recuentos por ángulo y celda (no las filas de cada bloque, que crecerían decenas de MB).

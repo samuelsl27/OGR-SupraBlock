@@ -139,6 +139,18 @@ def finish(angles: list[dict], design: Design) -> dict:
             "normalized_angle": crossing}
 
 
+def running_sum(means: Sequence[float | None]) -> list[float]:
+    """The cumulative mean volume of the failed blocks (R02-28, RF-4): at each angle of the series, in ascending order,
+    the sum of the mean volumes of the angles up to it. Defined by the chart of the program of reference, checked angle
+    by angle; an angle where no block fails (None) adds nothing."""
+
+    out, total = [], 0.0
+    for value in means:
+        total += 0.0 if value is None else float(value)
+        out.append(total)
+    return out
+
+
 def reliable(valid: int) -> bool:
     """Whether a cell has enough valid blocks for its probability of sliding (RF-16, decision 14)."""
 
