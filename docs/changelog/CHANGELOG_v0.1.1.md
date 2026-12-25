@@ -180,10 +180,13 @@ Not released yet: these notes grow with each change until the release.
   and a table of colours of one's own. In the 3D view, *Wireframe*, also in its
   menu, and the *Width of the edges*. *Show edges* chosen in the menu of the view
   is now kept too. The projects of before are drawn as they were.
+- Turning the 3D views with the mouse, the slope follows the cursor vertically too:
+  dragging down shows it more from above, dragging up more from below. It went the
+  other way round.
 
 ## Under the hood
 
-- OGR-CoreBlock v0.1.30 (from v0.1.19) and OGR-GUI v0.2.11: the dialogs that keep
+- OGR-CoreBlock v0.1.31 (from v0.1.19) and OGR-GUI v0.2.11: the dialogs that keep
   their size, the colour scheme of the theme, the faces of a block drawn in
   front of the slope and the OpenGL test of the Windows program now come from
   the shared libraries, and this program's own copies are gone.
@@ -370,6 +373,9 @@ Not released yet: these notes grow with each change until the release.
   también en su menú, y el *Grosor de las aristas*. *Mostrar las aristas*,
   elegido en el menú de la vista, ahora también se guarda. Los proyectos
   anteriores se dibujan como hasta ahora.
+- Al girar las vistas 3D con el ratón, el talud sigue al cursor también en
+  vertical: arrastrar hacia abajo lo enseña más desde arriba, y hacia arriba, más
+  desde abajo. Iba al revés.
 - **Tope de 100 en las estadísticas del FS** (revisión R02-09). La media, la
   desviación, el máximo y los índices de fiabilidad de la cuña y la plana cuentan
   como 100 los factores mayores y los infinitos, como el programa de referencia:
@@ -383,7 +389,7 @@ Not released yet: these notes grow with each change until the release.
 
 ### Por dentro
 
-- OGR-CoreBlock v0.1.30 (antes v0.1.19) y OGR-GUI v0.2.11: los diálogos que no
+- OGR-CoreBlock v0.1.31 (antes v0.1.19) y OGR-GUI v0.2.11: los diálogos que no
   cambian de tamaño, el esquema de color del tema, las caras de un bloque
   dibujadas delante del talud y la prueba de OpenGL del programa de Windows
   vienen ahora de las bibliotecas comunes, y las copias propias de este
