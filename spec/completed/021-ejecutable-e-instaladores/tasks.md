@@ -94,8 +94,13 @@ Hallazgos de la validación, resueltos:
 Suite entera sobre el commit 4c0704b (`tests/_runner.py -j 6`, núcleo `v0.1.31` instalado): **Passed: 1887 Failed: 5
 Skipped: 1**. Los cinco son tests de tiempo (arranque, servidor MCP, histograma, muestras del probabilístico y diseño de
 banco), con la CPU ocupada por otras sesiones. El arranque, alternado bajo la misma carga con el de `main` (cdb2ab2), no
-es más lento (medianas de 5,0 s y 6,5 s en cinco arranques de cada uno). **T14 sigue abierta hasta que esos cinco pasen
-con el equipo libre.**
+es más lento (medianas de 5,0 s y 6,5 s en cinco arranques de cada uno). **T14 sigue abierta hasta que los cinco pasen
+en una misma corrida, con el equipo libre.**
+
+Repetidos esa noche, uno a uno y con la CPU todavía al 60-90 %: el histograma, el probabilístico y el banco pasan; el
+servidor MCP pasa una vez de tres (2,1 a 3,7 s, límite 2 s) y el arranque ninguna de cuatro (3,2 a 3,3 s, y 14,9 s la
+primera; límite 3 s). Alternados otra vez con ocho arranques de cada uno, la ventana sale a los 2,55 s en `main` y a los
+2,65 s en la rama (medianas), con los intervalos solapados.
 
 GitHub Actions, a mano sobre la rama `release-0.1.1-packaging` (la versión todavía es 0.1.0):
 
