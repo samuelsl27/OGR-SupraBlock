@@ -27,7 +27,9 @@ Not released yet: these notes grow with each change until the release.
   not fit, reduces it together with its crack, also when the crack is farther
   from the crest than the bench width (until now, the block without crack, with
   a factor of safety up to three times higher). «Critical Tension Crack…»
-  searches those distances too. Without a crack, with an
+  searches those distances too, and all the distances at which the crack cuts
+  the planar block when the user scales it (until now it could stop short of
+  the lowest factor of safety). Without a crack, with an
   automatic bench width or with a basal joint nothing changes. A saved project
   keeps its results until it is computed again.
 
@@ -199,7 +201,9 @@ Not released yet: these notes grow with each change until the release.
   cortado y, si no cabe, lo reduce junto con su grieta, también cuando la grieta
   queda más allá de la berma (hasta ahora, el bloque sin grieta, con un factor
   de seguridad hasta tres veces mayor). «Grieta crítica…» busca
-  también en esas distancias. Sin grieta, con la berma
+  también en esas distancias, y en todas las que cortan el bloque plano cuando
+  el usuario lo escala (hasta ahora podía quedarse antes del factor de seguridad
+  más bajo). Sin grieta, con la berma
   automática o con junta basal no cambia nada. Un proyecto guardado conserva sus
   resultados hasta que se vuelve a calcular.
 
