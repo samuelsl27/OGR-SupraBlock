@@ -33,6 +33,7 @@ from ogr_suprablock.api import units as unit_systems
 from ogr_suprablock.api.ops.results import NAMES, current_data, decimals_of
 from ogr_suprablock.api.ops.sensitivity import unit_symbol
 from ogr_suprablock.api.workspace import ApiError, Workspace
+from ogr_suprablock.core.bench.aggregate import running_sum
 from ogr_suprablock.core.charts.rules import SYMBOLS, matches, read_rule
 from ogr_suprablock.core.charts.statistics import (CANDIDATES, chosen_fit, curve, empirical_cumulative, fs_view,
                                                    regression)
@@ -48,16 +49,17 @@ FAILURES = ("wedge", "planar", "toppling")
 DEFAULT_BINS = 30
 MOST_BINS = 500
 #: the charts of the bench design: against the bench face angle and against the backbreak cell (RF-15)
-ANGLE_CHARTS = ("probability_of_failure", "probability_of_sliding", "normalized", "mean_volume", "minimum_width")
+ANGLE_CHARTS = ("probability_of_failure", "probability_of_sliding", "normalized", "mean_volume",
+                "cumulative_mean_volume", "minimum_width")
 CELL_CHARTS = ("occurrence", "cumulative", "sliding", "failure")
 #: those of the blocks generated, which say how many give no valid block (R02-24, RF-4)
 OCCURRENCE_CHARTS = ("occurrence", "cumulative")
 BENCH_CHARTS = ANGLE_CHARTS + CELL_CHARTS
 #: those of the toppling (spec 013, decision 9)
 TOPPLING_CHARTS = ANGLE_CHARTS[:3]
-#: the column of each chart of the bench in the tables of ``bench_table``
+#: the column of each chart of the bench in the tables of ``bench_table`` (the cumulative mean volume, the one it adds up)
 _ANGLE_COLUMN = {"probability_of_failure": 5, "probability_of_sliding": 6, "normalized": 7, "mean_volume": 8,
-                 "minimum_width": 11}
+                 "cumulative_mean_volume": 8, "minimum_width": 11}
 _CELL_COLUMN = {"occurrence": 2, "cumulative": 3, "sliding": 5, "failure": 6}
 #: the names of the distributions (texts of the interface)
 FIT_NAMES = {"normal": "Normal", "uniform": "Uniform", "triangular": "Triangular", "beta": "Beta",
@@ -66,6 +68,7 @@ FIT_NAMES = {"normal": "Normal", "uniform": "Uniform", "triangular": "Triangular
 BENCH_NAMES = {"probability_of_failure": "Total Probability of Failure",
                "probability_of_sliding": "Total Probability of Sliding",
                "normalized": "Normalized Frequency of Failed Blocks", "mean_volume": "Mean Volume of Failed Blocks",
+               "cumulative_mean_volume": "Cumulative Mean Volume of Failed Blocks",
                "minimum_width": "Minimum Bench Width", "occurrence": "Cell Probability of Occurrence",
                "cumulative": "Cell Cumulative Probability of Occurrence", "sliding": "Cell Probability of Sliding",
                "failure": "Cell Probability of Failure"}
@@ -106,6 +109,10 @@ TEXTS = {
     "no_regression": "Regression: not defined (all the abscissae are equal)",
     "points": "Points: {count}",
     "bench_width": "Bench width",
+    # R02-28, RF-4
+    "cumulative_mean_volume": "Cumulative mean volume of failed blocks ({unit})",
+    "cumulative_mean_note": "Sum of the mean volumes of the angles up to each one: it depends on the interval between "
+                            "angles",
     "angle_curve": "{angle}°",
     "unreliable": "Hollow marker: fewer than {count} valid blocks in the cell",
     "not_formed": "Blocks generated without a valid block: {angles}",  # R02-24, RF-4
@@ -628,6 +635,10 @@ def chart_bench(workspace: Workspace, project_id: str, analysis: str, chart: str
         curves.append({"label": translate(BENCH_NAMES[chart]), "x": xs, "y": ys, "hollow": [False] * len(xs)})
         y_label = table["header"][column]
         x_label = table["header"][0]
+        if chart == "cumulative_mean_volume":  # R02-28, RF-4
+            curves[0]["y"] = running_sum(ys)
+            y_label = translate(TEXTS["cumulative_mean_volume"]).format(unit=unit_symbol(table["units"], "volume"))
+            notes.append(translate(TEXTS["cumulative_mean_note"]))
         if chart == "minimum_width":
             guide = {"label": translate(TEXTS["bench_width"]), "x": xs, "y": [float(row[1]) for row in table["values"]]}
             title = swapped = translate(TEXTS["minimum_width"]).format(threshold=f"{table['threshold']:g}",

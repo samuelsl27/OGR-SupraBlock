@@ -109,7 +109,7 @@ Histograma, dispersión y acumulada:
 
 Diseño de banco:
 
-- **RF-15** (estado): MIENTRAS haya resultados de diseño de banco de la rotura (spec 013), EL SISTEMA ofrecerá frente al ángulo de cara las gráficas de probabilidad total de rotura, probabilidad total de deslizamiento, frecuencia normalizada de bloques que fallan, volumen medio de los que fallan y anchura mínima de berma; y frente a la celda de retroexcavación, una curva por ángulo, las de probabilidad de ocurrencia, ocurrencia acumulada, probabilidad de deslizamiento y probabilidad de rotura. Los puntos sin valor («no aplicable») dejan un hueco; las celdas poco fiables (spec 013, RF-16) llevan un marcador hueco y la leyenda lo dice. En el vuelco solo están las tres primeras; las demás quedan grises diciendo por qué (spec 013, decisión 9).
+- **RF-15** (estado): MIENTRAS haya resultados de diseño de banco de la rotura (spec 013), EL SISTEMA ofrecerá frente al ángulo de cara las gráficas de probabilidad total de rotura, probabilidad total de deslizamiento, frecuencia normalizada de bloques que fallan, volumen medio de los que fallan, su acumulado (R02-28) y anchura mínima de berma; y frente a la celda de retroexcavación, una curva por ángulo, las de probabilidad de ocurrencia, ocurrencia acumulada, probabilidad de deslizamiento y probabilidad de rotura. Los puntos sin valor («no aplicable») dejan un hueco; las celdas poco fiables (spec 013, RF-16) llevan un marcador hueco y la leyenda lo dice. En el vuelco solo están las tres primeras; las demás quedan grises diciendo por qué (spec 013, decisión 9).
 - **RF-16** (ubicuo): EL SISTEMA marcará en la gráfica de anchura mínima de berma la anchura de berma de cada ángulo (una línea discontinua) y escribirá en su título el umbral de diseño usado.
 
 Sensibilidad y API:
@@ -180,7 +180,6 @@ leyenda, gráfico (color nunca solo, gráfico no modal), Texto.
 - Editar la gráfica como dibujo (anotaciones libres).
 - Abrir una hoja de cálculo externa con la gráfica copiada (la exportación escribe el fichero).
 - Guardar las gráficas abiertas y sus opciones en el proyecto (decisión 6).
-- El «volumen medio acumulado» del banco (spec 013, decisión 18).
 
 ## Criterios de finalización
 
@@ -210,8 +209,8 @@ referencia, y sus resultados por lotes del tutorial 6.
    158–161): son las columnas de su tabla de resultados. Aquí, las columnas numéricas del catálogo de la spec 010 de
    cada rotura (sin el identificador ni los textos) y las columnas muestreadas de la spec 012, con su unidad. Las de
    las specs 015 y 018 saldrán solas.
-5. **Sin «volumen medio acumulado» (RF-15).** La spec 013 lo dejó fuera (su decisión 18): la referencia lo grafica sin
-   definirlo. Las gráficas por celda dibujan todos los ángulos a la vez, una curva por ángulo (la ayuda de la
+5. **«Volumen medio acumulado» (RF-15; cambiada por R02-28, 2026-12-25).** Quedó fuera por no tener definición; ahora la
+   tiene (spec 013, decisión 18). Las gráficas por celda dibujan todos los ángulos a la vez, una curva por ángulo (la ayuda de la
    referencia, «Cell … Plot»). El vuelco solo tiene las tres primeras (spec 013, decisión 9).
 6. **Las opciones son de la gráfica abierta (RF-2).** La referencia las tiene por gráfica y no las guarda en el
    proyecto. Aquí viven en la ventana (se conservan al cambiar de idioma) y el formato de proyecto no cambia. Guardar
