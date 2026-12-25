@@ -82,6 +82,7 @@ con `ogr_coreblock.testing.header` y `ogr_coreblock.testing.rule9`.
 | `ogr_suprablock/mcp_server/` | Servidor MCP: una herramienta por operación de la API |
 | `ogr_suprablock/i18n/` | Diccionarios `es_*.py` y traductor, sin Qt |
 | `ogr_suprablock/gui/` | Ventana PySide6, diálogos y vistas |
+| `packaging/` | Ejecutable e instaladores de Windows, macOS y Linux, y su comprobación (spec 021) |
 | `tests/` | `test_<area>.py`, funciones `test_*` sin argumentos |
 | `spec/constitution/` | Misión, principios, stack, guía de interfaz y roadmap |
 | `spec/features/NNN-nombre/` | Specs en curso: `spec.md`, `plan.md`, `tasks.md`; `000-plantilla/` |

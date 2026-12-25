@@ -1,11 +1,12 @@
-# Third-party software in the OGR SupraBlock executable
+# Third-party software in the OGR SupraBlock installers
 
 OGR SupraBlock is free software under the GNU Affero General Public License,
 version 3 or later (`LICENSE.txt`). Its source code, for this version and every
 other, is at <https://github.com/samuelsl27/OGR-SupraBlock>.
 
-The executable bundles the following libraries, each under its own licence.
-Their files are in the program folder (`_internal/`); the full licence texts
+The program bundles the following libraries, each under its own licence.
+Their files are in the program folder (`_internal/` on Windows and Linux,
+`OGR SupraBlock.app/Contents/Frameworks/` on macOS); the full licence texts
 travel with most of them in their `*.dist-info` folders.
 
 ## Of the OpenGeoRock suite

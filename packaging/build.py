@@ -1,120 +1,173 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""Freeze OGR SupraBlock with PyInstaller, check it, pack it and build its Windows installers (spec 021).
+"""Freeze OGR SupraBlock with PyInstaller, check it, pack it and build its installers (spec 021).
 
-    python packaging/build.py                    # freeze, self-test, the .zip and both installers
-    python packaging/build.py --installers-only  # rebuild only the installers from the staged folder
-    python packaging/build.py --check-tag v0.1.0 # the tag names the package's version (RF-3)
+    python packaging/build.py                     # freeze, self-test and the packages of this system
+    python packaging/build.py --check-tag v0.1.0   # the tag names the package's version (RF-3)
+    python packaging/build.py --installers-only   # rebuild the installers from the staged program
 
-One folder (PyInstaller's ``onedir``, as OGR Data): Qt and PySide6 stay as replaceable shared libraries (LGPL-3). The
-check runs the executable from a temporary folder outside the source tree, without PYTHONPATH or PYTHONHOME, so it
-cannot fall back on the sources: it must say it is frozen and pass ``--self-test`` (RF-5, RF-6). Everything goes to
-``build/release/``:
+One folder per program (PyInstaller's ``onedir``): Qt and PySide6 stay as
+replaceable shared libraries (LGPL-3). The check runs the executable from a
+temporary folder outside the source tree, without PYTHONPATH or PYTHONHOME,
+so it cannot fall back on the sources: it must say it is frozen and pass
+``--self-test`` (RF-5, RF-6). Everything goes to ``build/release/`` (RF-2):
 
-* ``OGR-SupraBlock-<v>-windows-x64.zip``: a folder with ``OGR SupraBlock.exe`` (RF-4);
-* ``OGR-SupraBlock-<v>-windows-x64-setup.exe`` (Inno Setup 6) and ``OGR-SupraBlock-<v>-windows-x64.msi`` (WiX
-  Toolset 7), built from the same folder (RF-2).
+* Windows: ``OGR-SupraBlock-<v>-windows-x64.zip``, portable (a folder with
+  ``OGR SupraBlock.exe``: RF-4), ``OGR-SupraBlock-<v>-windows-x64-setup.exe``
+  (Inno Setup 6) and ``OGR-SupraBlock-<v>-windows-x64.msi`` (WiX Toolset 7);
+* macOS: ``OGR-SupraBlock-<v>-macos-arm64.pkg`` (``pkgbuild`` and ``productbuild``);
+* Linux: ``ogr-suprablock_<v>_amd64.deb`` (``dpkg-deb``) and
+  ``ogr-suprablock-<v>-1.x86_64.rpm`` (``rpmbuild``).
 
-Each one carries LICENSE, THIRD-PARTY-NOTICES.md and README.txt (RF-18). PyInstaller is the ``build`` extra of
-pyproject.toml; Inno Setup and WiX are build tools, not dependencies of the program. Windows only: the executables of
-macOS and Linux are out of the scope of spec 021.
+Each one carries LICENSE, THIRD-PARTY-NOTICES.md and README.txt with the
+program (RF-18). The tools are build tools, not dependencies of the program;
+PyInstaller is the ``build`` extra of pyproject.toml. The Windows ones as OGR
+Data's (its specs 043 to 045); macOS and Linux as OGR InfraBlock's (its spec
+016) and OGR Slip2D's (its spec 011).
 """
-
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import plistlib
 import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGING = ROOT / "packaging"
-WINDOWS = PACKAGING / "windows"
 WORK = ROOT / "build" / "freeze"
 DIST = WORK / "dist"
 RELEASE = ROOT / "build" / "release"
-TOOLS = ROOT / "build" / "tools"
 APP_NAME = "OGR SupraBlock"
-EXE_NAME = f"{APP_NAME}.exe"
-FILE_STEM = "OGR-SupraBlock"
-PLATFORM_TAG = "windows-x64"
+LINUX_NAME = "ogr-suprablock"
 REPOSITORY = "https://github.com/samuelsl27/OGR-SupraBlock"
+PUBLISHER = "Samuel Sáez López (UPCT)"
+SUMMARY = "Stability of rock slopes against planar, wedge and toppling failure"
+BUNDLE_ID = "org.opengeorock.suprablock"
+UTI = "org.opengeorock.suprablock.project"
+#: what Qt 6.12 supports (its documentation, «Qt for macOS»), above the 14.0 its wheels say (RF-21)
+MACOS_MINIMUM = "14.4"
+MIME_TYPE = "application/x-ogr-suprablock"
 ICON_DIR = ROOT / "ogr_suprablock" / "gui" / "icons" / "app"
-ICON = ICON_DIR / "ogr-suprablock.ico"
+ICNS = PACKAGING / "macos" / "ogr-suprablock.icns"
+WINDOWS = PACKAGING / "windows"
+MACOS = PACKAGING / "macos"
+LINUX = PACKAGING / "linux"
+TOOLS = ROOT / "build" / "tools"
+#: the sizes of the icon that hicolor knows (freedesktop icon theme spec)
+HICOLOR_SIZES = (16, 24, 32, 48, 64, 96, 128, 256, 512)
+#: what Qt needs from the system outside the program folder (spec 021 RF-22)
+DEB_DEPENDS = ("libegl1, libgl1, libxkbcommon-x11-0, libxcb-cursor0, libxcb-icccm4, libxcb-image0, "
+               "libxcb-keysyms1, libxcb-randr0, libxcb-render-util0, libxcb-shape0, libxcb-xinerama0, "
+               "libxcb-xkb1, libfontconfig1, libdbus-1-3, shared-mime-info, desktop-file-utils")
+#: by library name, so that Fedora and openSUSE resolve them each with their own packages
+RPM_REQUIRES = ("libEGL.so.1()(64bit)", "libGL.so.1()(64bit)", "libxkbcommon-x11.so.0()(64bit)",
+                "libxcb-cursor.so.0()(64bit)", "libxcb-icccm.so.4()(64bit)", "libxcb-image.so.0()(64bit)",
+                "libxcb-keysyms.so.1()(64bit)", "libxcb-render-util.so.0()(64bit)",
+                "libfontconfig.so.1()(64bit)", "libdbus-1.so.3()(64bit)", "shared-mime-info",
+                "desktop-file-utils")
+
+
+def _pyproject() -> dict:
+    return tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
 
 
 def version() -> str:
-    """``ogr_suprablock.__version__``, read from its file (the package takes it from there: spec 021, RF-1)."""
-
-    init = (ROOT / "ogr_suprablock" / "__init__.py").read_text(encoding="utf-8")
-    found = next((line.split("=", 1)[1].strip().strip("\"'") for line in init.splitlines()
-                  if line.startswith("__version__")), None)
+    """``ogr_suprablock.__version__``, read from its file: the package takes it from there (spec 001)."""
+    found = _module_version(ROOT / "ogr_suprablock" / "__init__.py")
     if not found:
         raise SystemExit("ogr_suprablock/__init__.py declares no __version__")
     return found
 
 
+def _system(platform: str | None = None) -> str:
+    platform = platform or sys.platform
+    return "linux" if platform.startswith("linux") else platform
+
+
+def package_data_files() -> list[tuple[Path, str]]:
+    """Every file of ``[tool.setuptools.package-data]``, with the folder it goes to inside the executable."""
+    found: dict[Path, str] = {}
+    for package, patterns in _pyproject()["tool"]["setuptools"]["package-data"].items():
+        base = ROOT / package
+        for pattern in patterns:
+            for path in sorted(base.glob(pattern)):
+                if path.is_file():
+                    found[path] = path.parent.relative_to(ROOT).as_posix()
+    return sorted(found.items())
+
+
+def exe_name(platform: str | None = None) -> str:
+    """``OGR SupraBlock`` on Windows and macOS; ``ogr-suprablock`` on Linux, where names with spaces are awkward."""
+    return LINUX_NAME if _system(platform) == "linux" else APP_NAME
+
+
+def installer_names(version_: str, platform: str | None = None) -> list[str]:
+    """The installers of one system, by RF-2's names."""
+    system = _system(platform)
+    if system == "win32":
+        stem = f"OGR-SupraBlock-{version_}-windows-x64"
+        return [f"{stem}-setup.exe", f"{stem}.msi"]
+    if system == "darwin":
+        return [f"OGR-SupraBlock-{version_}-macos-arm64.pkg"]
+    return [f"{LINUX_NAME}_{version_}_amd64.deb", f"{LINUX_NAME}-{version_}-1.x86_64.rpm"]
+
+
+def archive_name(version_: str) -> str:
+    """The portable .zip of Windows (RF-4)."""
+    return f"OGR-SupraBlock-{version_}-windows-x64.zip"
+
+
+def release_names(version_: str, platform: str | None = None) -> list[str]:
+    """Every file one system gives to the release (RF-2): its installers and, on Windows, the portable .zip."""
+    zipped = [archive_name(version_)] if _system(platform) == "win32" else []
+    return zipped + installer_names(version_, platform)
+
+
+def _module_version(path: Path) -> str | None:
+    text = path.read_text(encoding="utf-8")
+    return next((line.split("=", 1)[1].strip().strip("\"'") for line in text.splitlines()
+                 if line.startswith("__version__")), None)
+
+
 def check_tag(tag: str) -> str | None:
     """None when ``tag`` is ``v`` + the version of the package; else why not (RF-3)."""
-
     declared = version()
     if tag != f"v{declared}":
         return f"the tag {tag!r} is not v{declared}, the version of the package"
     return None
 
 
-def archive_name(version_: str) -> str:
-    return f"{FILE_STEM}-{version_}-{PLATFORM_TAG}.zip"
-
-
-def installer_names(version_: str) -> tuple[str, str]:
-    """The setup .exe and the .msi (RF-2)."""
-
-    stem = f"{FILE_STEM}-{version_}-{PLATFORM_TAG}"
-    return f"{stem}-setup.exe", f"{stem}.msi"
-
-
-def package_data_files() -> list[tuple[Path, str]]:
-    """Every file of ``[tool.setuptools.package-data]``, with the folder it goes to inside the executable."""
-
-    import tomllib
-
-    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    base = ROOT / "ogr_suprablock"
-    found: dict[Path, str] = {}
-    for pattern in pyproject["tool"]["setuptools"]["package-data"]["ogr_suprablock"]:
-        for path in sorted(base.glob(pattern)):
-            if path.is_file():
-                found[path] = path.parent.relative_to(ROOT).as_posix()
-    return sorted(found.items())
-
-
-def _require_windows() -> None:
-    if sys.platform != "win32":
-        raise SystemExit("spec 021 builds the Windows executable and installers: run it on Windows")
-
-
-# ------------------------------------------------------------------ freeze (RF-4 to RF-6)
+# ------------------------------------------------------------------ freeze
 
 
 def freeze() -> Path:
-    """Run PyInstaller; return the program folder."""
-
+    """Run PyInstaller; return the program folder (Windows, Linux) or the .app (macOS)."""
+    system = _system()
     WORK.mkdir(parents=True, exist_ok=True)
+    icon = {"win32": ICON_DIR / "ogr-suprablock.ico", "darwin": ICNS, "linux": None}[system]
+    env = {**os.environ, "OGR_SUPRABLOCK_ICON": str(icon) if icon else ""}
     subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
                     "--workpath", str(WORK / "work"), "--distpath", str(DIST),
-                    str(PACKAGING / "ogr-suprablock.spec")], cwd=ROOT, check=True)
-    return DIST / APP_NAME
+                    str(PACKAGING / "ogr-suprablock.spec")], cwd=ROOT, env=env, check=True)
+    return DIST / (f"{APP_NAME}.app" if system == "darwin" else exe_name())
+
+
+def executable(bundle: Path) -> Path:
+    system = _system()
+    if system == "darwin":
+        return bundle / "Contents" / "MacOS" / APP_NAME
+    return bundle / (f"{APP_NAME}.exe" if system == "win32" else exe_name())
 
 
 def self_test(program: Path) -> dict:
-    """Run ``--self-test`` outside the source tree and return the report; raise if it does not pass (RF-6)."""
-
+    """Run ``--self-test`` outside the source tree and return the report; raise if it does not pass."""
     env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONHOME")}
     env["QT_QPA_PLATFORM"] = "offscreen"
     with tempfile.TemporaryDirectory(prefix="ogr-suprablock-freeze-check-") as folder:
@@ -135,44 +188,66 @@ def self_test(program: Path) -> dict:
     return report
 
 
-# ------------------------------------------------------------------ pack (RF-4, RF-18)
-
-
 def _documents(folder: Path, version_: str) -> None:
-    """LICENSE, the notices of the bundled libraries and README.txt next to the program (RF-18)."""
-
+    """LICENSE, the notices of the bundled libraries and README.txt (RF-18)."""
+    folder.mkdir(parents=True, exist_ok=True)
     shutil.copy(ROOT / "LICENSE", folder / "LICENSE.txt")
     shutil.copy(PACKAGING / "THIRD-PARTY-NOTICES.md", folder / "THIRD-PARTY-NOTICES.md")
     readme = (PACKAGING / "README.txt").read_text(encoding="utf-8")
     readme = readme.replace("{version}", version_).replace("{repository}", REPOSITORY)
-    (folder / "README.txt").write_text(readme, encoding="utf-8", newline="\r\n")
+    (folder / "README.txt").write_text(readme, encoding="utf-8",
+                                       newline="\r\n" if _system() == "win32" else "\n")
 
 
-def staged_folder(version_: str) -> Path:
-    return WORK / "stage" / archive_name(version_).removesuffix(".zip")
+def staged_folder() -> Path:
+    """Where the program waits for the installers; on Windows, named as the folder inside the .zip."""
+    name = {"darwin": "app", "win32": archive_name(version()).removesuffix(".zip")}.get(_system(), "program")
+    return WORK / "stage" / name
 
 
-def pack(bundle: Path) -> Path:
-    """The portable .zip: one folder with the program and its documents."""
-
+def stage(bundle: Path) -> Path:
+    """The program as the installers take it: on Windows the folder of the portable .zip, with the documents next to
+    the executable; on macOS the .app with them in its Resources; on Linux the folder alone."""
     version_ = version()
-    stage = staged_folder(version_)
-    shutil.rmtree(stage.parent, ignore_errors=True)
-    shutil.copytree(bundle, stage, symlinks=True)
-    _documents(stage, version_)
-    RELEASE.mkdir(parents=True, exist_ok=True)
-    out = RELEASE / archive_name(version_)
-    out.unlink(missing_ok=True)
-    shutil.make_archive(str(out).removesuffix(".zip"), "zip", root_dir=stage.parent, base_dir=stage.name)
+    out = staged_folder()
+    shutil.rmtree(out.parent, ignore_errors=True)
+    out.parent.mkdir(parents=True)
+    if _system() == "darwin":
+        app = out / bundle.name
+        shutil.copytree(bundle, app, symlinks=True)
+        resources = app / "Contents" / "Resources"
+        _documents(resources, version_)
+        shutil.copy(MACOS / "uninstall.sh", resources / "uninstall.sh")
+        os.chmod(resources / "uninstall.sh", 0o755)
+        # the signature PyInstaller put (ad hoc: nobody's identity) seals the files of the app: with files
+        # added after it, macOS finds it broken, so it is made again over the app as it is installed
+        subprocess.run(["codesign", "--force", "--deep", "--sign", "-", str(app)], check=True)
+        subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
+        return out
+    shutil.copytree(bundle, out, symlinks=True)
+    if _system() == "win32":
+        _documents(out, version_)
     return out
 
 
-# ------------------------------------------------------------------ installers (RF-7 to RF-18)
+def staged() -> Path:
+    out = staged_folder()
+    if not out.is_dir():
+        raise SystemExit(f"no staged program in {out}: run packaging/build.py first")
+    return out
+
+
+def pack(program: Path) -> Path:
+    """The portable .zip of Windows: one folder with the program and its documents (RF-4, RF-18)."""
+    RELEASE.mkdir(parents=True, exist_ok=True)
+    out = RELEASE / archive_name(version())
+    out.unlink(missing_ok=True)
+    shutil.make_archive(str(out).removesuffix(".zip"), "zip", root_dir=program.parent, base_dir=program.name)
+    return out
 
 
 def require_tool(name: str, places: list[Path], how: str) -> Path:
     """The first of ``places`` that exists, else ``name`` on the PATH; stop the build saying ``how`` if neither."""
-
     for place in places:
         if place.is_file():
             return place
@@ -180,6 +255,9 @@ def require_tool(name: str, places: list[Path], how: str) -> Path:
     if found:
         return Path(found)
     raise SystemExit(f"{name} not found (looked on the PATH and in {', '.join(str(p) for p in places)}): {how}")
+
+
+# ------------------------------------------------------------------ Windows
 
 
 def _iscc() -> Path:
@@ -191,16 +269,8 @@ def _iscc() -> Path:
                         "or: winget install JRSoftware.InnoSetup)")
 
 
-def _staged(version_: str) -> Path:
-    stage = staged_folder(version_)
-    if not (stage / EXE_NAME).is_file():
-        raise SystemExit(f"no staged program in {stage}: run packaging/build.py first")
-    return stage
-
-
 def _windows_module(name: str):
     """A helper module of packaging/windows (msi_tools, branding)."""
-
     sys.path.insert(0, str(WINDOWS))
     try:
         return __import__(name)
@@ -209,20 +279,19 @@ def _windows_module(name: str):
 
 
 def wizard_images() -> dict:
-    """RF-16: the program's icon for both wizards, drawn now from the icon of spec 020."""
-
+    """The OGR SupraBlock icon for both Windows wizards, drawn now from the program icon (RF-16)."""
     return _windows_module("branding").make_images(WORK / "branding")
 
 
-def build_setup_exe(stage: Path, version_: str) -> Path:
-    """Inno Setup: the installer with the wizard (RF-7 to RF-13, RF-16, RF-18)."""
-
-    out = RELEASE / installer_names(version_)[0]
+def build_setup_exe(program: Path, version_: str) -> Path:
+    """Inno Setup: the installer with the wizard (RF-8, RF-7, RF-11, RF-12 to RF-15, RF-18)."""
+    out = RELEASE / installer_names(version_, "win32")[0]
     out.unlink(missing_ok=True)
     RELEASE.mkdir(parents=True, exist_ok=True)
     images = wizard_images()
-    subprocess.run([str(_iscc()), "/Q", f"/DAppVersion={version_}", f"/DSourceDir={stage}",
-                    f"/DOutputDir={RELEASE}", f"/DOutputName={out.stem}", f"/DIconFile={ICON}",
+    subprocess.run([str(_iscc()), "/Q", f"/DAppVersion={version_}", f"/DSourceDir={program}",
+                    f"/DOutputDir={RELEASE}", f"/DOutputName={out.stem}",
+                    f"/DIconFile={ICON_DIR / 'ogr-suprablock.ico'}",
                     "/DWizardImages=" + ",".join(str(p) for p in images["inno_side"]),
                     "/DWizardSmallImages=" + ",".join(str(p) for p in images["inno_small"]),
                     str(WINDOWS / "ogr-suprablock.iss")], check=True)
@@ -230,16 +299,15 @@ def build_setup_exe(stage: Path, version_: str) -> Path:
 
 
 WIX_VERSION = "7.0.1"  # the CLI and its UI extension must be the same version
-WIX_EULA = "wix7"  # its EULA accepted for the suite by the owner on 2026-12-07 (OGR Data, spec 044); spec 021
+WIX_EULA = "wix7"  # its EULA accepted for the suite by the owner on 2026-12-07 (OGR Data, spec 044)
 MSI_CULTURES = (("en-US", 1033), ("es-ES", 3082))  # English is the package; Spanish its transform (RF-8)
-#: the UpgradeCode of the .msi, never to change (RF-12), and the namespace of the ProductCode of each version
-UPGRADE_CODE = "4485EA44-66D4-4E47-AAA2-CD0FED77AC45"
+# A fixed namespace: the ProductCode of a version is always the same, and different for each version.
+UPGRADE_CODE = "4485EA44-66D4-4E47-AAA2-CD0FED77AC45"  # of the .msi, never to change (RF-12)
 PRODUCT_CODE_NAMESPACE = uuid.UUID(UPGRADE_CODE)
 
 
 def product_code(version_: str) -> str:
     """The ProductCode of a version: the same in both language builds, so the transform holds only texts."""
-
     return str(uuid.uuid5(PRODUCT_CODE_NAMESPACE, f"{APP_NAME} {version_}")).upper()
 
 
@@ -255,21 +323,17 @@ def license_rtf(text: str) -> str:
 
 
 def _wix() -> tuple[Path, dict]:
-    """The wix CLI and the environment to run it (a .NET from build/tools when it was installed there)."""
-
+    """The wix CLI and the environment to run it."""
     home = Path(os.environ.get("USERPROFILE", "~")).expanduser()
     wix = require_tool("wix", [TOOLS / "wix" / "wix.exe", home / ".dotnet" / "tools" / "wix.exe"],
                        f"install WiX Toolset {WIX_VERSION} (dotnet tool install --global wix --version {WIX_VERSION})")
     env = dict(os.environ)
-    if (TOOLS / "dotnet" / "dotnet.exe").is_file() and not env.get("DOTNET_ROOT"):
-        env["DOTNET_ROOT"] = str(TOOLS / "dotnet")
     env["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1"
     return wix, env
 
 
-def build_msi(stage: Path, version_: str) -> Path:
-    """WiX: the Windows Installer package, English with the Spanish transform embedded (RF-7 to RF-18)."""
-
+def build_msi(program: Path, version_: str) -> Path:
+    """WiX: the Windows Installer package, English with the Spanish transform embedded (RF-8)."""
     msi_tools = _windows_module("msi_tools")
     images = wizard_images()
     wix, env = _wix()
@@ -288,58 +352,189 @@ def build_msi(stage: Path, version_: str) -> Path:
                         "-ext", f"WixToolset.UI.wixext/{WIX_VERSION}", "-culture", culture,
                         "-loc", str(WINDOWS / f"{culture}.wxl"),
                         "-d", f"AppVersion={version_}", "-d", f"ProductCode={{{product_code(version_)}}}",
-                        "-d", f"UpgradeCode={{{UPGRADE_CODE}}}",
-                        "-d", f"Language={language}", "-d", f"SourceDir={stage}",
-                        "-d", f"IconFile={ICON}", "-d", f"LicenseRtf={rtf}",
+                        "-d", f"UpgradeCode={UPGRADE_CODE}",
+                        "-d", f"Language={language}", "-d", f"SourceDir={program}",
+                        "-d", f"IconFile={ICON_DIR / 'ogr-suprablock.ico'}", "-d", f"LicenseRtf={rtf}",
                         "-d", f"BannerBmp={images['msi_banner']}", "-d", f"DialogBmp={images['msi_dialog']}",
                         "-cabcache", str(work / "cabs"), "-pdbtype", "none",
                         str(WINDOWS / "ogr-suprablock.wxs"), "-o", str(out)], cwd=work, env=env, check=True)
-        # RF-15: WiX's perUserOrMachine scope sets MSIINSTALLPERUSER=1, so a silent install would be per-user;
-        # without it, ALLUSERS=2 installs for all users unless MSIINSTALLPERUSER=1 is given, and the wizard's scope
-        # dialog sets it when "just for you" is chosen
+        # WiX's perUserOrMachine scope sets MSIINSTALLPERUSER=1, so a silent install would be
+        # per-user; without it, ALLUSERS=2 installs for all users unless MSIINSTALLPERUSER=1 is
+        # given, and the wizard's scope dialog sets it when "just for you" is chosen (RF-15)
         msi_tools.remove_property(out, "MSIINSTALLPERUSER")
         built[culture] = out
     msi_tools.embed_language(built["en-US"], built["es-ES"], msi_tools.spanish_lcids())
-    out = RELEASE / installer_names(version_)[1]
+    out = RELEASE / installer_names(version_, "win32")[1]
     RELEASE.mkdir(parents=True, exist_ok=True)
     shutil.copy(built["en-US"], out)
     return out
 
 
-def installers(stage: Path) -> list[Path]:
-    """Both Windows installers from the staged folder of the .zip."""
+# ------------------------------------------------------------------ macOS
 
+
+def build_pkg(app_root: Path, version_: str) -> Path:
+    """The macOS Installer package: welcome, licence, destination, install (RF-21)."""
+    work = WORK / "pkg"
+    shutil.rmtree(work, ignore_errors=True)
+    (work / "resources").mkdir(parents=True)
+    # the .app never moves to wherever an older copy was found: always /Applications
+    components = work / "components.plist"
+    subprocess.run(["pkgbuild", "--analyze", "--root", str(app_root), str(components)], check=True)
+    with components.open("rb") as handle:
+        entries = plistlib.load(handle)
+    for entry in entries:
+        entry["BundleIsRelocatable"] = False
+        entry["BundleIsVersionChecked"] = False
+    with components.open("wb") as handle:
+        plistlib.dump(entries, handle)
+    component = work / "ogr-suprablock-app.pkg"
+    subprocess.run(["pkgbuild", "--root", str(app_root), "--component-plist", str(components),
+                    "--identifier", BUNDLE_ID, "--version", version_, "--install-location", "/Applications",
+                    str(component)], check=True)
+    resources = work / "resources"
+    shutil.copy(ROOT / "LICENSE", resources / "LICENSE.txt")
+    welcome = (MACOS / "welcome.html").read_text(encoding="utf-8").replace("{version}", version_)
+    (resources / "welcome.html").write_text(welcome, encoding="utf-8")
+    shutil.copy(ICON_DIR / "ogr-suprablock-256.png", resources / "background.png")
+    distribution = (MACOS / "distribution.xml").read_text(encoding="utf-8").replace("{version}", version_)
+    distribution = distribution.replace("{minimum}", MACOS_MINIMUM)
+    (work / "distribution.xml").write_text(distribution, encoding="utf-8")
+    out = RELEASE / installer_names(version_, "darwin")[0]
+    RELEASE.mkdir(parents=True, exist_ok=True)
+    out.unlink(missing_ok=True)
+    subprocess.run(["productbuild", "--distribution", str(work / "distribution.xml"),
+                    "--resources", str(resources), "--package-path", str(work), str(out)], check=True)
+    return out
+
+
+# ------------------------------------------------------------------ Linux
+
+
+def linux_tree(program: Path, version_: str) -> Path:
+    """The file tree both Linux packages install (RF-22, RF-11, RF-18)."""
+    tree = WORK / "linux-root"
+    shutil.rmtree(tree, ignore_errors=True)
+    opt = tree / "opt" / LINUX_NAME
+    shutil.copytree(program, opt, symlinks=True)
+    (tree / "usr" / "bin").mkdir(parents=True)
+    (tree / "usr" / "bin" / LINUX_NAME).symlink_to(f"/opt/{LINUX_NAME}/{LINUX_NAME}")
+    share = tree / "usr" / "share"
+    (share / "applications").mkdir(parents=True)
+    shutil.copy(LINUX / f"{BUNDLE_ID}.desktop", share / "applications" / f"{BUNDLE_ID}.desktop")
+    (share / "mime" / "packages").mkdir(parents=True)
+    shutil.copy(LINUX / f"{LINUX_NAME}.xml", share / "mime" / "packages" / f"{LINUX_NAME}.xml")
+    for size in HICOLOR_SIZES:
+        png = ICON_DIR / f"ogr-suprablock-{size}.png"
+        for kind, name in (("apps", LINUX_NAME), ("mimetypes", MIME_TYPE.replace("/", "-"))):
+            folder = share / "icons" / "hicolor" / f"{size}x{size}" / kind
+            folder.mkdir(parents=True, exist_ok=True)
+            shutil.copy(png, folder / f"{name}.png")
+    # next to the program, as on Windows, where every install keeps them: rpm flags everything
+    # under /usr/share/doc as documentation, which an install with tsflags=nodocs (minimal images,
+    # containers) leaves out, and the licence must travel with the program (RF-18). The copy in
+    # /usr/share/doc is the distributions' convention
+    _documents(opt, version_)
+    _documents(share / "doc" / LINUX_NAME, version_)
+    for path in tree.rglob("*"):
+        if path.is_symlink():
+            continue
+        if path.is_dir():
+            os.chmod(path, 0o755)
+        else:
+            executable_ = path.stat().st_mode & 0o111 and opt in path.parents
+            os.chmod(path, 0o755 if executable_ else 0o644)
+    os.chmod(opt / LINUX_NAME, 0o755)
+    return tree
+
+
+def build_deb(tree: Path, version_: str) -> Path:
+    work = WORK / "deb"
+    shutil.rmtree(work, ignore_errors=True)
+    shutil.copytree(tree, work / "root", symlinks=True)
+    control = work / "root" / "DEBIAN"
+    control.mkdir()
+    size_kb = sum(p.stat().st_size for p in tree.rglob("*") if p.is_file() and not p.is_symlink()) // 1024
+    (control / "control").write_text(
+        f"Package: {LINUX_NAME}\nVersion: {version_}\nArchitecture: amd64\nSection: science\n"
+        f"Priority: optional\nInstalled-Size: {size_kb}\nDepends: {DEB_DEPENDS}\n"
+        f"Maintainer: {PUBLISHER} <noreply@opengeorock.org>\nHomepage: {REPOSITORY}\n"
+        f"Description: {SUMMARY}\n OGR SupraBlock, of the OpenGeoRock suite: planar, wedge and toppling failure\n"
+        f" of a rock slope, computed together, with water, loads, rock support,\n"
+        f" sensitivity and probabilistic analysis and bench design. Free software\n"
+        f" under the AGPL-3.0-or-later.\n", encoding="utf-8")
+    for script in ("postinst", "postrm"):
+        shutil.copy(LINUX / script, control / script)
+        os.chmod(control / script, 0o755)
+    out = RELEASE / installer_names(version_, "linux")[0]
+    RELEASE.mkdir(parents=True, exist_ok=True)
+    out.unlink(missing_ok=True)
+    subprocess.run(["dpkg-deb", "--build", "--root-owner-group", "-Zxz", str(work / "root"), str(out)], check=True)
+    return out
+
+
+def build_rpm(tree: Path, version_: str) -> Path:
+    work = WORK / "rpm"
+    shutil.rmtree(work, ignore_errors=True)
+    for folder in ("BUILD", "RPMS", "SPECS", "SOURCES", "SRPMS", "BUILDROOT"):
+        (work / folder).mkdir(parents=True)
+    scripts = {name: (LINUX / name).read_text(encoding="utf-8").split("\n", 1)[1] for name in ("postinst", "postrm")}
+    spec = (LINUX / "ogr-suprablock.spec.in").read_text(encoding="utf-8")
+    spec = (spec.replace("@VERSION@", version_).replace("@SUMMARY@", SUMMARY).replace("@URL@", REPOSITORY)
+            .replace("@REQUIRES@", "\n".join(f"Requires: {r}" for r in RPM_REQUIRES))
+            .replace("@TREE@", str(tree)).replace("@POST@", scripts["postinst"])
+            .replace("@POSTUN@", scripts["postrm"]))
+    spec_file = work / "SPECS" / f"{LINUX_NAME}.spec"
+    spec_file.write_text(spec, encoding="utf-8")
+    subprocess.run(["rpmbuild", "-bb", "--define", f"_topdir {work}", str(spec_file)], check=True)
+    built = next((work / "RPMS" / "x86_64").glob("*.rpm"))
+    out = RELEASE / installer_names(version_, "linux")[1]
+    RELEASE.mkdir(parents=True, exist_ok=True)
+    shutil.copy(built, out)
+    return out
+
+
+# ------------------------------------------------------------------ main
+
+
+def installers(program: Path) -> list[Path]:
+    """The installers of this system, from the staged program."""
     version_ = version()
-    return [build_setup_exe(stage, version_), build_msi(stage, version_)]
+    system = _system()
+    if system == "win32":
+        return [build_setup_exe(program, version_), build_msi(program, version_)]
+    if system == "darwin":
+        return [build_pkg(program, version_)]
+    tree = linux_tree(program, version_)
+    return [build_deb(tree, version_), build_rpm(tree, version_)]
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check-tag", metavar="TAG", help="only check that TAG is v + the package version")
     parser.add_argument("--installers-only", action="store_true",
-                        help="only build the installers, from the folder staged by a previous run")
+                        help="only build the installers, from the program staged by a previous run")
     options = parser.parse_args(argv)
     if options.check_tag is not None:
         problem = check_tag(options.check_tag)
         print(problem or f"{options.check_tag}: matches the package version")
         return 1 if problem else 0
-    _require_windows()
     if options.installers_only:
-        stage = _staged(version())
-        _documents(stage, version())  # README, LICENSE and notices as they are now
-        outputs = installers(stage)
+        program, outputs = staged(), []
+        if _system() == "win32":
+            _documents(program, version())  # README, LICENSE and notices as they are now
     else:
         bundle = freeze()
-        program = bundle / EXE_NAME
-        print(f"self-test of {program}")
-        self_test(program)
-        outputs = [pack(bundle)]
-        outputs += installers(_staged(version()))
+        print(f"self-test of {executable(bundle)}")
+        self_test(executable(bundle))
+        program = stage(bundle)
+        outputs = [pack(program)] if _system() == "win32" else []
+    outputs += installers(program)
     for out in outputs:
         print(f"{out} ({out.stat().st_size / 2**20:.0f} MB)")
-    if os.environ.get("GITHUB_OUTPUT"):  # the release workflow uploads these files (RF-2)
+    if os.environ.get("GITHUB_OUTPUT"):  # the workflow uploads these files
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
-            handle.write("archive<<EOF\n" + "\n".join(str(out) for out in outputs) + "\nEOF\n")
+            handle.write("files<<EOF\n" + "\n".join(str(out) for out in outputs) + "\nEOF\n")
     return 0
 
 

@@ -1,18 +1,19 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""Install, check and uninstall the Windows installers of OGR SupraBlock (spec 021 RF-17), as OGR Data does.
+"""Install, check and uninstall the installers of OGR SupraBlock (spec 021 RF-17).
 
-    python packaging/check_installers.py --scope user      # this PC, no administrator rights needed
-    python packaging/check_installers.py --scope machine   # all users: run elevated (GitHub Actions)
+    python packaging/check_installers.py --scope user      # Windows, this PC, no administrator rights
+    python packaging/check_installers.py --scope machine   # Windows, all users: run elevated (GitHub Actions)
+    python packaging/check_installers.py                   # macOS (.pkg) or Linux (.deb, or .rpm on Fedora)
 
-For the setup .exe and the .msi of the current version in build/release (or
---exe / --msi), each in turn:
+Windows (OGR Data's checks, its spec 044), for the setup .exe and the .msi of
+the current version in build/release (or --exe / --msi), each in turn:
 
 1. installs it silently in the chosen scope (RF-7, RF-15);
 2. checks the uninstall entry (name, version, publisher), the Start menu
-   shortcut, no desktop shortcut (RF-9, RF-10), and the .ogrsb
-   association: the type's name, in the installer's language (RF-8), and
-   its command, ``"<installed exe>" "%1"`` (RF-11);
+   shortcut, no desktop shortcut (RF-9, RF-10), and the .ogrsb association: the
+   type's name, in the language Windows' interface asks for (RF-8), and its
+   command, ``"<installed exe>" "%1"`` (RF-11);
 3. runs ``--self-test`` on the installed program (RF-5);
 4. opens a project as a double click does (the shell's association) and
    waits for the program's window titled with the project (RF-11);
@@ -22,33 +23,35 @@ For the setup .exe and the .msi of the current version in build/release (or
 6. uninstalls it and checks that nothing of it is left: folder, shortcut,
    association, entry, while the program's settings stay (RF-14).
 
+macOS: ``installer -pkg`` to /Applications, the app's version, icon and
+``.ogrsb`` type (Launch Services), ``--self-test``, then its ``uninstall.sh``.
+Linux: ``apt-get install`` of the .deb (``dnf install`` of the .rpm when
+``dnf`` is there), the files of RF-22, the ``.ogrsb`` MIME type and its default
+application, ``--self-test`` without a screen, then removal.
+
 The program's settings (HKCU\\Software\\OpenGeoRock Suite\\OGR SupraBlock) are
 restored at the end to what they were: step 4 adds the project to the recent
-files. It stops if OGR SupraBlock is already installed in that scope, so it
-never touches a real installation, and if it is open (one program per user:
-the double click would go to it, spec 001 RF-14).
+files. It stops if OGR SupraBlock is already
+installed, so it never touches a real installation, and if it is open (one
+program per user: the double click would go to it, spec 001 RF-14).
 
-Run it from an ordinary shell. One inside an application container (a sandbox
-that keeps its own copy of HKCU\\Software\\Classes and %LOCALAPPDATA%) sees what
-the setup .exe it starts writes, but not what the Windows Installer service
-writes for the .msi, and the .msi checks then fail with the package right
-(found on 2026-12-20).
+On Windows, run it from an ordinary shell: one inside an application container
+(which keeps its own copy of HKCU\\Software\\Classes and %LOCALAPPDATA%) does
+not see what the Windows Installer service writes for the .msi, whose checks
+then fail with the package right (found on 2026-12-20).
 """
-
 from __future__ import annotations
 
 import argparse
-import ctypes
 import importlib.util
 import os
+import plistlib
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
 import uuid
-import winreg
-from ctypes import wintypes
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -56,7 +59,12 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(HERE / "windows"))
 
-import msi_tools  # noqa: E402
+if sys.platform == "win32":
+    import ctypes
+    import winreg
+    from ctypes import wintypes
+
+    import msi_tools  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("ogr_suprablock_build", HERE / "build.py")
 build = importlib.util.module_from_spec(_spec)
@@ -67,7 +75,7 @@ PROGID = "OGRSupraBlock.Project"
 EXTENSION = ".ogrsb"
 INNO_GUID = "{AC7F554F-C150-49EE-A37D-2B0420105F55}"  # AppGuid of packaging/windows/ogr-suprablock.iss
 UPGRADE_CODE = "{" + build.UPGRADE_CODE + "}"
-PUBLISHER = "Samuel Sáez López (UPCT)"
+PUBLISHER = build.PUBLISHER
 SETTINGS_KEY = r"Software\OpenGeoRock Suite\OGR SupraBlock"  # ogr_ui.user_prefs: QSettings(organization, program)
 UNINSTALL = r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
 FILE_TYPE_NAME = {"en": "OGR SupraBlock project", "es": "Proyecto de OGR SupraBlock"}
@@ -394,7 +402,7 @@ def check_removed(scope: str, folder: Path) -> None:
 def _derived_msi(msi: Path, folder: Path, version: str) -> Path:
     """A copy of the package as another version: a new ProductCode and PackageCode, same UpgradeCode."""
 
-    out = folder / f"{build.FILE_STEM}-{version}.msi"
+    out = folder / f"OGR-SupraBlock-{version}.msi"
     shutil.copy(msi, out)
     msi_tools.set_version(out, version)
     msi_tools.set_property(out, "ProductCode", "{" + str(uuid.uuid4()).upper() + "}")
@@ -483,16 +491,11 @@ def check_msi(msi: Path, scope: str, version: str, work: Path) -> None:
 def make_project(work: Path) -> Path:
     """A real project, computed, in a folder with spaces and an accent (spec 021, edge cases)."""
 
-    from ogr_suprablock.api.ops import call
-    from ogr_suprablock.api.workspace import Workspace
+    from ogr_suprablock.gui.selftest import save_project
 
     folder = work / "Proyectos de prueba ñ"
     folder.mkdir(exist_ok=True)
-    path = folder / f"Talud {uuid.uuid4().hex[:6]}{EXTENSION}"
-    workspace = Workspace(auto_compute=False)
-    pid = call(workspace, "project_new", compute=True)["project_id"]
-    call(workspace, "project_save", project_id=pid, path=str(path))
-    return path
+    return save_project(folder / f"Talud {uuid.uuid4().hex[:6]}{EXTENSION}")
 
 
 def program_open() -> bool:
@@ -512,20 +515,149 @@ def program_open() -> bool:
     return found
 
 
+# ------------------------------------------------------------------ macOS and Linux
+
+
+def _root(command: list[str]) -> list[str]:
+    """The command as root: sudo unless this already is root (a Fedora container)."""
+    return command if os.geteuid() == 0 else ["sudo", *command]
+
+
+def _read(path: str) -> str:
+    """A text file, or empty when it does not exist."""
+    try:
+        return Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def _out(command: list[str]) -> str:
+    return subprocess.run(command, capture_output=True, text=True).stdout.strip()
+
+
+def check_pkg(pkg: Path, version: str, work: Path) -> None:
+    print(f"\n{pkg.name}")
+    app = Path("/Applications") / f"{APP}.app"
+    if app.exists():
+        raise SystemExit(f"{app} is already there: remove it before checking")
+    run(_root(["installer", "-pkg", str(pkg), "-target", "/"]), "installer -pkg")
+    check(app.is_dir(), f"installed in {app} (RF-21)")
+    with (app / "Contents" / "Info.plist").open("rb") as handle:
+        info = plistlib.load(handle)
+    check(info.get("CFBundleShortVersionString") == version, f"its version is {version}")
+    check(info.get("CFBundleIdentifier") == build.BUNDLE_ID, f"its identifier is {build.BUNDLE_ID}")
+    icon = app / "Contents" / "Resources" / info.get("CFBundleIconFile", "?")
+    check(icon.with_suffix(".icns").is_file(), f"its icon {icon.name} (RF-16)")
+    kinds = [t for d in info.get("CFBundleDocumentTypes", []) for t in d.get("LSItemContentTypes", [])]
+    check(build.UTI in kinds, f"it opens {build.UTI} documents (RF-11)")
+    exported = info.get("UTExportedTypeDeclarations", [{}])[0]
+    check(exported.get("UTTypeTagSpecification", {}).get("public.filename-extension") == ["ogrsb"],
+          "the type is the .ogrsb extension (RF-11)")
+    check(info.get("LSMinimumSystemVersion") == build.MACOS_MINIMUM, f"it asks for macOS {build.MACOS_MINIMUM}")
+    run(["codesign", "--verify", "--deep", "--strict", str(app)], "codesign --verify")
+    check(True, "its (ad hoc) signature is whole")
+    lsregister = ("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework"
+                  "/Support/lsregister")
+    # the Finder registers an app the first time it sees it; a CI runner has no user session, so
+    # nothing has looked at /Applications yet: register it as the Finder would, and then Launch
+    # Services must accept the type the app declares (a bad declaration is dropped here)
+    run([lsregister, "-f", str(app)], "lsregister -f")
+    check(build.UTI in _out([lsregister, "-dump"]), "Launch Services knows the .ogrsb type (RF-11)")
+    for document in ("LICENSE.txt", "THIRD-PARTY-NOTICES.md", "README.txt", "uninstall.sh"):
+        check((app / "Contents" / "Resources" / document).is_file(), f"{document} in the app (RF-14, RF-18)")
+    check(build.BUNDLE_ID in _out(["pkgutil", "--pkgs"]), "the Installer has its receipt")
+    build.self_test(app / "Contents" / "MacOS" / APP)
+    check(True, "installed program passes --self-test (RF-5)")
+    run(_root([str(app / "Contents" / "Resources" / "uninstall.sh")]), "uninstall.sh")
+    check(not app.exists(), "uninstall.sh removed the app (RF-14)")
+    check(build.BUNDLE_ID not in _out(["pkgutil", "--pkgs"]), "and the Installer's receipt")
+
+
+LINUX_FILES = (
+    "/opt/ogr-suprablock/ogr-suprablock", "/usr/bin/ogr-suprablock",
+    "/usr/share/applications/org.opengeorock.suprablock.desktop", "/usr/share/mime/packages/ogr-suprablock.xml",
+    "/usr/share/icons/hicolor/256x256/apps/ogr-suprablock.png",
+    "/usr/share/icons/hicolor/48x48/mimetypes/application-x-ogr-suprablock.png",
+    "/opt/ogr-suprablock/LICENSE.txt", "/opt/ogr-suprablock/THIRD-PARTY-NOTICES.md", "/opt/ogr-suprablock/README.txt",
+)
+#: the distributions' place for them, which an rpm install with tsflags=nodocs leaves out
+LINUX_DOCS = tuple(f"/usr/share/doc/ogr-suprablock/{n}" for n in ("LICENSE.txt", "THIRD-PARTY-NOTICES.md", "README.txt"))
+
+
+def check_linux(package: Path, version: str, work: Path) -> None:
+    print(f"\n{package.name}")
+    rpm = package.suffix == ".rpm"
+    if Path("/opt/ogr-suprablock").exists():
+        raise SystemExit("/opt/ogr-suprablock is already there: remove the package before checking")
+    if rpm:
+        run(_root(["dnf", "install", "-y", str(package.resolve())]), "dnf install")
+        installed = _out(["rpm", "-q", "--qf", "%{VERSION}", "ogr-suprablock"])
+    else:
+        env_install = ["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", str(package.resolve())]
+        run(_root(env_install), "apt-get install")
+        installed = _out(["dpkg-query", "-W", "-f", "${Version}", "ogr-suprablock"])
+    check(installed == version, f"the package manager has ogr-suprablock {version} ({installed})")
+    for path in LINUX_FILES + (() if rpm else LINUX_DOCS):
+        check(Path(path).exists(), f"{path} (RF-22, RF-18)")
+    check(Path("/usr/bin/ogr-suprablock").resolve() == Path("/opt/ogr-suprablock/ogr-suprablock"),
+          "/usr/bin/ogr-suprablock runs the program in /opt")
+    # RF-11, read where every desktop reads it: the databases postinst rebuilds. xdg-mime is not
+    # used here: with no desktop environment (a CI runner, a container) it asks `file`, which
+    # names the content (JSON), not the *.ogrsb glob a file manager goes by
+    globs = _read("/usr/share/mime/globs2")
+    check(f"{build.MIME_TYPE}:*.ogrsb" in globs,
+          f"shared-mime-info knows *.ogrsb as {build.MIME_TYPE} (update-mime-database ran) (RF-11)")
+    cache = _read("/usr/share/applications/mimeinfo.cache")
+    check(f"{build.MIME_TYPE}={build.BUNDLE_ID}.desktop" in cache,
+          f"and the menu entry opens it (update-desktop-database ran) (RF-11)")
+    build.self_test(Path("/usr/bin/ogr-suprablock"))
+    check(True, "installed program passes --self-test (RF-5)")
+    if rpm:
+        run(_root(["dnf", "remove", "-y", "ogr-suprablock"]), "dnf remove")
+    else:
+        run(_root(["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "remove", "-y", "ogr-suprablock"]),
+            "apt-get remove")
+    left = [p for p in LINUX_FILES + LINUX_DOCS if Path(p).exists() or Path(p).is_symlink()]
+    check(not left, f"nothing of it left ({left[:3]}) (RF-14)")
+    check(not Path("/opt/ogr-suprablock").exists(), "/opt/ogr-suprablock removed (RF-14)")
+    check(f"{build.MIME_TYPE}:" not in _read("/usr/share/mime/globs2"),
+          "the .ogrsb type is gone from shared-mime-info (postrm ran) (RF-14)")
+
+
+# ------------------------------------------------------------------ main
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--scope", choices=("user", "machine"), required=True)
     version = build.version()
-    exe_name, msi_name = build.installer_names(version)
-    parser.add_argument("--exe", type=Path, default=build.RELEASE / exe_name)
-    parser.add_argument("--msi", type=Path, default=build.RELEASE / msi_name)
-    parser.add_argument("--only", choices=("exe", "msi"), help="check only one of the two")
+    names = build.installer_names(version)
+    if sys.platform == "win32":
+        parser.add_argument("--scope", choices=("user", "machine"), required=True)
+        parser.add_argument("--exe", type=Path, default=build.RELEASE / names[0])
+        parser.add_argument("--msi", type=Path, default=build.RELEASE / names[1])
+        parser.add_argument("--only", choices=("exe", "msi"), help="check only one of the two")
+    else:
+        parser.add_argument("--package", type=Path, help="the .pkg, .deb or .rpm (default: this system's)")
     options = parser.parse_args(argv)
+    work = Path(tempfile.mkdtemp(prefix="ogr-suprablock-installers-"))
+    if sys.platform != "win32":
+        if options.package is None:
+            pick = 1 if shutil.which("dnf") and not shutil.which("apt-get") else 0
+            options.package = build.RELEASE / names[pick if sys.platform.startswith("linux") else 0]
+        try:
+            if sys.platform == "darwin":
+                check_pkg(options.package, version, work)
+            else:
+                check_linux(options.package, version, work)
+        except CheckFailed as failure:
+            print(f"  FAIL {failure}")
+            return 1
+        print("\nall checks passed")
+        return 0
     if uninstall_entries(options.scope):
         raise SystemExit(f"{APP} is already installed for {options.scope}: uninstall it before checking")
     if program_open():
         raise SystemExit(f"{APP} is open: close it before checking (the double click would go to it)")
-    work = Path(tempfile.mkdtemp(prefix="ogr-suprablock-installers-"))
     saved_settings = snapshot(winreg.HKEY_CURRENT_USER, SETTINGS_KEY)
     if saved_settings is not None:  # a second copy, in the format reg import reads, in case of trouble
         subprocess.run(["reg", "export", rf"HKCU\{SETTINGS_KEY}", str(work / "settings-before.reg"), "/y"],

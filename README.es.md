@@ -392,7 +392,7 @@ una persona, no un programa.
 
 ## Descarga
 
-Programas listos para usar en Windows, sin instalar Python, en la
+Programas listos para usar en Windows, macOS y Linux, sin instalar Python, en la
 **[página de versiones](https://github.com/samuelsl27/OGR-SupraBlock/releases/latest)**:
 
 | Sistema | Archivo | Cómo se abre |
@@ -400,27 +400,39 @@ Programas listos para usar en Windows, sin instalar Python, en la
 | Windows 10/11 (x64) | `OGR-SupraBlock-<versión>-windows-x64-setup.exe` | Ejecútalo: el asistente pregunta *Instalar solo para mí* (sin permisos de administrador) o *para todos los usuarios* |
 | Windows 10/11 (x64) | `OGR-SupraBlock-<versión>-windows-x64.msi` | El mismo instalador para despliegues: `msiexec /i … /qn` instala para todos (`MSIINSTALLPERUSER=1`, para el usuario actual) |
 | Windows 10/11 (x64) | `OGR-SupraBlock-<versión>-windows-x64.zip` | Portátil: descomprímelo y abre `OGR SupraBlock.exe` |
+| macOS 14.4+ (Apple Silicon) | `OGR-SupraBlock-<versión>-macos-arm64.pkg` | El Instalador de macOS; la aplicación queda en Aplicaciones |
+| Debian, Ubuntu (x86_64) | `ogr-suprablock_<versión>_amd64.deb` | `sudo apt install ./ogr-suprablock_<versión>_amd64.deb` |
+| Fedora, RHEL, openSUSE (x86_64) | `ogr-suprablock-<versión>-1.x86_64.rpm` | `sudo dnf install ./ogr-suprablock-<versión>-1.x86_64.rpm` |
 
-Instalado con el `.exe` o con el `.msi` (uno de los dos, no ambos), OGR
-SupraBlock aparece en el menú Inicio, los proyectos `.ogrsb` se abren con
-doble clic y se desinstala desde *Configuración → Aplicaciones*, conservando
-tus proyectos y tus ajustes. El asistente sale en español si Windows está en
-español y en inglés en cualquier otro caso.
+La versión 0.1.0 solo tiene los tres archivos de Windows; macOS y Linux tienen
+los suyos desde la 0.1.1.
+
+Una vez instalado (en Windows con el `.exe` o con el `.msi`, no con los dos), OGR
+SupraBlock está en el menú del sistema con su icono y los proyectos `.ogrsb` se
+abren con doble clic. El asistente del `.exe` sale en español si Windows está en
+español, y el del `.msi`, si lo está el formato regional; en otro caso salen en
+inglés.
+
+Una versión nueva se instala encima de la anterior. Para desinstalar: en Windows,
+*Configuración → Aplicaciones*; en Linux, `sudo apt remove ogr-suprablock` o
+`sudo dnf remove ogr-suprablock`; en macOS,
+`sudo "/Applications/OGR SupraBlock.app/Contents/Resources/uninstall.sh"`. Tus
+proyectos y ajustes se conservan.
 
 Los programas no están firmados: la primera vez Windows SmartScreen pide
-confirmación (*Más información → Ejecutar de todas formas*). El `README.txt`
-de cada uno lo explica. La API de Python, el servidor MCP y el cálculo por
-lotes se instalan desde el código fuente (abajo); macOS y Linux, desde el
-código fuente por ahora.
+confirmación (*Más información → Ejecutar de todas formas*) y macOS puede negarse
+a abrir el paquete (*Ajustes del Sistema → Privacidad y seguridad → Abrir
+igualmente*). El `README.txt` de cada uno lo explica. La API de Python, el
+servidor MCP y el cálculo por lotes se instalan desde el código fuente (abajo).
 
 Para compilarlos: `python -m pip install -e ".[build]"` y después
 `python packaging/build.py` (congela el programa con PyInstaller, pasa su
-autocomprobación, `--self-test`, y deja el `.zip` y los dos instaladores en
-`build/release/`, con [Inno Setup 6](https://jrsoftware.org/isinfo.php) y
+autocomprobación, `--self-test`, y deja los archivos del sistema en que corre en
+`build/release/`; en Windows, con [Inno Setup 6](https://jrsoftware.org/isinfo.php) y
 [WiX Toolset 7.0.1](https://wixtoolset.org):
 `dotnet tool install --global wix --version 7.0.1`);
-`python packaging/check_installers.py --scope user` los instala, los comprueba
-y los desinstala.
+`python packaging/check_installers.py` (en Windows, con `--scope user`) los
+instala, los comprueba y los desinstala.
 
 ---
 
@@ -515,7 +527,7 @@ con 8 procesos en el PC de desarrollo.
 | `spec/` | Constitución y especificaciones; las hechas, en `spec/completed/` |
 | `docs/images/` | Las capturas de este README |
 | `docs/changelog/` | Las notas de cada versión |
-| `packaging/` | El ejecutable y los instaladores de Windows: `build.py`, `check_installers.py`, `windows/` (spec 021) |
+| `packaging/` | El ejecutable y los instaladores de Windows, macOS y Linux: `build.py`, `check_installers.py`, `windows/`, `macos/`, `linux/` (spec 021) |
 | `.github/workflows/release.yml` | La publicación, con una etiqueta `vX.Y.Z` (spec 021) |
 
 Las capas van en un solo sentido: `core → api → {gui, mcp_server}`; el núcleo

@@ -114,9 +114,32 @@ Not released yet: these notes grow with each change until the release.
 - The project file goes to version 30. Older projects open with the ponded water
   out of the joints and the parameters as random variables, and keep their
   results.
+- **Installers for macOS and Linux** (spec 021), besides those of Windows. The
+  program goes to the applications of the system with its icon, and `.ogrsb`
+  projects open with a double click. macOS needs 14.4 or later on Apple Silicon.
+
+  | System | File |
+  |---|---|
+  | Windows 10/11 (x64) | `OGR-SupraBlock-0.1.1-windows-x64-setup.exe`, the usual one |
+  | Windows 10/11 (x64) | `OGR-SupraBlock-0.1.1-windows-x64.msi`, for deployments |
+  | Windows 10/11 (x64) | `OGR-SupraBlock-0.1.1-windows-x64.zip`, portable |
+  | macOS 14.4+ (Apple Silicon) | `OGR-SupraBlock-0.1.1-macos-arm64.pkg` |
+  | Debian, Ubuntu (x86_64) | `ogr-suprablock_0.1.1_amd64.deb` |
+  | Fedora, RHEL, openSUSE (x86_64) | `ogr-suprablock-0.1.1-1.x86_64.rpm` |
+
+  They are not signed: the first time, Windows SmartScreen asks for confirmation
+  (*More info → Run anyway*) and macOS may refuse to open the package (System
+  Settings → Privacy & Security → *Open Anyway*). On Windows, install over 0.1.0;
+  your projects and settings stay.
+- **A complete «About OGR SupraBlock»** (Help menu, spec 001): the versions of the
+  program, of OGR-CoreBlock and of OGR-GUI, the licence, the author, the
+  university and the site of the suite, as in the other programs of the suite.
+  The site opens in the browser only when you click its link.
 
 ## Small improvements
 
+- **The `.exe` installer opens with a welcome page** with the icon of the program,
+  and uninstalling it leaves nothing of the `.ogrsb` file type in the registry.
 - **The editors write enough decimals in MPa, tonnes, tons/ft² and ksf**: five
   in MPa («0.02417», before «0.02»), three in tonnes. In kPa and psf nothing
   changes, nor do the decimals chosen in the display options.
@@ -305,9 +328,34 @@ Not released yet: these notes grow with each change until the release.
 - El archivo de proyecto pasa a la versión 30. Los proyectos anteriores se abren
   con el agua encharcada fuera de las juntas y los parámetros como variables
   aleatorias, y conservan sus resultados.
+- **Instaladores para macOS y Linux** (spec 021), además de los de Windows. El
+  programa queda entre las aplicaciones del sistema con su icono, y los proyectos
+  `.ogrsb` se abren con doble clic. En macOS hace falta la 14.4 o posterior, con
+  Apple Silicon.
+
+  | Sistema | Archivo |
+  |---|---|
+  | Windows 10/11 (x64) | `OGR-SupraBlock-0.1.1-windows-x64-setup.exe`, el habitual |
+  | Windows 10/11 (x64) | `OGR-SupraBlock-0.1.1-windows-x64.msi`, para despliegues |
+  | Windows 10/11 (x64) | `OGR-SupraBlock-0.1.1-windows-x64.zip`, portátil |
+  | macOS 14.4+ (Apple Silicon) | `OGR-SupraBlock-0.1.1-macos-arm64.pkg` |
+  | Debian, Ubuntu (x86_64) | `ogr-suprablock_0.1.1_amd64.deb` |
+  | Fedora, RHEL, openSUSE (x86_64) | `ogr-suprablock-0.1.1-1.x86_64.rpm` |
+
+  No están firmados: la primera vez, Windows SmartScreen pide confirmación (*Más
+  información → Ejecutar de todas formas*) y macOS puede negarse a abrir el paquete
+  (Ajustes del Sistema → Privacidad y seguridad → *Abrir igualmente*). En Windows,
+  instálalo encima de la 0.1.0; tus proyectos y ajustes se conservan.
+- **Un «Acerca de OGR SupraBlock» completo** (menú Ayuda, spec 001): las versiones
+  del programa, de OGR-CoreBlock y de OGR-GUI, la licencia, el autor, la
+  universidad y el sitio de la suite, como en los demás programas de la suite. El
+  sitio se abre en el navegador solo al pulsar su enlace.
 
 ### Mejoras pequeñas
 
+- **El instalador `.exe` empieza con una página de bienvenida** con el icono del
+  programa, y al desinstalarlo no queda nada del tipo de archivo `.ogrsb` en el
+  registro.
 - **Los editores escriben decimales suficientes en MPa, toneladas, tons/ft² y
   ksf**: cinco en MPa («0.02417», antes «0.02») y tres en toneladas. En kPa y
   psf no cambia nada, ni cambian los decimales elegidos en las opciones de

@@ -1,10 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-# PyInstaller spec of OGR SupraBlock (spec 021). Run it through packaging/build.py, which checks the result. One
-# folder (onedir): Qt and PySide6 stay as separate, replaceable shared libraries (LGPL-3).
+# PyInstaller spec of OGR SupraBlock (spec 021). Run it through packaging/build.py, which sets
+# OGR_SUPRABLOCK_ICON and checks the result. One folder (onedir): Qt and PySide6 stay as separate, replaceable shared
+# libraries (LGPL-3).
 # -*- mode: python -*-
 
 import importlib.util
+import os
+import sys
 from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_submodules
@@ -14,6 +17,9 @@ ogr_build = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ogr_build)
 
 ROOT = ogr_build.ROOT
+NAME = ogr_build.exe_name()
+ICON = os.environ.get("OGR_SUPRABLOCK_ICON") or None  # none on Linux: its menu entry has it
+VERSION = ogr_build.version()
 
 # Never imported by the window: the MCP server is installed with pip (spec 021, «Fuera de alcance»), the test
 # machinery and the test-only libraries, and libraries some hooks drag in.
@@ -46,6 +52,36 @@ a = Analysis(
     noarchive=False,
 )
 pyz = PYZ(a.pure)
-exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name=ogr_build.APP_NAME, console=False,
-          icon=str(ogr_build.ICON), upx=False, debug=False, strip=False)
-coll = COLLECT(exe, a.binaries, a.datas, name=ogr_build.APP_NAME, upx=False, strip=False)
+exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name=NAME, console=False, icon=ICON,
+          upx=False, debug=False, strip=False)
+coll = COLLECT(exe, a.binaries, a.datas, name=NAME, upx=False, strip=False)
+
+if sys.platform == "darwin":
+    app = BUNDLE(
+        coll,
+        name=f"{ogr_build.APP_NAME}.app",
+        icon=ICON,
+        bundle_identifier=ogr_build.BUNDLE_ID,
+        version=VERSION,
+        info_plist={
+            "CFBundleShortVersionString": VERSION,
+            "LSMinimumSystemVersion": ogr_build.MACOS_MINIMUM,
+            "NSHighResolutionCapable": True,
+            "NSHumanReadableCopyright": "© 2026 Samuel Sáez López — AGPL-3.0-or-later",
+            # spec 021 RF-11: .ogrsb opens with the program, with its icon
+            "CFBundleDocumentTypes": [{
+                "CFBundleTypeName": "OGR SupraBlock project",
+                "CFBundleTypeRole": "Editor",
+                "LSHandlerRank": "Owner",
+                "CFBundleTypeIconFile": "ogr-suprablock.icns",
+                "LSItemContentTypes": [ogr_build.UTI],
+            }],
+            "UTExportedTypeDeclarations": [{
+                "UTTypeIdentifier": ogr_build.UTI,
+                "UTTypeDescription": "OGR SupraBlock project",
+                "UTTypeConformsTo": ["public.json", "public.data"],
+                "UTTypeIconFile": "ogr-suprablock.icns",
+                "UTTypeTagSpecification": {"public.filename-extension": ["ogrsb"]},
+            }],
+        },
+    )

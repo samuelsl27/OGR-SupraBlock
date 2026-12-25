@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# RPM package of OGR SupraBlock (spec 021 RF-22). packaging/build.py fills the @...@
+# fields and runs rpmbuild -bb: the files are the tree it already staged, the
+# same as the .deb's.
+Name:           ogr-suprablock
+Version:        @VERSION@
+Release:        1
+Summary:        @SUMMARY@
+License:        AGPL-3.0-or-later
+URL:            @URL@
+BuildArch:      x86_64
+# the program folder carries its own Python and Qt: no automatic requirements
+# or provides from its libraries, no stripping, no debug package
+AutoReqProv:    no
+@REQUIRES@
+%global debug_package %{nil}
+%global __strip /bin/true
+%global __brp_strip %{nil}
+%global __brp_strip_static_archive %{nil}
+%global __brp_check_rpaths %{nil}
+%global __brp_mangle_shebangs %{nil}
+%global __brp_python_bytecompile %{nil}
+%global _build_id_links none
+
+%description
+OGR SupraBlock, of the OpenGeoRock suite: stability of rock slopes against
+planar, wedge and toppling failure, computed together, with water, loads, rock
+support, sensitivity and probabilistic analysis and bench design. Free software
+under the AGPL-3.0-or-later.
+
+%install
+mkdir -p %{buildroot}
+cp -a "@TREE@/." %{buildroot}/
+
+%post
+@POST@
+
+%postun
+@POSTUN@
+
+%files
+/opt/ogr-suprablock
+/usr/bin/ogr-suprablock
+/usr/share/applications/org.opengeorock.suprablock.desktop
+/usr/share/mime/packages/ogr-suprablock.xml
+/usr/share/icons/hicolor/*/apps/ogr-suprablock.png
+/usr/share/icons/hicolor/*/mimetypes/application-x-ogr-suprablock.png
+# rpm treats this as documentation, which tsflags=nodocs drops: the licence, the notices and the
+# README also go in /opt/ogr-suprablock, with the program (spec 021 RF-18)
+%doc /usr/share/doc/ogr-suprablock

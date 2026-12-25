@@ -377,7 +377,7 @@ by a person, not by a program.
 
 ## Download
 
-Ready-to-run programs for Windows, without installing Python, on the
+Ready-to-run programs for Windows, macOS and Linux, without installing Python, on the
 **[releases page](https://github.com/samuelsl27/OGR-SupraBlock/releases/latest)**:
 
 | System | File | How to start it |
@@ -385,26 +385,38 @@ Ready-to-run programs for Windows, without installing Python, on the
 | Windows 10/11 (x64) | `OGR-SupraBlock-<version>-windows-x64-setup.exe` | Run it: the wizard asks *Install for me only* (no administrator rights) or *for all users* |
 | Windows 10/11 (x64) | `OGR-SupraBlock-<version>-windows-x64.msi` | The same installer for deployments: `msiexec /i … /qn` installs for all users (`MSIINSTALLPERUSER=1`, for the current user) |
 | Windows 10/11 (x64) | `OGR-SupraBlock-<version>-windows-x64.zip` | Portable: unzip it and open `OGR SupraBlock.exe` |
+| macOS 14.4+ (Apple Silicon) | `OGR-SupraBlock-<version>-macos-arm64.pkg` | The macOS Installer; the app goes to Applications |
+| Debian, Ubuntu (x86_64) | `ogr-suprablock_<version>_amd64.deb` | `sudo apt install ./ogr-suprablock_<version>_amd64.deb` |
+| Fedora, RHEL, openSUSE (x86_64) | `ogr-suprablock-<version>-1.x86_64.rpm` | `sudo dnf install ./ogr-suprablock-<version>-1.x86_64.rpm` |
 
-Installed with the `.exe` or the `.msi` (one of the two, not both), OGR
-SupraBlock appears in the Start menu, `.ogrsb` projects open with a double
-click and it is uninstalled from *Settings → Apps*, keeping your projects and
-settings. The wizard is in Spanish when Windows is in Spanish and in English
-otherwise.
+Version 0.1.0 has only the three Windows files; macOS and Linux have theirs
+from 0.1.1 on.
+
+Once installed (on Windows with the `.exe` or the `.msi`, not both), OGR
+SupraBlock is in the menu of the system with its icon and `.ogrsb` projects open
+with a double click. The `.exe` wizard is in Spanish when Windows is in Spanish,
+and the `.msi` one when the regional format is; otherwise they are in English.
+
+A newer version installs over the old one. To uninstall: on Windows, *Settings →
+Apps*; on Linux, `sudo apt remove ogr-suprablock` or
+`sudo dnf remove ogr-suprablock`; on macOS,
+`sudo "/Applications/OGR SupraBlock.app/Contents/Resources/uninstall.sh"`.
+Your projects and settings stay.
 
 The programs are not signed: the first time, Windows SmartScreen asks for
-confirmation (*More info → Run anyway*). The `README.txt` of each one explains
-it. The Python API, the MCP server and the batch calculation are installed
-from the source code (below); macOS and Linux, from the source code for now.
+confirmation (*More info → Run anyway*) and macOS may refuse to open the package
+(*System Settings → Privacy & Security → Open Anyway*). The `README.txt` of each
+one explains it. The Python API, the MCP server and the batch calculation are
+installed from the source code (below).
 
 To build them: `python -m pip install -e ".[build]"` and then
 `python packaging/build.py` (it freezes the program with PyInstaller, runs its
-self-test, `--self-test`, and builds the `.zip` and both installers in
-`build/release/`, with [Inno Setup 6](https://jrsoftware.org/isinfo.php) and
+self-test, `--self-test`, and builds the files of the system it runs on in
+`build/release/`; on Windows, with [Inno Setup 6](https://jrsoftware.org/isinfo.php) and
 [WiX Toolset 7.0.1](https://wixtoolset.org):
 `dotnet tool install --global wix --version 7.0.1`);
-`python packaging/check_installers.py --scope user` installs them, checks them
-and uninstalls them.
+`python packaging/check_installers.py` (on Windows, with `--scope user`)
+installs them, checks them and uninstalls them.
 
 ---
 
@@ -496,7 +508,7 @@ minutes with 8 processes on the development PC.
 | `spec/` | Constitution and the specifications, done ones in `spec/completed/` |
 | `docs/images/` | The captures of this README |
 | `docs/changelog/` | The notes of each release |
-| `packaging/` | The Windows executable and installers: `build.py`, `check_installers.py`, `windows/` (spec 021) |
+| `packaging/` | The executable and the installers of Windows, macOS and Linux: `build.py`, `check_installers.py`, `windows/`, `macos/`, `linux/` (spec 021) |
 | `.github/workflows/release.yml` | The release, on a tag `vX.Y.Z` (spec 021) |
 
 Layers go one way: `core → api → {gui, mcp_server}`; the core imports neither

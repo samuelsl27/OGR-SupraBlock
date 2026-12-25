@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The menu entry of OGR SupraBlock on Linux (spec 021 RF-22): its name, icon and the .ogrsb type it opens.
+[Desktop Entry]
+Type=Application
+Name=OGR SupraBlock
+GenericName=Rock slope stability
+GenericName[es]=Estabilidad de taludes rocosos
+Comment=Rock slopes against planar, wedge and toppling failure, with water, loads and support
+Comment[es]=Taludes rocosos frente a rotura plana, en cuña y por vuelco, con agua, cargas y sostenimiento
+Exec=ogr-suprablock %f
+Icon=ogr-suprablock
+Terminal=false
+Categories=Science;Engineering;Education;
+Keywords=slope;rock;planar;wedge;toppling;joint;bench;bolt;geotechnical;talud;roca;cuña;vuelco;junta;berma;geotecnia;
+MimeType=application/x-ogr-suprablock;

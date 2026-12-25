@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
-"""Spec 021: the version, the self-test, the executable and the Windows installers, as declared in their sources.
+"""Spec 021: the version, the self-test, the executable and the installers of the three systems, as declared.
 
 The executable and the installers themselves are built by ``packaging/build.py`` (which runs the self-test on the
 frozen program: RF-6) and installed, checked and uninstalled by ``packaging/check_installers.py`` (RF-17), on the
-development PC and in the release workflow; these tests check what the sources declare, the self-test from the
+development PC (Windows) and in the release workflow (Windows, macOS, Ubuntu and Fedora); these tests check what the sources declare, the self-test from the
 sources, the wizard images and the language transform of the .msi.
 """
 
@@ -67,8 +67,19 @@ def test_rf3_the_tag_must_be_the_package_version():
         assert wrong in (build.check_tag(wrong) or ""), wrong
 
 
-def test_rf2_rf3_the_release_workflow_gates():
-    """RF-2, RF-3, RF-17: tag checked first; both installers checked in both scopes before the release is made."""
+def test_rf2_the_files_of_each_system():
+    build = _build()
+    assert build.release_names("0.1.1", "win32") == ["OGR-SupraBlock-0.1.1-windows-x64.zip",
+                                                     "OGR-SupraBlock-0.1.1-windows-x64-setup.exe",
+                                                     "OGR-SupraBlock-0.1.1-windows-x64.msi"]
+    assert build.release_names("0.1.1", "darwin") == ["OGR-SupraBlock-0.1.1-macos-arm64.pkg"]
+    assert build.release_names("0.1.1", "linux") == ["ogr-suprablock_0.1.1_amd64.deb",
+                                                     "ogr-suprablock-0.1.1-1.x86_64.rpm"]
+
+
+def test_rf2_rf3_rf17_rf24_rf25_the_release_workflow_gates():
+    """The tag is checked first; every installer is checked on its system before the release is made, with the six
+    files; Linux is frozen on an old glibc; a run by hand publishes nothing."""
 
     text = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
     assert text.startswith("# SPDX-License-Identifier: AGPL-3.0-or-later\n# Copyright (C) 2026")
@@ -76,9 +87,15 @@ def test_rf2_rf3_the_release_workflow_gates():
     assert "packaging/build.py --check-tag" in text
     assert "check_installers.py --scope machine" in text and "check_installers.py --scope user" in text
     jobs = text.split("\njobs:\n", 1)[1]
-    assert jobs.index("needs: check") < jobs.index("needs: windows")
-    assert "if: github.ref_type == 'tag'" in jobs.split("  release:", 1)[1]  # a run by hand publishes nothing
-    assert "CHANGELOG_${TAG}.md" in text
+    assert "_amd64.deb" in text and ".x86_64.rpm" in text and "runner.os == 'macOS'" in text
+    assert "os: [windows-latest, macos-15, ubuntu-22.04]" in jobs
+    assert "${{ steps.build.outputs.files }}" in jobs  # what build.py writes to GITHUB_OUTPUT
+    assert '"files<<EOF' in (PACKAGING / "build.py").read_text(encoding="utf-8")
+    assert jobs.index("needs: check") < jobs.index("needs: build") < jobs.index("needs: [build, check-rpm]")
+    release = jobs.split("  release:", 1)[1]
+    assert "if: github.ref_type == 'tag'" in release and "-eq 6" in release  # a run by hand publishes nothing
+    assert "CHANGELOG_${TAG}.md" in release
+    assert text.count("contents: write") == 1 and "contents: write" in release
 
 
 # ------------------------------------------------------------ RF-4 to RF-6: the executable and its self-test
@@ -144,14 +161,15 @@ def _pool_threshold() -> int:
 
 def test_rf4_rf6_the_executable_takes_the_package_data_the_hidden_modules_and_starts_its_processes():
     build = _build()
-    assert build.APP_NAME == "OGR SupraBlock" and build.EXE_NAME == "OGR SupraBlock.exe"
+    assert build.APP_NAME == "OGR SupraBlock" and build.exe_name("linux") == "ogr-suprablock"
+    assert build.exe_name("win32") == build.exe_name("darwin") == "OGR SupraBlock"
     assert build.archive_name("0.1.0") == "OGR-SupraBlock-0.1.0-windows-x64.zip"
     data = {path.name for path, _ in build.package_data_files()}
     assert {"ogr-suprablock.ico", "ogr-suprablock.svg", "ogr-suprablock-16.png", "ogr-suprablock-512.png"} <= data
     assert "wedge_priest.ogrsb" in data  # the example models (R02-22, RF-6)
     spec = (PACKAGING / "ogr-suprablock.spec").read_text(encoding="utf-8")
     assert "collect_submodules" in spec and '"ogr_coreblock"' in spec  # ogr_coreblock.ui.view3d, imported by name
-    assert "icon=str(ogr_build.ICON)" in spec and "console=False" in spec
+    assert "icon=ICON" in spec and "console=False" in spec
     launcher = (PACKAGING / "launcher.py").read_text(encoding="utf-8")
     assert launcher.index("multiprocessing.freeze_support()") < launcher.index("main()")
     # the self-test option is taken before the single instance: it never goes to an open program
@@ -255,7 +273,8 @@ def test_rf11_rf14_inno_links_ogrsb_to_the_program_and_removes_it():
     assert all(r.startswith("Root: HKA;") for r in registry)
     by_key = {r.split('Subkey: "', 1)[1].split('"', 1)[0]: r for r in registry}
     assert 'ValueData: "{#ProgId}"' in by_key[r"Software\Classes\.ogrsb"]
-    assert "uninsdeletevalue" in by_key[r"Software\Classes\.ogrsb"]
+    for key in (r"Software\Classes\.ogrsb", r"Software\Classes\.ogrsb\OpenWithProgids"):
+        assert "uninsdeletevalue uninsdeletekeyifempty" in by_key[key], key  # nothing of it left
     assert "uninsdeletekey" in by_key[r"Software\Classes\{#ProgId}"]
     assert r'"""{app}\{#ExeName}"" ""%1"""' in by_key[r"Software\Classes\{#ProgId}\shell\open\command"]
     assert _setup()["ChangesAssociations"] == "yes"
@@ -303,9 +322,11 @@ def test_rf12_rf13_msi_a_fixed_upgrade_code_a_product_code_per_version_no_downgr
     assert upgrade.get("DowngradeErrorMessage") == "!(loc.NewerInstalled)" and upgrade.get("IgnoreLanguage") == "yes"
     build = _build()
     assert build.UPGRADE_CODE == "4485EA44-66D4-4E47-AAA2-CD0FED77AC45"
-    assert build.product_code("0.1.0") == build.product_code("0.1.0") != build.product_code("0.1.1")
-    # never the code of another program of the suite (OGR Data's), nor the Inno AppId
-    assert build.UPGRADE_CODE not in ("748F8AF0-FAAE-4D4E-9B35-E2F8817169C4", "AC7F554F-C150-49EE-A37D-2B0420105F55")
+    # the code the .msi of 0.1.0 was released with: with another, an update would not find what it replaces
+    assert build.product_code("0.1.0") == "96DD3760-40B5-5F27-B567-8DED6DBBAD01" != build.product_code("0.1.1")
+    # never the code of another program of the suite (OGR Data's, OGR InfraBlock's), nor the Inno AppId
+    assert build.UPGRADE_CODE not in ("748F8AF0-FAAE-4D4E-9B35-E2F8817169C4", "B108D512-A920-4AB8-B6D7-E2B83B3A399F",
+                                      "AC7F554F-C150-49EE-A37D-2B0420105F55")
 
 
 def test_rf9_rf10_rf11_rf14_rf18_msi_shortcuts_association_and_licence():
@@ -412,6 +433,7 @@ def test_rf16_the_wizard_images_come_from_the_icon_at_their_sizes():
 
 def test_rf16_both_installers_use_the_images():
     iss = _setup()
+    assert iss["DisableWelcomePage"] == "no"  # the first page shows the large image
     assert iss["WizardImageFile"] == "{#WizardImages}" and iss["WizardSmallImageFile"] == "{#WizardSmallImages}"
     assert iss["SetupIconFile"] == "{#IconFile}"
     variables = {v.get("Id"): v.get("Value") for v in _package().findall(f"{_WXS}WixVariable")}
@@ -464,8 +486,112 @@ def test_rf20_the_child_of_the_program_says_what_the_core_says_here():
 
 
 def test_rf19_both_readmes_say_what_to_download():
-    for name in ("README.md", "README.es.md"):
+    build = _build()
+    for name, version in (("README.md", "<version>"), ("README.es.md", "<versión>")):
         text = (ROOT / name).read_text(encoding="utf-8")
-        assert "-windows-x64-setup.exe" in text and "-windows-x64.msi" in text and "-windows-x64.zip" in text, name
-        assert "SmartScreen" in text, name
-        assert "https://github.com/samuelsl27/OGR-SupraBlock/releases" in text, name
+        for system in ("win32", "darwin", "linux"):
+            for file in build.release_names(version, system):
+                assert f"`{file}`" in text, (name, file)
+        assert "SmartScreen" in text and "https://github.com/samuelsl27/OGR-SupraBlock/releases" in text, name
+        assert "Contents/Resources/uninstall.sh" in text and "apt remove ogr-suprablock" in text, name
+
+
+def test_rf19_rf21_the_documents_ask_for_the_least_macos_of_the_package():
+    build = _build()
+    for name in ("README.md", "README.es.md"):
+        assert f"macOS {build.MACOS_MINIMUM}+" in (ROOT / name).read_text(encoding="utf-8"), name
+    assert (PACKAGING / "README.txt").read_text(encoding="utf-8").count(f"macOS {build.MACOS_MINIMUM} ") == 2
+    assert float(build.MACOS_MINIMUM) >= 14.4  # what Qt 6.12 supports (its documentation, «Qt for macOS»)
+
+
+# ------------------------------------------------------------ RF-21 to RF-23: macOS and Linux
+
+
+def test_rf14_rf21_the_macos_installer_shows_the_icon_the_licence_and_what_it_installs():
+    macos = PACKAGING / "macos"
+    root = ET.parse(macos / "distribution.xml").getroot()
+    assert root.find("background").get("file") == "background.png" and root.find("license").get("file") == "LICENSE.txt"
+    assert root.find("welcome").get("file") == "welcome.html"
+    assert root.find("volume-check/allowed-os-versions/os-version").get("min") == "{minimum}"
+    build = _build()
+    assert {p.get("id") for p in root.iter("pkg-ref")} == {build.BUNDLE_ID} == {"org.opengeorock.suprablock"}
+    assert (macos / "ogr-suprablock.icns").read_bytes()[:4] == b"icns"
+    uninstall = (macos / "uninstall.sh").read_text(encoding="utf-8")
+    assert build.BUNDLE_ID in uninstall and 'rm -rf "$APP"' in uninstall
+    assert 'APP="/Applications/OGR SupraBlock.app"' in uninstall
+
+
+def test_rf11_rf21_the_app_of_macos_declares_the_ogrsb_type():
+    spec = (PACKAGING / "ogr-suprablock.spec").read_text(encoding="utf-8")
+    assert '"public.filename-extension": ["ogrsb"]' in spec and '"LSItemContentTypes": [ogr_build.UTI]' in spec
+    assert '"LSMinimumSystemVersion": ogr_build.MACOS_MINIMUM' in spec
+    assert spec.count('"ogr-suprablock.icns"') == 2  # the icon of the type, in both declarations
+
+
+def test_rf11_rf22_the_linux_packages_have_the_menu_entry_the_icons_and_the_type():
+    build, linux = _build(), PACKAGING / "linux"
+    desktop = (linux / f"{build.BUNDLE_ID}.desktop").read_text(encoding="utf-8")
+    for line in ("Name=OGR SupraBlock", "Exec=ogr-suprablock %f", "Icon=ogr-suprablock",
+                 f"MimeType={build.MIME_TYPE};"):
+        assert line in desktop.splitlines(), line
+    assert all(f"{key}[es]=" in desktop for key in ("GenericName", "Comment"))
+    mime = ET.parse(linux / "ogr-suprablock.xml").getroot()
+    space = "{http://www.freedesktop.org/standards/shared-mime-info}"
+    kind = mime.find(f"{space}mime-type")
+    assert kind.get("type") == build.MIME_TYPE and kind.find(f"{space}glob").get("pattern") == "*.ogrsb"
+    for size in build.HICOLOR_SIZES:
+        assert (build.ICON_DIR / f"ogr-suprablock-{size}.png").is_file(), size
+
+
+def test_the_scripts_of_macos_and_linux_keep_their_line_endings_and_are_ours():
+    """A CRLF in a shell script breaks it on the user's system; and nothing of OGR InfraBlock, whose packaging this
+    one follows, may stay: with its identifiers one program would replace the other."""
+
+    for folder in ("macos", "linux", "windows"):
+        for path in sorted((PACKAGING / folder).iterdir()):
+            if path.is_file() and path.suffix != ".icns":
+                data = path.read_bytes()
+                assert folder == "windows" or b"\r" not in data, path.name
+                for foreign in (b"infrablock", b"ogrib", b"41ac819b", b"b108d512", b"tunnel", "túnel".encode()):
+                    assert foreign not in data.lower(), (path.name, foreign)
+
+
+def test_rf23_a_file_from_the_finder_opens_and_the_untouched_start_window_closes():
+    """macOS hands the file over with a ``QFileOpenEvent``: it opens in its window, and the empty project the program
+    started with goes away only if nobody has touched it."""
+
+    from PySide6.QtCore import QEvent
+
+    from _gui import folder, program
+    from ogr_suprablock.gui.file_open import FileOpenFilter
+    from ogr_suprablock.gui.selftest import save_project
+
+    class Event:
+        def __init__(self, path):
+            self.path = path
+
+        def type(self):
+            return QEvent.Type.FileOpen
+
+        def file(self):
+            return str(self.path)
+
+    with folder() as where:
+        path = save_project(where / "Talud ñ.ogrsb")
+        for touched in (False, True):
+            with program() as app:
+                start = app.new_project()
+                opener = FileOpenFilter(app, start)
+                try:
+                    if touched:
+                        start.run("slope_geometry_set", compute=False, tension_crack={"exists": True})
+                        assert start.document.modified
+                    assert opener.eventFilter(app.qapp, Event(path)) is True
+                    names = [w.project_name() for w in app.windows()]
+                    assert path.name in names and (start in app.windows()) is touched, (touched, names)
+                    assert opener.eventFilter(app.qapp, QEvent(QEvent.Type.User)) is False
+                finally:
+                    app.qapp.removeEventFilter(opener)
+                    opener.deleteLater()
+    main = (ROOT / "ogr_suprablock" / "__main__.py").read_text(encoding="utf-8")
+    assert "FileOpenFilter(app, start)" in main

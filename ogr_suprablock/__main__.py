@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
 """``python -m ogr_suprablock [files…]``: open the program (spec 001, RF-5, RF-13, RF-14, RF-33), with the channel of
 the MCP server (spec 017, RF-8), its own taskbar identity on Windows (spec 020, RF-4) and the self-test of an
-executable (spec 021, RF-5).
+executable (spec 021, RF-5). On macOS the files come from the Finder as an event, not as arguments (RF-23).
 
 With the program already open for this user, the files (or a new project, with none) go to it and
 this process ends (RF-14). Otherwise: the language and the theme of the last session, then the files
@@ -81,8 +81,10 @@ def main(argv: list[str] | None = None) -> int:
         except OSError:
             bridge = None  # the program works without it: the MCP server acts on its own projects
     shown = app.open_paths(files) if files else []
-    if not shown:
-        app.new_project()
+    start = None if shown else app.new_project()
+    from ogr_suprablock.gui.file_open import FileOpenFilter
+
+    opener = FileOpenFilter(app, start)  # noqa: F841 - spec 021, RF-23: a double click in the Finder of macOS
     if quit_after_show:
         qapp.processEvents()
         print(f"shown after {time.perf_counter() - STARTED:.3f} s", flush=True)
