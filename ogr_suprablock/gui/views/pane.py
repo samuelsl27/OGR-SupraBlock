@@ -33,6 +33,7 @@ class AnalysisPane(QFrame):
     bolt_opened = Signal(str)  # R02-17, RF-3: the pattern or spot bolt of a bolt double-clicked («pattern:1»)
     status = Signal(str)
     chosen = Signal(str)  # the key of a block clicked in the view
+    look_chosen = Signal(dict)  # R02-28: what the user chose in the menu of the view, as the options «view3d» name it
 
     def __init__(self, analysis: str, parent=None) -> None:
         super().__init__(parent)
@@ -80,6 +81,10 @@ class AnalysisPane(QFrame):
         self.view.status_text.connect(self.status)
         self.view.selection_changed.connect(self.chosen)
         self.view.canvas.installEventFilter(self)
+        # R02-28, RF-3: the orders of the view the project keeps too; ``triggered`` is only what the user chooses
+        for action, option in (("wireframe", "wireframe"), ("show_edges", "edges")):
+            self.view.actions()[action].triggered.connect(
+                lambda checked=False, name=option: self.look_chosen.emit({name: bool(checked)}))
         # R01-09, RF-4: the first picture and each calculation frame the whole slope (set before any data: setting it
         # moves no camera, the next framing uses it)
         self.view.set_options(replace(self.view.options(), frame=SLOPE))
@@ -130,8 +135,20 @@ class AnalysisPane(QFrame):
             self.view.set_options(replace(self.view.options(), opacity=opacity))
 
     def set_edges(self, shown: bool) -> None:
-        if self.view is not None and self.view.options().show_edges != shown:
-            self.view.set_options(replace(self.view.options(), show_edges=shown))
+        self._look(show_edges=shown)
+
+    def set_look(self, view3d) -> None:
+        """The edges, the wireframe and the width of the edges of the options «view3d» (R02-28, RF-3)."""
+
+        self._look(show_edges=bool(view3d["edges"]), wireframe=bool(view3d["wireframe"]),
+                   edge_width=float(view3d["edge_width"]))
+
+    def _look(self, **changes) -> None:
+        if self.view is None:
+            return
+        options = replace(self.view.options(), **changes)
+        if options != self.view.options():
+            self.view.set_options(options)
 
     # ------------------------------------------------------------ what the view frames (R01-09)
 

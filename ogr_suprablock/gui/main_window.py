@@ -1570,6 +1570,8 @@ class MainWindow(QMainWindow):
         dry = is_dry(project)
         for key in ("water_contours", "contour_options"):
             gate(actions[key], not dry, tr("The model is dry"))
+        if not dry and display["view3d"]["wireframe"]:  # R02-28: as OGR-CoreBlock does with its own «Show contours»
+            gate(actions["water_contours"], False, tr("The wireframe has no faces to show the contours on"))
         actions["water_contours"].setChecked(bool(display["view3d"]["water_contours"]))
         for mode in ("none", "min", "max"):
             actions[f"data_tips_{mode}"].setChecked(display["data_tips"] == mode)

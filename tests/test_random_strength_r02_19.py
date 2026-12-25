@@ -105,12 +105,12 @@ def test_rf1_the_property_is_read_and_written_and_checked():
 
 
 def test_rf5_a_file_of_version_26_opens_with_the_parameters_and_its_results():
-    assert fileformat.CURRENT_VERSION == 29
+    assert fileformat.CURRENT_VERSION == 30
     with analyses():
         old = fileformat.from_bytes((DATA / "format_v26.ogrsb").read_bytes(), UNIT_KEYS)
         assert old.converted_from == 26
         assert all(p.random == "parameters" for p in old.project.section("joints").properties)
-        current = (DATA / "format_v29.ogrsb").read_bytes()
+        current = (DATA / "format_v30.ogrsb").read_bytes()
         assert fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
         assert fileformat.to_bytes(old.project, old.results, "0.0.0", "0.0.0") == current
 

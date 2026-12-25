@@ -39,7 +39,10 @@ COLOURS: dict[str, str] = {
 }
 #: the rest of the options: group → field → (default, kind, low, high)
 OPTIONS: dict[str, dict[str, tuple]] = {
+    # R02-28, RF-3: the wireframe and the width of the edges (px), with the names, limits and defaults of
+    # ``View3DOptions`` of OGR-CoreBlock (a test checks they are the same)
     "view3d": {"slope_opacity": (0.3, "number", 0.0, 1.0), "edges": (True, "bool"),
+               "wireframe": (False, "bool"), "edge_width": (1.5, "number", 1.0, 10.0),
                "ponded_water": (True, "bool"), "phreatic_surface": (True, "bool"),
                "water_contours": (False, "bool"), "toppling_slope": (False, "bool")},
     "view2d": {"water_forces": (True, "bool"), "seismic_force": (True, "bool"), "external_forces": (True, "bool"),

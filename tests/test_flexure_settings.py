@@ -154,7 +154,7 @@ def test_a_version_15_file_opens_as_block_toppling_and_says_so():
     from ogr_suprablock.core.views.model import COLOURS
 
     data = Path(__file__).resolve().parent / "data"
-    assert fileformat.CURRENT_VERSION == 29
+    assert fileformat.CURRENT_VERSION == 30
     with analyses():
         for version in range(1, 16):
             loaded = fileformat.from_bytes((data / f"format_v{version}.ogrsb").read_bytes(), UNIT_KEYS)
@@ -170,7 +170,7 @@ def test_a_version_15_file_opens_as_block_toppling_and_says_so():
             assert colours["toppling_flexural"] == COLOURS["toppling_flexural"] == "#a9a9a9", version
             assert colours["toppling_shearing"] == "#606060", version
         fifteen = fileformat.from_bytes((data / "format_v15.ogrsb").read_bytes(), UNIT_KEYS)
-        current = (data / "format_v29.ogrsb").read_bytes()
+        current = (data / "format_v30.ogrsb").read_bytes()
         assert fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
         assert fileformat.to_bytes(fifteen.project, fifteen.results, "0.0.0", "0.0.0") == current
         # its unit weight and its ratio of the sliding block are kept

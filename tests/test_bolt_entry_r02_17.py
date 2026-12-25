@@ -114,10 +114,10 @@ def _distribution():
 
 def test_rf1d_a_file_of_version_27_opens_in_metres_with_its_results():
     data = ROOT / "tests" / "data"
-    assert fileformat.CURRENT_VERSION == 29
+    assert fileformat.CURRENT_VERSION == 30
     with analyses():
         old = fileformat.from_bytes((data / "format_v27.ogrsb").read_bytes(), UNIT_KEYS)
-        current = (data / "format_v29.ogrsb").read_bytes()
+        current = (data / "format_v30.ogrsb").read_bytes()
         assert old.converted_from == 27
         assert fileformat.to_bytes(old.project, old.results, "0.0.0", "0.0.0") == current
         properties = old.project.section("support").bolt_properties

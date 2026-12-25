@@ -46,7 +46,8 @@ COLOUR_NAMES = {"slope": "Slope", "plane": "Failure plane", "block": "Block", "p
                 "stereo_face": "Stereonet: slope face", "stereo_upper_face": "Stereonet: upper face",
                 "stereo_wedge": "Stereonet: wedge joints", "stereo_planar": "Stereonet: planar joints",
                 "stereo_toppling": "Stereonet: toppling joints"}
-OPTION_NAMES = {"slope_opacity": "Slope opacity", "edges": "Show edges", "ponded_water": "Show ponded water",
+OPTION_NAMES = {"slope_opacity": "Slope opacity", "edges": "Show edges", "wireframe": "Wireframe",
+                "edge_width": "Width of the edges", "ponded_water": "Show ponded water",
                 "phreatic_surface": "Show phreatic surface", "water_contours": "Show water contours",
                 "toppling_slope": "Show the slope in the toppling view", "water_forces": "Water forces",
                 "seismic_force": "Seismic force", "external_forces": "External forces (loads and bolts)",
@@ -158,6 +159,7 @@ class DisplayEditor(QWidget):
                     form.addRow(tr(OPTION_NAMES[name]), widget)
                 self.options[(group, name)] = widget
             self.tabs.addTab(page, title)
+        self.options[("view3d", "wireframe")].toggled.connect(self._gate_wireframe)
         page = QWidget()
         form = QFormLayout(page)
         self.data_tips = QComboBox()
@@ -214,11 +216,22 @@ class DisplayEditor(QWidget):
             else:
                 widget.setValue(float(value))
             widget.blockSignals(False)
+        self._gate_wireframe(self.options[("view3d", "wireframe")].isChecked())
         self.data_tips.setCurrentIndex(max(0, self.data_tips.findData(display["data_tips"])))
         self.kinematic.setChecked(bool(display["stereonet"]["kinematic_limits"]))
         self.percent.setChecked(bool(display.get("results", {}).get("probability_percent", False)))
         self.diagrams.setChecked(bool(display.get("results", {}).get("force_diagrams", False)))
         self.changed.emit()
+
+    def _gate_wireframe(self, on: bool) -> None:
+        """R02-28: in wireframe the edges are always drawn and there are no faces to colour: their options keep their
+        value, in grey and with the reason (B6)."""
+
+        for name, reason in (("edges", tr("The wireframe always shows the edges")),
+                             ("water_contours", tr("The wireframe has no faces to show the contours on"))):
+            widget = self.options[("view3d", name)]
+            widget.setEnabled(not on)
+            widget.setToolTip(reason if on else "")
 
     def _factory(self) -> None:
         self.show_values(default_display())

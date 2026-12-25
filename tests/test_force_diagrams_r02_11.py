@@ -160,10 +160,10 @@ def test_a_file_of_version_22_opens_without_the_diagrams():
     from ogr_suprablock.core.project.fingerprint import model_fingerprint
 
     data = ROOT / "tests" / "data"
-    assert fileformat.CURRENT_VERSION == 29
+    assert fileformat.CURRENT_VERSION == 30
     with analyses():
         old = fileformat.from_bytes((data / "format_v22.ogrsb").read_bytes(), UNIT_KEYS)
-        current = (data / "format_v29.ogrsb").read_bytes()
+        current = (data / "format_v30.ogrsb").read_bytes()
         assert old.converted_from == 22 and fileformat.from_bytes(current, UNIT_KEYS).converted_from is None
         assert old.project.section("views").display["results"]["force_diagrams"] is False
         assert fileformat.to_bytes(old.project, old.results, "0.0.0", "0.0.0") == current

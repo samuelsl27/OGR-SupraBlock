@@ -314,6 +314,12 @@ class ViewsController(QObject):
         pane.opened.connect(self.open_or_back)
         pane.bolt_opened.connect(self.window.edit_bolt)  # R02-17, RF-3
         pane.status.connect(self._view_status)
+        pane.look_chosen.connect(self._view3d_look)
+
+    def _view3d_look(self, chosen: dict) -> None:
+        """R02-28, RF-3: what the menu of a 3D view changes is kept in the project, and the other views follow it."""
+
+        self.window.run_views("display_options_set", display={"view3d": chosen})
 
     def _message(self, analysis: str) -> str:
         """Why a failure draws no block (RF-8, RF-15)."""
@@ -443,7 +449,7 @@ class ViewsController(QObject):
                                else None) if p is not None]
         for pane in targets:
             pane.set_data(data3d, title, footer, message)
-            pane.set_edges(bool(views.display["view3d"]["edges"]))
+            pane.set_look(views.display["view3d"])
         if tab is None:
             return
         if not update_tab:

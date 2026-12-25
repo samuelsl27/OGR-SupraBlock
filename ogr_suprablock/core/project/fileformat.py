@@ -81,8 +81,8 @@ SUFFIX = ".ogrsb"
 #: 26: R02-10 adds whether the ponded water enters the joints; 27: R02-19 adds the random shear strength of each joint
 #: property; 28: R02-17 adds the bonded length of a bolt property as a percentage of the bolt;
 #: 29: R02-25 adds the Fisher distribution of the tension crack, the pictures, the colour and the font of the report and
-#: the header and footer of a printed view)
-CURRENT_VERSION = 29
+#: the header and footer of a printed view; 30: R02-28 adds the wireframe and the width of the edges of the 3D view)
+CURRENT_VERSION = 30
 
 
 def _version_1_to_2(document: dict) -> dict:
@@ -542,6 +542,19 @@ def _version_28_to_29(document: dict) -> dict:
     return document
 
 
+def _version_29_to_30(document: dict) -> dict:
+    """R02-28, RF-3 and RF-5: a file of version 29 opens with the 3D view as it was drawn: with faces, and its edges of
+    1.5 px."""
+
+    model = document.get("model")
+    views = model.get("views") if isinstance(model, dict) else None
+    display = views.get("display") if isinstance(views, dict) else None
+    if isinstance(display, dict) and isinstance(display.get("view3d"), dict):
+        view3d = {"wireframe": False, "edge_width": 1.5, **display["view3d"]}
+        document["model"] = {**model, "views": {**views, "display": {**display, "view3d": view3d}}}
+    return document
+
+
 #: version n → the step that turns a file of version n into one of version n + 1
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version_2_to_3, 3: _version_3_to_4,
                                                  4: _version_4_to_5, 5: _version_5_to_6, 6: _version_6_to_7,
@@ -555,7 +568,7 @@ MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _version_1_to_2, 2: _version
                                                  22: _version_22_to_23, 23: _version_23_to_24,
                                                  24: _version_24_to_25, 25: _version_25_to_26,
                                                  26: _version_26_to_27, 27: _version_27_to_28,
-                                                 28: _version_28_to_29}
+                                                 28: _version_28_to_29, 29: _version_29_to_30}
 
 _ENVELOPE = ("format", "format_version", "written_by", "units", "model", "results")
 _RESULT = ("model_fingerprint", "program", "ogr_coreblock", "data")
