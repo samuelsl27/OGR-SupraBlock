@@ -24,7 +24,9 @@ from ogr_suprablock.core.messages import ProjectError
 from ogr_suprablock.core.planar.critical_crack import critical_crack
 from ogr_suprablock.core.project.compute import CalculationCancelled
 from ogr_suprablock.core.project.document import Document
+from ogr_suprablock.core.modes.model import ModeFilter
 from ogr_suprablock.core.project.model import default_project
+from ogr_suprablock.core.scale.model import Limit
 from ogr_suprablock.core.sensitivity.sweep import OK, Row, block_row, evaluate, lowest, sweep
 from ogr_suprablock.core.sensitivity.variables import Block, apply
 from ogr_suprablock.core.water.model import CUSTOM_PRESSURE, CrackWater, Groundwater, Water
@@ -140,6 +142,39 @@ def test_with_a_bench_width_the_search_goes_on_to_where_the_plane_meets_the_uppe
         assert abs(found["range"][1] - 47.2386) < 1e-4 and abs(found["distance"] - expected) < 0.01
         [curve] = sweep(project, PLANE, [Row("slope.tension_crack.distance", 0.0, found["range"][1])], 100)["curves"]
         assert all(fs >= found["fs"] - 1e-6 for fs, state in zip(curve["fs"], curve["states"]) if state == OK)
+
+
+def _scaled(project, **limits):
+    scale = project.section("scale")
+    return project.with_section("scale", replace(scale, planar=scale.planar.with_limits(
+        {key: Limit(True, value) for key, value in limits.items()})))
+
+
+def test_with_the_volume_limited_the_critical_crack_is_that_of_the_closed_form():
+    """Review R02-29, RF-6: the scaling of the user comes after the crack and does not shorten the range. A dry block
+    scaled to the volume V about the crest has A ∝ s² and W ∝ s³, so FS = tan φ / tan ψp + cA / (W sin ψp) (Hoek and
+    Bray 1981, ch. 7) is lowest where A / W^(2/3) of the block not scaled is: with a vertical crack and a horizontal
+    upper face, b = H (√(1 + 3 tan ψp cot ψf) − 1) / tan ψp − H cot ψf, whatever V."""
+
+    face, plane, height = 50.0, 35.0, 60.0
+    slope = _with_crack(replace(_TUTORIAL_2, face=replace(_TUTORIAL_2.face, dip=face),
+                                upper_face=replace(_TUTORIAL_2.upper_face, dip=0.0)), 90.0, 180.0, 1.0)
+    cot_face, tan_plane = 1.0 / math.tan(math.radians(face)), math.tan(math.radians(plane))
+    expected = height * ((math.sqrt(1.0 + 3.0 * tan_plane * cot_face) - 1.0) / tan_plane - cot_face)
+    whole = critical_crack(_project(slope=slope), PLANE)["range"]
+    for volume in (1000.0, 30.0, 5.0):
+        found = critical_crack(_scaled(_project(slope=slope), volume=volume), PLANE)
+        assert found["range"] == whole
+        assert abs(found["distance"] - expected) < 1e-3, (volume, found["distance"], expected)
+
+
+def test_the_mode_filter_says_what_values_count_and_not_the_range():
+    """RF-6: with the mode of the block excluded, the range is that of the block and no value counts."""
+
+    filtered = _project().with_section("mode_filter", ModeFilter(applied=True, joint_1=False))
+    found = critical_crack(filtered, PLANE)
+    assert found["range"] == critical_crack(_project(), PLANE)["range"]
+    assert found["distance"] is None and found["reason"]["code"] == "crack.critical_none"
 
 
 def test_no_position_of_the_crack_forms_the_block():

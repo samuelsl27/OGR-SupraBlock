@@ -16,7 +16,8 @@
 > si lo que queda cabe en la berma, no se mueve la junta; si no, se reducen juntas la junta y la distancia de la grieta, en
 > la sección y desde la cresta, hasta que quepa. Antes el FS salía del lado inseguro (1,020 en vez de 0,984). Una grieta a
 > más distancia que la berma reduce el bloque igual (decisión de la propietaria, 2026-12-25; cambia ahí la R01-34), y la
-> grieta crítica (R01-35) se busca hasta el retranqueo del bloque sin berma.
+> grieta crítica (R01-35) se busca hasta el retranqueo del bloque sin berma ni, desde el 2026-12-25, el escalado del
+> usuario (spec 015): el escalado se aplica después de la grieta, que corta el bloque entero.
 
 ## Dependencias
 
