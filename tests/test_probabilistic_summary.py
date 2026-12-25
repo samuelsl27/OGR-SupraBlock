@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 012, RF-11, RF-13, RF-14, RF-17: the summary of the blocks of a probabilistic analysis (the counts and the
 statistics are OGR-CoreBlock 010's; here, which factor each block has and what is reported)."""
 

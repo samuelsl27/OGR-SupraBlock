@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 015, RF-2 to RF-6 (decisions 5, 9 and 11): the failure mode filter on the blocks of the wedge and the planar
 failure, in the deterministic and the probabilistic results, the sensitivity, the optimized support and the bench
 design."""

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 018, RF-1 to RF-4, RF-15, RF-16: the toppling model, the strength of the intact rock and the ratios of the
 point of application of shearing and flexural blocks, as data of the project, of its file and of the API; and what
 the sensitivity, probabilistic analyses and the report take of them."""

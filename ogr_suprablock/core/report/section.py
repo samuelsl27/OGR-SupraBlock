@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The ``report`` section of the project (spec 016, RF-18; plan, «Modelo de datos»)::
 
     {"sections": {"cover": true, …, "figures": true}, "comments": [{"after": "results_summary", "text": "…"}],

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spanish of the probabilistic analysis (spec 012): the messages, the settings, the distributions, the summary, the
 orders and the views."""
 

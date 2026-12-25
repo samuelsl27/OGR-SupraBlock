@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R02-17: the bonded length of a grouted dowel as a percentage of the length of each bolt (RF-1), the place of a pattern
 with a click in a 3D view (RF-2) and the data of a bolt with a double click on it (RF-3).
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The dialog of a chart of the results (spec 014, RF-1, RF-4, RF-8 to RF-12, RF-15; plan, «Un diálogo por tipo con
 `EditorDialog`»).
 

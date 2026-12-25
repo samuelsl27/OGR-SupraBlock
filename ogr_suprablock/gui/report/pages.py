@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The pages of the report: one layout for the PDF, the printing and the preview (spec 016, RF-2, RF-3, RF-8, RF-9;
 plan, «El PDF, la impresión y la vista previa salen de una sola paginación»).
 

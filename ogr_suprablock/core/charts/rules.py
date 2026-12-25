@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The rules that highlight data in a histogram or a scatter plot (spec 014, RF-4; decision 7).
 
 A rule is a variable, an operator (<, ≤, >, ≥ or a closed range) and a value, or two for the range. A datum is

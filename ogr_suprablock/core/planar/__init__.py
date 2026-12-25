@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The planar failure (spec 005): the block each joint forms on the slope (``geometry``) and its measures
 and factor of safety (``analysis``, the analysis registered in the host of the calculation).
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The Spanish of OGR SupraBlock (spec 001, RF-3, RF-33; rule 2).
 
 The key of every text is its English (``ogr_ui.i18n``: English is the reference). The dictionaries

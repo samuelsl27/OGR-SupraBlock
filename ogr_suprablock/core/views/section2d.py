@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The 2D section of the block in view (spec 010, RF-4, RF-5, RF-27; decision 5).
 
 The section is the vertical plane in the direction the slope faces, in the frame of the phreatic surface of spec 007:

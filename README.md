@@ -424,7 +424,7 @@ installs them, checks them and uninstalls them.
 
 Python **3.11 or newer** and **git**. The shared core `ogr-coreblock` is
 installed from its GitHub repository at the tag that `pyproject.toml` pins
-(today `v0.1.31`), so the install needs access to that repository.
+(today `v0.1.32`), so the install needs access to that repository.
 
 ```bash
 git clone https://github.com/samuelsl27/OGR-SupraBlock.git

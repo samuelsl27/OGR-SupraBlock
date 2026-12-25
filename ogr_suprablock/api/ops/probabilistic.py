@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The probabilistic analysis without a window (spec 012, RF-19, RF-21; plan, «API»).
 
 The settings of the statistics go with the other settings (``settings_set``) and the distributions with the operations

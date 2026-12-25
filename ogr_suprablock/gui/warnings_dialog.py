@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """«Analysis > Calculation Warnings…»: every warning of the calculation, one per line (review R01-36, RF-3).
 
 The status bar says them all when they fit and how many when they do not; here they are whole, each on its

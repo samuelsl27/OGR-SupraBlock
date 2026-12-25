@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The project summary (spec 016, RF-1, RF-2; plan, «Dos secciones nuevas»).
 
 What the help of the program of reference calls «Project Summary»: the project title, the analysis, the author, the

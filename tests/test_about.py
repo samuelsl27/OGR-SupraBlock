@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 001, RF-31 and decision 47: «About OGR SupraBlock», with the look of the one of OGR InfraBlock.
 
 No test opens a browser: ``website._open_url`` is replaced, and put back after (rule 5)."""

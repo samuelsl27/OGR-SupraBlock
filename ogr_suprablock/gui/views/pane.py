@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The 3D view of one failure in a tab (spec 010, RF-2 to RF-4, RF-7, RF-8, RF-15).
 
 The view of OGR-CoreBlock 015 with, over it, the title the program gives (the failure and its factor of safety, or why

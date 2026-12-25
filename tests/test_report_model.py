@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 016, RF-1, RF-18: the ``summary`` and ``report`` sections, their checks, the fingerprints (decision 5) and
 format version 15."""
 
@@ -38,7 +38,7 @@ def test_the_defaults_and_the_round_trip():
     options = REPORT.default()
     assert list(options.sections) == list(SECTIONS) and all(options.sections.values())
     assert (options.style, options.page_size, options.table_rows, options.language) == ("sans", "a4", 50, "")
-    summary = Summary("Cut 3", "Wedges", "S. Sáez", "UPCT", "2026-12-12T10:30:00", ("one", "", "", "", "ñ"))
+    summary = Summary("Cut 3", "Wedges", "S. Sáez", "Acme", "2026-12-12T10:30:00", ("one", "", "", "", "ñ"))
     assert SUMMARY.read(SUMMARY.write(summary), "model.summary") == summary
     report = replace(options, sections={**options.sections, "toc": False}, style="serif",
                      comments=(Comment("slope", "Checked on site"),), header="Draft", footer=False,

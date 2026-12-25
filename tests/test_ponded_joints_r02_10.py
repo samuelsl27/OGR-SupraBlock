@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R02-10: the ponded water that enters the joints of the wedge and the planar failure.
 
 The validation is external (rule 1): the tutorials on water pressure of the programs of reference for planar sliding and

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 009, non-functional requirement: a pattern of 0.5 m on the slope face of the default project (some 1500
 bolts) computes the three failures in less than the 400 ms of B2.
 

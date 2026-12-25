@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The tabs of the views (spec 010, RF-1, RF-9; decisions 1 and 8; plan, «Zona central con un QMdiArea»).
 
 «All Analyses», one tab per active failure and the closable ones (the stereonet). In tabs by default; tiled vertically

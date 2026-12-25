@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-39, RF-1 to RF-3: no dialog changes its size nor moves its buttons while its content changes.
 
 Found by hand: «Joint properties» grew 23 px on choosing «Power curve», the click on OK fell outside and what was

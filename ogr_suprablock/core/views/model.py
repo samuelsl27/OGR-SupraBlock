@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What the project keeps of its views (spec 010, RF-10, RF-13, RF-23, RF-30; decision 4): the columns shown of each
 failure, the named filters, the filter applied and the display options.
 

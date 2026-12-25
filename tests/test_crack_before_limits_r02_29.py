@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The tension crack cuts the block before the bench width limits it, and after the length (review R02-29).
 
 The numbers of the wedge and of the planar block with a bench of 25 m are those of the program of reference on the same

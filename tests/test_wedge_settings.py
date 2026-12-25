@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 004, RF-1, RF-16 to RF-19: the settings of the wedge analysis (design factor of safety, design
 standard, shape of the block), the basal joint set and version 4 of the file.
 

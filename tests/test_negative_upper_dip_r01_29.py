@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-29: an upper face written with a negative dip, as the manuals of the program of reference give it (an
 upper face that goes down away from the crest). This program writes it with its own dip direction: the dip positive
 and the dip direction turned 180°. A negative dip is still refused, saying how to write it (RF-1b) and, in «Slope

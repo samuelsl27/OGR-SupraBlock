@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The 2D section of the block in view (spec 010, RF-4, RF-5, RF-22, RF-26, RF-27; plan, «Sección 2D con QPainter»).
 
 It draws the :class:`~ogr_suprablock.core.views.section2d.Section` of the core: the rock, the block (or the toppling

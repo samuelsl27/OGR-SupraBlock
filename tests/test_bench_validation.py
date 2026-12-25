@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 013, «Validación numérica» (a) to (c): the bench design against external references (rule 1); and R01-37: the
 tutorial (b) with the persistence analysis unticked, as the program of reference computes it.
 

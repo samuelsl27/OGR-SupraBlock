@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 010, RF-16, RF-25 (decision 2): tables to CSV and to an Excel workbook written without a dependency."""
 
 from __future__ import annotations

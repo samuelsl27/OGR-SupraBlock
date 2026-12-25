@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The planar analysis: every planar block of the slope with its measures and its factor of safety, the
 critical one, and what forms none and why (spec 005, RF-1, RF-7 to RF-16; plan, «Medidas y equilibrio en
 lote», «Resultado JSON»).

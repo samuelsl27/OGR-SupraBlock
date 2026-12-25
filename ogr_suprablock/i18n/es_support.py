@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spanish of the support in the window (spec 009): the menu «Support», its four dialogs, the box of the force couple,
 the status bar and the steps of the history. The messages of the core are in ``es_messages``."""
 

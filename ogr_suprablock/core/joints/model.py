@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The joint sets, their orientations and the joint properties, their defaults and their checks (spec
 003, RF-1 to RF-3, RF-5, RF-5b, RF-8, RF-9; plan, «Una sección `joints`», «Datos propios»).
 

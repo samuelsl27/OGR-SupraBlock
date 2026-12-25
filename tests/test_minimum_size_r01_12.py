@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-12 (spec 015, RF-18 to RF-21; spec 005, RF-22): blocks of no volume that count as the others.
 
 - A minimum volume, a minimum weight or both, next to the failure mode filter: the wedges and planar blocks smaller

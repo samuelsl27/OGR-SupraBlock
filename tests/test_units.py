@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 001, RF-25: the unit system of the project moves the number written, never the value kept.
 
 External reference: the exact definitions of OGR-CoreBlock 012 (NIST SP 811, appendix B):

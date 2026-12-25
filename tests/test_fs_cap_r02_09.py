@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R02-09: the cap of the factor of safety in the statistics, and the wedges of almost no volume.
 
 The numbers are those of the program of reference (rule 1): the factors of its tutorials 5 and 6 by batch, with the

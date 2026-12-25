@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The probabilistic analysis (spec 012): the distribution of a datum, the random variables of a project, the
 calculation of the samples and their summary.
 

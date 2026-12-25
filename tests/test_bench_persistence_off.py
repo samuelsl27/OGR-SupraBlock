@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R01-37: with the bench design on and the persistence analysis off, the joints are infinite.
 
 The persistence acts only when «Persistence analysis» is ticked (RF-1): the bench design alone computes each angle

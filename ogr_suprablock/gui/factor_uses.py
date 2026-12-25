@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What each partial factor of a design standard acts on in this program (review R01-20, RF-2 and RF-3).
 
 The editors of OGR-CoreBlock show it under their table of factors and in the tooltip of each row (``factor_uses``,

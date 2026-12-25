@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The tab of a chart of the results (spec 014, RF-1 to RF-3; plan, «Una pestaña por tipo y rotura»).
 
 Its orders on a bar and in its context menu (the window's actions, RF-3), the panel of options at its left (RF-2,

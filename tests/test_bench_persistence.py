@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 013, RF-1 to RF-7, RF-17: the persistence of the joints in the geometry of the wedge and of the planar block,
 in the calculation and among the random variables.
 

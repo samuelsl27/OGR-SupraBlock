@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 008, RF-6, RF-10, RF-13, RF-14, RF-16 to RF-20: the loads on the toppling blocks, the point of application
 of a sliding block, the warning of upslope toppling and the step of nil.
 

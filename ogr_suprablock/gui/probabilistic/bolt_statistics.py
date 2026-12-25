@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """«Support > Bolt Statistics…» (review R01-31, RF-3, RF-4): the variables of the bolt properties in one table.
 
 The sister of «Joints > Joint Statistics…» (spec 012, RF-5), with its commands (copy, paste, 3σ) and its reason: one

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The 3D geometry of a project to DXF or OBJ (spec 016, RF-12; plan, «Geometría 3D»; decisions 1 and 8).
 
 The pieces are those the 3D views draw (spec 010, ``core.views.geometry``): the slope cut around the blocks, the block

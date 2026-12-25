@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The geometry of what the views draw (spec 010, RF-6, RF-7, RF-11, RF-27; decision 12).
 
 The results keep no vertices: the block in view is built again here as the calculation built it (``wedge_shape`` and

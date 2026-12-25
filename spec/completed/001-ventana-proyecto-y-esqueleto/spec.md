@@ -133,7 +133,7 @@ Esqueleto y reglas:
 
 - **RF-1** (ubicuo): EL SISTEMA tendrá `tests/_runner.py`, que correrá la suite con el runner común de OGR-CoreBlock (el mismo comportamiento que C-001, RF-8 a RF-17, RF-27 y RF-29 a RF-31: en paralelo por defecto, en serie cada 100 commits, tests de tiempos al final y solos, ventanas cerradas entre tests, ajustes aislados) y terminará con sus totales y `Failed: 0` como veredicto; con `--dev-core` lo dirá antes y después de los totales.
 - **RF-2** (ubicuo): EL SISTEMA tendrá un test que recorre todo archivo versionado (contenido de texto, nombre, ruta y metadatos de imágenes y PDF) y falla, con archivo, línea y nombre, ante el nombre de la empresa del programa de referencia, de cualquiera de sus programas o de sus extensiones de fichero, con la lista común de OGR-CoreBlock armada a partir de fragmentos y sin excepciones por línea; las palabras ordinarias de la geotecnia («dip», «slide», «sliding»…) están permitidas.
-- **RF-3** (ubicuo): EL SISTEMA tendrá tests que fallan, nombrando el archivo o el texto: si un archivo Python o YAML de la integración continua no empieza por las dos líneas de licencia de la suite (`# SPDX-License-Identifier: AGPL-3.0-or-later` y `# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena`); si un texto visible no pasa por `tr()`, no tiene su español o una clave sobra (`ogr_ui.testing.texts`); y si una acción no está en la barra de menús o está deshabilitada sin su porqué (`ogr_ui.testing.menus`).
+- **RF-3** (ubicuo): EL SISTEMA tendrá tests que fallan, nombrando el archivo o el texto: si un archivo Python o YAML de la integración continua no empieza por las dos líneas de licencia de la suite (`# SPDX-License-Identifier: AGPL-3.0-or-later` y `# Copyright (C) 2026 Samuel Sáez López`); si un texto visible no pasa por `tr()`, no tiene su español o una clave sobra (`ogr_ui.testing.texts`); y si una acción no está en la barra de menús o está deshabilitada sin su porqué (`ogr_ui.testing.menus`).
 - **RF-4** (ubicuo): EL SISTEMA separará las capas `core → api → {gui, mcp_server}`, y un test fallará, nombrando el módulo y la importación, si `core` importa Qt, VTK, `ogr_ui`, `ogr_coreblock.ui`, `ogr_coreblock.units`, `mcp` o una capa superior; si `api` importa Qt, VTK, `ogr_ui`, `ogr_coreblock.ui`, `mcp`, `gui` o `mcp_server`; o si algún módulo nombra `ogr_core` (OGR-Core).
 
 Proyecto y fichero:
@@ -468,6 +468,10 @@ A petición de la propietaria, para la 0.1.1.
 
     No lleva fecha de compilación, que el de OGR Slip2D tiene: el repositorio no guarda ninguna. OGR-GUI y OGR-CoreBlock
     no traen este diálogo, así que se escribe aquí.
+
+48. **Tampoco en la cabecera de los archivos** (RF-3; decisión de la propietaria del 2026-12-25): la línea de copyright
+    pasa a `# Copyright (C) 2026 Samuel Sáez López`, y lo mismo `AGENTS.md` y el aviso de `LICENSE`. La exige la `v0.1.32`
+    de OGR-CoreBlock, que se fija en el mismo commit.
 
 ## Consecuencias en otros documentos (2026-12-07)
 

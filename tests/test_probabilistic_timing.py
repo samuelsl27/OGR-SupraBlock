@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 012, «Rendimiento» (decision 2): 1000 samples × 3 failures of tutorial 5 in less than 10 s, with the processes
 in parallel (the pool started once before, as it stays started in the program).
 

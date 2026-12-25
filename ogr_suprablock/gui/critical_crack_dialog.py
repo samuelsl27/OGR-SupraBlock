@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What the search of the critical tension crack found (review R01-35, RF-1, RF-2, RF-4): the planar block, the distance
 from the crest and its factor of safety, or why there is no distance; and «Use This Distance», which puts it in the
 model (one step «Slope geometry» the window makes through the API).

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 012, RF-1, RF-2, RF-16, RF-18, RF-19, RF-21: the probabilistic analysis by the API: its settings, the
 distributions with the operations of their section, the variables, the summary, the model of a sample and the table."""
 

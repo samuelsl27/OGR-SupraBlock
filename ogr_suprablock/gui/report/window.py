@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """«File > Report Generator…»: the report in a window of its own (spec 016, RF-3, RF-4, RF-8 to RF-10, RF-15, RF-16,
 RF-18; plan, «La ventana del informe»).
 

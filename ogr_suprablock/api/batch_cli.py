@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """``ogr-suprablock-batch``: the batch calculation from the command line (spec 017, RF-18; decision 24).
 
     ogr-suprablock-batch slope1.ogrsb slope2.ogrsb projects/ --output results [--format xlsx|csv]

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The force diagram of a bolt as the views draw it on the model (R02-11, RF-1, RF-1b, RF-2).
 
 The available tensile force along a bolt and the failure mode that limits it at each point are those of

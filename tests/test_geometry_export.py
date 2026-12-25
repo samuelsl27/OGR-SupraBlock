@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 016, RF-12, RF-15, «Validación» (b): the 3D geometry to DXF and OBJ.
 
 The DXF is read back with an independent reader (ezdxf, the extra ``[test]``) and its corners are those of the block

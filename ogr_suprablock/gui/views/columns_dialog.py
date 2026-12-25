@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The columns of the table (spec 010, RF-10): for each failure, every column of the catalogue with a box, in the order
 shown (up and down, or by dragging), a search by name and the columns by default. Apply or OK is one step «Table
 columns» per failure changed."""

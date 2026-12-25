@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-40, RF-1, RF-2: the data only the analyses turned off use are grey in the dialogs, saying why and where
 the analysis is turned on, and keep their value; the summary of «Joints > Orientations…» does not count what they
 would try. Off screen, through the window: the dialogs are opened as it opens them (``open()``, never ``exec()``).

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The site of the suite, opened in the browser of the system (spec 001, decision 47), as OGR InfraBlock does.
 
 **Why this is not the network call AGENTS.md forbids.** The program sends nothing and fetches nothing: it hands a

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The probabilistic model of tutorial 5 of the reference program (spec 012), for the tests.
 
 From its file and its text (in `../Referencias/`, not named: rule 9): the slope of tutorial 1 (70/045, 20 m high and

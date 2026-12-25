@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 015, RF-4, RF-7 to RF-9, RF-13, RF-14, RF-17: the mode filter and the scaling by the API: read and change them
 in one step that undoes, the refusals, the current values of the block in view and the table with the blocks the
 filter excludes."""

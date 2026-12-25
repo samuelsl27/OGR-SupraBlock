@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-13 (spec 014, RF-2, RF-3, RF-12): the charts of the factor of safety are read with an extreme value.
 
 - The cumulative plot is the empirical distribution function of every value, in steps, over the blocks with a value

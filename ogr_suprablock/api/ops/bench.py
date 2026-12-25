@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The persistence analysis and the bench design without a window (spec 013, RF-6, RF-15, RF-16, RF-19, RF-20; plan,
 «API»).
 

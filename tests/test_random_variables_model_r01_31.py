@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-31, T1 to T4: the distribution of the spacing of a joint set and the parameters of a bolt property as
 variables of the sensitivity and of the probabilistic analysis; the model, the file of version 21, the fingerprints
 and the statistics a caller who does not give them keeps."""

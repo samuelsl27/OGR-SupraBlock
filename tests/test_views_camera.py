@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R01-09 in the window, off screen: the 3D views look at the face of the slope whatever its direction (RF-1), frame
 the whole slope in the first picture and after each calculation (RF-4), keep it framed when they change size (RF-2),
 and frame the slope or the block on demand (RF-3).

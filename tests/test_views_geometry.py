@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 010, RF-4 to RF-7, RF-19 to RF-21, RF-27: the geometry of the block in view, the 2D section and what the
 stereonet shows (decisions 3, 5 and 12)."""
 

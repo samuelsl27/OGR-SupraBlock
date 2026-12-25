@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 013 in the window, off screen: the orders and their grey (RF-1, RF-8, RF-19), the dialog of two tabs and its
 effect on the model (RF-2 to RF-9), the persistence kept off by a tension crack (RF-6), the note of the slope (RF-17),
 and the window of the results with its two tables and Copy (RF-11 to RF-16, RF-19), in English and Spanish."""

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 018, RF-5 to RF-11, RF-14, with the rules of R01-01: the block flexure toppling on its straight base, its
 alternate types from the toe, the needs of its blocks and columns, the factor of safety and what the result gives.
 

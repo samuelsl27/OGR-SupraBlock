@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 007, RF-6 to RF-14, RF-17: the pressure of each method at any point, the cut of a face by the points
 of the phreatic surface, and the water force on the faces of a block, against closed solutions."""
 

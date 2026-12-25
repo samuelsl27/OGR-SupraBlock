@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spanish of the failure mode filter and the scaling of the blocks (spec 015): the messages, the dialogs, the columns,
 the status bar and the orders."""
 

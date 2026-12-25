@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The chart a spreadsheet draws by itself beside the table of an exported chart (review R02-25, RF-4).
 
 DrawingML (ECMA-376, part 1, 21.2) written with the standard library, as the workbook of ``api.export``: the histogram

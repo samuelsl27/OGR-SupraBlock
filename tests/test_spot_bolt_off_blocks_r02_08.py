@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R02-08: a spot bolt that goes through no wedge or no planar block of a failure acts on none, and the result says so.
 
 The numbers are external (rule 1): the batch results of the program of reference (15 digits, its name not written, rule

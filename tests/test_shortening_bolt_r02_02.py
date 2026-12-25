@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R02-02: without the efficiency, a bolt that gets shorter (mode F) does not push the block.
 
 Problem 2 of §2.2 of the verification manual of planar sliding (slope 65° of 33 m, plane 55°, φ 35°, c 0, γ 26,

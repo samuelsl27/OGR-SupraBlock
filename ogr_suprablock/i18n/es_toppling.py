@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spanish of the toppling failure in the window (spec 006): the page «Project Settings > Toppling» and the
 status bar. The name of the analysis, «Toppling», is in ``es_joints`` (spec 003)."""
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The ``joints`` section of the project (spec 003, RF-21; plan, «Una sección `joints`», «Huella sin
 lo inactivo», «Formato 3»).
 

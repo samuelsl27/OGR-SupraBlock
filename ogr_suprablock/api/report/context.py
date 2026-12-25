@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What every section of the report needs (spec 016, RF-6, RF-10): the document, the project, its unit system and
 decimals (spec 010), the translation of the language of the report.
 

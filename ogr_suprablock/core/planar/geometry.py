@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The planar block of a joint on the slope (spec 005, RF-2 to RF-6; plan, «Bloque máximo por
 semiespacios», «Berma por desplazamiento de la junta», «Grieta después de la berma», «Buzamiento aparente
 como proyección de los datos»).

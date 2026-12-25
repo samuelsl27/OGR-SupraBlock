@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 013, RF-2, RF-3, RF-6, RF-9, RF-10, RF-21: the ``bench`` section (persistence and bench design), its checks,
 the series of bench face angles, the bench width with the inter-ramp angle, what keeps it off and format version 13."""
 

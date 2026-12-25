@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 010 in the window, off screen: the tabs and the 3D views, the table and its filters, the details, the legend,
 the stereonet, the layout, the copy and the status bar (RF-1 to RF-25)."""
 

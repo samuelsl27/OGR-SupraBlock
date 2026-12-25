@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The batch calculation: a queue of projects, each computed and its results written (spec 017, RF-12 to RF-17;
 decisions 18 to 23, 26).
 

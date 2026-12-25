@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """«Analysis > Scale Block…» (spec 015, RF-7 to RF-9, RF-13, RF-14; plan, «La ventana»).
 
 The table of the dialog of the program of reference, «Type · Current value · Scaling value», for the failure of the view

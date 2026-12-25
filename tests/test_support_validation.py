@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 009, «Validación numérica»: the support of the slope against external references (rule 1).
 
 Each test says its source and its tolerance, fixed by the digits the source prints; the outputs of the batch

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The sections of the project model and the ``settings`` section (spec 001, RF-5, RF-6, RF-9,
 RF-23, RF-24; plan, «El modelo es un valor inmutable … de secciones registradas»).
 

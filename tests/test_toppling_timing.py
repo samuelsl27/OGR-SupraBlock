@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 006, non-functional requirement: the default project and tutorial 1 in less than 50 ms; 10 toppling
 orientations of some 40 blocks with cohesive joints (the search with jumps, decision 5) in less than 400 ms,
 the time of B2 (decision 9). Review R01-22, RF-1: the c7 models of the review with Barton-Bandis and with the power

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 014 in the window, off screen: the options and the figure (RF-2, RF-6, RF-14), the tab, the orders and the
 controller (RF-1, RF-3, RF-5, RF-12, RF-15), the dialogs (RF-4, RF-8 to RF-12, RF-15) and the panel of the
 sensitivity chart (RF-17)."""

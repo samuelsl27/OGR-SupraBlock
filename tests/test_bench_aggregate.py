@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 013, RF-11 to RF-14, RF-16: what the bench design gives for each bench face angle from the blocks of its
 analyses: counts and probabilities, the quantile of the threshold, the cells, the reliability of a cell, the normalized
 frequency and the recommended angles."""

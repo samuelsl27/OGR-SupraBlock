@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The dialog of the sensitivity analysis (spec 011, RF-3, RF-6, RF-15; plan, «Diálogo con `EditorDialog`»).
 
 The failure (those with results of the model and a block in view), the block it analyses, the number of intervals

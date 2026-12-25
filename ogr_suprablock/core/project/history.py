@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Undo and redo by snapshots of the immutable model (spec 001, RF-18; plan, «Deshacer por
 instantáneas»).
 

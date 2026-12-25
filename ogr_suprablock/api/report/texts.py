@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Every text of the report (spec 016, RF-10; rule 2).
 
 The report is written with English keys of ``tr()``; the caller gives the translation of the language of the report

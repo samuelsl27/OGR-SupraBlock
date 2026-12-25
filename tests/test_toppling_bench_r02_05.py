@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R02-05: with a given bench width, the toppling blocks stop behind the first whose rear top corner stands that far from
 the crest or more, in a straight line (RF-1), and the last block counts and is drawn (RF-2).
 

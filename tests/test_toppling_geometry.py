@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 006, RF-4 to RF-10, RF-17, RF-18: the toppling blocks of a joint on the slope.
 
 The numbers are external (rule 1): the batch results of the program of reference (its tutorial 1, 15

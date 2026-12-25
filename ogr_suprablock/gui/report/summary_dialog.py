@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """«File > Project Summary…» (spec 016, RF-1; plan, «Las órdenes»).
 
 The project title, the analysis, the author, the company, the date created (read only: «New» gives it) and five lines of

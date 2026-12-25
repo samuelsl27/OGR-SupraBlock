@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The sensitivity analysis by the API (spec 011, RF-13 to RF-16; plan, «Tabla de la gráfica en la API»).
 
 - :func:`sensitivity_variables`: the variables of the block of a failure (its critical one, or the one of an

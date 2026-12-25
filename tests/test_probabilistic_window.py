@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 012 in the window, off screen: the page «Statistics» (RF-1), the buttons of the distributions (RF-2), the
 statistics of the joints (RF-3 to RF-5, RF-20), the title, the table and the block in view (RF-15, RF-16), the
 summary (RF-14, RF-17, RF-19) and what is grey in a probabilistic analysis (RF-18)."""

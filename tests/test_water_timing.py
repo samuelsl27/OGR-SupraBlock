@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 007, non-functional requirement: with a phreatic surface of 50 points and ponded water, the three analyses of
 the default project and of tutorial 3 are computed again in less than the 400 ms of B2, and so are 190 pairs of wedges
 (each face cut by the points of the surface, decision 9).

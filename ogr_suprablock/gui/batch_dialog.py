@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """«File > Batch Compute…» (spec 017, RF-12, RF-16, RF-17; decision 25).
 
 The queue of projects and folders, the format of the results (Excel or CSV), the folder where they go (proposed next

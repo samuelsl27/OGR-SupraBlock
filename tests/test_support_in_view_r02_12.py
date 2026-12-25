@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R02-12: the support of each wedge and planar block in view: its bolts, their sums and its shotcrete in the details,
 the table, the report and the export (RF-1, RF-1b, RF-2, RF-4; RF-3 is R02-03's).
 

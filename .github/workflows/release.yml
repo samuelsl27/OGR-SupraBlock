@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 # Spec 021: the release of OGR SupraBlock, as OGR InfraBlock's (its spec 016). On a tag vX.Y.Z: the tag must be the
 # package's version (RF-3); each system freezes the program, checks it (--self-test, outside the source tree: RF-5,
 # RF-6) and builds its files (RF-2): Windows the portable .zip, the setup .exe and the .msi, macOS the .pkg, Linux the

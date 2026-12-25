@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 # Uninstall OGR SupraBlock from macOS (spec 021 RF-14): the app and the Installer's
 # receipt. macOS has no uninstaller for packages; this is it. The user's
 # settings (~/Library/Preferences) and projects are not touched.

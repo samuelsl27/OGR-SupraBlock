@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """«Analysis > Failure Mode Filter…» (spec 015, RF-1, RF-6; plan, «La ventana»).
 
 The box «Apply failure mode filter», «Select All» and the options in two groups, as the dialog of the program of

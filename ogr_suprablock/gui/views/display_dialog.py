@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The display options (spec 010, RF-23; decision 4): the decimals of each quantity, the colours, the 3D and 2D views
 and the data tips, with «Defaults…» to keep them as the user's or to put back the factory ones. Apply or OK is one step
 «Display options». Each option moves what it names (rule 7; ``test_views_display``)."""

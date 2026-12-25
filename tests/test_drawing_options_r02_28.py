@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R02-28, RF-1, RF-2, RF-3 and RF-5: the drawing options that came with OGR-CoreBlock v0.1.30 and OGR-GUI v0.2.11
 (symbols of the stereonet, palettes, interval size and a table of one's own, wireframe and width of the edges): each one
 changes the drawing (rule 7), goes with the project and leaves the projects of before as they were."""

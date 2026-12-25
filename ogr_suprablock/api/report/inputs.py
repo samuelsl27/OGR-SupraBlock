@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The sections of the report with the data of the model (spec 016, RF-4 to RF-6; plan, «Capas y archivos»).
 
 Each function takes the :class:`~ogr_suprablock.api.report.context.Context` and gives the body of its section, or None

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spanish of the views and the results (spec 010): the messages, the columns of the table, the views, the table, the
 filters, the stereonet, the legend, the display options and the status bar."""
 

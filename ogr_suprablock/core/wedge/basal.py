@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The wedge of two joints and a basal joint (spec 004, RF-6, RF-7; plan, «Junta basal por búsqueda en
 una variable»).
 

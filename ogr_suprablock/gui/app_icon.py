@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The OGR SupraBlock icon: windows, dialogs, taskbar (spec 020).
 
 The icon set is the suite's (OpenGeoRock icons, Block round 1, December 2026): the rock slope as a block, with a

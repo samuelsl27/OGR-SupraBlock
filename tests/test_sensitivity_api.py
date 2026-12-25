@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 011, RF-13 to RF-16: the sensitivity analysis by the API: the variables of a block, the sweep kept as one step
 of the history, its table and its export to CSV and Excel."""
 

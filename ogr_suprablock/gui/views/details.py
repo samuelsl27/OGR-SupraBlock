@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The details of the block in view and the legend (spec 010, RF-17, RF-18).
 
 The details: every datum of the block in a table (name, value, unit) with a filter by text, and what in it is

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 012, decision 18: the processes of the probabilistic analysis start with one thread of BLAS.
 
 Found at review R01-19 and told by OGR InfraBlock (its R01-30): each process of the pool reserved room for one thread

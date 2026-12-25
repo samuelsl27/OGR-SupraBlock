@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-30: the groundwater «percent filled», with the peak pressure at mid-height, at the toe or at the base of
 the tension crack, for the wedge and the planar failure.
 

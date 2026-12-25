@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R02-14: the optimization of a bolt pattern with many wedges (its time, and that no number moves) and the spacing the
 dialog keeps when it is unticked.
 

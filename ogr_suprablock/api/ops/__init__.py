@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The operations of the API, one module per area (spec 001, RF-35).
 
 Every operation takes the workspace first and named arguments, and returns a dict that a person or

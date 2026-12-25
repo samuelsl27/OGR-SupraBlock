@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The warnings of the calculation in the status bar (review R01-36, RF-3).
 
 Every label of the bar is OGR-GUI's ``StatusLabel`` (0.2.2, its spec 008, asked for by R01-36): its size does not

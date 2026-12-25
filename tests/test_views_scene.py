@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 010, RF-2, RF-6, RF-7, RF-27, RF-28: from the block in view to the data of the 3D view of OGR-CoreBlock 015, and
 each 3D option moves what it names (rule 7)."""
 

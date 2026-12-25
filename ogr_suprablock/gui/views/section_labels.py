@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Where the labels of the 2D section go (review R01-16, RF-1 and RF-4; plan, decisions 1 to 3).
 
 A label is placed around its anchor (the middle of the line of a dimension, the arc of an angle, the tip of an

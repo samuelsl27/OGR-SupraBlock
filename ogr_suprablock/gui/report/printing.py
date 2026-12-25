@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """«File > Print…»: the view or the chart in view on one page, with the project summary at its foot (spec 016, RF-2,
 RF-13; plan, «Imprimir una vista»).
 

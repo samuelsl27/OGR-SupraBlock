@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The project model: an immutable value made of the registered sections (spec 001, RF-5, RF-6).
 
 An edit makes a new value (:meth:`Project.with_section`, :meth:`Project.with_units`); the history

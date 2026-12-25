@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """«Analysis > Persistence Analysis…» and «Analysis > Bench Design…» (spec 013, RF-1 to RF-9, RF-17; plan, «La
 ventana»; decision 16).
 

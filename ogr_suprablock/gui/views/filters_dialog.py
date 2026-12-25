@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The editor of the filters of results (spec 010, RF-13; plan, «Filtro como árbol»).
 
 The named filters of the project in a list (add, copy, delete, import from and export to ``.ogrsbfilter``), and the

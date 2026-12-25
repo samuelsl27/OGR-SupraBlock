@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The figure of a chart of the results (spec 014, RF-2, RF-4, RF-6, RF-8 to RF-16; plan, «Una pieza de gráfica en
 `gui/charts/`»).
 

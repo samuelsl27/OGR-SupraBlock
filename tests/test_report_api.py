@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 016, RF-1, RF-2, RF-4 to RF-10, RF-15, RF-17, RF-18 by the API: the project summary and the options of the report
 in one step that undoes, the report as HTML (its sections, what hides them, every option moving it, its language),
 and saving it."""
@@ -58,10 +58,10 @@ def test_the_summary_changes_in_one_step_that_undoes():
 def test_a_new_project_has_its_date_and_the_author_and_company_of_the_user():
     workspace = Workspace(auto_compute=False)
     before = datetime.now().replace(microsecond=0)
-    new = call(workspace, "project_new", defaults={"summary": {"author": "Ana", "company": "UPCT"}})
+    new = call(workspace, "project_new", defaults={"summary": {"author": "Ana", "company": "Acme"}})
     found = call(workspace, "summary_get", project_id=new["project_id"])
     assert before <= datetime.fromisoformat(found["created"]) <= datetime.now()
-    assert (found["author"], found["company"], found["title"]) == ("Ana", "UPCT", "")
+    assert (found["author"], found["company"], found["title"]) == ("Ana", "Acme", "")
     assert not workspace.get(new["project_id"]).modified
 
 
@@ -130,12 +130,12 @@ def test_the_cover_without_a_title_takes_the_name_and_the_summary_goes_on_it():
     assert found["title"] == "Project 1" and "Project 1" in found["footer"]
     workspace.get(pid).path = Path("C:/projects/Corta norte.ogrsb")
     assert _report(workspace, pid)["title"] == "Corta norte"
-    call(workspace, "summary_set", project_id=pid, title="Cut 3", author="S. Sáez", company="UPCT",
+    call(workspace, "summary_set", project_id=pid, title="Cut 3", author="S. Sáez", company="Acme",
          analysis="Wedges of the north wall")
     found = _report(workspace, pid)
     text = _text(found)
-    assert found["title"] == "Cut 3" and found["footer"].startswith("Cut 3 · S. Sáez · UPCT")
-    assert "OGR SupraBlock Analysis Report" in text and "Wedges of the north wall" in text and "UPCT" in text
+    assert found["title"] == "Cut 3" and found["footer"].startswith("Cut 3 · S. Sáez · Acme")
+    assert "OGR SupraBlock Analysis Report" in text and "Wedges of the north wall" in text and "Acme" in text
 
 
 def test_every_option_moves_the_report():

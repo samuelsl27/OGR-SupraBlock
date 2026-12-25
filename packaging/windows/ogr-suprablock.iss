@@ -1,5 +1,5 @@
 ﻿; SPDX-License-Identifier: AGPL-3.0-or-later
-; Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+; Copyright (C) 2026 Samuel Sáez López
 ; Inno Setup script of the OGR SupraBlock installer (spec 021), as OGR Data's (its spec 044). Run it through
 ; packaging/build.py, which passes the version and the folders:
 ;   ISCC /DAppVersion=0.1.0 /DSourceDir=<staged program folder>
