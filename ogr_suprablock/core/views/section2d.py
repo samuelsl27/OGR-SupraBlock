@@ -311,8 +311,9 @@ def block_section(project, analysis: str, row: Mapping, polyhedron: Polyhedron |
                                   to_angle=angle))
             if slope.tension_crack.exists and row.get("tension_crack"):
                 # review R01-03, RF-2: the scaling moves the crack with the block about the point of the crest (spec
-                # 015, decision 7), to s · d of it
-                reach = slope.tension_crack.distance * float(row.get("scaling", 1.0))
+                # 015, decision 7), to s · d of it; the bench width too (review R02-29, RF-2, RF-4)
+                reach = (slope.tension_crack.distance * float(row.get("scaling", 1.0))
+                         * float(row.get("crack_scale", 1.0)))
                 dims.append(Dimension("length", "Distance to Crest", reach, "length", (0.0, 0.0), (reach, 0.0),
                                       offset=0.16 * slope.face.height))  # R01-16, RF-4: over the upper face
         top = max(z for _, z in outline)

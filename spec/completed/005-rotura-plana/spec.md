@@ -12,6 +12,12 @@
 > oblicua el bloque de 1 m es otro y una carga puntual entera sobre él daba un FS del lado inseguro (3,007 frente a
 > 0,852 en el tutorial 1 del programa de cuñas de la referencia). Un caso por metro se da con 1 m de longitud.
 
+> **Cambiada por R02-29 (2026-12-24)**: la grieta corta el bloque antes que la anchura de berma, no después (RF-3b, RF-4):
+> si lo que queda cabe en la berma, no se mueve la junta; si no, se reducen juntas la junta y la distancia de la grieta, en
+> la sección y desde la cresta, hasta que quepa. Antes el FS salía del lado inseguro (1,020 en vez de 0,984). Una grieta a
+> más distancia que la berma reduce el bloque igual (decisión de la propietaria, 2026-12-25; cambia ahí la R01-34), y la
+> grieta crítica (R01-35) se busca hasta el retranqueo del bloque sin berma.
+
 ## Dependencias
 
 > **Se comprueban antes de empezar cualquier fase de esta spec** (clarificación,
@@ -101,7 +107,7 @@ Formación:
 - **RF-2** (no deseado): SI la junta no forma bloque, ENTONCES EL SISTEMA no le calculará FS y guardará el motivo: no aflora en la cara del talud (su buzamiento aparente en la dirección de la cara es igual o mayor que el ángulo de la cara), no corta la cara superior detrás de la cresta (su buzamiento aparente es igual o menor que el de la cara superior), la grieta no corta el bloque (RF-4), el talud no es un talud (spec 002, RF-17) o el bloque queda vacío.
 - **RF-3** (ubicuo): EL SISTEMA formará el bloque plano máximo: el prisma limitado por la cara del talud, la cara superior, la junta y dos superficies laterales de despegue sin resistencia, verticales y perpendiculares a la cresta, separadas la longitud del talud y centradas en el origen; la junta, en la posición en que el vértice más bajo del bloque queda a la altura del talud H por debajo de la cresta (decisión 1). Con la longitud automática, el bloque tiene 25 m de longitud (R01-25; antes, 1 m y por metro, decisión 3).
 - **RF-3b** (ubicuo): EL SISTEMA limitará el bloque plano con la anchura de berma dada: SI la retroexcavación del bloque máximo (la mayor distancia horizontal, perpendicular a la cresta, de la cresta a un vértice detrás de ella) es mayor que la berma, ENTONCES desplazará la junta paralela a sí misma hacia la cresta hasta que la retroexcavación sea la berma, y el resultado dirá que la berma lo limitó; un bloque que ya cumple no cambia. La longitud dada no escala el bloque: es su extensión (decisión 2).
-- **RF-4** (ubicuo): EL SISTEMA cortará el bloque, después de la berma, con la grieta de tracción de la spec 002, un plano sin resistencia de cualquier orientación que pasa por el punto de la cara superior situado a su distancia de la cresta medida en horizontal y perpendicular a ella, a mitad de la longitud (decisión 4); la aceptará solo si recorta el bloque por encima del plano de deslizamiento: deja detrás algún vértice trasero (los de la junta con la cara superior detrás de la cresta) y del lado de la cara todos los vértices de la cara del talud (con la junta oblicua y buzamiento real puede recortar solo parte de la longitud, decisión 4); SI su área es menor que el área mínima con esa casilla marcada, ENTONCES EL SISTEMA calculará el bloque sin grieta, y SI no lo corta así, ENTONCES no hay bloque («No se forma ningún bloque: la grieta no corta el bloque»).
+- **RF-4** (ubicuo): EL SISTEMA cortará el bloque, antes que la berma (R02-29), con la grieta de tracción de la spec 002, un plano sin resistencia de cualquier orientación que pasa por el punto de la cara superior situado a su distancia de la cresta medida en horizontal y perpendicular a ella, a mitad de la longitud (decisión 4); la aceptará solo si recorta el bloque por encima del plano de deslizamiento: deja detrás algún vértice trasero (los de la junta con la cara superior detrás de la cresta) y del lado de la cara todos los vértices de la cara del talud (con la junta oblicua y buzamiento real puede recortar solo parte de la longitud, decisión 4); SI su área es menor que el área mínima con esa casilla marcada, ENTONCES EL SISTEMA calculará el bloque sin grieta, y SI no lo corta así, ENTONCES no hay bloque («No se forma ningún bloque: la grieta no corta el bloque»).
 - **RF-5** (opcional): DONDE la definición de orientación sea «Use true dip» / «Buzamiento real» (por defecto), EL SISTEMA formará el bloque 3D con el buzamiento y la dirección de buzamiento de cada plano.
 - **RF-6** (opcional): DONDE la definición de orientación sea «Use apparent dip» / «Buzamiento aparente», EL SISTEMA sustituirá la junta, la cara superior y la grieta por planos de su buzamiento aparente en la dirección de buzamiento de la cara del talud y esa dirección (o la opuesta, si el aparente es negativo), de modo que el bloque es la sección extruida a lo largo de la longitud: el 2D equivalente. Solo la rotura plana usa este ajuste (decisión 5).
 
@@ -182,7 +188,7 @@ Lista de OGR-GUI que aplica: Diálogo, Texto.
 - Plano con el mismo buzamiento aparente que la cara: no aflora; motivo «el plano no aflora en la cara».
 - Plano igual de tendido o más que la cara superior: no la corta detrás de la cresta; su motivo.
 - Plano casi horizontal con φ alto: FS muy alto; se da el número, no «infinito», salvo fuerza motora nula (junta horizontal: estable sin límite).
-- Grieta que cae fuera del bloque (detrás de la salida del plano en la cara superior, o más allá de la berma): no hay bloque y se dice.
+- Grieta que cae fuera del bloque (detrás de la salida del plano en la cara superior): el bloque sin grieta, y se dice (R01-34); más allá de la berma lo reduce (R02-29).
 - Grieta que corta la cara del talud: no recorta de forma admitida; no hay bloque y se dice.
 - Grieta de área menor que la mínima (casilla marcada): se calcula sin ella.
 - Grieta en la cresta inclinada hacia el macizo (ángulo > 90° en sección, Lakhwar): admitida si deja detrás el vértice trasero.

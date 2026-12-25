@@ -17,17 +17,21 @@ crest, from the crest to the rearmost vertex; a given length L limits the extent
 along the crest. A wedge that passes a limit is scaled about C₁ by the smallest ratio limit / measure
 (a homothety: «all linear wedge dimensions are scaled by the same factor», the wedge-size tutorial of
 the reference program; ``scale_block`` of OGR-CoreBlock 013 gives the same factor with the formula of
-the homothety); one that is already smaller is left as it is.
+the homothety); one that is already smaller is left as it is. With a tension crack the bench width
+measures the wedge the crack has cut, and the homothety moves the crack with it (review R02-29, RF-1, RF-2: it gives the
+volumes of the program of reference; limiting the wedge before the cut made it smaller than the bench asks, on the
+unsafe side). The length is applied before the crack: the cut does not make the wedge shorter along the crest.
 
 **The tension crack** (RF-8): a plane without strength through the point at its distance from C₁ along
 the trace of joint 1 on the upper face, going back. It is admitted when it leaves the rear vertex
 (joint 1, joint 2 and the upper face) beyond it and the other three on the side of the face; a crack of
-less area than the minimum (with that box ticked) is ignored. It cuts the wedge after the limits. A crack
+less area than the minimum (with that box ticked) is ignored. It cuts the wedge after the length and before
+the bench width (review R02-29; until then, after both). A crack
 that is not admitted (review R01-34, :func:`~ogr_suprablock.core.slope.crack.crack_verdict`): one that does
 not go through the wedge (behind it, beside it or in the air) leaves the wedge whole, which says so (RF-1,
-RF-2; also when the bench width or the length leave the wedge shorter than the crack, as the program of
-reference keeps it and as ORWA computes it); through the slope face (RF-4), or with the slope face behind it
-(RF-3), there is no block.
+RF-2; also when the length leaves the wedge shorter than the crack, as ORWA computes it; a crack farther than the bench
+width does cut it, and the wedge is reduced with it: decision of 2026-12-25 of R02-29); through the slope face (RF-4),
+or with the slope face behind it (RF-3), there is no block.
 
 **The persistence** (spec 013, RF-4, RF-5; its decision 8): with a :class:`JointLimit`, small spacing reduces the
 wedge already limited about the point of the crest until the length of each joint fits the one given (persistence or
@@ -46,6 +50,7 @@ Units: lengths and coordinates in m; normals without unit.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -234,8 +239,9 @@ def tetrahedra(slope: Slope, geometry: SlopeGeometry, pairs, limit: JointLimit |
 
 
 def _limited(slope, geometry, first, second, n1, top, code, normals, points, limit=None) -> WedgeShape | Said:
-    """The maximum wedge limited by the bench width and the length (RF-2b), reduced or placed by the persistence
-    (spec 013), cut by the crack (RF-8) and centred on the origin along the crest."""
+    """The maximum wedge limited by the length and the bench width (RF-2b), reduced or placed by the persistence
+    (spec 013), cut by the crack (RF-8; before the bench width, review R02-29) and centred on the origin along the
+    crest."""
 
     face = np.asarray(geometry.face_normal, dtype=float)
     upper = np.asarray(geometry.upper_normal, dtype=float)
@@ -248,42 +254,64 @@ def _limited(slope, geometry, first, second, n1, top, code, normals, points, lim
     rear = float(np.max((points - top) @ back))
     along = points @ crest
     extent = float(along.max() - along.min())
-    if not slope.upper_face.use_default_bench_width and rear > slope.upper_face.bench_width:
-        scale, governs = slope.upper_face.bench_width / rear, "bench_width"
+    bench = math.inf if slope.upper_face.use_default_bench_width else slope.upper_face.bench_width
+    if rear > bench:
+        scale, governs = bench / rear, "bench_width"
+    by_length = 1.0
     if not slope.face.use_default_length and extent > slope.face.length:
-        ratio = slope.face.length / extent
-        if ratio < scale:
-            scale, governs = ratio, "length"
+        by_length = slope.face.length / extent
+        if by_length < scale:
+            scale, governs = by_length, "length"
     if limit is not None:  # spec 013, RF-4, RF-5
         placed = _persistence(limit, normals, points, top, upper, scale, governs)
         if isinstance(placed, str):
             return say(placed, first=first, second=second)
         scale, governs = placed
-    lowest = (1.0 - scale) * top  # P scaled about the point of the crest
-    wedge_normals = normals
-    wedge_ds = wedge_normals @ lowest
-    wedge_ds[3] = float(upper @ top)
-    wedge_ds[2] = float(face @ top)
-    points = top + scale * (points - top)
+    wedge_normals, wedge_ds, whole = normals, *_scaled(normals, points, top, scale)
 
     crack = outside = False
     tension = slope.tension_crack
     if tension.exists:
-        cut = _crack(wedge_normals, wedge_ds, points, top, back, upper, n1, tension)
+        cut = _crack(wedge_normals, wedge_ds, whole, top, back, upper, n1, tension)
+        if governs == "bench_width":
+            # review R02-29, RF-1: the crack cuts the wedge the bench width has not limited yet, and the bench width
+            # limits what is left, also with a crack farther than the bench width (RF-3)
+            ds, larger = _scaled(normals, points, top, by_length)
+            first_cut = _crack(normals, ds, larger, top, back, upper, n1, tension)
+            if isinstance(first_cut, tuple):
+                cut_normals, cut_ds, held = first_cut
+                rear = float(np.max((held - top) @ back))
+                ratio = 1.0
+                scale, governs = by_length, "length" if by_length < 1.0 else ""
+                if rear > bench:  # RF-2: reduced with its crack, about the point of the crest
+                    ratio = bench / rear
+                    scale, governs = by_length * ratio, "bench_width"
+                at_top = cut_normals @ top
+                cut = cut_normals, at_top + ratio * (cut_ds - at_top), held
+                whole = top + scale * (points - top)
         if isinstance(cut, str) and cut == OUTSIDE:
             outside = True  # review R01-34, RF-1: the wedge without crack
         elif isinstance(cut, str):
             return say(cut, first=first, second=second)
         elif cut is not None:
-            wedge_normals, wedge_ds = cut
+            wedge_normals, wedge_ds, _ = cut
             roles = roles + (CRACK,)
             crack = True
+    points = whole
 
     # centred on the origin of the slope along the crest (spec 009, decision 3)
     shift = centring(points, top, face, upper, crest, np.asarray(slope.origin, dtype=float))
     wedge_ds = wedge_ds + wedge_normals @ shift
     return WedgeShape(wedge_normals, wedge_ds, roles, code, scale, governs, scale * slope.face.height, crack,
                       crack_outside=outside)
+
+
+def _scaled(normals: np.ndarray, points: np.ndarray, top: np.ndarray, scale: float) -> tuple[np.ndarray, np.ndarray]:
+    """The terms of the half-spaces ``normals`` and the vertices of the maximum wedge scaled about ``top``."""
+
+    ds = normals @ ((1.0 - scale) * top)  # P, the origin, scaled about the point of the crest
+    ds[2], ds[3] = float(normals[2] @ top), float(normals[3] @ top)
+    return ds, top + scale * (points - top)
 
 
 def joint_lengths(limit: JointLimit, normals: np.ndarray, points: np.ndarray, top: np.ndarray,
@@ -339,7 +367,7 @@ def centring(points: np.ndarray, top: np.ndarray, face: np.ndarray, upper: np.nd
 
 
 def _crack(normals, ds, points, top, back, upper, n1, tension):
-    """The half-spaces of the wedge cut by the tension crack; None when it is ignored (an area under the
+    """The half-spaces of the wedge cut by the tension crack and its vertices; None when it is ignored (an area under the
     minimum); :data:`~ogr_suprablock.core.slope.crack.OUTSIDE` when it does not reach the wedge, which is then the one
     without crack (review R01-34, RF-1); or why there is no block (RF-8; R01-34, RF-3, RF-4)."""
 
@@ -375,4 +403,4 @@ def _crack(normals, ds, points, top, back, upper, n1, tension):
     area = float(result.face_area[0, 4]) if result.valid[0] else 0.0
     if tension.use_minimum_area and area < tension.minimum_area:
         return None
-    return cut_normals, cut_ds
+    return cut_normals, cut_ds, _vertices(result, 0)

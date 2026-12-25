@@ -217,23 +217,27 @@ def test_the_crack_is_at_its_horizontal_distance_from_the_crest():
 
 def test_a_crack_that_does_not_go_through_the_block_leaves_it_whole():
     """RF-4, as review R01-34 (RF-1) changes it: a crack through the crest flatter than the face (it goes through the
-    air) and one beyond the bench width (the backbreak is 7.5 m) miss the block, which is the one without crack (until
-    then, no block: «the tension crack does not cut the block»)."""
+    air) and one beyond the outcrop of the joint before the bench width moves it (18.986 m; review R02-29) miss the
+    block, which is the one without crack (until R01-34, no block: «the tension crack does not cut the block»)."""
 
     plain = _shape(Slope(), 30.0, 185.0)
-    for slope in (_with_crack(Slope(), 50.0, 185.0, 0.0), _with_crack(Slope(), 90.0, 185.0, 10.0)):
+    for slope in (_with_crack(Slope(), 50.0, 185.0, 0.0), _with_crack(Slope(), 90.0, 185.0, 19.0)):
         shape = _shape(slope, 30.0, 185.0)
         assert not shape.crack and shape.crack_outside and shape.roles == plain.roles
         assert np.array_equal(shape.normals, plain.normals) and np.array_equal(shape.ds, plain.ds)
 
 
 def test_a_crack_of_less_area_than_the_minimum_is_ignored():
-    """The vertical crack 0.1 m before the rear of the default block is 0.1 tan 30° high and 25 m long:
-    1.443 m². With a minimum of 2 m² the block is the one without crack; with 1 m², it is cut."""
+    """The vertical crack 0.1 m before the rear of the default block without bench width (18.986 m) is 0.1 tan 30°
+    high and 25 m long: 1.443 m². With a minimum of 2 m² the block is the one without crack; with 1 m², it is cut.
+    With the bench width of 7.5 m the crack cuts the block before it (review R02-29): the one ignored is 555.5 m³."""
 
-    ignored = _shape(_with_crack(Slope(), 90.0, 185.0, 7.4, minimum=2.0), 30.0, 185.0)
-    assert not ignored.crack and abs(float(_measures(ignored)[0].volume[0]) - 555.5) < 0.05
-    cut = _shape(_with_crack(Slope(), 90.0, 185.0, 7.4, minimum=1.0), 30.0, 185.0)
+    rear = float(np.max(_measures(_shape(NO_BENCH, 30.0, 185.0))[1] @ np.array(slope_geometry(Slope()).back_vector)))
+    ignored = _shape(_with_crack(NO_BENCH, 90.0, 185.0, rear - 0.1, minimum=2.0), 30.0, 185.0)
+    assert not ignored.crack and np.array_equal(ignored.ds, _shape(NO_BENCH, 30.0, 185.0).ds)
+    limited = _shape(_with_crack(Slope(), 90.0, 185.0, 7.4, minimum=1000.0), 30.0, 185.0)
+    assert not limited.crack and abs(float(_measures(limited)[0].volume[0]) - 555.5) < 0.05
+    cut = _shape(_with_crack(NO_BENCH, 90.0, 185.0, rear - 0.1, minimum=1.0), 30.0, 185.0)
     result, _ = _measures(cut)
     assert cut.crack
     _close(float(result.face_area[0, cut.index(CRACK)]), 0.1 * math.tan(math.radians(30.0)) * 25.0)
@@ -307,4 +311,6 @@ def test_a_crack_cuts_a_block_whose_joint_reaches_the_crest_inside_the_length():
     assert float(np.min(points @ np.array(slope_geometry(Slope()).back_vector))) < 1e-9  # it reaches the crest
     cut = _shape(_with_crack(Slope(), 80.0, 185.0, 2.0), 20.0, 166.0)
     assert not isinstance(cut, Said) and cut.crack
-    assert 0.0 < float(_measures(cut)[0].volume[0]) < float(result.volume[0])
+    # the bench width measures what the crack leaves (review R02-29): less than the block without bench width
+    whole, _ = _measures(_shape(NO_BENCH, 20.0, 166.0))
+    assert 0.0 < float(_measures(cut)[0].volume[0]) < float(whole.volume[0])

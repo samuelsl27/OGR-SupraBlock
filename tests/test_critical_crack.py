@@ -128,6 +128,20 @@ def test_the_water_of_the_crack_moves_the_critical_crack():
     assert all(fs >= found["fs"] - 1e-12 for fs, state in zip(curve["fs"], curve["states"]) if state == OK)
 
 
+def test_with_a_bench_width_the_search_goes_on_to_where_the_plane_meets_the_upper_face():
+    """Review R02-29, RF-6: a crack farther than the bench width cuts the block too. With 30 m the critical crack is
+    that of the tutorial 2, which fits; with 15 m, less than its 19.74 m, no point of a sweep of the range is lower."""
+
+    for width, expected in ((30.0, 19.74), (15.0, 15.0)):
+        slope = _with_crack(replace(_TUTORIAL_2, upper_face=replace(_TUTORIAL_2.upper_face, use_default_bench_width=False,
+                                                                    bench_width=width)), 90.0, 180.0, 5.0)
+        project = _project(slope=slope)
+        found = critical_crack(project, PLANE)
+        assert abs(found["range"][1] - 47.2386) < 1e-4 and abs(found["distance"] - expected) < 0.01
+        [curve] = sweep(project, PLANE, [Row("slope.tension_crack.distance", 0.0, found["range"][1])], 100)["curves"]
+        assert all(fs >= found["fs"] - 1e-6 for fs, state in zip(curve["fs"], curve["states"]) if state == OK)
+
+
 def test_no_position_of_the_crack_forms_the_block():
     """A crack dipping 20° towards the face, flatter than the plane, cuts the slope face of every block (review R01-34):
     there is no position to search."""

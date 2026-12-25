@@ -172,10 +172,12 @@ def _cut_volume(slope: Slope, j1, j2, scale, distance, crack):
     return abs(np.linalg.det(np.array([x1 - rear, x2 - rear, x3 - rear]))) / 6.0
 
 
-def test_the_tension_crack_cuts_the_rear_of_the_limited_wedge():
+def test_the_tension_crack_cuts_the_rear_of_the_wedge_before_the_bench_width():
+    """What the crack at 3 m leaves is inside the bench width, which does not scale it (review R02-29, RF-1)."""
+
     slope = _crack(3.0)
     shape = _wedge(slope, DEFAULT, 1, 2)
-    plain = _wedge(Slope(), DEFAULT, 1, 2)
+    plain = _wedge(with_group(Slope(), "upper_face", use_default_bench_width=True), DEFAULT, 1, 2)
     cut = _cut_volume(Slope(), DEFAULT[0], DEFAULT[1], plain.scale, 3.0, (70.0, 165.0))
     assert shape.crack and shape.roles[-1] == "tension_crack" and shape.scale == plain.scale
     assert abs(_volume(shape) - (_volume(plain) - cut)) <= 1e-9 * _volume(plain)
@@ -196,16 +198,17 @@ def test_a_crack_of_less_area_than_the_minimum_is_ignored():
     assert _wedge(_crack(3.0, minimum=0.01), DEFAULT, 1, 2).crack
 
 
-def test_a_bench_width_that_leaves_the_wedge_shorter_than_the_crack_leaves_it_whole():
-    """The bench width scales the wedge before the crack is placed: a crack 8.45 m back cuts the maximum
-    wedge (its trace is about 8.6 m) but not the one the bench width of 7.5 m leaves, which is the one without
-    crack (review R01-34, RF-1; until then, no block)."""
+def test_a_crack_beyond_the_wedge_the_bench_width_leaves_cuts_the_maximum_wedge_which_is_reduced_with_it():
+    """A crack 8.45 m back cuts the maximum wedge (its trace is about 8.6 m), though not the one the bench width of 7.5 m
+    leaves: the wedge it cuts is reduced with it, by similarity (review R02-29, decision of 2026-12-25; from R01-34 to
+    then, the wedge without crack)."""
 
     p, c1, c2, rear, _ = _hand_tetrahedron(Slope(), DEFAULT[0], DEFAULT[1])
     full = np.linalg.norm(rear - c1)
     scaled = full * _wedge(Slope(), DEFAULT, 1, 2).scale
     distance = 0.5 * (full + scaled)
     unlimited = with_group(_crack(distance), "upper_face", use_default_bench_width=True)
-    assert _wedge(unlimited, DEFAULT, 1, 2).crack
+    whole = _wedge(unlimited, DEFAULT, 1, 2)
     shape = _wedge(_crack(distance), DEFAULT, 1, 2)
-    assert not shape.crack and shape.crack_outside and abs(_volume(shape) - 245.604) < 0.001
+    assert whole.crack and shape.crack and not shape.crack_outside and shape.governs == "bench_width"
+    assert shape.scale < 1.0 and abs(_volume(shape) - _volume(whole) * shape.scale ** 3) <= 1e-9 * _volume(whole)

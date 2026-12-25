@@ -24,7 +24,11 @@ perpendicular to the crest, from the crest to one of its vertices) passes a give
 is moved parallel to itself towards the crest until the backbreak is B; the length stays. The backbreak is
 linear in the term d of the joint while the block keeps its shape: Δd = (B − b) / (back · M⁻¹e₁), M the
 normals of the joint, the upper face and a lateral plane (whose vertex is the rear one), repeated on the
-real vertices.
+real vertices. A block the tension crack cuts is measured after the cut (review R02-29): one that fits is left as it is,
+and one that does not is reduced with its crack, both terms by one factor s about the point of the crest at the origin
+(the section is reduced; the length stays). Its backbreak b(s) is the largest value of a linear function over
+half-spaces whose terms are linear in s, so it is concave and piecewise linear, and Newton's iteration from s = 1 ends
+in a few steps (:func:`_reduced`).
 
 **The tension crack** (RF-4; decision 4): a plane without strength through the point of the upper face at
 its distance T from the crest, measured horizontally and perpendicular to the crest at the origin (as the
@@ -32,9 +36,9 @@ planar theory of the program of reference writes it, C = B + (T, T tan ψs)). It
 truncates the block above the joint: it cuts away a rear vertex (of the joint and the upper face, behind the
 crest) and leaves every vertex of the slope face on the side kept; with an oblique joint and the true dip it
 may cut part of the length only. A crack of less area than the minimum (with that box ticked) is ignored.
-It cuts the block after the bench width. A crack that is not admitted (review R01-34,
+It cuts the block before the bench width (review R02-29; until then, after it). A crack that is not admitted (review R01-34,
 :func:`~ogr_suprablock.core.slope.crack.crack_verdict`): one that does not go through the block (behind the
-outcrop of the joint on the upper face or beyond the bench width, or in the air) leaves the block whole, which
+outcrop on the upper face of the joint the bench width has not moved, or in the air) leaves the block whole, which
 says so (RF-1, RF-2); through the slope face (RF-4), or with the slope face behind it (RF-3), there is no block.
 
 **The persistence** (spec 013, RF-4, RF-5; its decisions 6 and 8, changed by review R01-11): only joint 1, the
@@ -58,6 +62,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
+from itertools import combinations
 from typing import Mapping, Sequence
 
 import numpy as np
@@ -114,6 +119,8 @@ class PlanarShape:
     scaling_by: str = ""
     #: the tension crack does not go through the block, which is the one without it (review R01-34, RF-1, RF-2)
     crack_outside: bool = False
+    #: the factor the bench width gave to the block and to the distance of its crack (review R02-29, RF-2)
+    crack_scale: float = 1.0
 
     @property
     def layout(self) -> BlockLayout:
@@ -280,6 +287,7 @@ def planar_blocks(slope: Slope, geometry: SlopeGeometry, joints: Sequence[tuple[
     elif given:
         # the bench width (RF-3b)
         width = slope.upper_face.bench_width
+        maximum_blocks = {k: [row[0].copy(), *row[1:]] for k, row in built.items()}
         for k in _bench(built, normals, origin, back, width, tolerance):
             out[rows[k]] = say("planar.no_block", joint=numbers[rows[k]])
             del built[k]
@@ -287,9 +295,17 @@ def planar_blocks(slope: Slope, geometry: SlopeGeometry, joints: Sequence[tuple[
         _persistence(built, rows, numbers, out, normals, origin, back, length, limit, tolerance)
 
     # the crack (RF-4)
-    cuts = {}
+    cuts, factors = {}, {}
     if slope.tension_crack.exists and built:
         cuts = _crack(built, normals, slope, geometry, origin, back, upper, tolerance)
+        if given and limit is None:
+            # review R02-29, RF-1: the crack cuts the block the bench width has not limited yet, and the bench width
+            # limits what is left, also with a crack farther than the bench width (RF-3)
+            larger = {k: maximum_blocks[k] for k, row in built.items() if row[3] == "bench_width"}
+            found, factors = _reduced(larger, _crack(larger, normals, slope, geometry, origin, back, upper, tolerance)
+                                      if larger else {}, normals, slope, geometry, origin, back, upper, tolerance)
+            for k, cut in found.items():
+                cuts[k], built[k] = cut, larger[k]
     for k, (term, points, maximum, scaled_by) in built.items():
         index = rows[k]
         normals_k, roles, crack, crack_angle, outside = normals[k], ROLES, False, 0.0, False
@@ -304,7 +320,8 @@ def planar_blocks(slope: Slope, geometry: SlopeGeometry, joints: Sequence[tuple[
             roles, crack = ROLES + (CRACK,), True
         block_height = _height(points, origin, crest)
         out[index] = PlanarShape(normals_k, term, roles, block_height, maximum, block_height / maximum, scaled_by,
-                                 crack, length, float(psi[index]), crack_angle, crack_outside=outside)
+                                 crack, length, float(psi[index]), crack_angle, crack_outside=outside,
+                                 crack_scale=factors.get(k, 1.0))
     if scale:
         shaped = [i for i, shape in enumerate(out) if isinstance(shape, PlanarShape)]
         for i, shape in zip(shaped, scaled_planar([out[i] for i in shaped], scale, slope.material.unit_weight, origin,
@@ -446,16 +463,97 @@ def _bench(built: dict, normals, origin, back, width, tolerance, label: str = "b
     return lost
 
 
-def _crack(built: dict, normals, slope, geometry, origin, back, upper, tolerance) -> dict:
+def _rate(normals: np.ndarray, terms: np.ndarray, moves: np.ndarray, point: np.ndarray, back: np.ndarray,
+          tolerance: float) -> float | None:
+    """How fast the largest value of back · x over the half-spaces changes when their ``terms`` move at ``moves``, at
+    the vertex ``point`` where it is reached: Σ λᵢ movesᵢ, λ ≥ 0 with Σ λᵢ nᵢ = back on three planes of that vertex (the
+    multipliers of the linear program). None when no three planes give them."""
+
+    on = np.flatnonzero(np.abs(normals @ point - terms) <= tolerance)
+    for three in combinations(on, 3):
+        matrix = normals[list(three)].T
+        if abs(np.linalg.det(matrix)) <= 1e-12:
+            continue
+        multipliers = np.linalg.solve(matrix, back)
+        if multipliers.min() >= -1e-9:
+            return float(multipliers @ moves[list(three)])
+    return None
+
+
+def _reduced(built: dict, cuts: dict, normals, slope, geometry, origin, back, upper, tolerance) -> tuple[dict, dict]:
+    """The ``cuts`` of :func:`_crack` with the blocks the crack cuts and that pass the bench width reduced with their
+    crack until they fit (review R02-29, RF-2), and the factor of each; without those that no crack cuts or that no
+    size fits. The rows of ``built`` are reduced too."""
+
+    width = slope.upper_face.bench_width
+    roles = ROLES + (CRACK,)
+    cuts = {k: cut for k, cut in cuts.items() if isinstance(cut, tuple)}
+    factors = {k: 1.0 for k in cuts}
+    moves = {}
+    for k in factors:
+        planes, terms, _ = cuts[k]
+        moves[k] = np.zeros(len(terms))
+        for i in (0, len(terms) - 1):  # the joint and the crack: d(s) = n · O + s (d − n · O)
+            moves[k][i] = terms[i] - planes[i] @ origin
+    active, lost = list(factors), []
+    for _ in range(50):
+        if not active:
+            break
+        terms = {k: cuts[k][1] + (factors[k] - 1.0) * moves[k] for k in active}
+        result = _blocks([cuts[k][0] for k in active], [terms[k] for k in active], roles)
+        left = []
+        for n, k in enumerate(active):
+            if not (result.valid[n] and result.volume[n] > 0.0):
+                lost.append(k)
+                continue
+            points = _vertices(result, n)
+            reach = (points - origin) @ back
+            rear = float(reach.max())
+            if (rear <= width + tolerance if factors[k] == 1.0 else abs(rear - width) <= tolerance):
+                continue
+            rates = [_rate(cuts[k][0], terms[k], moves[k], p, back, tolerance)
+                     for p in points[reach >= rear - tolerance]]
+            rate = next((r for r in rates if r is not None and r > 1e-12), None)
+            factor = 0.0 if rate is None else factors[k] + (width - rear) / rate
+            if factor <= 0.0:
+                lost.append(k)
+                continue
+            factors[k] = factor
+            left.append(k)
+        active = left
+    for k in lost + active:
+        del factors[k], cuts[k]
+    # the reduced blocks: the joint moved, and the crack still admitted (an oblique one may reach the slope face)
+    small = {k: s for k, s in factors.items() if s < 1.0}
+    if small:
+        keys = list(small)
+        for k in keys:
+            built[k][0][0] += (small[k] - 1.0) * moves[k][0]
+        result = _blocks(normals[keys], np.array([built[k][0] for k in keys]), ROLES)
+        for n, k in enumerate(keys):
+            built[k][1], built[k][3] = _vertices(result, n), "bench_width"
+        again = replace(slope, tension_crack=replace(slope.tension_crack, use_minimum_area=False))
+        for k in keys:
+            cut = _crack({k: built[k]}, normals, again, geometry, origin, back, upper, tolerance, small[k])[k]
+            if isinstance(cut, tuple):
+                cuts[k] = cut
+            else:
+                del cuts[k], factors[k]
+    return cuts, factors
+
+
+def _crack(built: dict, normals, slope, geometry, origin, back, upper, tolerance, factor: float = 1.0) -> dict:
     """For each block of ``built``: its half-spaces cut by the crack, their terms and the angle of the crack in
     section; None when it is ignored (an area under the minimum); :data:`~ogr_suprablock.core.slope.crack.OUTSIDE`
     when it does not go through the block, which is then the one without crack (review R01-34, RF-1); or the code of
-    why there is no block (RF-4; R01-34, RF-3, RF-4). The admitted cuts are measured in one batch."""
+    why there is no block (RF-4; R01-34, RF-3, RF-4). The admitted cuts are measured in one batch. ``factor``: of the
+    distance of the crack (R02-29)."""
 
     tension = slope.tension_crack
+    distance = factor * tension.distance
     # the point of the upper face T behind the crest, horizontally and perpendicular to it, at the origin
-    rise = -tension.distance * float(upper @ back) / upper[2] if abs(upper[2]) > 1e-12 else 0.0
-    point = origin + tension.distance * back + np.array([0.0, 0.0, rise])
+    rise = -distance * float(upper @ back) / upper[2] if abs(upper[2]) > 1e-12 else 0.0
+    point = origin + distance * back + np.array([0.0, 0.0, rise])
     crack = upward(tension.dip, tension.dip_direction)
     psi = float(apparent_dip(tension.dip, tension.dip_direction, geometry.facing).angle[0])
     angle = 90.0 if not math.isfinite(psi) else (psi if psi >= 0.0 else 180.0 + psi)

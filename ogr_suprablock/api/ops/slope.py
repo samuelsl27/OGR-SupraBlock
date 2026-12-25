@@ -127,7 +127,7 @@ def critical_crack(workspace: Workspace, project_id: str, block_id: int | None =
     lowest factor of safety of the planar block ``block_id`` (by default the critical one) of the current result, with
     the dip and dip direction of the crack and the rest of the model as they are. Gives ``distance`` (m; None when the
     factor of safety does not depend on it, ``flat``, or no distance forms the block with the crack) and ``fs``, the
-    range searched (from 0 to the backbreak of the block without crack), ``reason`` (why there is no distance) and
+    range searched (from 0 to the backbreak of the block without crack nor bench width), ``reason`` (why there is no distance) and
     ``applied``. With ``set_distance`` the distance found becomes that of the crack, one step «Slope geometry» (the
     crack is the slope's: it moves for the wedges too). Only in a deterministic analysis; the model must have a
     tension crack."""
