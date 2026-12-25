@@ -31,12 +31,12 @@
 
 ## Cambio del 2026-12-25: macOS y Linux
 
-- [ ] **T9** `build.py` y `ogr-suprablock.spec` para los tres sistemas — RF-2, RF-3, RF-24
+- [x] **T9** `build.py` y `ogr-suprablock.spec` para los tres sistemas — RF-2, RF-3, RF-24
   - Hecho cuando: los nombres de los seis archivos y los identificadores de Windows de la 0.1.0 tienen su test en verde.
-- [ ] **T10** macOS: `.app` con su icono y el tipo `.ogrsb`, `.pkg`, `uninstall.sh` — RF-14, RF-16, RF-18, RF-21
-- [ ] **T11** El archivo que entrega el Finder (`gui/file_open.py`) — RF-23
-- [ ] **T12** Linux: `.deb` y `.rpm` — RF-14, RF-18, RF-22
-- [ ] **T13** `check_installers.py` y `release.yml` para los tres sistemas; la bienvenida del `.exe` — RF-2, RF-3, RF-16,
+- [x] **T10** macOS: `.app` con su icono y el tipo `.ogrsb`, `.pkg`, `uninstall.sh` — RF-14, RF-16, RF-18, RF-21
+- [x] **T11** El archivo que entrega el Finder (`gui/file_open.py`) — RF-23
+- [x] **T12** Linux: `.deb` y `.rpm` — RF-14, RF-18, RF-22
+- [x] **T13** `check_installers.py` y `release.yml` para los tres sistemas; la bienvenida del `.exe` — RF-2, RF-3, RF-16,
   RF-17, RF-25
 - [ ] **T14** `README.txt`, avisos de licencias, los dos README, las notas de la 0.1.1 y validación — RF-18, RF-19
   - Hecho cuando: la suite entera en verde y el flujo, a mano sobre la rama, en verde en los tres sistemas.
@@ -88,3 +88,37 @@ Hallazgos de la validación, resueltos:
 | RF-18 | `test_packaging.py::test_rf18_*`; `check_installers.py` (los tres documentos junto al programa) | Cumple |
 | RF-19 | `test_packaging.py::test_rf19_both_readmes_say_what_to_download` | Cumple |
 | RF-20 | `test_packaging.py::test_rf20_*`; el ejecutable congelado e instalado en el Windows de GitHub Actions, sin OpenGL 3.2: «3D view loaded, not drawn» y ningún proceso que quede (ejecución 50634220604) | Cumple |
+
+## Validación del cambio del 2026-12-25 (T9 a T14)
+
+Suite entera sobre el commit 4c0704b (`tests/_runner.py -j 6`, núcleo `v0.1.31` instalado): **Passed: 1887 Failed: 5
+Skipped: 1**. Los cinco son tests de tiempo (arranque, servidor MCP, histograma, muestras del probabilístico y diseño de
+banco), con la CPU ocupada por otras sesiones. El arranque, alternado bajo la misma carga con el de `main` (cdb2ab2), no
+es más lento (medianas de 5,0 s y 6,5 s en cinco arranques de cada uno). **T14 sigue abierta hasta que esos cinco pasen
+con el equipo libre.**
+
+GitHub Actions, a mano sobre la rama `release-0.1.1-packaging` (la versión todavía es 0.1.0):
+
+- ejecución 51830547360 (commit bf8597d): en verde en Windows, macOS 15, Ubuntu 22.04 y Fedora; no publicó nada;
+- ejecución 51832585309 (commit 4c0704b, ya sin la universidad como editora): en
+  verde en los cuatro, tampoco publicó nada. macOS necesitó un segundo intento, porque en el primero GitHub no le
+  asignó máquina.
+
+| RF | Test o comprobación | Resultado |
+|---|---|---|
+| RF-2, RF-3, RF-25 | `test_rf2_the_files_of_each_system`, `test_rf2_rf3_rf17_rf24_rf25_the_release_workflow_gates`; los seis archivos en las ejecuciones, sin release | Cumple; la publicación de los seis, con la etiqueta |
+| RF-11 | `test_rf11_rf21_*`, `test_rf11_rf22_*`; `check_installers.py` en los tres sistemas | Cumple |
+| RF-14 | `check_installers.py`: sin restos en los tres; `uninstall.sh` en macOS | Cumple |
+| RF-16 | `test_rf16_*` (bienvenida del `.exe`); el icono en la `.app` y en los paquetes de Linux | Cumple |
+| RF-17 | Windows para todos y para el usuario actual, `.pkg`, `.deb` y `.rpm` instalados, comprobados y quitados | Cumple en GitHub Actions |
+| RF-18, RF-19 | `test_rf18_*`, `test_rf19_*`; los documentos dentro de cada paquete | Cumple |
+| RF-21 | `test_rf14_rf21_*`; el sello de la `.app` entero y su mínimo, 14.4 | Cumple |
+| RF-22 | `test_rf11_rf22_*`; el tipo y la entrada del menú en las bases del sistema | Cumple |
+| RF-23 | `test_rf23_*`, con el evento de Qt simulado | Cumple; falta un doble clic real en un Mac |
+| RF-24 | El trabajo de Linux corre en `ubuntu-22.04` | Cumple |
+
+El `.zip` descargado de la segunda ejecución pasó su autocomprobación en este PC, con la vista 3D pintada (el Windows de
+GitHub no da OpenGL 3.2).
+
+Sin comprobar: los asistentes y el aviso de macOS a la vista, el doble clic en un Mac y en un escritorio de Linux, la
+actualización sobre la 0.1.0 publicada y `check_installers.py --scope user` en este PC.
