@@ -46,7 +46,6 @@ class AboutDialog(QDialog):
                 ("interface", tr("Interface"), "OGR-GUI " + ogr_ui.__version__),
                 ("licence", tr("Licence"), "AGPL-3.0-or-later"),
                 ("author", tr("Author"), "Samuel Sáez López"),
-                ("institution", tr("Institution"), "Universidad Politécnica de Cartagena (UPCT)"),
                 ("website", tr("Website"), "")):
             row = table.rowCount()
             table.addWidget(QLabel("<b>" + name + "</b>"), row, 0)

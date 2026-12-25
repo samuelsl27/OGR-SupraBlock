@@ -76,7 +76,6 @@ ES: dict[str, str] = {
     "Core": "Núcleo",
     "Interface": "Interfaz",
     "Licence": "Licencia",
-    "Institution": "Institución",
     "Website": "Sitio web",
     "OGR SupraBlock is an open-source program for the stability of rock slopes against planar, wedge and toppling "
     "failure, computed together on one model of the slope and its joints. It is part of OpenGeoRock, a suite of "

@@ -496,6 +496,17 @@ def test_rf19_both_readmes_say_what_to_download():
         assert "Contents/Resources/uninstall.sh" in text and "apt remove ogr-suprablock" in text, name
 
 
+def test_the_publisher_is_the_author_and_no_institution_is_named():
+    """Spec 001, decision 47: nothing the user reads in an installer names the university (the licence header of the
+    sources is another matter: rule 4)."""
+
+    build = _build()
+    assert build.PUBLISHER == "Samuel Sáez López" == _setup()["AppPublisher"] == _package().get("Manufacturer")
+    welcome = (PACKAGING / "macos" / "welcome.html").read_text(encoding="utf-8").split("<body>", 1)[1]
+    for text in (welcome, (PACKAGING / "README.txt").read_text(encoding="utf-8"), build.SUMMARY):
+        assert "Cartagena" not in text and "UPCT" not in text
+
+
 def test_rf19_rf21_the_documents_ask_for_the_least_macos_of_the_package():
     build = _build()
     for name in ("README.md", "README.es.md"):

@@ -170,7 +170,7 @@ Ventana:
 - **RF-28** (ubicuo): EL SISTEMA tendrá un buscador de órdenes (Ctrl+K, y «Find Command...» / «Buscar orden...» en «View» / «Ver») que encuentra por su nombre, en el idioma activo y en inglés, sin distinguir mayúsculas ni tildes, toda acción de los menús (también las dinámicas, como los recientes) y la ejecuta; una acción deshabilitada aparece con su motivo y no se ejecuta; Escape cierra solo el buscador.
 - **RF-29** (estado): MIENTRAS una orden esté deshabilitada, EL SISTEMA dirá por qué en la barra de estado al pasar sobre ella (`ogr_ui.disabled_reasons`) y en el buscador de órdenes.
 - **RF-30** (ubicuo): EL SISTEMA tendrá una ventana principal por proyecto con barra de menús, barra de herramientas (Nuevo, Abrir, Guardar, Deshacer con su historial, Rehacer, Calcular, Ajustes del proyecto, Buscar orden) y la barra de estado de OGR-GUI; sin cinta.
-- **RF-31** (ubicuo): EL SISTEMA ordenará los menús según el flujo: «File» / «Archivo», «Edit» / «Editar», «View» / «Ver», «Analysis» / «Análisis», «Slope» / «Talud», «Joints» / «Juntas», «Loading» / «Cargas», «Support» / «Sostenimiento», «Results» / «Resultados», «Window» / «Ventana», «Help» / «Ayuda»; un menú aparece con la spec que trae su primera orden, nunca vacío ni con entradas «llegará más tarde». Esta spec trae Archivo, Editar, Ver, Análisis, Ventana (los proyectos abiertos) y Ayuda («About» / «Acerca de», con las versiones del programa, de OGR-CoreBlock y de OGR-GUI, el autor, la institución, la licencia, el sitio web de la suite y el aviso de que los resultados deben comprobarse — cambio del 2026-12-25, decisión 47).
+- **RF-31** (ubicuo): EL SISTEMA ordenará los menús según el flujo: «File» / «Archivo», «Edit» / «Editar», «View» / «Ver», «Analysis» / «Análisis», «Slope» / «Talud», «Joints» / «Juntas», «Loading» / «Cargas», «Support» / «Sostenimiento», «Results» / «Resultados», «Window» / «Ventana», «Help» / «Ayuda»; un menú aparece con la spec que trae su primera orden, nunca vacío ni con entradas «llegará más tarde». Esta spec trae Archivo, Editar, Ver, Análisis, Ventana (los proyectos abiertos) y Ayuda («About» / «Acerca de», con las versiones del programa, de OGR-CoreBlock y de OGR-GUI, el autor, la licencia, el sitio web de la suite y el aviso de que los resultados deben comprobarse — cambio del 2026-12-25, decisión 47).
 - **RF-32** (ubicuo): EL SISTEMA mostrará en la barra de estado el estado del cálculo («Ready» / «Listo», «Computing…» / «Calculando…», «Results not computed» / «Resultados sin calcular», el error de RF-21) y los avisos de esta spec, y dejará en ella el sitio de lo que traen otras specs (FS mínimo de cada rotura, bloque visto, filtro y coordenadas, spec 010; aviso de norma de diseño, spec 004).
 - **RF-33** (evento): CUANDO el usuario cambie el idioma (inglés o español) o el tema (claro u oscuro) en «Preferencias…» (`ogr_ui` `PreferencesDialog`), EL SISTEMA aplicará el tema al momento y el idioma sin reiniciar, rehaciendo las ventanas con los mismos proyectos, historiales y resultados, y recordará los dos en la siguiente sesión (`ogr_ui.Preferences`).
 - **RF-34** (ubicuo): EL SISTEMA no tendrá ninguna orden que dependa de dónde esté el foco: todas responden desde el menú, el buscador y su atajo con el foco en cualquier parte de la ventana, también justo después de cerrar un diálogo.
@@ -452,11 +452,14 @@ clarificación.]
 A petición de la propietaria, para la 0.1.1.
 
 47. **«Acerca de OGR SupraBlock», como el de OGR InfraBlock y OGR Slip2D** (RF-31). Era un aviso con cuatro líneas. Ahora
-    es un diálogo con los mismos datos y en el mismo orden que el de OGR InfraBlock (su spec 001, decisión 74):
+    es un diálogo con los datos del de OGR InfraBlock (su spec 001, decisión 74) y en su orden, menos la institución:
     - el icono de la aplicación (sin él no queda hueco), el nombre y la suite;
-    - la versión, el núcleo, la interfaz, la licencia, el autor, la institución y el sitio web, que se pueden seleccionar
-      y copiar;
+    - la versión, el núcleo, la interfaz, la licencia, el autor y el sitio web, que se pueden seleccionar y copiar;
     - qué hace este programa, qué permite la licencia y el aviso de que los resultados deben comprobarse.
+
+    **Sin institución** (indicación de la propietaria del 2026-12-25): la universidad es solo donde se hace el
+    doctorado y no tiene otra vinculación con el programa, así que no figura en el cuadro ni como editora en los
+    instaladores (spec 021), ni como colaboradora en los README.
 
     **El enlace no es la llamada de red que prohíbe `AGENTS.md`**: el programa no envía ni recibe nada; entrega una
     dirección pública al navegador del sistema, y solo cuando el usuario lo pide. La barra de estado dice qué dirección se

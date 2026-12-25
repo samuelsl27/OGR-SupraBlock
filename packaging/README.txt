@@ -6,7 +6,7 @@ OpenGeoRock suite.
 Estabilidad de taludes rocosos frente a rotura plana, en cuna y por vuelco,
 para la suite OpenGeoRock.
 
-(c) 2026 Samuel Saez Lopez, Universidad Politecnica de Cartagena.
+(c) 2026 Samuel Saez Lopez.
 Free software: GNU Affero General Public License, version 3 or later
 (LICENSE.txt). Software libre: licencia AGPL-3.0 o posterior.
 

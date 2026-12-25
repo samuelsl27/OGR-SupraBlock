@@ -132,8 +132,8 @@ Not released yet: these notes grow with each change until the release.
   Settings → Privacy & Security → *Open Anyway*). On Windows, install over 0.1.0;
   your projects and settings stay.
 - **A complete «About OGR SupraBlock»** (Help menu, spec 001): the versions of the
-  program, of OGR-CoreBlock and of OGR-GUI, the licence, the author, the
-  university and the site of the suite, as in the other programs of the suite.
+  program, of OGR-CoreBlock and of OGR-GUI, the licence, the author and
+  the site of the suite, as in the other programs of the suite.
   The site opens in the browser only when you click its link.
 
 ## Small improvements
@@ -347,8 +347,8 @@ Not released yet: these notes grow with each change until the release.
   (Ajustes del Sistema → Privacidad y seguridad → *Abrir igualmente*). En Windows,
   instálalo encima de la 0.1.0; tus proyectos y ajustes se conservan.
 - **Un «Acerca de OGR SupraBlock» completo** (menú Ayuda, spec 001): las versiones
-  del programa, de OGR-CoreBlock y de OGR-GUI, la licencia, el autor, la
-  universidad y el sitio de la suite, como en los demás programas de la suite. El
+  del programa, de OGR-CoreBlock y de OGR-GUI, la licencia, el autor y el
+  sitio de la suite, como en los demás programas de la suite. El
   sitio se abre en el navegador solo al pulsar su enlace.
 
 ### Mejoras pequeñas
