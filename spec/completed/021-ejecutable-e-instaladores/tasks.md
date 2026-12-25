@@ -1,4 +1,4 @@
-# Tareas 021 — Primera versión (v0.1.0) con ejecutable e instaladores de Windows
+# Tareas 021 — Ejecutable e instaladores de Windows, macOS y Linux
 
 > En orden. Cada una deja la suite en verde.
 
@@ -28,6 +28,18 @@
   - Hecho el 2026-12-20: ejecución 50636966329 (etiqueta `v0.1.0` sobre `4a5d52c`), en verde; la release
     <https://github.com/samuelsl27/OGR-SupraBlock/releases/tag/v0.1.0> con el `-setup.exe` (120 MB), el `.msi`
     (144 MB) y el `.zip` (192 MB) y las notas de `docs/changelog/CHANGELOG_v0.1.0.md`.
+
+## Cambio del 2026-12-25: macOS y Linux
+
+- [ ] **T9** `build.py` y `ogr-suprablock.spec` para los tres sistemas — RF-2, RF-3, RF-24
+  - Hecho cuando: los nombres de los seis archivos y los identificadores de Windows de la 0.1.0 tienen su test en verde.
+- [ ] **T10** macOS: `.app` con su icono y el tipo `.ogrsb`, `.pkg`, `uninstall.sh` — RF-14, RF-16, RF-18, RF-21
+- [ ] **T11** El archivo que entrega el Finder (`gui/file_open.py`) — RF-23
+- [ ] **T12** Linux: `.deb` y `.rpm` — RF-14, RF-18, RF-22
+- [ ] **T13** `check_installers.py` y `release.yml` para los tres sistemas; la bienvenida del `.exe` — RF-2, RF-3, RF-16,
+  RF-17, RF-25
+- [ ] **T14** `README.txt`, avisos de licencias, los dos README, las notas de la 0.1.1 y validación — RF-18, RF-19
+  - Hecho cuando: la suite entera en verde y el flujo, a mano sobre la rama, en verde en los tres sistemas.
 
 ## Validación (2026-12-20)
 
