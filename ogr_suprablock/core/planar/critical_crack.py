@@ -9,8 +9,9 @@ searched. Each value is the whole calculation of the block (``sweep.block_row``:
 loads, the support resolved once, the mode filter and the scaling the analysis takes), so the search takes every force
 of the model, also the water of the crack and the water «percent filled» that follow the crack.
 
-**The range** is from 0 to the backbreak of the block without crack (the horizontal distance, perpendicular to the
-crest, from the crest to its farthest vertex): beyond it the crack no longer reaches the block (review R01-34). A
+**The range** is from 0 to the backbreak of the block without crack nor bench width (the horizontal distance,
+perpendicular to the crest, from the crest to its farthest vertex): beyond it the crack no longer reaches the block
+(review R01-34); one farther than the bench width does, and the block is reduced with it (review R02-29, RF-6). A
 value counts only if the block forms with the crack through it and has a finite factor of safety: not without block,
 not stable without limit, not with the crack ignored (an area under the minimum) or outside the block (R01-34).
 
@@ -71,9 +72,9 @@ def critical_crack(project, block: Block, cancelled: Callable[[], bool] = lambda
     out = {"joint": block.joint, "distance": None, "fs": None, "range": [0.0, 0.0], "flat": False, "reason": None,
            "evaluations": 0}
     none = say("crack.critical_none", joint=block.joint).as_dict()
-    plain = block_row(project.with_section("slope", replace(slope, tension_crack=replace(slope.tension_crack,
-                                                                                          exists=False))),
-                      block, support)
+    whole = replace(slope, tension_crack=replace(slope.tension_crack, exists=False),
+                    upper_face=replace(slope.upper_face, use_default_bench_width=True))
+    plain = block_row(project.with_section("slope", whole), block, support)
     if plain is None:
         out["reason"] = none
         return out

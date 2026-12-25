@@ -7,6 +7,12 @@
 > tareas e implementarla hasta completarla; contestó las dos preguntas abiertas (presión necesaria y
 > junta basal) y el resto de la clarificación está en «Decisiones de la reevaluación».
 
+> **Cambiada por R02-29 (2026-12-24)**: la grieta corta la cuña antes que la anchura de berma, no después (RF-2b, RF-8,
+> decisión 4): si lo que queda cabe en la berma, no se reduce; si no, se reduce con su grieta por la misma homotecia. Da los
+> volúmenes del programa de referencia; antes el FS salía del lado inseguro (1,060 en vez de 1,004). La longitud sigue
+> aplicándose antes de la grieta. Una grieta más allá de la berma reduce la cuña igual (decisión de la propietaria,
+> 2026-12-25; cambia ahí la R01-34); solo la que no llega a la cuña de antes de la berma la deja sin grieta.
+
 ## Dependencias
 
 > **Se comprueban antes de empezar cualquier fase de esta spec** (clarificación,
@@ -101,7 +107,7 @@ Forma y formación:
 - **RF-5** (no deseado): SI ningún par forma cuña, ENTONCES EL SISTEMA dirá en la barra de estado «Wedge: no wedge is formed» / «Cuña: no se forma ninguna cuña» con el motivo más frecuente en su consejo, y la API dará la lista de motivos (la vista de cuña de la spec 010 lo repetirá en su título).
 - **RF-6** (opcional): DONDE la forma sea «junta basal», EL SISTEMA formará con cada par de la spec 003 y cada orientación de la familia basal (RF-18) la mayor cuña acotada por las tres juntas, cada una desplazada paralela a sí misma, la cara del talud y la cara superior que quepa en el talud: sus vértices a no más de H por debajo de la cresta (medido en vertical, en la misma posición a lo largo de la cresta), a no más de la anchura de berma detrás de la cresta y con una extensión a lo largo de la cresta no mayor que la longitud; de los códigos de las tres juntas que dan bloque finito y removible, la de mayor volumen (manual de teoría de cuñas pentaédricas, §1). Con junta basal, la longitud y la anchura de berma deben darse (sin ellas la cuña crece sin límite) y la grieta no se considera todavía: SI falta alguna o hay grieta, ENTONCES EL SISTEMA no calculará la cuña y dirá por qué.
 - **RF-7** (opcional): DONDE se incluyan las cuñas de encaje, EL SISTEMA aceptará cuñas que no cortan la cresta (la arista de la cara del talud con la cara superior no es parte de la cuña); si no se incluyen, tomará la mayor cuña de RF-6 que corta la cresta, y lo marcará en el resultado.
-- **RF-8** (ubicuo): EL SISTEMA cortará la cuña tetraédrica, después de los límites de RF-2b, con la grieta de tracción de la spec 002, un plano sin resistencia por el punto situado a su distancia de la cresta sobre la traza de la junta 1 en la cara superior; la aceptará solo si deja detrás el vértice trasero (juntas 1 y 2 con la cara superior) y del lado de la cara los otros tres; SI su área es menor que el área mínima con esa casilla marcada, ENTONCES EL SISTEMA calculará la cuña sin grieta, y SI no la corta así, ENTONCES no hay bloque («No se forma ningún bloque: la grieta no corta la cuña»).
+- **RF-8** (ubicuo): EL SISTEMA cortará la cuña tetraédrica, después de la longitud y antes de la anchura de berma de RF-2b (R02-29), con la grieta de tracción de la spec 002, un plano sin resistencia por el punto situado a su distancia de la cresta sobre la traza de la junta 1 en la cara superior; la aceptará solo si deja detrás el vértice trasero (juntas 1 y 2 con la cara superior) y del lado de la cara los otros tres; SI su área es menor que el área mínima con esa casilla marcada, ENTONCES EL SISTEMA calculará la cuña sin grieta, y SI no la corta así, ENTONCES no hay bloque («No se forma ningún bloque: la grieta no corta la cuña»).
 
 Cálculo y resultados:
 

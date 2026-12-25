@@ -17,6 +17,19 @@ Not released yet: these notes grow with each change until the release.
   already was with the efficiency on. Wedges and planar blocks, deterministic,
   sensitivity and probabilistic analyses all change alike; toppling does not
   use this rule. Comes with OGR-CoreBlock v0.1.24.
+- **The tension crack cuts the block before the bench width limits it** (review
+  R02-29). With a tension crack and a given bench width, the whole block was
+  first reduced to fit the bench and then cut, although what the crack leaves
+  often fits already. The block came out too small and, with cohesion, its
+  factor of safety too high, on the unsafe side (1.060 instead of 1.004 in a
+  wedge and 1.020 instead of 0.984 in a planar block, both 30 m high with a
+  bench of 25 m). Now the bench width measures the cut block and, when it does
+  not fit, reduces it together with its crack, also when the crack is farther
+  from the crest than the bench width (until now, the block without crack, with
+  a factor of safety up to three times higher). «Critical Tension Crack…»
+  searches those distances too. Without a crack, with an
+  automatic bench width or with a basal joint nothing changes. A saved project
+  keeps its results until it is computed again.
 
 ## New
 
@@ -176,6 +189,19 @@ Not released yet: these notes grow with each change until the release.
   como ya pasaba con la eficiencia. Cambian igual las cuñas y los bloques
   planos, en el análisis determinista, de sensibilidad y probabilístico; el
   vuelco no usa esta regla. Llega con OGR-CoreBlock v0.1.24.
+- **La grieta de tracción corta el bloque antes de que lo limite la berma**
+  (revisión R02-29). Con grieta y anchura de berma dadas, el bloque entero se
+  reducía primero hasta caber en la berma y se cortaba después, aunque lo que
+  deja la grieta a menudo ya cabe. El bloque salía demasiado pequeño y, con
+  cohesión, su factor de seguridad demasiado alto, del lado inseguro (1,060 en
+  vez de 1,004 en una cuña y 1,020 en vez de 0,984 en un bloque plano, los dos
+  de 30 m de altura con una berma de 25 m). Ahora la berma mide el bloque
+  cortado y, si no cabe, lo reduce junto con su grieta, también cuando la grieta
+  queda más allá de la berma (hasta ahora, el bloque sin grieta, con un factor
+  de seguridad hasta tres veces mayor). «Grieta crítica…» busca
+  también en esas distancias. Sin grieta, con la berma
+  automática o con junta basal no cambia nada. Un proyecto guardado conserva sus
+  resultados hasta que se vuelve a calcular.
 
 ### Nuevo
 
