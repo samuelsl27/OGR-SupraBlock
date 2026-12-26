@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-21: the tension crack of the wedge with a basal joint.
 
 The crack is placed as the theory manual of the basal joint wedge types of the program of reference says (§2): from

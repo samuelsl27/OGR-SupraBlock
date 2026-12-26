@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The failure mode filter on the blocks of a result (spec 015, RF-2, RF-4, RF-5; plan, «El filtro se aplica en el
 resultado de cada rotura»; decision 5).
 

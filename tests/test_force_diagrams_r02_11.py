@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R02-11: the force diagram of each bolt on the model (RF-1), with the capacities of the calculation (RF-1b), the
 bolts in the colour of their property and thicker along their bonded length (RF-2), their legend (RF-2b) and the option,
 kept in the project (RF-3).

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """OGR SupraBlock as OGR-CoreBlock's automation sees it (spec 019, RF-1, RF-2; OGR-CoreBlock C-017).
 
 Its table of operations, its messages, its catalogue, the cancel of its calculations and its error: what the call by

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The data of the failure mode filter (spec 015, RF-1, RF-2; plan, «Dos secciones nuevas»; decision 5).
 
 Whether the filter is applied and, for each failure mode of a wedge or a planar block, whether it is admitted (all of

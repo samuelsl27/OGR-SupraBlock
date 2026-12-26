@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The forces of the loads on the toppling blocks of a joint, in the section of the slope (spec 008, RF-6, RF-10,
 RF-13, RF-14, RF-15; plan, «Fuerzas del vuelco»; R01-02, the point of a point load).
 

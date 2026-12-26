@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spanish of the slope: its menu, its two dialogs, the figure and the steps of the history (spec
 002). «Dip» and «Dip direction» are those of OGR-CoreBlock (``ogr_coreblock.ui``), the same words;
 «Length» and «Unit weight» are already in ``es_project``."""

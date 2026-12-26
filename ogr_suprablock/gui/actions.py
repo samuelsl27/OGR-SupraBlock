@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Every action of the window, declared once (spec 001, RF-17, RF-29 to RF-31, RF-34; plan,
 «Acciones declaradas en una tabla»).
 
@@ -255,7 +255,8 @@ ACTIONS: tuple[ActionSpec, ...] = (
     ActionSpec("reset_layout", "Reset Layout", "window", "", "Back to one tab at a time"),
     ActionSpec("save_layout", "Save Layout", "window", "", "Keep the layout of the tabs for later", separator_before=True),
     ActionSpec("load_layout", "Load Layout", "window", "", "Put back the layout kept"),
-    ActionSpec("about", "About OGR SupraBlock", "help", "", "The versions of the program and of its parts"),
+    ActionSpec("about", "About OGR SupraBlock", "help", "", "The versions of the program and of its "
+               "parts, its author and its licence"),
 )
 
 ACTION_KEYS = tuple(spec.key for spec in ACTIONS)

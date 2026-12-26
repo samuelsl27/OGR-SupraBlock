@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 013, RF-10, RF-14, RF-15, RF-18: the calculation of the bench design inside the probabilistic analysis of each
 failure: the series of angles and 90°, the angles the inter-ramp angle skips, one angle that is the probabilistic
 analysis of that angle (NFR d), the second analysis, the toppling only swept, Cancel, and the same in series and in

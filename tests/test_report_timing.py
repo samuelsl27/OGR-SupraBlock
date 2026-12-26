@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 016, non-functional requirement: the report of the default project, without figures, is made in less than
 3 s: its HTML twice (the second with the pages of the index) and its two layouts, as the report window does.
 

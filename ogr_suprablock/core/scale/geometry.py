@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The blocks of the wedge and the planar failure scaled to the limits of the user (spec 015, RF-10 to RF-12; plan, «El
 escalado se aplica en la geometría»; decisions 3, 7 and 8).
 

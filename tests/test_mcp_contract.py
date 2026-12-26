@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 019, RF-3 (E3 of OGR-CoreBlock's C-017): what an agent sees of the MCP server stays as it was.
 
 ``data/mcp_contract_017.json`` is the contract (tools: name, schema, description, annotations; resources) of the server

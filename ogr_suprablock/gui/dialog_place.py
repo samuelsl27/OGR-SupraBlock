@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Where the dialogs of a window open (review R02-23, RF-9): centred on it and whole on its screen.
 
 Qt places a dialog the first time it is shown by taking from the centre of its window the frame of some other window

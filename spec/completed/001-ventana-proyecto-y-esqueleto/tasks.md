@@ -351,6 +351,13 @@ T31 espera a la etiqueta de OGR-CoreBlock que fije `ogr-gui` `v0.2.1` (sección 
       4. Caso límite del idioma, **corregido**: una ventana con un diálogo abierto o un cálculo en marcha se rehace al cerrar el diálogo o al terminar el cálculo (`test_a_new_language_waits_for_an_open_dialog_and_a_running_calculation`).
     - Suite: 98 pasados, 0 fallos, 1 omitido, en serie y en paralelo (cuatro corridas seguidas).
 
+## Cambio del 2026-12-25 (decisión 47; «Acerca de»)
+
+- [x] **T34** «Acerca de OGR SupraBlock» como el de OGR InfraBlock (`tests/test_about.py`) — RF-31
+  - Hecho cuando: el diálogo dice sus datos en los dos idiomas, con el icono de la aplicación o sin él; el enlace pasa por
+    una sola función, que los tests sustituyen, y la barra de estado dice la dirección; los textos se leen a 4,5:1 en los
+    dos temas, también si el tema cambia con el diálogo abierto; comparado en capturas con los otros dos.
+
 ## Cobertura
 
 | RF | Tareas |
@@ -382,7 +389,7 @@ T31 espera a la etiqueta de OGR-CoreBlock que fije `ogr-gui` `v0.2.1` (sección 
 | RF-28 | T31 |
 | RF-29 | T13, T31 |
 | RF-30 | T14 |
-| RF-31 | T13, T14 |
+| RF-31 | T13, T14, T34 |
 | RF-32 | T20 |
 | RF-33 | T24 |
 | RF-34 | T13, T23 |

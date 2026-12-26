@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-35: the distance of the tension crack that gives the lowest factor of safety of a planar block, and the
 minimum of each curve of a sensitivity analysis.
 

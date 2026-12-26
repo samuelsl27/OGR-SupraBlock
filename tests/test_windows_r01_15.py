@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-15, RF-1 to RF-5: the windows open as the one used last, the file dialogs start in the folder in use,
 the window in front stays in front through a new language or theme, «Slope Properties» does not grow, and the tool
 bar has the suite's icons.

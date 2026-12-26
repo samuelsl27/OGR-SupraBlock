@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 014, «Rendimiento»: the histogram of 30 000 values in less than 300 ms and the scatter plot of 30 000 points in
 less than 500 ms, from the request to the API to the chart drawn.
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """«Analysis > Project Settings…» (spec 001, RF-23 to RF-27; plan, «Ajustes del proyecto»).
 
 A tree of pages on the left and the page on the right. Each spec adds its page to :data:`PAGES`;

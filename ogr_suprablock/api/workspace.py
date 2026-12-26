@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The open projects of the API (spec 001, RF-13, RF-35).
 
 A workspace keeps documents by an id («p1», «p2»…). The window keeps one workspace for all its

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The example models installed with the program (R02-22): published cases, each in a project file of ``examples/``.
 
 What a model is, how it was built, its published result, the program's and its source are written once, in the project

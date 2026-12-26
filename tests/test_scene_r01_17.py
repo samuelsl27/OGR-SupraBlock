@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-17: the 3D view draws the loads and the bolts of the toppling (RF-1), a plate at the head of each bolt
 (RF-2), the shotcrete hatched on the face (RF-3) and every arrow on its line of action touching the block from
 outside (RF-4).

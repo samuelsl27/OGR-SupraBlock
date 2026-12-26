@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 003, non-functional requirement: 20 orientations in one set (190 pairs) are applied, computed
 and redrawn in less than 400 ms (B2). In this spec what is redrawn is the window (its status bar and the
 panel of the joints); the views measure theirs in spec 010.

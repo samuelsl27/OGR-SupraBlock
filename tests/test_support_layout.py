@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 009, RF-5, RF-6, RF-9, RF-13: where the heads of the patterns and the spot bolts are, where the bolts go, and
 the rows of a pattern in the toppling."""
 

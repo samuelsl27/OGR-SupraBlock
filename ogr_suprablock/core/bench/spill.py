@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The spill width of a failed block on the bench below (spec 013, RF-12; decision 12).
 
 **Wedge** (Gibson, de Bruyn and Walker 2006, as equations 1 and 2 of Langford, Corkum and Curran 2014): the failed

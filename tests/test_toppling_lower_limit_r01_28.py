@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-28: when the factor of safety of a toppling joint is the lower limit, 0.1, the result says which block
 fails, how and why (RF-2), and nothing otherwise (RF-3); no factor of safety changes (RF-4).
 

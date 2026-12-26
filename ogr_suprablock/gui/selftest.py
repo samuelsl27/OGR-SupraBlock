@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Self-test of an installed or frozen OGR SupraBlock (spec 021, RF-5 and RF-6).
 
     OGR SupraBlock.exe --self-test REPORT.json        (or: python -m ogr_suprablock --self-test ...)
@@ -97,16 +97,25 @@ def _check_processes() -> str:
     return f"{SAMPLES} samples in {started} processes, the same as in one"
 
 
+def save_project(path: Path) -> Path:
+    """The default project, computed and saved at ``path``: also what ``packaging/check_installers.py`` opens."""
+
+    from ogr_suprablock.api.ops import call
+    from ogr_suprablock.api.workspace import Workspace
+
+    workspace = Workspace(auto_compute=False)
+    pid = call(workspace, "project_new", compute=True)["project_id"]
+    call(workspace, "project_save", project_id=pid, path=str(path))
+    return path
+
+
 def _check_project() -> str:
     from ogr_suprablock.api.ops import call
     from ogr_suprablock.api.workspace import Workspace
 
     folder = Path(tempfile.mkdtemp(prefix="ogr-suprablock-self-test-"))
     try:
-        workspace = Workspace(auto_compute=False)
-        pid = call(workspace, "project_new", compute=True)["project_id"]
-        path = folder / "Talud de prueba ñ.ogrsb"
-        call(workspace, "project_save", project_id=pid, path=str(path))
+        path = save_project(folder / "Talud de prueba ñ.ogrsb")
         opened = call(Workspace(auto_compute=False), "project_open", path=str(path))
         if opened["results"]["wedge"]["state"] != "current":
             raise AssertionError(f"the saved wedge result opens {opened['results']['wedge']['state']}")

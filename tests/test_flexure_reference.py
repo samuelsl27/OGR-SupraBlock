@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R01-01: the block flexure toppling against the program of reference and against the finite elements.
 
 The numbers are external (rule 1): the batch results of the program of reference (15 digits), whose name is not

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 018, non-functional requirement: 10 orientations of some 40 blocks with cohesive joints and the block flexure
 toppling in less than 400 ms, the time of B2 (as the block toppling, spec 006).
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 009, RF-15 to RF-18: the optimization of the spacing of a bolt pattern on the project of tutorial 4: the search
 of decision 7 against the factors of safety computed spacing by spacing, not found, reached without bolts, several
 patterns, Cancel and rule 7."""

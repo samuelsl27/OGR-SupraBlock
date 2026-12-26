@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 004, RF-6, RF-7: the wedge with a basal joint and the socket wedges.
 
 No published case has a basal joint (decision 5 of the spec): the wedge is checked against cases built by

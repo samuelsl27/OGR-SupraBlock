@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """«Joints > Joint Statistics…» (spec 012, RF-5): every variable of the joint properties in one table.
 
 One row per parameter of the strength model of each property and its waviness: the property, the parameter, the

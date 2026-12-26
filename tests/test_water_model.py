@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 007, RF-1 to RF-5, RF-13, RF-17: the water of the slope, its defaults and ranges, the water of each
 joint property, the ``water`` section of the project file and its format version 7."""
 

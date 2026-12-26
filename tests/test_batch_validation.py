@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 017, «Validación numérica» (b), decisions 29 and 30: the files of results of the batch against those of the
 tutorial 7 of the reference program (rule 1).
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 009, RF-12 to RF-14: the bolts on the toppling blocks, per metre of slope, anchored in the bedrock or, with
 the force couple, inside the blocks; the shotcrete is not applied to the toppling."""
 

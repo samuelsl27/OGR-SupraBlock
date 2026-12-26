@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 013, RF-12, NFR (f): the spill width of a failed block against the hand calculation with the equations of
 Gibson, de Bruyn and Walker (2006) (equations 1 and 2 of Langford, Corkum and Curran 2014) and with the triangle of the
 planar block (decision 12). Not to be changed to make a change pass (AGENTS.md, «No hagas»)."""

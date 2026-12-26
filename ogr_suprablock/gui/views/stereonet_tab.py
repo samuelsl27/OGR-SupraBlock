@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The stereonet in a tab (spec 010, RF-19 to RF-21): the widget of OGR-CoreBlock 014 with what
 :func:`ogr_suprablock.core.views.stereo.stereo_data` gives, labelled by failure («Joint 1 - Wedge 45/125»; the widget
 adds the orientation), the poles in the colour of their set, the failures with the colour of state and a ring, the

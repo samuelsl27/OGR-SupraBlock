@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spanish of the project, its settings, its units and its history (spec 001).
 
 The names of the unit systems are those of OGR-CoreBlock 012 («Metric» / «Métrico»); the symbols

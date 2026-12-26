@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """New, open, save, close, validate and summarise a project (spec 001, RF-5, RF-8 to RF-13, RF-15,
 RF-35)."""
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Read and change the joints (spec 003, RF-11, RF-20, RF-22; plan, «API»).
 
 The window's dialogs and its panel use these, and spec 017 exposes them by MCP. Values in internal

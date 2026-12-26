@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R01-14 in the window, off screen with the fonts of Windows: no table of the program cuts a header, a cell, a list or
 a number, in English and Spanish and in the light and the dark theme (RF-1 to RF-3); the windows whose table is the
 point open as wide as it (RF-4); the list of design standards gives each name whole (RF-5); and every table of the

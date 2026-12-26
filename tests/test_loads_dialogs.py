@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 008, RF-4, RF-7 to RF-9, RF-11, RF-14 to RF-17, RF-21, RF-22: the menu «Loading» and its four dialogs, off
 screen. The dialogs are opened as the window opens them and driven through their boxes; their values go through the
 API (RF-23)."""

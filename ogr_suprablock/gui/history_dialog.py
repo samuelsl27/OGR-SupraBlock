@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """«Edit > History…»: every change of the model, to go back to any of them (spec 001, RF-18).
 
 Not modal: it stays open beside the window and follows its changes. The same steps are in the drop

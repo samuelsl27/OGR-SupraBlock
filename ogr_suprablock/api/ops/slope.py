@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Read and change the slope (spec 002, RF-18, RF-22; plan, «API»).
 
 The window's two dialogs use these, and spec 017 exposes them by MCP. Values in internal units (m,

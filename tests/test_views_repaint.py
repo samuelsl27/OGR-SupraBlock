@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-06: the 3D views paint what the table and the status bar say, without waiting for the mouse.
 
 The window is shown off screen with VTK not painting (as ``test_views_window.py``): Qt still sends its paint events,

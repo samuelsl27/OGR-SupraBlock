@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 006, non-functional requirements: the table of validation of the block toppling.
 
 Each case is a published slope (rule 1): the examples of Goodman and Bray (1976), the slope of Alejano and

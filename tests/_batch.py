@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What the tests of the batch calculation share (spec 017): the projects of the tutorials of the reference program
 that its tutorial 7 computes by batch, written to files, and readers of what the batch writes.
 

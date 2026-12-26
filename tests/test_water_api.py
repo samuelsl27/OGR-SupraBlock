@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 007, RF-2, RF-13, RF-17 to RF-22, RF-24, RF-27: the water through the API, without a window."""
 
 from __future__ import annotations

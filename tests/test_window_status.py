@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-36, RF-1 to RF-3: no text of the status bar widens the window; the warnings of the toppling said once,
 counted when they do not fit, and all of them in a list from the menu or a click.
 

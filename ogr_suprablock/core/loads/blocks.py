@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The forces of the loads on the blocks of the wedge and the planar failure (spec 008, RF-5, RF-8 to RF-10, RF-12,
 RF-15; plan, «Fuerzas de la cuña y la plana»).
 

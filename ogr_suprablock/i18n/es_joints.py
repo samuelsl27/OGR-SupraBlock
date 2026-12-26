@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spanish of the joints: their menu, their dialogs, the import, the panel and the steps of the history
 (spec 003). The words of the common editors of OGR-CoreBlock 016a («Joint property %d»…) are the same
 here; «Properties…» is already in ``es_slope``."""

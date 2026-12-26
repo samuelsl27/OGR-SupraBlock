@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 008, non-functional requirement: with 20 point loads, both pressures and a seismic load, the three analyses of
 the default project and of tutorial 4 are computed again in less than the 400 ms of B2.
 

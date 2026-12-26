@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 011 in the window, off screen: the chart (RF-8 to RF-11), the dialog (RF-3, RF-6, RF-15) and the orders, the tab
 and the background task (RF-1, RF-12 to RF-14)."""
 

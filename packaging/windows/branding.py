@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The OGR SupraBlock icon in the installer wizards (spec 021, RF-16), as OGR Data does (its spec 045).
 
 Drawn on every build from the icon of spec 020, so they never fall behind

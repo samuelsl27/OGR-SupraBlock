@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 002, RF-1, RF-2, RF-4, RF-8 to RF-11, RF-16, RF-21: the data of the slope, their defaults and
 ranges, and the ``slope`` section of the project file."""
 

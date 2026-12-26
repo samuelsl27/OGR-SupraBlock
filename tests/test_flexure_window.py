@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 018, RF-1, RF-3, RF-4, RF-12, RF-13: the block flexure toppling in the window, off screen: the model in
 «Project Settings > Toppling», the intact rock in «Slope Properties», the two ratios in «Point of Force Application»,
 the colours, letters and legend of the new modes, the status bar and the new columns.

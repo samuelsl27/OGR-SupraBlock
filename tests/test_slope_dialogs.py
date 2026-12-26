@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 002, RF-13 to RF-20: «Slope > Geometry…» and «Slope > Properties…», off screen.
 
 The dialogs are opened as the window opens them (``open()``, modal to the window, never ``exec()``)

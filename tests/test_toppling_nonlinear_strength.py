@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-22, RF-2 and RF-3: the toppling with Barton-Bandis or the power curve evaluates the joints value by
 value with ``JointStrength`` of OGR-CoreBlock (005, RF-20) and gives the number it gave when it asked the batch
 function ``shear_force`` each time.

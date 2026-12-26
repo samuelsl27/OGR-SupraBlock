@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R02-13: the pressures, the point loads, the seismic coefficients, the shotcrete and the bolt patterns as
 variables of the sensitivity and of the probabilistic analyses.
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The joints: the joint sets with their orientations and the joint properties (``model``), their
 section of the project file (``section``), the combinations each failure tries (``combinations``) and
 the import of joints from a file (``importing``) (spec 003).

@@ -1,4 +1,4 @@
-# Spec 021 — Primera versión (v0.1.0) con ejecutable e instaladores de Windows
+# Spec 021 — Ejecutable e instaladores de Windows, macOS y Linux
 
 > Estado: hecha (2026-12-20), validada en este PC y en GitHub Actions (ver tasks.md); sale en
 > la release v0.1.0. Aprobada el 2026-12-20. Pedida por la propietaria el 2026-12-20
@@ -15,6 +15,10 @@
 > la licencia de WiX v7 aceptada (el proyecto no genera ingresos).
 > **Cambiada por R02-22 (2026-12-23)**: los modelos de ejemplo van en el `.zip` y en los dos instaladores, y la
 > autocomprobación (RF-5) los abre todos y calcula uno publicado.
+> **Cambiada el 2026-12-25**, a petición de la propietaria para la 0.1.1: además de los tres archivos de Windows, un
+> `.pkg` para macOS y un `.deb` y un `.rpm` para Linux, como los de OGR InfraBlock (su spec 016). Cambian RF-2, RF-3,
+> RF-11, RF-14, RF-16 a RF-19 y son nuevos RF-21 a RF-25; el cambio lo cierran las tareas T9 a T14. La versión la sube la
+> coordinación de la 0.1.1, no este cambio.
 
 ## Dependencias
 
@@ -31,7 +35,8 @@ Fuera de las fases del roadmap de Block: es empaquetado, no cálculo.
 | 020 Icono de la aplicación | este repositorio | **dura** | ídem |
 | 018 Vuelco con flexión | este repositorio | blanda | sigue abierta por decisión de la propietaria; está implementada y va en el ejecutable como en el código |
 
-Última reevaluación: 2026-12-20; la 020 se hace antes, en la misma rama.
+Última reevaluación: 2026-12-25, para macOS y Linux: las cuatro duras siguen hechas. Antes, 2026-12-20; la 020 se hizo
+antes, en la misma rama.
 
 ## Contexto y objetivo
 
@@ -75,10 +80,15 @@ Versión y release:
 - **RF-2** (evento): CUANDO se suba a GitHub la etiqueta de una versión
   (`vX.Y.Z`), EL SISTEMA compilará en Windows (x64) el `.zip` portátil, el
   instalador `OGR-SupraBlock-<versión>-windows-x64-setup.exe` y el paquete
-  `OGR-SupraBlock-<versión>-windows-x64.msi`, los comprobará (RF-5, RF-17) y
-  creará la release de GitHub con los tres y las notas de esa versión.
+  `OGR-SupraBlock-<versión>-windows-x64.msi`; en macOS (Apple Silicon),
+  `OGR-SupraBlock-<versión>-macos-arm64.pkg`; y en Linux (x86_64),
+  `ogr-suprablock_<versión>_amd64.deb` y
+  `ogr-suprablock-<versión>-1.x86_64.rpm`; los comprobará (RF-5, RF-17) y
+  creará la release de GitHub con los seis y las notas de esa versión. (Cambio
+  del 2026-12-25: hasta la 0.1.0, solo los tres de Windows.)
 - **RF-3** (no deseado): SI la etiqueta no coincide con la versión que declara
-  el paquete, ENTONCES EL SISTEMA no creará la release y lo dirá.
+  el paquete, faltan sus notas o falta alguno de los seis archivos, ENTONCES EL
+  SISTEMA no creará la release y lo dirá.
 
 Ejecutable:
 
@@ -120,7 +130,7 @@ Instaladores:
   instalado: los proyectos llevan el icono del programa, un nombre de tipo
   («OGR SupraBlock project» / «Proyecto de OGR SupraBlock») y se abren con OGR
   SupraBlock con doble clic (con el programa ya abierto, en él: spec 001,
-  RF-14).
+  RF-14). En macOS y Linux también (RF-21, RF-22).
 - **RF-12** (evento): CUANDO se instale una versión más nueva sobre una
   instalada con el mismo instalador, EL SISTEMA reemplazará la anterior sin
   dejar dos entradas en «Aplicaciones instaladas».
@@ -130,6 +140,8 @@ Instaladores:
 - **RF-14** (evento): CUANDO se desinstale el programa, EL SISTEMA quitará sus
   archivos, sus accesos directos, su entrada en «Aplicaciones instaladas» y el
   vínculo de `.ogrsb`, y conservará los ajustes del usuario y sus proyectos.
+  En macOS, que no tiene desinstalador de paquetes, lo hace un guion que va
+  dentro de la aplicación; en Linux, el gestor de paquetes.
 - **RF-15** (estado): MIENTRAS se instale sin interfaz (instalación
   silenciosa), EL SISTEMA instalará para todos los usuarios salvo que se pida
   expresamente para el usuario actual, sin ninguna pregunta.
@@ -137,19 +149,25 @@ Instaladores:
   imagen por defecto de la herramienta, en la franja superior de las páginas
   interiores y en la imagen lateral de las de bienvenida y final de los dos
   asistentes, generado desde los PNG del icono en cada compilación y, en el
-  `.exe`, en varias resoluciones (pantalla escalada del 100 % al 250 %).
+  `.exe`, en varias resoluciones (pantalla escalada del 100 % al 250 %). El
+  asistente del `.exe` se abre por la página de bienvenida (cambio del
+  2026-12-25: la herramienta la salta si no se le pide, y la 0.1.0 salió sin
+  ella). El instalador de macOS lleva el icono de fondo.
 - **RF-17** (ubicuo): EL SISTEMA comprobará cada instalador antes de
   publicarlo: instalarlo en silencio, pasar RF-5 al programa instalado,
   verificar el vínculo de `.ogrsb` abriendo un proyecto como lo hace un doble
   clic, la actualización y el rechazo de una versión anterior, y desinstalarlo
-  sin dejar sus archivos.
+  sin dejar sus archivos. El `.pkg`, el `.deb` y el `.rpm` se instalan, se
+  comprueban (sus archivos, el tipo `.ogrsb` y RF-5) y se quitan, cada uno en su
+  sistema: el `.deb` en Ubuntu y el `.rpm` en Fedora.
 - **RF-18** (ubicuo): EL SISTEMA mostrará la licencia AGPL-3.0 en el asistente
-  e instalará junto al programa (y llevará en el `.zip`) la licencia, el enlace
+  de Windows y en el de macOS e instalará junto al programa, en los tres
+  sistemas (y llevará en el `.zip`), la licencia, el enlace
   al código fuente de esa versión, los avisos de licencia de las bibliotecas
   que lleva dentro y un README con cómo arrancarlo.
 - **RF-19** (ubicuo): EL SISTEMA tendrá una sección de descargas en los dos
-  README, que dice qué archivo elegir, que no están firmados y qué aviso dará
-  SmartScreen.
+  README, que dice qué archivo elegir en cada sistema, que no están firmados,
+  qué aviso darán SmartScreen y macOS y cómo se desinstala.
 - **RF-20** (no deseado): SI el equipo no da OpenGL 3.2 (una máquina virtual,
   un escritorio remoto, un Windows sin controlador de la tarjeta gráfica),
   ENTONCES EL SISTEMA congelado abrirá igual y la vista 3D dirá por qué no
@@ -159,6 +177,28 @@ Instaladores:
   2026-12-20: copia local en SupraBlock hasta que OGR-CoreBlock lo haga, y
   petición a OGR-CoreBlock.)
 
+macOS y Linux (cambio del 2026-12-25):
+
+- **RF-21** (ubicuo): EL SISTEMA dará para macOS 14.4 o posterior (el mínimo de
+  Qt 6.12) un `.pkg` con bienvenida en inglés y español, licencia y el icono del
+  programa, que deja «OGR SupraBlock» en Aplicaciones con su icono y su sello
+  (sin firma de Apple) entero, vincula `.ogrsb` y lleva el guion para
+  desinstalarla (RF-14). En un macOS más antiguo el instalador no instala y lo
+  dice.
+- **RF-22** (ubicuo): EL SISTEMA dará para Linux (x86_64) un `.deb` y un `.rpm`
+  que el gestor de paquetes instala, actualiza y quita, con la entrada del menú
+  en inglés y español, los iconos, la orden `ogr-suprablock` y el tipo de archivo
+  `.ogrsb` vinculado al programa.
+- **RF-23** (evento): CUANDO el Finder de macOS entregue un proyecto al programa,
+  abierto o recién arrancado, EL SISTEMA lo abrirá en su ventana y cerrará la
+  ventana vacía con la que arrancó solo si nadie la ha tocado.
+- **RF-24** (ubicuo): EL SISTEMA congelará el programa de Linux en una
+  distribución con una glibc antigua (Ubuntu 22.04), para que arranque también en
+  las anteriores a la última.
+- **RF-25** (evento): CUANDO se lance a mano el flujo de la versión, EL SISTEMA
+  hará lo mismo que con la etiqueta (compilar y comprobar los seis archivos en
+  sus sistemas) y no publicará nada: los archivos quedan en la ejecución.
+
 ## Requisitos no funcionales
 
 - Sin cambios en el cálculo. Validación (regla 1): la autocomprobación compara
@@ -167,7 +207,8 @@ Instaladores:
 - Herramientas de compilación, no dependencias del programa: PyInstaller
   (GPL-2.0 con excepción de distribución, compatible con AGPL; extra `build`),
   Inno Setup 6 para el `.exe` y WiX Toolset 7 para el `.msi`, con las mismas
-  licencias y decisiones que en OGR Data.
+  licencias y decisiones que en OGR Data; `pkgbuild` y `productbuild` (de macOS)
+  para el `.pkg`, `dpkg-deb` para el `.deb` y `rpmbuild` para el `.rpm`.
 - Sin telemetría ni llamadas de red, ni en el programa ni en los instaladores.
 - Regla 9: nada de lo nuevo nombra al programa de referencia ni a su empresa.
 - La puerta de la suite: el workflow de release no corre la suite de tests,
@@ -189,6 +230,10 @@ La ventana no cambia. Lo que ve quien descarga e instala:
   dará SmartScreen.
 - Patrones prohibidos: nada marcado por defecto que el usuario no haya pedido
   (el acceso directo en el escritorio va desmarcado).
+
+- En macOS, el Instalador del sistema (bienvenida, licencia, destino); en Linux,
+  el gestor de paquetes, la entrada en el menú de aplicaciones y el tipo de
+  archivo del escritorio.
 
 Lista de comprobación (se marca al validar):
 
@@ -224,6 +269,12 @@ Lista de comprobación (se marca al validar):
 - Instalado con el `.exe` y con el `.msi` a la vez: dos entradas; las notas
   dicen que se use uno u otro.
 - Una ruta de proyecto con espacios o acentos, abierta con doble clic.
+- Un Linux sin escritorio (un servidor, un contenedor): el paquete se instala
+  igual; lo que registra el tipo de archivo y el menú se salta si no está.
+- Una instalación de `.rpm` sin documentación (`tsflags=nodocs`): la licencia, los
+  avisos y el README están también junto al programa.
+- La ventana vacía del arranque con un cambio que el título aún no enseña, cuando
+  llega un archivo del Finder: no se cierra (se mira el documento, no el título).
 - Una etiqueta subida dos veces: la release se rehace con los archivos nuevos.
 - Ajustes del usuario: el ejecutable usa los mismos que la instalación con pip
   (no se pisan ni se duplican).
@@ -234,8 +285,8 @@ Lista de comprobación (se marca al validar):
 
 ## Fuera de alcance
 
-- macOS y Linux (ejecutables e instaladores): se harán cuando la propietaria lo
-  pida; la integración continua de macOS se lanza solo a mano.
+- Mac con Intel y Linux en ARM; una versión portátil para macOS o Linux; tiendas y
+  repositorios de paquetes.
 - Firmar los ejecutables y los instaladores.
 - El servidor MCP y el cálculo por lotes en el ejecutable: siguen instalándose
   con pip (`ogr-suprablock-mcp`, `ogr-suprablock-batch`).
@@ -252,6 +303,8 @@ Lista de comprobación (se marca al validar):
   este PC para el usuario actual.
 - La release v0.1.0 existe en GitHub con los tres archivos y sus notas, y su
   workflow ha comprobado los dos instaladores en los dos modos.
+- Cambio del 2026-12-25: el flujo, lanzado a mano sobre la rama del cambio, compila
+  y comprueba los seis archivos en verde.
 
 ## Dudas abiertas
 

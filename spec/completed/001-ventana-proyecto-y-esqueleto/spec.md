@@ -19,6 +19,8 @@
 > **Cambiada por R02-25 (2026-12-24)**: «Ver > Tema oscuro» cambia el tema en todas las ventanas y lo recuerda, como las
 > preferencias; su marca dice el tema activo, se cambie donde se cambie. «Archivo > Configurar página…» da la cabecera y
 > el pie de las vistas impresas (spec 016). Formato 29.
+> **Cambiada el 2026-12-25**, a petición de la propietaria para la 0.1.1: «Acerca de OGR SupraBlock» es un diálogo como el
+> de OGR InfraBlock y OGR Slip2D (RF-31, decisión 47). Tarea T34.
 
 ## Dependencias
 
@@ -131,7 +133,7 @@ Esqueleto y reglas:
 
 - **RF-1** (ubicuo): EL SISTEMA tendrá `tests/_runner.py`, que correrá la suite con el runner común de OGR-CoreBlock (el mismo comportamiento que C-001, RF-8 a RF-17, RF-27 y RF-29 a RF-31: en paralelo por defecto, en serie cada 100 commits, tests de tiempos al final y solos, ventanas cerradas entre tests, ajustes aislados) y terminará con sus totales y `Failed: 0` como veredicto; con `--dev-core` lo dirá antes y después de los totales.
 - **RF-2** (ubicuo): EL SISTEMA tendrá un test que recorre todo archivo versionado (contenido de texto, nombre, ruta y metadatos de imágenes y PDF) y falla, con archivo, línea y nombre, ante el nombre de la empresa del programa de referencia, de cualquiera de sus programas o de sus extensiones de fichero, con la lista común de OGR-CoreBlock armada a partir de fragmentos y sin excepciones por línea; las palabras ordinarias de la geotecnia («dip», «slide», «sliding»…) están permitidas.
-- **RF-3** (ubicuo): EL SISTEMA tendrá tests que fallan, nombrando el archivo o el texto: si un archivo Python o YAML de la integración continua no empieza por las dos líneas de licencia de la suite (`# SPDX-License-Identifier: AGPL-3.0-or-later` y `# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena`); si un texto visible no pasa por `tr()`, no tiene su español o una clave sobra (`ogr_ui.testing.texts`); y si una acción no está en la barra de menús o está deshabilitada sin su porqué (`ogr_ui.testing.menus`).
+- **RF-3** (ubicuo): EL SISTEMA tendrá tests que fallan, nombrando el archivo o el texto: si un archivo Python o YAML de la integración continua no empieza por las dos líneas de licencia de la suite (`# SPDX-License-Identifier: AGPL-3.0-or-later` y `# Copyright (C) 2026 Samuel Sáez López`); si un texto visible no pasa por `tr()`, no tiene su español o una clave sobra (`ogr_ui.testing.texts`); y si una acción no está en la barra de menús o está deshabilitada sin su porqué (`ogr_ui.testing.menus`).
 - **RF-4** (ubicuo): EL SISTEMA separará las capas `core → api → {gui, mcp_server}`, y un test fallará, nombrando el módulo y la importación, si `core` importa Qt, VTK, `ogr_ui`, `ogr_coreblock.ui`, `ogr_coreblock.units`, `mcp` o una capa superior; si `api` importa Qt, VTK, `ogr_ui`, `ogr_coreblock.ui`, `mcp`, `gui` o `mcp_server`; o si algún módulo nombra `ogr_core` (OGR-Core).
 
 Proyecto y fichero:
@@ -168,7 +170,7 @@ Ventana:
 - **RF-28** (ubicuo): EL SISTEMA tendrá un buscador de órdenes (Ctrl+K, y «Find Command...» / «Buscar orden...» en «View» / «Ver») que encuentra por su nombre, en el idioma activo y en inglés, sin distinguir mayúsculas ni tildes, toda acción de los menús (también las dinámicas, como los recientes) y la ejecuta; una acción deshabilitada aparece con su motivo y no se ejecuta; Escape cierra solo el buscador.
 - **RF-29** (estado): MIENTRAS una orden esté deshabilitada, EL SISTEMA dirá por qué en la barra de estado al pasar sobre ella (`ogr_ui.disabled_reasons`) y en el buscador de órdenes.
 - **RF-30** (ubicuo): EL SISTEMA tendrá una ventana principal por proyecto con barra de menús, barra de herramientas (Nuevo, Abrir, Guardar, Deshacer con su historial, Rehacer, Calcular, Ajustes del proyecto, Buscar orden) y la barra de estado de OGR-GUI; sin cinta.
-- **RF-31** (ubicuo): EL SISTEMA ordenará los menús según el flujo: «File» / «Archivo», «Edit» / «Editar», «View» / «Ver», «Analysis» / «Análisis», «Slope» / «Talud», «Joints» / «Juntas», «Loading» / «Cargas», «Support» / «Sostenimiento», «Results» / «Resultados», «Window» / «Ventana», «Help» / «Ayuda»; un menú aparece con la spec que trae su primera orden, nunca vacío ni con entradas «llegará más tarde». Esta spec trae Archivo, Editar, Ver, Análisis, Ventana (los proyectos abiertos) y Ayuda («About» / «Acerca de», con las versiones del programa, de OGR-CoreBlock y de OGR-GUI).
+- **RF-31** (ubicuo): EL SISTEMA ordenará los menús según el flujo: «File» / «Archivo», «Edit» / «Editar», «View» / «Ver», «Analysis» / «Análisis», «Slope» / «Talud», «Joints» / «Juntas», «Loading» / «Cargas», «Support» / «Sostenimiento», «Results» / «Resultados», «Window» / «Ventana», «Help» / «Ayuda»; un menú aparece con la spec que trae su primera orden, nunca vacío ni con entradas «llegará más tarde». Esta spec trae Archivo, Editar, Ver, Análisis, Ventana (los proyectos abiertos) y Ayuda («About» / «Acerca de», con las versiones del programa, de OGR-CoreBlock y de OGR-GUI, el autor, la licencia, el sitio web de la suite y el aviso de que los resultados deben comprobarse — cambio del 2026-12-25, decisión 47).
 - **RF-32** (ubicuo): EL SISTEMA mostrará en la barra de estado el estado del cálculo («Ready» / «Listo», «Computing…» / «Calculando…», «Results not computed» / «Resultados sin calcular», el error de RF-21) y los avisos de esta spec, y dejará en ella el sitio de lo que traen otras specs (FS mínimo de cada rotura, bloque visto, filtro y coordenadas, spec 010; aviso de norma de diseño, spec 004).
 - **RF-33** (evento): CUANDO el usuario cambie el idioma (inglés o español) o el tema (claro u oscuro) en «Preferencias…» (`ogr_ui` `PreferencesDialog`), EL SISTEMA aplicará el tema al momento y el idioma sin reiniciar, rehaciendo las ventanas con los mismos proyectos, historiales y resultados, y recordará los dos en la siguiente sesión (`ogr_ui.Preferences`).
 - **RF-34** (ubicuo): EL SISTEMA no tendrá ninguna orden que dependa de dónde esté el foco: todas responden desde el menú, el buscador y su atajo con el foco en cualquier parte de la ventana, también justo después de cerrar un diálogo.
@@ -444,6 +446,32 @@ clarificación.]
 45. **Proyecto por defecto completo**: la tabla de arriba (de la captura, las notas y los diálogos).
 46. **FS de la cuña ya contrastado en el núcleo** (C-006, 0,989 ± 0,001): la spec 004 lo reproduce con
     su geometría.
+
+## Decisión del cambio del 2026-12-25 («Acerca de»)
+
+A petición de la propietaria, para la 0.1.1.
+
+47. **«Acerca de OGR SupraBlock», como el de OGR InfraBlock y OGR Slip2D** (RF-31). Era un aviso con cuatro líneas. Ahora
+    es un diálogo con los datos del de OGR InfraBlock (su spec 001, decisión 74) y en su orden, menos la institución:
+    - el icono de la aplicación (sin él no queda hueco), el nombre y la suite;
+    - la versión, el núcleo, la interfaz, la licencia, el autor y el sitio web, que se pueden seleccionar y copiar;
+    - qué hace este programa, qué permite la licencia y el aviso de que los resultados deben comprobarse.
+
+    **Sin institución** (indicación de la propietaria del 2026-12-25): la universidad es solo donde se hace el
+    doctorado y no tiene otra vinculación con el programa, así que no figura en el cuadro ni como editora en los
+    instaladores (spec 021), ni como colaboradora en los README.
+
+    **El enlace no es la llamada de red que prohíbe `AGENTS.md`**: el programa no envía ni recibe nada; entrega una
+    dirección pública al navegador del sistema, y solo cuando el usuario lo pide. La barra de estado dice qué dirección se
+    abre; sin navegador, la da para escribirla a mano, sin otro diálogo. El enlace se vuelve a escribir al cambiar de
+    tema, porque Qt le da el color al leer el texto.
+
+    No lleva fecha de compilación, que el de OGR Slip2D tiene: el repositorio no guarda ninguna. OGR-GUI y OGR-CoreBlock
+    no traen este diálogo, así que se escribe aquí.
+
+48. **Tampoco en la cabecera de los archivos** (RF-3; decisión de la propietaria del 2026-12-25): la línea de copyright
+    pasa a `# Copyright (C) 2026 Samuel Sáez López`, y lo mismo `AGENTS.md` y el aviso de `LICENSE`. La exige la `v0.1.32`
+    de OGR-CoreBlock, que se fija en el mismo commit.
 
 ## Consecuencias en otros documentos (2026-12-07)
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The rows of a sensitivity analysis, their checks and their values (spec 011, RF-3, RF-7): what the sweep and the
 section of the project share, with nothing of the calculation imported (the section is registered while the model is
 being imported)."""

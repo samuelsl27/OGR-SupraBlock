@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The water in the window (spec 007, RF-13, RF-18 to RF-23; plan, «Ventana»).
 
 - :class:`WaterEditor`, the page «Water Parameters» of «Slope > Properties…»: the ponded water, the method of the

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The pieces of HTML of the report (spec 016, RF-8, RF-9; plan, «El informe es HTML hecho en la API»).
 
 Plain HTML 4 with a little CSS, what a browser shows and what Qt's ``QTextDocument`` lays out (it knows tables, anchors,

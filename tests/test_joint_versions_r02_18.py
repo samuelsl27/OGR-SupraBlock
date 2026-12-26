@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R02-18: joints from the projects of version 7 and the results file of version 9 of the stereonet program.
 
 OGR-CoreBlock 011 reads them (v0.1.28). Here: what the import of this program gives with them, against the results the

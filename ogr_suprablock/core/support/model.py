@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The support of the slope, its defaults and its ranges (spec 009, RF-1, RF-2, RF-5, RF-9, RF-10, RF-15).
 
 One model for the three failures: the bolt properties (the seven types of OGR-CoreBlock 008, each with its six

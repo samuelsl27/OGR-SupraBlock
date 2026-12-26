@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The water force on the faces of the blocks of the wedge and the planar failure (spec 007, RF-6, RF-7, RF-9 to
 RF-12, RF-14, RF-25; plan, «Cuña y plana»).
 

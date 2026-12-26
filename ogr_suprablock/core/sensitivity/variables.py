@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The variables of a sensitivity analysis: which data of the model a block can be swept against, their value, range
 and quantity, how a value is put in the model, and the range proposed (spec 011, RF-2, RF-4 to RF-7; plan,
 «Variables declaradas con clave estable», «Una variable de junta cambia solo esa junta»).

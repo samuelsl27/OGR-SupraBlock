@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 017, RF-6 and «Validación numérica» (a), decision 9: one path of calculation. The default project and tutorial 1
 give the same numbers, bit for bit, through the API, the window, the MCP server (the SDK's client in memory) and the
 file of the batch."""

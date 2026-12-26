@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The ``loads`` section of the project (spec 008, RF-1 to RF-3; plan, «Una sección `loads` nueva»).
 
 Written in the order of the dialogs, in internal units::

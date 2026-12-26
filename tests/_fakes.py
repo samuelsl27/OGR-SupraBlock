@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Analyses that exist only in the tests of spec 001 (plan, «Estrategia de tests»): spec 001
 registers none, and its host of the calculation is proved with these. Each test registers them in a
 ``with`` and leaves the registry as it found it (rule 5)."""

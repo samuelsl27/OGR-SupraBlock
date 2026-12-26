@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-11 (spec 013, RF-22, RF-23): with the slope length given, the persistence of the planar block is the
 largest dimension of its sliding plane. Small spacing reduces the section of the maximum block by the ratio P / D (the
 plane moved parallel towards the crest, as the bench width moves it; the length along the crest stays); large spacing

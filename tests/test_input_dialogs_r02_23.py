@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R02-23: what misled while a model was typed by hand. The length box that did not show the length computed with
 (RF-1), the turn of a negative dip from the direction of a new project (RF-2), the upper face that stays behind the slope
 face (RF-3), of what height «percent filled» is a percent (RF-4), from where the elevation of the ponded water is measured

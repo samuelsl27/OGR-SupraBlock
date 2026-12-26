@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """«Results > Bench Design Results…» (spec 013, RF-11 to RF-16, RF-19).
 
 A window that is not modal: the failure (those with a current bench design), the table by bench face angle (the

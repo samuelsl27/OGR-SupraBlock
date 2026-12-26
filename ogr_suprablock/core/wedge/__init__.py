@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The wedge failure (spec 004): the wedges each pair of joints forms on the slope (``geometry``,
 tetrahedral; ``basal``, with a basal joint), their measures and factors of safety (``analysis``), the
 settings of the analysis (``settings``) and the analysis registered in the host of the calculation.

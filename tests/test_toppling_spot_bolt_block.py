@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R02-01: in the toppling, a spot bolt acts on the first block it enters from its head; since R02-03, so does a row of
 a pattern (before, the block under its head, R01-02).
 

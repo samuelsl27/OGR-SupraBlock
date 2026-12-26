@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The water of the slope, its defaults and its ranges (spec 007, RF-1 to RF-3, RF-13, RF-17; review R01-30).
 
 One model for the three failures: the ponded water in front of the slope and over its upper face, the method

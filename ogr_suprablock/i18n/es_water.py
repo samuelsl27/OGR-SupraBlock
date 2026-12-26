@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spanish of the water in the window (spec 007): the pages «Water Parameters» of the slope and of the joint
 properties, the table of the phreatic surface, its orders and the steps of the history. The messages of the core are
 in ``es_messages``."""

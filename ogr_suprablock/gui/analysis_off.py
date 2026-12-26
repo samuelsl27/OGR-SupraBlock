@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What the dialogs say of the data that only the analyses turned off use (review R01-40, RF-1).
 
 The window passes each dialog the analyses on (the keys ``settings.active()`` gives); a datum that only analyses off

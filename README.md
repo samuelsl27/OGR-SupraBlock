@@ -13,8 +13,8 @@ computed together on one model of the slope and its joint sets, with water,
 loads, seismic, rock support, sensitivity, probabilistic, persistence and
 bench-design analyses. Written in Python, readable, tested and free.
 
-[![status](https://img.shields.io/badge/version-0.1.0-orange)](#where-it-is-reliable-and-where-not-yet)
-[![tests](https://img.shields.io/badge/tests-1549%20passing-brightgreen)](#tests)
+[![status](https://img.shields.io/badge/version-0.1.1-orange)](#where-it-is-reliable-and-where-not-yet)
+[![tests](https://img.shields.io/badge/tests-1897%20passing-brightgreen)](#tests)
 [![specs](https://img.shields.io/badge/specs-20%20of%2021%20done-blue)](#how-it-is-built)
 [![validation](https://img.shields.io/badge/published%20FS-164%20of%20164-brightgreen)](#validation)
 [![licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
@@ -218,12 +218,12 @@ self-contained HTML, printed or copied. The 3D geometry goes to **DXF** or
 **Spanish / English** interface, light and dark themes, **undo and redo** with
 a history to jump through, a command search that reaches every action, one
 window per project, a project file `.ogrsb` in plain JSON that keeps the
-results, and the 23 versions of the format still opening.
+results, and the 30 versions of the format still opening.
 
 ### From Python, from an AI agent, in batches
 
 Every operation of the window is an operation of a **Python API without a
-window** (82 operations, values in kN, kPa, m, kN/m³ and degrees):
+window** (88 operations, values in kN, kPa, m, kN/m³ and degrees):
 
 ```python
 from ogr_suprablock.api.client import Api
@@ -280,26 +280,36 @@ original scientific source.
 | Loads, seismic and support | the verification manuals of wedges, planar sliding and slopes; batch outputs of the reference with 15 digits | 1e-9 relative |
 | Sensitivity | Miller (1988): FS against the height (1.519, 1.395, 1.253, 1.158) | ±0.001 |
 | Probabilistic | two tutorials, Monte Carlo and Latin hypercube | PF 0.345 / 0.237 / 0.242 against 0.344 / 0.236 / 0.244 |
-| Bench design | three tutorials, read from their charts | within the reading |
+| Bench design | three tutorials, read from their charts | within the reading; in a fourth one, the planar bench width comes out up to 1.6 m short ([below](#use-with-care)) |
 | Report and batch | the report of the default project (0.989, 1.213, 0.850); every column of the batch results of a tutorial | equal |
 | API, window, MCP and batch | the same project computed by the four routes | identical |
-| Project format | one sample file of each of the 23 format versions | all open |
+| Project format | one sample file of each of the 30 format versions | all open |
 
-### Two independent reviews against the reference program
+### Three reviews against the reference program
 
-Besides the tests, the program was reviewed twice against the reference
-program installed on the development PC, running both on the same models:
-**Review 01** (2026-12-14) and **Review 02** (2026-12-19 and 20). No code was
-changed during a review: each one measures a version and ends in written
-specifications. The 41 findings of Review 01 are all resolved and in `main`;
-Review 02 measured that `main` and its 27 findings are open
-([next section](#where-it-is-reliable-and-where-not-yet)).
+Besides the tests, the program has been reviewed three times against the
+reference program installed on the development PC, running both on the same
+models: **Review 01** (2026-12-14), **Review 02** (2026-12-19 and 20) and
+**Review 03** (2026-12-25). No code was changed during a review: each one
+measures a version and ends in written specifications. The corrections of
+Reviews 01 and 02 are in version 0.1.1. Review 03 measured the calculation of
+0.1.1 itself. One defect it found, in toppling with a given bench width, was
+corrected before the release; the rest is **not corrected yet** and is listed in
+the [next section](#where-it-is-reliable-and-where-not-yet).
+
+| Review 03 (version 0.1.1) | Compared | Result |
+|---|---|---|
+| Example models computed and exported | 329 | none failed |
+| Factors of safety published in the verification manuals of the older planar and wedge programs | 164 | all within 0.06 % |
+| Result columns of the deterministic models, field by field with the reference | 10 694 fields | 9 946 agree within 0.1 %; the cause of each difference is noted (many are fields the reference leaves at 0 and sign conventions) |
+| Factor of safety with bolts, patterns, shotcrete and pressure, against an independent calculation | 2 129 cases | no difference |
+| Published examples typed by hand in the window | 94 | the same result as from Python |
 
 | Review 02 (`main` 3f96ab2) | Compared | OGR SupraBlock agrees |
 |---|---|---|
 | Factors of safety published in the verification manuals of the older planar and wedge programs | 164 | **164** (the reference program itself: 122) |
 | Factors of safety published in the tutorials | 65 | 57; the other 8 explained (rounded values, another step's value, results from outside limit equilibrium) |
-| Every result column of 315 example models, field by field with the reference | 10 278 fields | 9 523; the rest are differences of convention, of the reference's own defects or of the open findings below |
+| Every result column of 315 example models, field by field with the reference | 10 278 fields | 9 523; the rest are differences of convention, of the reference's own defects or of findings corrected since |
 | Examples typed by hand in both programs, with captures and exported tables | 65 | all explained, block by block in toppling |
 | Probabilistic (500 Monte Carlo samples) | PF of three failures | 0.345 / 0.237 / 0.242 against 0.344 / 0.236 / 0.244 |
 
@@ -315,53 +325,77 @@ fail in any case.
 
 ## Where it is reliable, and where not yet
 
-**What is done.** Eighteen of the nineteen specifications of the 0.x series
-are implemented and validated, each with the owner's approval: window and
-project file, slope, joints, wedge, planar and block toppling, water, loads,
-support, views, sensitivity, probabilistic, persistence and bench design,
-charts, mode filter and scaling, report and export, API, MCP and batch.
+This section describes **version 0.1.1**, with what Review 03 found in it. One
+defect, in toppling with a given bench width, was corrected before the release;
+the rest will be corrected in later versions.
 
 ### Reliable
 
-- **Wedge, planar and block toppling, dry or with water, loads and seismic**:
-  every published factor of safety that can be compared is reproduced (164 of
-  164 in the verification manuals), with the forces and geometry of each
-  block.
+- **Wedges of two joints and planar blocks**, dry or with water, loads, seismic
+  and a tension crack: they give the published factors of safety (164 of 164 in
+  the verification manuals), with the forces and the geometry of each block.
+- **Block toppling**, with the bench width given or by default, and with the water
+  given by a water surface.
+- **The factor of safety with bolts, patterns, shotcrete and pressure**: 2,129
+  cases compared with an independent calculation, without a difference. Read
+  also what [to use with care](#use-with-care): the factor is right, but some of
+  what the program says around it can mislead.
+- **Eurocode 7** partial factors, applied to every force the standard names.
+- **Probabilistic and sensitivity analyses**: the probabilities of failure agree
+  with the published ones within the sampling error.
 - **Block-flexure toppling** reproduces the verification problems of the
   reference program and stays within 4.1 % of finite elements on average.
-- **Eurocode 7 and BS 8006** partial factors, applied to every force the
-  standard names.
-- **Bolts and shotcrete on wedges and planar blocks** with orientation
-  efficiency on (the default), including the optimization of the spacing.
-- **Probabilistic and sensitivity analyses**: the probabilities of failure
-  agree with the reference within the sampling error.
 
-### Not yet reliable: use with care
+### Where it fails
 
-The table describes the code of this repository, the development version, which
-is ahead of the installers. The first two rows affect **only the installers of
-0.1.0** and may give a factor of safety **on the unsafe side**.
+These are known defects and limits of version 0.1.1. All of them can lead to a
+design **on the unsafe side**.
 
 | Situation | What happens | What to do |
 |---|---|---|
-| **Bolt steeper than the sliding plane with the orientation efficiency turned off** (installers of 0.1.0 only; fixed in this code) | The tension of a shortening bolt is applied in favour of sliding: FS 0.81 where 0.49 is right | With the installers of 0.1.0, keep the orientation efficiency on (the default) |
-| **Spot bolts in toppling** (installers of 0.1.0 only; fixed in this code) | The bolt acts on the block under its head, not on the first block it enters: up to 19.6 % more FS in the cases compared | With the installers of 0.1.0, do not rely on the toppling with spot bolts |
+| **Wedge with a basal joint: the search** | It can miss the largest wedge, in 27 of 180 random geometries. In a published example it gives an infinite factor of safety where 0.879 is right | Do not accept a wedge with a basal joint as stable on this result. Wedges of two joints are not affected |
+| **Wedge with a basal joint: only one wedge is given** | Each pair of joints gives its largest wedge, which may not be the worst: 7,170 m³ with an infinite factor of safety while another of 5,710 m³ has 0.822. In 80 of the 180 geometries the program gives 1 or more and another wedge is below 1 | The same |
+| **Wedge with a tension crack and a given slope length** | The length is measured before the crack cuts the wedge. A wedge that would fit once cut can come out smaller and, with cohesion, with too high a factor of safety: 6.51 where 4.14 is right in one sample of a published example. It happens in 41 of 1,368 random geometries (median 7.6 %, at most almost double); none of them went from below 1 to above it. Version 0.1.0 does the same | Compute also with «Use default length» ticked, which does not limit the wedges. If the crest length of that wedge fits in your slope, its factor of safety is the right one |
+| **The report of a pattern with «Use intelligent support optimization»** | It prints the spacing that was typed next to the factor of safety of the spacing found: «2.00 m» with 1.816, when a pattern of 2 × 2 m gives 0.854 | Take the spacing from the status bar or the dialog of the pattern, type it, turn the optimization off and compute again before making the report |
+| **Typing a number with a decimal comma** | The comma does not go in, a note says so, and the next figure does: «12,5» becomes 125 | Type the point: 12.5 |
+| **«Required Support Pressure»** | The program says that this pressure brings the block to the design factor of safety. It is not the pressure to put on the face: asking for 1.5, it gives 1.43 as an active load and 1.24 as a passive one | Put the pressure in the model and compute the factor of safety |
+| **Pure flexural toppling** (continuous columns, without joints at their base) | There is no such model. With block-flexure, a published slope gives 1.068 where 0.76 is published | Do not use the program for this failure |
+
+### Use with care
+
+| Situation | What happens | What to do |
+|---|---|---|
+| **Toppling held by bolts** | A high factor of safety may hide a small margin, because the bolt force is taken as constant. In a published example with 1.85, 5 % less bolt force gives 1.31; an earthquake of 0.02 g, 0.50; and the same pattern moved along the face, 0.94 | Repeat the calculation with less bolt force, with the pattern moved and with some seismic load |
+| **Active or passive, and the orientation efficiency** | The defaults (active, cosine) ask for 2 to 4 times more bolts than a passive calculation without efficiency, which is what the slope literature uses for untensioned bolts | Choose both on purpose in each bolt property |
+| **Bolts that add nothing** | A very steep pattern (80° in a test wedge) counts 55 bolts with 0 kN, and in toppling some rows may not act. There is no warning for patterns. A spot bolt placed with a click on the background can end up 100 m behind the crest | Check the force of each bolt in the details of the block, and the coordinates of the spot bolts |
+| **Patterns whose spacing does not divide the slope length** | Whole bolts are counted: a slope 25 m long with bolts every 6 m takes five, 20 % more force per metre | Give a slope length that is a multiple of the spacing |
+| **Patterns of more than 600 bolts** | The window stops while it shows the result: about 2 s with 600 bolts, 9 s with 1,100 and 20 to 30 s with 1,600. The calculation itself takes less than a second and is not affected | Wait, or compute with the API |
+| **Shotcrete** | Only its direct shear is checked, not its bond nor its bending | Check them apart |
+| **BS 8006** | It is a standard for reinforced soil, not for rock bolts. The factors of the reinforcement material (fm) and of the consequences of failure (fn) are taken as 1, and the program does not say so | Include fm and fn in the bolt capacity, or use Eurocode 7 |
+| **Sizing the support** | The program checks the support you give it. It does not look for the force, the length or the angle needed for a factor of safety; it only optimizes the spacing of one pattern | Try values, or use the sensitivity analysis |
+| **Minimum bench width in the planar failure** | Between 40° and 75° it comes out 0.3 to 1.6 m less than published, on the unsafe side: 7.15 m where 7.9 m is published, at 50° | Add that margin |
+| **«Percent filled» in toppling** | The toppling is computed dry, and the result says so: 0.80 where 0.715 is published | Give the water with a water surface |
 | **Bolt patterns in toppling** | Each row acts on the first block its bolts enter, and each bolt counts once. The reference counts twice the column that falls exactly on each end of the slope (tutorial 9: it publishes 1.333, OGR SupraBlock gives 1.290, on the safe side). With the 2 × 2 m pattern of tutorial 4, OGR SupraBlock gives 1.570 where the reference publishes 2.093: the toe fails in a narrow window of F that the reference seems to step over; still to be confirmed by hand | Check the force and the rows of each block in the toppling details |
 | **Bolts in toppling other than a simple force** | They give the least force of their diagram where they enter the rock (tension, pullout, plate or anchor). The reference applies the tensile capacity alone and gives a higher FS: 0.892 where OGR SupraBlock gives 0.480 with a cable bolt that pulls out at 501 kN | To compare, tick “Bolts with their tensile capacity alone” in the toppling settings; not for design |
 | **Bolts that end inside the toppling blocks** | They do not act, or act as a couple with “Internal bolts act as a force couple”. The reference always takes them as anchored in the rock, against its own help: 0.683 where OGR SupraBlock gives 0.671 without the box (on the safe side) and 0.821 with it. With the box, the FS may jump as the force of the bolt grows and exceed that of the same bolt anchored in the rock. The result warns in both cases | Make the bolt long enough to reach the rock; do not rest a design on the box alone |
 | **Water in toppling** | The water forces of each block are those of Wyllie and Mah (2004) and are given in the block table. The reference takes a higher pressure under an inclined water table and the forces of the two sides with their sign changed, so its forces per block differ (up to 14 % in the normal force) even where the FS nearly agrees (0.06 %) | Compare the forces of each block, not only the FS |
 | **A spot bolt that crosses no block** | It is not applied, and the result warns of it with its number. The reference applies every spot bolt of the model to every wedge and planar block, crossed or not, and gives a higher FS: 1.627 where OGR SupraBlock gives 1.402 with one of three bolts beside the wedge | If the warning comes up, check the place and the length of the bolt |
 | **Wedges of almost no volume** | They are computed like any other, even with a few cubic centimetres, and may give the least FS or one of hundreds (up to 896 in tutorial 2). The statistics of the wedge and the planar failure count the FS above 100 as 100, as the reference does, and say so; the table gives their value | Leave them out with the minimum volume or weight |
-| **Block-flexure toppling** (spec 018) | It uses the resisting moment of the reference, calibrated, documented as such; the specification stays open until the full paper of Aydan et al. (1989) is checked | Treat it as calibrated, not as independent |
-| **Optimization of bolt patterns** | Correct; with thousands of wedges, under a minute per search | — |
+| **Block-flexure toppling** (spec 018) | It uses the resisting moment of the reference, calibrated, documented as such, and a base perpendicular to the layers: two published slopes with another base give 4.11 and 5.07 where 2.60 and 1.38 are published. The specification stays open until the full paper of Aydan et al. (1989) is checked | Treat it as calibrated, not as independent |
 
 Not read: the projects of versions 5, 6 and 9 of the stereonet program. From version 9,
 export the results file; open an older project with version 8 and save it.
 
 **And in general:**
 
-- **Version 0.1.0**, the first one released, with installers for Windows only
-  ([Download](#download)); macOS and Linux run it from the source code.
+- **Memory**: each project closed keeps 190 to 340 MB until the program ends.
+  After working with many projects, close the program and open it again.
+- **From Python**: in a probabilistic analysis the spacing of a pattern is not
+  optimized, and the API does not say so. Called from a worker of
+  `multiprocessing.Pool`, a probabilistic analysis of 200 samples or more ends as
+  failed, without a result; set `OGR_SUPRABLOCK_WORKERS=1`.
+- **Version 0.1.0** gives factors of safety on the unsafe side that 0.1.1
+  corrects ([notes](docs/changelog/CHANGELOG_v0.1.1.md)): install 0.1.1 over it.
 - **Out of scope** in the 0.x series: circular and general slope failure (that
   is OGR Slip2D), stress-strain analysis of the rock mass (OGR FEM2D) and
   rockfall.
@@ -377,7 +411,7 @@ by a person, not by a program.
 
 ## Download
 
-Ready-to-run programs for Windows, without installing Python, on the
+Ready-to-run programs for Windows, macOS and Linux, without installing Python, on the
 **[releases page](https://github.com/samuelsl27/OGR-SupraBlock/releases/latest)**:
 
 | System | File | How to start it |
@@ -385,26 +419,35 @@ Ready-to-run programs for Windows, without installing Python, on the
 | Windows 10/11 (x64) | `OGR-SupraBlock-<version>-windows-x64-setup.exe` | Run it: the wizard asks *Install for me only* (no administrator rights) or *for all users* |
 | Windows 10/11 (x64) | `OGR-SupraBlock-<version>-windows-x64.msi` | The same installer for deployments: `msiexec /i … /qn` installs for all users (`MSIINSTALLPERUSER=1`, for the current user) |
 | Windows 10/11 (x64) | `OGR-SupraBlock-<version>-windows-x64.zip` | Portable: unzip it and open `OGR SupraBlock.exe` |
+| macOS 14.4+ (Apple Silicon) | `OGR-SupraBlock-<version>-macos-arm64.pkg` | The macOS Installer; the app goes to Applications |
+| Debian, Ubuntu (x86_64) | `ogr-suprablock_<version>_amd64.deb` | `sudo apt install ./ogr-suprablock_<version>_amd64.deb` |
+| Fedora, RHEL, openSUSE (x86_64) | `ogr-suprablock-<version>-1.x86_64.rpm` | `sudo dnf install ./ogr-suprablock-<version>-1.x86_64.rpm` |
 
-Installed with the `.exe` or the `.msi` (one of the two, not both), OGR
-SupraBlock appears in the Start menu, `.ogrsb` projects open with a double
-click and it is uninstalled from *Settings → Apps*, keeping your projects and
-settings. The wizard is in Spanish when Windows is in Spanish and in English
-otherwise.
+Once installed (on Windows with the `.exe` or the `.msi`, not both), OGR
+SupraBlock is in the menu of the system with its icon and `.ogrsb` projects open
+with a double click. The `.exe` wizard is in Spanish when Windows is in Spanish,
+and the `.msi` one when the regional format is; otherwise they are in English.
+
+A newer version installs over the old one. To uninstall: on Windows, *Settings →
+Apps*; on Linux, `sudo apt remove ogr-suprablock` or
+`sudo dnf remove ogr-suprablock`; on macOS,
+`sudo "/Applications/OGR SupraBlock.app/Contents/Resources/uninstall.sh"`.
+Your projects and settings stay.
 
 The programs are not signed: the first time, Windows SmartScreen asks for
-confirmation (*More info → Run anyway*). The `README.txt` of each one explains
-it. The Python API, the MCP server and the batch calculation are installed
-from the source code (below); macOS and Linux, from the source code for now.
+confirmation (*More info → Run anyway*) and macOS may refuse to open the package
+(*System Settings → Privacy & Security → Open Anyway*). The `README.txt` of each
+one explains it. The Python API, the MCP server and the batch calculation are
+installed from the source code (below).
 
 To build them: `python -m pip install -e ".[build]"` and then
 `python packaging/build.py` (it freezes the program with PyInstaller, runs its
-self-test, `--self-test`, and builds the `.zip` and both installers in
-`build/release/`, with [Inno Setup 6](https://jrsoftware.org/isinfo.php) and
+self-test, `--self-test`, and builds the files of the system it runs on in
+`build/release/`; on Windows, with [Inno Setup 6](https://jrsoftware.org/isinfo.php) and
 [WiX Toolset 7.0.1](https://wixtoolset.org):
 `dotnet tool install --global wix --version 7.0.1`);
-`python packaging/check_installers.py --scope user` installs them, checks them
-and uninstalls them.
+`python packaging/check_installers.py` (on Windows, with `--scope user`)
+installs them, checks them and uninstalls them.
 
 ---
 
@@ -412,7 +455,7 @@ and uninstalls them.
 
 Python **3.11 or newer** and **git**. The shared core `ogr-coreblock` is
 installed from its GitHub repository at the tag that `pyproject.toml` pins
-(today `v0.1.31`), so the install needs access to that repository.
+(today `v0.1.32`), so the install needs access to that repository.
 
 ```bash
 git clone https://github.com/samuelsl27/OGR-SupraBlock.git
@@ -465,9 +508,9 @@ every action is reachable from a menu and from the command search, every
 Python file carries its SPDX licence header, and no versioned file names the
 reference program or its company.
 
-At this commit: **1549 tests passed, 0 failed**, 1 skipped on purpose (it only
-runs when the installed core is not the pinned one), in 191 files; about
-45,000 lines of program and 38,000 of tests; the full suite takes about 10
+At this commit: **1897 tests passed, 0 failed**, 1 skipped on purpose (it only
+runs when the installed core is not the pinned one), in 223 files; about
+51,000 lines of program and 47,000 of tests; the full suite takes about 10
 minutes with 8 processes on the development PC.
 
 ---
@@ -496,7 +539,7 @@ minutes with 8 processes on the development PC.
 | `spec/` | Constitution and the specifications, done ones in `spec/completed/` |
 | `docs/images/` | The captures of this README |
 | `docs/changelog/` | The notes of each release |
-| `packaging/` | The Windows executable and installers: `build.py`, `check_installers.py`, `windows/` (spec 021) |
+| `packaging/` | The executable and the installers of Windows, macOS and Linux: `build.py`, `check_installers.py`, `windows/`, `macos/`, `linux/` (spec 021) |
 | `.github/workflows/release.yml` | The release, on a tag `vX.Y.Z` (spec 021) |
 
 Layers go one way: `core → api → {gui, mcp_server}`; the core imports neither
@@ -537,7 +580,7 @@ each requirement to its test. Each phase waits for the owner's approval.
 | 020 | The program's icon | 2026-12-20 |
 | 021 | First release (v0.1.0) with the Windows executable and installers | 2026-12-20 |
 
-Since then, the 41 findings of Review 01 changed the specifications they
+Since then, the findings of Reviews 01 and 02 changed the specifications they
 touched (each change is written in its specification and in
 [`spec/constitution/roadmap.md`](spec/constitution/roadmap.md)). The
 specifications are in Spanish, in [`spec/completed/`](spec/completed/).
@@ -605,9 +648,8 @@ Engineering* programme.
 **Prof. Emilio Trigueros Tornero**: academic supervisor of the doctoral
 research at UPCT and collaborator in the scientific direction of the project.
 
-Collaborators: **Universidad Politécnica de Cartagena** (academic framework)
-and **IMGA S.L.P.**, Ingeniería Minera, Geológica y Ambiental (professional
-collaborator).
+Professional collaborator: **IMGA S.L.P.**, Ingeniería Minera, Geológica y
+Ambiental.
 
 ---
 
@@ -620,7 +662,7 @@ collaborator).
              planar, wedge and toppling failure ({OpenGeoRock} suite)},
   year    = {2026},
   url     = {https://github.com/samuelsl27/OGR-SupraBlock},
-  note    = {Universidad Politécnica de Cartagena. AGPL-3.0-or-later}
+  note    = {AGPL-3.0-or-later}
 }
 ```
 
@@ -630,7 +672,6 @@ collaborator).
 
 **[opengeorock.org](https://opengeorock.org)**
 
-© 2026 Samuel Sáez López, Universidad Politécnica de Cartagena ·
-AGPL-3.0-or-later
+© 2026 Samuel Sáez López · AGPL-3.0-or-later
 
 </div>

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-38: the block is drawn in front of the rock in the faces they share (RF-1), and in front of the phreatic
 surface when it runs along one of them (RF-2), without changing the geometry of anything but the 3D view (RF-3).
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-36, RF-2: the warnings of the toppling said once, with their joints or how many samples.
 
 A warning of the toppling is written once per joint (specs 006, 008, 018), and in a probabilistic analysis each sample

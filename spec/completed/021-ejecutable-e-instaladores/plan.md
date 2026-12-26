@@ -1,4 +1,4 @@
-# Plan 021 — Primera versión (v0.1.0) con ejecutable e instaladores de Windows
+# Plan 021 — Ejecutable e instaladores de Windows, macOS y Linux
 
 > Estado: hecho (2026-12-20). Sigue lo que hicieron las specs 043, 044 y 045 de OGR Data (sus archivos de
 > `packaging/` son el punto de partida), con lo que cambia en SupraBlock: VTK, los procesos del probabilístico, la
@@ -21,6 +21,24 @@
 | **RF-20, copia local de la prueba de OpenGL** (`gui/opengl_probe.py`): en un programa congelado, antes de importar la vista 3D (en el hilo de fondo y en la carga directa), el programa se lanza a sí mismo con `--opengl-probe INFORME`, que ejecuta la prueba de OGR-CoreBlock (`scene.PROBE`) y escribe lo que imprime (un `.exe` sin consola no tiene salida estándar); si no dice `ok`, `set_rendering_allowed(False)` y la vista dice por qué. Una vez por proceso. Fuera de un programa congelado no hace nada. Se quita cuando OGR-CoreBlock lo haga (petición del 2026-12-20). La autocomprobación, en un equipo sin OpenGL 3.2, comprueba que VTK carga y que la vista lo dice. | Arreglarlo en OGR-CoreBlock: es su sitio, pero no se toca desde aquí (AGENTS.md) y la release no puede esperar (decisión de la propietaria). Llevar Mesa en el ejecutable: 60 MB más y otro riesgo, para dibujar donde hoy no se dibuja con pip tampoco. | RF-20 |
 | **Python 3.12** en el workflow, el del PC de desarrollo. | 3.13, como OGR Data: el ejecutable publicado no sería el probado aquí. | RF-2 |
 
+### Cambio del 2026-12-25: macOS y Linux
+
+Lo de OGR InfraBlock (su spec 016), que ya trae lo aprendido en OGR Slip2D, con los identificadores de este programa.
+
+| Decisión | Alternativa descartada y por qué | RF |
+|---|---|---|
+| **Un solo `build.py`** para los tres sistemas, que construye lo del sistema en que corre; el `.zip`, solo en Windows. Sustituye a «`build.py` solo para Windows». | Un guion por sistema: la congelación, la autocomprobación y los documentos son los mismos. | RF-2, RF-21, RF-22 |
+| **Los identificadores de Windows no cambian** (`AppId`, `UpgradeCode`, `ProgId`, espacio del `ProductCode`): son los de la 0.1.0. | Copiar los de OGR InfraBlock con lo demás: la 0.1.1 no sustituiría a la 0.1.0 y quitaría el otro programa. | RF-12 |
+| **macOS 14.4** como mínimo, en el instalador y en la aplicación: lo que da la documentación de Qt 6.12. | 14.0, lo que dicen las ruedas de Qt: OGR InfraBlock 0.1.0 salió así y hubo que corregirlo. | RF-21 |
+| **La aplicación se vuelve a sellar** (ad hoc) tras añadirle los documentos y el guion, y se verifica. | Dejar el sello de PyInstaller: queda roto y macOS no la abre. | RF-21 |
+| **`BundleIsRelocatable` a falso** en el `.pkg`: siempre en Aplicaciones. | El valor por defecto: el Instalador actualiza la copia que encuentre, esté donde esté. | RF-21 |
+| **`gui/file_open.py`** recoge el `QFileOpenEvent` del Finder y mira el documento, no el título, para cerrar la ventana vacía. | Solo los argumentos: macOS no los usa para un doble clic. | RF-23 |
+| **`.deb` y `.rpm` del mismo árbol**: el programa en `/opt/ogr-suprablock`, un enlace en `/usr/bin`, `.desktop`, tipo MIME e iconos `hicolor`. | AppImage o Flatpak: no los gestiona el sistema de paquetes ni registran el tipo igual. | RF-22 |
+| **Los documentos, en `/opt` y en `/usr/share/doc`**: `rpm` trata lo segundo como documentación y un contenedor no lo instala. | Solo `/usr/share/doc`: el programa iría sin su licencia. | RF-18 |
+| **El tipo `.ogrsb` se comprueba en las bases del sistema** (`globs2`, `mimeinfo.cache`) y, en macOS, tras registrar la aplicación con `lsregister`. | `xdg-mime`: sin escritorio pregunta a `file`, que mira el contenido (JSON). | RF-17 |
+| **`check_installers.py` importa lo de Windows solo en Windows** y en macOS y Linux no necesita más que la biblioteca estándar: en Fedora comprueba el paquete, no el código. | Instalar el programa con pip en el contenedor: taparía una biblioteca que faltara en el paquete. | RF-17 |
+| **La bienvenida del `.exe`** (`DisableWelcomePage=no`). | El valor de Inno Setup: la salta. | RF-16 |
+
 ## Capas y archivos
 
 | Capa | Archivo | Cambio |
@@ -33,6 +51,8 @@
 | packaging | `build.py`, `launcher.py`, `ogr-suprablock.spec`, `check_installers.py`, `README.txt`, `THIRD-PARTY-NOTICES.md` (nuevos) | congelar, empaquetar, comprobar |
 | packaging | `windows/ogr-suprablock.iss`, `windows/ogr-suprablock.wxs`, `windows/en-US.wxl`, `windows/es-ES.wxl`, `windows/msi_tools.py`, `windows/branding.py` (nuevos) | los instaladores |
 | CI | `.github/workflows/release.yml` (nuevo) | la release |
+| packaging | `macos/` y `linux/` (nuevos, 2026-12-25) | los instaladores de macOS y Linux |
+| gui | `gui/file_open.py` (nuevo, 2026-12-25), `__main__.py` | el archivo que entrega el Finder (RF-23) |
 | docs | `docs/changelog/CHANGELOG_v0.1.0.md` (nuevo), `README.md`, `README.es.md` | notas y descargas |
 
 ## Tests

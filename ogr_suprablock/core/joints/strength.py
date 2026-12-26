@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The random shear strength of a joint property in its design values (review R02-19, RF-3, RF-4).
 
 In a sample of a probabilistic analysis whose property draws its shear strength, τ = k · τm: τm the criterion of its

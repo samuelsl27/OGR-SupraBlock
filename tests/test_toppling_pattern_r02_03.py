@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R02-03: a pattern in the toppling: how many bolts a row has (RF-1), the force of the bolts of each block and the
 rows it comes from (RF-2), the block of each row (RF-3) and the first failure of the toe between two points of the
 search (RF-4).

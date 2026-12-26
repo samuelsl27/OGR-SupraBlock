@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 010, RF-4, RF-5, RF-22, RF-26, RF-27: the 2D section in the window, its labels that never cover each other,
 its forces as the options say, the coordinates under the pointer and the phreatic surface drawn with clicks."""
 

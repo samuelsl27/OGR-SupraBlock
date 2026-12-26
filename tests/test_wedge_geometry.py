@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 004, RF-2 to RF-4, RF-2b, RF-8: the tetrahedral wedge of a pair of joints.
 
 Checked against an independent construction (rule 1): the tetrahedron of Hoek and Bray (1981,

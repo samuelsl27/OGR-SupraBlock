@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 012, RF-1 to RF-4, RF-15, RF-22: the distribution of a datum, where each section keeps it, the statistics of the
 settings and format version 12."""
 

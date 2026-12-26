@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """«Results > Probabilistic Summary…» (spec 012, RF-11, RF-13, RF-14, RF-17, RF-19).
 
 A window that is not modal, a column per failure with a current probabilistic result: the blocks generated, valid,

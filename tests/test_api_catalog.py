@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 017, RF-1 to RF-5, H1 (decisions 4 to 8, 10): the operations of the API, their errors, their catalogue and
 the Python client."""
 

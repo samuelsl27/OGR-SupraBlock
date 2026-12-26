@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """One program per user: a file opened from the explorer goes to the program already open (spec
 001, RF-14; plan, «Una sola instancia con QLocalServer»; decision 19).
 

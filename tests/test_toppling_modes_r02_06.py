@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R02-06: the modes and the volumes of the toppling blocks at the limit state do not depend on the unit weight
 (RF-1), and the details say what the mode of a block is when the slope stands (RF-3).
 

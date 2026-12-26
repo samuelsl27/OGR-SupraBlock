@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spanish of the example models (R02-22): the menu, and the texts of the files of ``ogr_suprablock/examples``."""
 
 ES: dict[str, str] = {

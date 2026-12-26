@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 017, non-functional requirement (decision 31): the batch of the three deterministic projects of the tutorials
 (1, 3 and 4) in less than 5 s, their files of results and the summary written.
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 010, non-functional requirements: choosing another row redraws the views, the section, the details and the
 stereonet in less than 200 ms; 10 000 rows (a probabilistic analysis, spec 012) are filtered and put in the table in
 less than 500 ms.

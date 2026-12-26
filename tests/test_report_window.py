@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 016 in the window, off screen: the pages of the report (RF-2, RF-3, RF-8, RF-9, «Validación» c), the orders and
 their grey (RF-1, RF-3, RF-12, RF-13), the dialog of the summary and its defaults (RF-1), the report window (RF-3, RF-4,
 RF-8, RF-9, RF-15, RF-16, RF-18), the printing of a view (RF-2, RF-13), the export of the geometry (RF-12) and the copy
@@ -112,7 +112,7 @@ def test_the_summary_dialog_applies_one_step_and_its_defaults_go_to_a_new_projec
         assert editor.created.text().startswith("Created on 20")
         editor.fields["title"].setText("Corta norte")
         editor.fields["author"].setText("S. Sáez")
-        editor.fields["company"].setText("UPCT")
+        editor.fields["company"].setText("Acme")
         editor.comments[0].setText("Bench 3")
         dialog.apply()
         found = window.run("summary_get")
@@ -121,7 +121,7 @@ def test_the_summary_dialog_applies_one_step_and_its_defaults_go_to_a_new_projec
         editor.make_default_action.trigger()
         other = app.new_project()
         found = other.run("summary_get")
-        assert (found["author"], found["company"], found["title"]) == ("S. Sáez", "UPCT", "")
+        assert (found["author"], found["company"], found["title"]) == ("S. Sáez", "Acme", "")
         editor.forget_default_action.trigger()
         assert app.new_project().run("summary_get")["author"] == ""
         dialog.close()

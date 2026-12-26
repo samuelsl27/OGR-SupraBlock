@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 001, RF-2 and RF-3 (licence): rules 9 and 4 of AGENTS.md over every versioned file.
 
 Rule 9: no versioned file names the company of the reference program, its programs or its file

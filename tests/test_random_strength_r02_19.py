@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R02-19: the shear strength of a joint property as a random variable of the probabilistic analysis.
 
 External references (rule 1): the tutorial of the probabilistic analysis of wedges of the help of the program of

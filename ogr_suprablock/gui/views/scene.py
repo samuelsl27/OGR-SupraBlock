@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """From the block in view to what the 3D view of OGR-CoreBlock 015 draws (spec 010, RF-2, RF-6, RF-7, RF-27, RF-28).
 
 The slope translucent, the block opaque with its colour (its sliding joints in the colour of the failure plane, its

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 005, non-functional requirement: 20 planar orientations in less than 100 ms of calculation, inside
 the 400 ms of B2, with true and with apparent dip, the bench width and a tension crack.
 

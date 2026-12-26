@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Where a window opens and how big (review R01-15, RF-1).
 
 Every project window opened at 1280 × 800: a third of a 4K screen, the table one row high, and the next project

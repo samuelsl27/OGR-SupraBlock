@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 007, RF-13, RF-22, RF-23: the pages «Water Parameters» of «Slope > Properties…» and of «Joints >
 Properties…», off screen. The dialogs are opened as the window opens them and driven through their boxes; their
 values go through the API (RF-27)."""

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Read and change the loads of the slope (spec 008, RF-21, RF-23; plan, «API»).
 
 One operation per dialog, each one named step of the history (none when nothing changes). Values in internal units

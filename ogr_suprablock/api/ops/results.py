@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The table of results, its export, the details of a block, the views of the project and the geometry of a block
 (spec 010, RF-10 to RF-17, RF-23, RF-25, RF-30, RF-31; plan, «API»).
 

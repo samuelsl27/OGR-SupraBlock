@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What a tension crack that does not truncate a block does to it (review R01-34), and what the calculation says.
 
 Spec 004 (RF-8) and spec 005 (RF-4) admit a crack that truncates the block at its rear: the rear vertex of the wedge

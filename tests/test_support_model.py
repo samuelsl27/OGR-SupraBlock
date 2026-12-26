@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 009, RF-1 to RF-3, RF-5, RF-9, RF-10, RF-14, RF-15: the support of the slope, its defaults and ranges, the
 ``support`` section of the project file, the box of the force couple and the format version 9."""
 

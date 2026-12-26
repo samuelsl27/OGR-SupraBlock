@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 006, RF-1, RF-20, RF-21: the toppling failure in the window, off screen: the page «Project Settings >
 Toppling» and the status bar.
 

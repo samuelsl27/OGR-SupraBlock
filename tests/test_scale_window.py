@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 015 in the window, off screen: the two orders and their grey (RF-1, RF-7, RF-14), the dialog of the filter and
 its effect on the model (RF-1, RF-6), the status bar (RF-3), the dialog of the scaling with its rows and «Maximize»
 (RF-7 to RF-9, RF-13), the table with the blocks excluded and the message of RF-5 (RF-4, RF-5), in English and

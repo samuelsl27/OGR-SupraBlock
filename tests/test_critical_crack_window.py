@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-35 in the window, off screen: «Analysis > Critical Tension Crack…», off with its reason (RF-5), the search
 in the background task and its dialog (RF-1, RF-4), and «Use This Distance» (RF-2). The numbers are validated in
 ``test_critical_crack.py`` (tutorial 2 of the planar program of reference: 19.74 m, FS 1.56838)."""

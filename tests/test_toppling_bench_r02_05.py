@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R02-05: with a given bench width, the toppling blocks stop behind the first whose rear top corner stands that far from
 the crest or more, in a straight line (RF-1), and the last block counts and is drawn (RF-2).
 
@@ -128,12 +128,13 @@ def test_every_generation_and_the_flexure_stop_at_the_same_corner():
 
 def test_the_blocks_in_front_of_the_crest_never_stop_the_generation():
     """RF-1: they stand further from the crest than a narrow bench, but on the other side of it. A bench wider than the
-    slope allows stops nothing."""
+    slope allows stops nothing. A block is in front of the crest when its rear joint meets the face (R03-01): the corner
+    of the eleventh is 4 cm behind the crest in plan and 1.27 m below it, and with the rule of R02-05 it stopped there."""
 
     narrow = _section(_slope(65.0, 25.0, 4.0, 0.5, 40.0), 60.0, 2.0)
     corners = [_corner(narrow, i) for i in range(len(narrow.heights))]
-    front = [c for c in corners if c[0] <= 0.0]
-    assert len(front) >= 5 and all(math.hypot(*c) > 0.5 for c in front)
+    front = [c for i, c in enumerate(corners) if (i + 1) * 2.0 <= narrow.crest_u]
+    assert len(front) == 11 and all(math.hypot(*c) > 0.5 for c in front)
     assert len(corners) == len(front) + 1 and math.hypot(*corners[-1]) >= 0.5 and narrow.bench_truncated
     wide, free = (_section(_slope(65.0, 25.0, 4.0, bench, 40.0), 60.0, 2.0) for bench in (500.0, None))
     assert wide.heights == free.heights and not wide.bench_truncated

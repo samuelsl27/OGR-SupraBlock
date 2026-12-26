@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The two fingerprints of a project (spec 001, RF-12, RF-15, RF-19; plan, «Dos huellas»).
 
 - **Of the model**: what a result depends on. Without the unit system, names, colours or display

@@ -14,8 +14,8 @@ familias de juntas, con agua, cargas, sismo, sostenimiento y análisis de
 sensibilidad, probabilístico, de persistencia y de diseño de banco. Escrito en
 Python, legible, probado y libre.
 
-[![estado](https://img.shields.io/badge/versi%C3%B3n-0.1.0-orange)](#dónde-es-fiable-y-dónde-todavía-no)
-[![tests](https://img.shields.io/badge/tests-1549%20pasan-brightgreen)](#tests)
+[![estado](https://img.shields.io/badge/versi%C3%B3n-0.1.1-orange)](#dónde-es-fiable-y-dónde-todavía-no)
+[![tests](https://img.shields.io/badge/tests-1897%20pasan-brightgreen)](#tests)
 [![specs](https://img.shields.io/badge/specs-20%20de%2021%20hechas-blue)](#cómo-se-construye)
 [![validación](https://img.shields.io/badge/FS%20publicados-164%20de%20164-brightgreen)](#validación)
 [![licencia](https://img.shields.io/badge/licencia-AGPL--3.0--or--later-blue)](LICENSE)
@@ -228,13 +228,13 @@ geometría 3D sale a **DXF** u **OBJ** y todo el resultado a un libro de Excel.
 Interfaz en **español e inglés**, temas claro y oscuro, **deshacer y rehacer**
 con un historial por el que saltar, un buscador de órdenes que llega a todas
 las acciones, una ventana por proyecto, un fichero de proyecto `.ogrsb` en
-JSON legible que guarda los resultados, y las 23 versiones del formato
+JSON legible que guarda los resultados, y las 30 versiones del formato
 abriendo todavía.
 
 ### Desde Python, desde un agente de IA, por lotes
 
 Cada operación de la ventana es una operación de una **API de Python sin
-ventana** (82 operaciones, en kN, kPa, m, kN/m³ y grados):
+ventana** (88 operaciones, en kN, kPa, m, kN/m³ y grados):
 
 ```python
 from ogr_suprablock.api.client import Api
@@ -291,26 +291,36 @@ Las fórmulas se citan por su fuente científica original.
 | Cargas, sismo y sostenimiento | los manuales de verificación de cuñas, de rotura plana y de taludes; salidas por lotes de la referencia con 15 cifras | 1e-9 relativo |
 | Sensibilidad | Miller (1988): FS frente a la altura (1,519, 1,395, 1,253, 1,158) | ±0,001 |
 | Probabilístico | dos tutoriales, Monte Carlo e hipercubo latino | PF 0,345 / 0,237 / 0,242 frente a 0,344 / 0,236 / 0,244 |
-| Diseño de banco | tres tutoriales, leídos en sus gráficas | dentro de la lectura |
+| Diseño de banco | tres tutoriales, leídos en sus gráficas | dentro de la lectura; en un cuarto, la anchura de berma de la plana sale hasta 1,6 m corta ([abajo](#usar-con-cuidado)) |
 | Informe y lotes | el informe del proyecto por defecto (0,989, 1,213, 0,850); cada columna de los resultados por lotes de un tutorial | iguales |
 | API, ventana, MCP y lotes | el mismo proyecto calculado por los cuatro caminos | idénticos |
-| Formato de proyecto | un fichero de cada una de las 23 versiones del formato | abren todos |
+| Formato de proyecto | un fichero de cada una de las 30 versiones del formato | abren todos |
 
-### Dos revisiones independientes contra el programa de referencia
+### Tres revisiones contra el programa de referencia
 
-Además de los tests, el programa se ha revisado dos veces contra el programa
+Además de los tests, el programa se ha revisado tres veces contra el programa
 de referencia instalado en el PC de desarrollo, calculando los dos los mismos
-modelos: la **Revisión 01** (2026-12-14) y la **Revisión 02** (2026-12-19 y
-20). Durante una revisión no se cambia código: cada una mide una versión y
-acaba en especificaciones escritas. Los 41 hallazgos de la Revisión 01 están
-todos resueltos y en `main`; la Revisión 02 midió ese `main` y sus 27
-hallazgos están abiertos ([siguiente sección](#dónde-es-fiable-y-dónde-todavía-no)).
+modelos: la **Revisión 01** (2026-12-14), la **Revisión 02** (2026-12-19 y 20) y
+la **Revisión 03** (2026-12-25). Durante una revisión no se cambia código: cada
+una mide una versión y acaba en especificaciones escritas. Las correcciones de
+las Revisiones 01 y 02 están en la versión 0.1.1. La Revisión 03 midió el cálculo
+de la propia 0.1.1. Uno de los fallos que encontró, el del vuelco con una anchura
+de berma dada, se corrigió antes de publicarla; los demás **todavía no están
+corregidos** y figuran en la [siguiente sección](#dónde-es-fiable-y-dónde-todavía-no).
+
+| Revisión 03 (versión 0.1.1) | Comparado | Resultado |
+|---|---|---|
+| Modelos de ejemplo calculados y exportados | 329 | ninguno falló |
+| Factores de seguridad publicados en los manuales de verificación de los programas anteriores de plana y cuña | 164 | todos a menos del 0,06 % |
+| Columnas de resultados de los modelos deterministas, campo a campo con la referencia | 10 694 campos | 9 946 coinciden al 0,1 %; cada diferencia tiene su causa anotada (muchas son campos que la referencia deja en 0 y convenios de signo) |
+| Factor de seguridad con bulones, mallas, gunita y presión, contra un cálculo independiente | 2 129 casos | ninguna diferencia |
+| Ejemplos publicados tecleados a mano en la ventana | 94 | el mismo resultado que desde Python |
 
 | Revisión 02 (`main` 3f96ab2) | Comparado | OGR SupraBlock coincide |
 |---|---|---|
 | Factores de seguridad publicados en los manuales de verificación de los programas anteriores de plana y cuña | 164 | **164** (el propio programa de referencia: 122) |
 | Factores de seguridad publicados en los tutoriales | 65 | 57; los otros 8 explicados (valores redondeados, el valor de otro paso, resultados de fuera del equilibrio límite) |
-| Todas las columnas de resultados de 315 modelos de ejemplo, campo a campo con la referencia | 10 278 campos | 9 523; el resto son diferencias de convenio, defectos de la propia referencia o los hallazgos abiertos de abajo |
+| Todas las columnas de resultados de 315 modelos de ejemplo, campo a campo con la referencia | 10 278 campos | 9 523; el resto son diferencias de convenio, defectos de la propia referencia o hallazgos corregidos después |
 | Ejemplos tecleados a mano en los dos programas, con capturas y tablas exportadas | 65 | todos explicados, bloque a bloque en el vuelco |
 | Probabilístico (500 muestras de Monte Carlo) | PF de las tres roturas | 0,345 / 0,237 / 0,242 frente a 0,344 / 0,236 / 0,244 |
 
@@ -326,57 +336,79 @@ caso.
 
 ## Dónde es fiable, y dónde todavía no
 
-**Lo hecho.** Dieciocho de las diecinueve especificaciones de la serie 0.x
-están implementadas y validadas, cada una con la aprobación de la
-propietaria: ventana y fichero de proyecto, talud, juntas, cuña, plana y
-vuelco de bloques, agua, cargas, sostenimiento, vistas, sensibilidad,
-probabilístico, persistencia y diseño de banco, gráficas, filtro de modos y
-escalado, informe y exportación, API, MCP y lotes.
+Esta sección describe la **versión 0.1.1**, con lo que la Revisión 03 encontró en
+ella. Un fallo, el del vuelco con una anchura de berma dada, se corrigió antes de
+publicarla; los demás se corregirán en versiones posteriores.
 
 ### Fiable
 
-- **Cuña, plana y vuelco de bloques, en seco o con agua, cargas y sismo**: da
-  todos los factores de seguridad publicados que se pueden comparar (164 de
-  164 en los manuales de verificación), con las fuerzas y la geometría de cada
-  bloque.
-- El **vuelco por flexión** reproduce los problemas de verificación del
+- **Cuñas de dos juntas y bloques planos**, en seco o con agua, cargas, sismo y
+  grieta de tracción: dan los factores de seguridad publicados (164 de 164 en los
+  manuales de verificación), con las fuerzas y la geometría de cada bloque.
+- **Vuelco de bloques**, con la anchura de berma dada o automática, y con el agua
+  dada por una superficie freática.
+- **El factor de seguridad con bulones, mallas, gunita y presión**: 2129 casos
+  comparados con un cálculo independiente, sin ninguna diferencia. Lee también lo
+  que hay que [usar con cuidado](#usar-con-cuidado): el factor es correcto, pero
+  parte de lo que el programa dice alrededor de él puede engañar.
+- Los coeficientes parciales del **Eurocódigo 7**, aplicados a cada fuerza que
+  nombra la norma.
+- **Análisis probabilístico y de sensibilidad**: las probabilidades de rotura
+  coinciden con las publicadas dentro del error del muestreo.
+- El **vuelco de bloques con flexión** reproduce los problemas de verificación del
   programa de referencia y queda a menos del 4,1 % de los elementos finitos de
   media.
-- Los coeficientes parciales del **Eurocódigo 7 y de BS 8006**, aplicados a
-  cada fuerza que nombra la norma.
-- **Bulones y gunita en cuñas y bloques planos** con la eficiencia de
-  orientación activada (lo de por defecto), optimización del espaciado
-  incluida.
-- **Análisis probabilístico y de sensibilidad**: las probabilidades de rotura
-  coinciden con la referencia dentro del error del muestreo.
 
-### Todavía no fiable: usar con cuidado
+### Dónde falla
 
-La tabla describe el código de este repositorio, la versión de desarrollo, que
-va por delante de los instaladores. Las dos primeras filas afectan **solo a los
-instaladores de la 0.1.0** y pueden dar un factor de seguridad **del lado
-inseguro**.
+Son defectos y límites conocidos de la versión 0.1.1. Todos pueden llevar a un
+diseño **del lado inseguro**.
 
 | Situación | Qué pasa | Qué hacer |
 |---|---|---|
-| **Bulón más empinado que el plano de deslizamiento con la eficiencia de orientación apagada** (solo en los instaladores de la 0.1.0; corregido en este código) | La tracción de un bulón que se acorta se aplica a favor del deslizamiento: FS 0,81 donde lo correcto es 0,49 | Con los instaladores de la 0.1.0, dejar la eficiencia de orientación activada (lo de por defecto) |
-| **Bulones sueltos en el vuelco** (solo en los instaladores de la 0.1.0; corregido en este código) | El bulón actúa sobre el bloque que está bajo su cabeza, no sobre el primero en el que entra: hasta un 19,6 % más de FS en los casos comparados | Con los instaladores de la 0.1.0, no fiarse del vuelco con bulones sueltos |
+| **Cuña con junta basal: la búsqueda** | Puede saltarse la cuña mayor, en 27 de 180 geometrías al azar. En un ejemplo publicado da un factor de seguridad infinito donde lo correcto es 0,879 | No dar por estable una cuña con junta basal con este resultado. Las cuñas de dos juntas no están afectadas |
+| **Cuña con junta basal: solo se da una** | Cada pareja de juntas da su cuña mayor, que puede no ser la peor: 7170 m³ con factor infinito mientras otra de 5710 m³ tiene 0,822. En 80 de las 180 geometrías el programa da 1 o más y hay otra cuña por debajo de 1 | Lo mismo |
+| **Cuña con grieta de tracción y longitud del talud dada** | La longitud se mide antes de que la grieta corte la cuña. Una cuña que cabría ya cortada puede salir más pequeña y, con cohesión, con un factor de seguridad demasiado alto: 6,51 donde lo correcto es 4,14 en una muestra de un ejemplo publicado. Pasa en 41 de 1368 geometrías al azar (7,6 % de mediana, como mucho casi el doble); ninguna pasó de menos de 1 a más de 1. La 0.1.0 hace lo mismo | Calcular también con «Longitud automática» marcada, que no limita las cuñas. Si la longitud en la cresta de esa cuña cabe en tu talud, su factor de seguridad es el correcto |
+| **El informe de una malla con «Optimizar el espaciado»** | Escribe la separación tecleada junto al factor de seguridad de la hallada: «2,00 m» con 1,816, cuando una malla de 2 × 2 m da 0,854 | Tomar la separación de la barra de estado o del diálogo de la malla, teclearla, quitar la optimización y volver a calcular antes de hacer el informe |
+| **Teclear un número con coma decimal** | La coma no entra, un aviso lo dice, y la cifra siguiente sí: «12,5» queda en 125 | Teclear el punto: 12.5 |
+| **«Presión de sostenimiento necesaria»** | El programa dice que esa presión lleva el bloque al factor de seguridad de diseño. No es la que hay que poner en la cara: pidiendo 1,5, da 1,43 como carga activa y 1,24 como pasiva | Poner la presión en el modelo y calcular el factor de seguridad |
+| **Vuelco por flexión pura** (columnas continuas, sin juntas en la base) | No existe ese modelo. Con el de bloques con flexión, un talud publicado da 1,068 donde lo publicado es 0,76 | No usar el programa para esta rotura |
+
+### Usar con cuidado
+
+| Situación | Qué pasa | Qué hacer |
+|---|---|---|
+| **Vuelco sostenido con bulones** | Un factor alto puede esconder poco margen, porque la fuerza del bulón se toma constante. En un ejemplo publicado con 1,85, un 5 % menos de fuerza de bulón da 1,31; un sismo de 0,02 g, 0,50; y la misma malla desplazada por la cara, 0,94 | Repetir el cálculo con menos fuerza de bulón, con la malla desplazada y con algo de sismo |
+| **Activo o pasivo, y la eficiencia de orientación** | Los valores de fábrica (activo, coseno) piden de 2 a 4 veces más bulones que un cálculo pasivo sin eficiencia, que es lo que usa la bibliografía de taludes para bulones sin tesar | Elegir los dos a propósito en cada propiedad de bulón |
+| **Bulones que no aportan nada** | Una malla muy empinada (80° en una cuña de prueba) cuenta 55 bulones con 0 kN, y en el vuelco puede haber filas que no actúen. Para las mallas no hay aviso. Un bulón suelto puesto con un clic en el fondo puede quedar 100 m detrás de la cresta | Mirar la fuerza de cada bulón en el detalle del bloque y las coordenadas de los sueltos |
+| **Mallas cuya separación no divide la longitud del talud** | Se cuentan bulones enteros: un talud de 25 m de largo con un bulón cada 6 m lleva cinco, un 20 % más de fuerza por metro | Dar una longitud de talud múltiplo de la separación |
+| **Mallas de más de 600 bulones** | La ventana se para mientras enseña el resultado: unos 2 s con 600 bulones, 9 s con 1100 y de 20 a 30 s con 1600. El cálculo tarda menos de un segundo y no se ve afectado | Esperar, o calcular con la API |
+| **Gunita** | Solo se comprueba a corte directo, no a adherencia ni a flexión | Comprobarlas aparte |
+| **BS 8006** | Es una norma de suelos reforzados, no de bulones de roca. Los factores del material del refuerzo (fm) y de las consecuencias de la rotura (fn) se toman como 1, y el programa no lo dice | Incluir fm y fn en la capacidad del bulón, o usar el Eurocódigo 7 |
+| **Dimensionar el sostenimiento** | El programa comprueba el sostenimiento que se le da. No busca la fuerza, la longitud ni la inclinación que hacen falta para un factor de seguridad; solo optimiza la separación de una malla | Probar valores o usar el análisis de sensibilidad |
+| **Anchura mínima de berma en la rotura plana** | Entre 40 y 75° sale de 0,3 a 1,6 m menor que la publicada, del lado inseguro: 7,15 m donde lo publicado es 7,9 m, a 50° | Añadir ese margen |
+| **«Por llenado» en el vuelco** | El vuelco se calcula en seco, y el resultado lo dice: 0,80 donde lo publicado es 0,715 | Dar el agua con una superficie freática |
 | **Mallas de bulones en el vuelco** | Cada fila va al primer bloque en el que entra el bulón y cada bulón cuenta una vez. La referencia cuenta dos veces la columna que cae justo en cada extremo del talud (tutorial 9: publica 1,333; OGR SupraBlock da 1,290, del lado seguro). Con la malla de 2 × 2 m del tutorial 4, OGR SupraBlock da 1,570 donde la referencia publica 2,093: el pie falla en una ventana estrecha de F que la referencia parece saltar; falta confirmarlo a mano | Revisar la fuerza y las filas de cada bloque en el detalle del vuelco |
 | **Bulones en el vuelco que no son de fuerza simple** | Dan la menor fuerza de su diagrama donde entran en la roca (tracción, arrancamiento, placa o anclaje). La referencia aplica solo la capacidad a tracción y da más FS: 0,892 donde OGR SupraBlock da 0,480 con un cable que se arranca con 501 kN | Para comparar, marcar «Bulones solo con su capacidad a tracción» en los ajustes del vuelco; no para diseñar |
 | **Bulones que acaban dentro de los bloques del vuelco** | No actúan, o actúan como par con «Los bulones internos actúan como par». La referencia los trata siempre como anclados en la roca, contra su propia ayuda: 0,683 donde OGR SupraBlock da 0,671 sin la casilla (del lado seguro) y 0,821 con ella. Con la casilla, el FS puede subir a saltos con la fuerza del bulón y superar el del mismo bulón anclado en la roca. El resultado avisa en los dos casos | Alargar el bulón hasta la roca; no apoyar un diseño solo en la casilla |
 | **Agua en el vuelco** | Las fuerzas del agua de cada bloque son las de Wyllie y Mah (2004) y salen en el detalle de bloques. La referencia toma más presión bajo una freática inclinada y las fuerzas de las dos caras con el signo cambiado, así que sus fuerzas por bloque difieren (hasta un 14 % en la normal) aunque el FS casi coincida (0,06 %) | Comparar las fuerzas de cada bloque, no solo el FS |
 | **Un bulón suelto que no corta ningún bloque** | No se aplica, y el resultado lo avisa con su número. La referencia aplica todos los bulones sueltos del modelo a todas las cuñas y bloques planos, los corten o no, y da más FS: 1,627 donde OGR SupraBlock da 1,402 con uno de tres bulones al lado de la cuña | Si sale el aviso, comprobar el sitio y la longitud del bulón |
 | **Cuñas casi sin volumen** | Se calculan como las demás, aunque tengan unos centímetros cúbicos, y pueden dar el FS mínimo o un FS de cientos (hasta 896 en el tutorial 2). Las estadísticas de la cuña y la plana cuentan como 100 los FS mayores, como la referencia, y lo dicen; la tabla da su valor | Quitarlas con el volumen o el peso mínimo |
-| **Vuelco por flexión** (spec 018) | Usa el momento resistente de la referencia, calibrado y documentado como tal; la especificación sigue abierta hasta contrastar el artículo completo de Aydan et al. (1989) | Tomarlo como calibrado, no como independiente |
-| **Optimización de mallas de bulones** | Correcta; con miles de cuñas, menos de un minuto por búsqueda | — |
+| **Vuelco de bloques con flexión** (spec 018) | Usa el momento resistente de la referencia, calibrado y documentado como tal, y una base perpendicular a los estratos: dos taludes publicados con otra base dan 4,11 y 5,07 donde lo publicado es 2,60 y 1,38. La especificación sigue abierta hasta contrastar el artículo completo de Aydan et al. (1989) | Tomarlo como calibrado, no como independiente |
 
 No se leen los proyectos de las versiones 5, 6 y 9 del programa de redes estereográficas. Desde la
 versión 9, exporta el archivo de resultados; un proyecto más antiguo, ábrelo con la 8 y guárdalo.
 
 **Y en general:**
 
-- **Versión 0.1.0**, la primera publicada, con instaladores solo para Windows
-  ([Descarga](#descarga)); en macOS y Linux se ejecuta desde el código fuente.
+- **Memoria**: cada proyecto cerrado deja ocupados de 190 a 340 MB hasta que se
+  cierra el programa. Tras trabajar con muchos, ciérralo y vuelve a abrirlo.
+- **Desde Python**: en un análisis probabilístico no se optimiza la separación de
+  una malla, y la API no lo dice. Llamado desde un proceso de
+  `multiprocessing.Pool`, un probabilístico de 200 muestras o más acaba como
+  fallido, sin resultado; hay que poner `OGR_SUPRABLOCK_WORKERS=1`.
+- **La versión 0.1.0** da factores de seguridad del lado inseguro que la 0.1.1
+  corrige ([notas](docs/changelog/CHANGELOG_v0.1.1.md)): instala la 0.1.1 encima.
 - **Fuera de alcance** en la serie 0.x: la rotura circular y general de
   taludes (es OGR Slip2D), el análisis tenso-deformacional del macizo (OGR
   FEM2D) y los desprendimientos.
@@ -392,7 +424,7 @@ una persona, no un programa.
 
 ## Descarga
 
-Programas listos para usar en Windows, sin instalar Python, en la
+Programas listos para usar en Windows, macOS y Linux, sin instalar Python, en la
 **[página de versiones](https://github.com/samuelsl27/OGR-SupraBlock/releases/latest)**:
 
 | Sistema | Archivo | Cómo se abre |
@@ -400,27 +432,36 @@ Programas listos para usar en Windows, sin instalar Python, en la
 | Windows 10/11 (x64) | `OGR-SupraBlock-<versión>-windows-x64-setup.exe` | Ejecútalo: el asistente pregunta *Instalar solo para mí* (sin permisos de administrador) o *para todos los usuarios* |
 | Windows 10/11 (x64) | `OGR-SupraBlock-<versión>-windows-x64.msi` | El mismo instalador para despliegues: `msiexec /i … /qn` instala para todos (`MSIINSTALLPERUSER=1`, para el usuario actual) |
 | Windows 10/11 (x64) | `OGR-SupraBlock-<versión>-windows-x64.zip` | Portátil: descomprímelo y abre `OGR SupraBlock.exe` |
+| macOS 14.4+ (Apple Silicon) | `OGR-SupraBlock-<versión>-macos-arm64.pkg` | El Instalador de macOS; la aplicación queda en Aplicaciones |
+| Debian, Ubuntu (x86_64) | `ogr-suprablock_<versión>_amd64.deb` | `sudo apt install ./ogr-suprablock_<versión>_amd64.deb` |
+| Fedora, RHEL, openSUSE (x86_64) | `ogr-suprablock-<versión>-1.x86_64.rpm` | `sudo dnf install ./ogr-suprablock-<versión>-1.x86_64.rpm` |
 
-Instalado con el `.exe` o con el `.msi` (uno de los dos, no ambos), OGR
-SupraBlock aparece en el menú Inicio, los proyectos `.ogrsb` se abren con
-doble clic y se desinstala desde *Configuración → Aplicaciones*, conservando
-tus proyectos y tus ajustes. El asistente sale en español si Windows está en
-español y en inglés en cualquier otro caso.
+Una vez instalado (en Windows con el `.exe` o con el `.msi`, no con los dos), OGR
+SupraBlock está en el menú del sistema con su icono y los proyectos `.ogrsb` se
+abren con doble clic. El asistente del `.exe` sale en español si Windows está en
+español, y el del `.msi`, si lo está el formato regional; en otro caso salen en
+inglés.
+
+Una versión nueva se instala encima de la anterior. Para desinstalar: en Windows,
+*Configuración → Aplicaciones*; en Linux, `sudo apt remove ogr-suprablock` o
+`sudo dnf remove ogr-suprablock`; en macOS,
+`sudo "/Applications/OGR SupraBlock.app/Contents/Resources/uninstall.sh"`. Tus
+proyectos y ajustes se conservan.
 
 Los programas no están firmados: la primera vez Windows SmartScreen pide
-confirmación (*Más información → Ejecutar de todas formas*). El `README.txt`
-de cada uno lo explica. La API de Python, el servidor MCP y el cálculo por
-lotes se instalan desde el código fuente (abajo); macOS y Linux, desde el
-código fuente por ahora.
+confirmación (*Más información → Ejecutar de todas formas*) y macOS puede negarse
+a abrir el paquete (*Ajustes del Sistema → Privacidad y seguridad → Abrir
+igualmente*). El `README.txt` de cada uno lo explica. La API de Python, el
+servidor MCP y el cálculo por lotes se instalan desde el código fuente (abajo).
 
 Para compilarlos: `python -m pip install -e ".[build]"` y después
 `python packaging/build.py` (congela el programa con PyInstaller, pasa su
-autocomprobación, `--self-test`, y deja el `.zip` y los dos instaladores en
-`build/release/`, con [Inno Setup 6](https://jrsoftware.org/isinfo.php) y
+autocomprobación, `--self-test`, y deja los archivos del sistema en que corre en
+`build/release/`; en Windows, con [Inno Setup 6](https://jrsoftware.org/isinfo.php) y
 [WiX Toolset 7.0.1](https://wixtoolset.org):
 `dotnet tool install --global wix --version 7.0.1`);
-`python packaging/check_installers.py --scope user` los instala, los comprueba
-y los desinstala.
+`python packaging/check_installers.py` (en Windows, con `--scope user`) los
+instala, los comprueba y los desinstala.
 
 ---
 
@@ -428,7 +469,7 @@ y los desinstala.
 
 Python **3.11 o posterior** y **git**. El núcleo compartido `ogr-coreblock` se
 instala desde su repositorio de GitHub en la etiqueta que fija
-`pyproject.toml` (hoy `v0.1.31`), así que la instalación necesita acceso a ese
+`pyproject.toml` (hoy `v0.1.32`), así que la instalación necesita acceso a ese
 repositorio.
 
 ```bash
@@ -484,9 +525,9 @@ clave), toda acción se alcanza desde un menú y desde el buscador de órdenes,
 todo fichero Python lleva su cabecera SPDX de licencia, y ningún fichero
 versionado nombra al programa de referencia ni a su empresa.
 
-En este commit: **1549 tests pasan, 0 fallan**, 1 se salta a propósito (solo
-corre si el núcleo instalado no es el fijado), en 191 ficheros; unas 45 000
-líneas de programa y 38 000 de tests; la suite entera tarda unos 10 minutos
+En este commit: **1897 tests pasan, 0 fallan**, 1 se salta a propósito (solo
+corre si el núcleo instalado no es el fijado), en 223 ficheros; unas 51 000
+líneas de programa y 47 000 de tests; la suite entera tarda unos 10 minutos
 con 8 procesos en el PC de desarrollo.
 
 ---
@@ -515,7 +556,7 @@ con 8 procesos en el PC de desarrollo.
 | `spec/` | Constitución y especificaciones; las hechas, en `spec/completed/` |
 | `docs/images/` | Las capturas de este README |
 | `docs/changelog/` | Las notas de cada versión |
-| `packaging/` | El ejecutable y los instaladores de Windows: `build.py`, `check_installers.py`, `windows/` (spec 021) |
+| `packaging/` | El ejecutable y los instaladores de Windows, macOS y Linux: `build.py`, `check_installers.py`, `windows/`, `macos/`, `linux/` (spec 021) |
 | `.github/workflows/release.yml` | La publicación, con una etiqueta `vX.Y.Z` (spec 021) |
 
 Las capas van en un solo sentido: `core → api → {gui, mcp_server}`; el núcleo
@@ -557,7 +598,7 @@ de la propietaria.
 | 020 | El icono del programa | 2026-12-20 |
 | 021 | Primera versión (v0.1.0) con el ejecutable y los instaladores de Windows | 2026-12-20 |
 
-Desde entonces, los 41 hallazgos de la Revisión 01 han cambiado las
+Desde entonces, los hallazgos de las Revisiones 01 y 02 han cambiado las
 especificaciones que tocaban (cada cambio está escrito en su especificación y
 en [`spec/constitution/roadmap.md`](spec/constitution/roadmap.md)). Las
 especificaciones están en [`spec/completed/`](spec/completed/).
@@ -626,9 +667,8 @@ Ambiental*.
 **Prof. Emilio Trigueros Tornero**: director académico de la investigación
 doctoral en la UPCT y colaborador en la dirección científica del proyecto.
 
-Colaboradores: **Universidad Politécnica de Cartagena** (marco académico) e
-**IMGA S.L.P.**, Ingeniería Minera, Geológica y Ambiental (colaborador
-profesional).
+Colaborador profesional: **IMGA S.L.P.**, Ingeniería Minera, Geológica y
+Ambiental.
 
 ---
 
@@ -641,7 +681,7 @@ profesional).
              planar, wedge and toppling failure ({OpenGeoRock} suite)},
   year    = {2026},
   url     = {https://github.com/samuelsl27/OGR-SupraBlock},
-  note    = {Universidad Politécnica de Cartagena. AGPL-3.0-or-later}
+  note    = {AGPL-3.0-or-later}
 }
 ```
 
@@ -651,7 +691,6 @@ profesional).
 
 **[opengeorock.org](https://opengeorock.org)**
 
-© 2026 Samuel Sáez López, Universidad Politécnica de Cartagena ·
-AGPL-3.0-or-later
+© 2026 Samuel Sáez López · AGPL-3.0-or-later
 
 </div>

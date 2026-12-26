@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The main window of one project (spec 001, RF-9 to RF-11, RF-15 to RF-22, RF-29 to RF-32,
 RF-34).
 
@@ -33,6 +33,7 @@ from ogr_suprablock.core.slope.geometry import slope_geometry
 from ogr_suprablock.core.toppling.warnings import toppling_warnings
 from ogr_suprablock.core.water.model import project_water_problems
 from ogr_suprablock.gui import questions
+from ogr_suprablock.gui.about_dialog import AboutDialog
 from ogr_suprablock.gui.actions import ACTIONS, ICONS, TOOLBAR, gate, menus_in_use
 from ogr_suprablock.gui.app_icon import app_icon
 from ogr_suprablock.gui.dialog_place import open_placed
@@ -2410,11 +2411,9 @@ class MainWindow(QMainWindow):
         self.refresh_actions()
 
     def do_about(self) -> None:
-        box = QMessageBox(QMessageBox.Icon.Information, tr("About OGR SupraBlock"), self.app.about_text(),
-                          QMessageBox.StandardButton.Ok, self)
-        box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self.about_box = box
-        box.open()
+        self.about_dialog = AboutDialog(self)  # spec 001, decision 47
+        self.about_dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        open_placed(self.about_dialog)
 
     # -------------------------------------------------------- closing (RF-15)
 

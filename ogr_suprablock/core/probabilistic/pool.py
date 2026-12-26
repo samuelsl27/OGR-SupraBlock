@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The samples computed in several processes (spec 012, RF-8; decision 2, the owner's; plan, «Procesos en paralelo»).
 
 Measured on the development PC: a sample of tutorial 5 costs ~27 ms for the three failures on one core, because each

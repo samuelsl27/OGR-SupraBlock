@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The distribution of a datum of the model (spec 012, RF-2 to RF-4, RF-22; plan, «Un valor `Distribution`»).
 
 A distribution is its kind and three numbers: the standard deviation and the relative minimum and maximum, the distances

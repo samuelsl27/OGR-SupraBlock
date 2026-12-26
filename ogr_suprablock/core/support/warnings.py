@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The spot bolts that hold no wedge or no planar block (R02-08); those of the toppling, in ``core.toppling.warnings``.
 
 A bolt acts on a block when it enters it by a free face and ends beyond a joint of it (``bolt_crossing`` of

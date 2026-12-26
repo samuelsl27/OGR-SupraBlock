@@ -7,7 +7,7 @@ Paquete instalable `ogr-suprablock`, paquete de importación `ogr_suprablock`. U
 una etiqueta fijada, y la apariencia común de **OGR-GUI** (`ogr-gui`). No
 depende de `ogr-core`.
 
-Autor y titular del copyright: Samuel Sáez López (UPCT). Licencia
+Autor y titular del copyright: Samuel Sáez López. Licencia
 AGPL-3.0-or-later.
 
 > Este archivo es el **contrato de trabajo** con cualquier agente de IA. Se lee
@@ -82,6 +82,7 @@ con `ogr_coreblock.testing.header` y `ogr_coreblock.testing.rule9`.
 | `ogr_suprablock/mcp_server/` | Servidor MCP: una herramienta por operación de la API |
 | `ogr_suprablock/i18n/` | Diccionarios `es_*.py` y traductor, sin Qt |
 | `ogr_suprablock/gui/` | Ventana PySide6, diálogos y vistas |
+| `packaging/` | Ejecutable e instaladores de Windows, macOS y Linux, y su comprobación (spec 021) |
 | `tests/` | `test_<area>.py`, funciones `test_*` sin argumentos |
 | `spec/constitution/` | Misión, principios, stack, guía de interfaz y roadmap |
 | `spec/features/NNN-nombre/` | Specs en curso: `spec.md`, `plan.md`, `tasks.md`; `000-plantilla/` |
@@ -160,7 +161,7 @@ menú contextual son atajos. Lo deshabilitado dice por qué.
 
 ```python
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 ```
 
 como las dos primeras líneas de todo archivo Python y de todo YAML de la
@@ -280,4 +281,4 @@ seguir.
 
 ---
 
-© 2026 Samuel Sáez López — UPCT — AGPL-3.0-or-later
+© 2026 Samuel Sáez López — AGPL-3.0-or-later

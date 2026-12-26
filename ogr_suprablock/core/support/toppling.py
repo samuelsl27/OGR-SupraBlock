@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The bolts on the toppling blocks of a joint, in the section of the slope (spec 009, RF-13, RF-14, RF-21; plan,
 «Bulones en el vuelco»).
 
