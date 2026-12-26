@@ -106,7 +106,9 @@ prints today.
 
 Tetrahedral wedges and wedges on a **basal joint** (pentahedral, with or
 without socket wedges), with or without tension crack, bench and slope
-length. For each wedge: factor of safety, failure mode (sliding on one joint,
+length. With a basal joint, a pair of joints can form several wedges: the program
+gives them all, each with its block code and its shape, and the one with the
+least factor of safety is the critical one. For each wedge: factor of safety, failure mode (sliding on one joint,
 on both, falling), volume, weight, the areas and normal forces of every face,
 driving and resisting forces and the **support pressure needed** for the
 design factor of safety.
@@ -351,10 +353,14 @@ the rest will be corrected in later versions.
 These are known defects and limits of version 0.1.1. All of them can lead to a
 design **on the unsafe side**.
 
+Version 0.1.1 also fails in the **wedges with a basal joint**: it gives only the
+largest wedge of each pair of joints and sometimes misses it, so do not accept one as
+stable with that version. The code of this repository already gives every wedge,
+and the next version will have it
+([notes](docs/changelog/CHANGELOG_v0.1.2.md)).
+
 | Situation | What happens | What to do |
 |---|---|---|
-| **Wedge with a basal joint: the search** | It can miss the largest wedge, in 27 of 180 random geometries. In a published example it gives an infinite factor of safety where 0.879 is right | Do not accept a wedge with a basal joint as stable on this result. Wedges of two joints are not affected |
-| **Wedge with a basal joint: only one wedge is given** | Each pair of joints gives its largest wedge, which may not be the worst: 7,170 m³ with an infinite factor of safety while another of 5,710 m³ has 0.822. In 80 of the 180 geometries the program gives 1 or more and another wedge is below 1 | The same |
 | **Wedge with a tension crack and a given slope length** | The length is measured before the crack cuts the wedge. A wedge that would fit once cut can come out smaller and, with cohesion, with too high a factor of safety: 6.51 where 4.14 is right in one sample of a published example. It happens in 41 of 1,368 random geometries (median 7.6 %, at most almost double); none of them went from below 1 to above it. Version 0.1.0 does the same | Compute also with «Use default length» ticked, which does not limit the wedges. If the crest length of that wedge fits in your slope, its factor of safety is the right one |
 | **The report of a pattern with «Use intelligent support optimization»** | It prints the spacing that was typed next to the factor of safety of the spacing found: «2.00 m» with 1.816, when a pattern of 2 × 2 m gives 0.854 | Take the spacing from the status bar or the dialog of the pattern, type it, turn the optimization off and compute again before making the report |
 | **Typing a number with a decimal comma** | The comma does not go in, a note says so, and the next figure does: «12,5» becomes 125 | Type the point: 12.5 |
