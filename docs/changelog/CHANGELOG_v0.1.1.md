@@ -24,6 +24,13 @@ partial factors of Eurocode 7; the probabilistic and sensitivity analyses.
   factor of safety instead of 0.879 in a published example), and only the largest
   one is given, which may not be the worst. Do not accept as stable a wedge with a
   basal joint. Version 0.1.0 has the same defect.
+- **Wedges with a tension crack and a given slope length.** The length is measured
+  before the crack cuts the wedge, and a wedge that would fit once cut can come out
+  smaller and, with cohesion, with too high a factor of safety (6.51 instead of 4.14
+  in one sample of a published example; 41 of 1,368 random geometries, by a
+  median of 7.6 %). Compute also with «Use default length» ticked: if the crest length
+  of that wedge fits in your slope, its factor is the right one. Version 0.1.0 does
+  the same.
 - **The report of a pattern with «Use intelligent support optimization».** It prints
   the spacing that was typed next to the factor of safety of the spacing found. Type
   the spacing found, turn the optimization off and compute again before making the
@@ -342,6 +349,13 @@ sensibilidad.
   seguridad infinito en vez de 0,879 en un ejemplo publicado), y solo se da la mayor,
   que puede no ser la peor. No des por estable una cuña con junta basal. La 0.1.0
   tiene el mismo defecto.
+- **Cuñas con grieta de tracción y longitud del talud dada.** La longitud se mide
+  antes de que la grieta corte la cuña, y una que cabría ya cortada puede salir más
+  pequeña y, con cohesión, con un factor de seguridad demasiado alto (6,51 en vez de
+  4,14 en una muestra de un ejemplo publicado; 41 de 1368 geometrías al azar, un
+  7,6 % de mediana). Calcula también con «Longitud automática» marcada: si
+  la longitud en la cresta de esa cuña cabe en tu talud, su factor es el correcto. La
+  0.1.0 hace lo mismo.
 - **El informe de una malla con «Optimizar el espaciado».** Escribe la separación
   tecleada junto al factor de seguridad de la hallada. Teclea la separación hallada,
   quita la optimización y vuelve a calcular antes de hacer el informe. La 0.1.0 tiene

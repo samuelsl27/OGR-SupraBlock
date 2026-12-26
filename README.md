@@ -14,7 +14,7 @@ loads, seismic, rock support, sensitivity, probabilistic, persistence and
 bench-design analyses. Written in Python, readable, tested and free.
 
 [![status](https://img.shields.io/badge/version-0.1.1-orange)](#where-it-is-reliable-and-where-not-yet)
-[![tests](https://img.shields.io/badge/tests-1549%20passing-brightgreen)](#tests)
+[![tests](https://img.shields.io/badge/tests-1897%20passing-brightgreen)](#tests)
 [![specs](https://img.shields.io/badge/specs-20%20of%2021%20done-blue)](#how-it-is-built)
 [![validation](https://img.shields.io/badge/published%20FS-164%20of%20164-brightgreen)](#validation)
 [![licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
@@ -293,8 +293,9 @@ models: **Review 01** (2026-12-14), **Review 02** (2026-12-19 and 20) and
 **Review 03** (2026-12-25). No code was changed during a review: each one
 measures a version and ends in written specifications. The corrections of
 Reviews 01 and 02 are in version 0.1.1. Review 03 measured the calculation of
-0.1.1 itself. What it found is **not corrected yet** and is listed in the
-[next section](#where-it-is-reliable-and-where-not-yet).
+0.1.1 itself. One defect it found, in toppling with a given bench width, was
+corrected before the release; the rest is **not corrected yet** and is listed in
+the [next section](#where-it-is-reliable-and-where-not-yet).
 
 | Review 03 (version 0.1.1) | Compared | Result |
 |---|---|---|
@@ -354,6 +355,7 @@ design **on the unsafe side**.
 |---|---|---|
 | **Wedge with a basal joint: the search** | It can miss the largest wedge, in 27 of 180 random geometries. In a published example it gives an infinite factor of safety where 0.879 is right | Do not accept a wedge with a basal joint as stable on this result. Wedges of two joints are not affected |
 | **Wedge with a basal joint: only one wedge is given** | Each pair of joints gives its largest wedge, which may not be the worst: 7,170 m³ with an infinite factor of safety while another of 5,710 m³ has 0.822. In 80 of the 180 geometries the program gives 1 or more and another wedge is below 1 | The same |
+| **Wedge with a tension crack and a given slope length** | The length is measured before the crack cuts the wedge. A wedge that would fit once cut can come out smaller and, with cohesion, with too high a factor of safety: 6.51 where 4.14 is right in one sample of a published example. It happens in 41 of 1,368 random geometries (median 7.6 %, at most almost double); none of them went from below 1 to above it. Version 0.1.0 does the same | Compute also with «Use default length» ticked, which does not limit the wedges. If the crest length of that wedge fits in your slope, its factor of safety is the right one |
 | **The report of a pattern with «Use intelligent support optimization»** | It prints the spacing that was typed next to the factor of safety of the spacing found: «2.00 m» with 1.816, when a pattern of 2 × 2 m gives 0.854 | Take the spacing from the status bar or the dialog of the pattern, type it, turn the optimization off and compute again before making the report |
 | **Typing a number with a decimal comma** | The comma does not go in, a note says so, and the next figure does: «12,5» becomes 125 | Type the point: 12.5 |
 | **«Required Support Pressure»** | The program says that this pressure brings the block to the design factor of safety. It is not the pressure to put on the face: asking for 1.5, it gives 1.43 as an active load and 1.24 as a passive one | Put the pressure in the model and compute the factor of safety |
@@ -367,6 +369,7 @@ design **on the unsafe side**.
 | **Active or passive, and the orientation efficiency** | The defaults (active, cosine) ask for 2 to 4 times more bolts than a passive calculation without efficiency, which is what the slope literature uses for untensioned bolts | Choose both on purpose in each bolt property |
 | **Bolts that add nothing** | A very steep pattern (80° in a test wedge) counts 55 bolts with 0 kN, and in toppling some rows may not act. There is no warning for patterns. A spot bolt placed with a click on the background can end up 100 m behind the crest | Check the force of each bolt in the details of the block, and the coordinates of the spot bolts |
 | **Patterns whose spacing does not divide the slope length** | Whole bolts are counted: a slope 25 m long with bolts every 6 m takes five, 20 % more force per metre | Give a slope length that is a multiple of the spacing |
+| **Patterns of more than 600 bolts** | The window stops while it shows the result: about 2 s with 600 bolts, 9 s with 1,100 and 20 to 30 s with 1,600. The calculation itself takes less than a second and is not affected | Wait, or compute with the API |
 | **Shotcrete** | Only its direct shear is checked, not its bond nor its bending | Check them apart |
 | **BS 8006** | It is a standard for reinforced soil, not for rock bolts. The factors of the reinforcement material (fm) and of the consequences of failure (fn) are taken as 1, and the program does not say so | Include fm and fn in the bolt capacity, or use Eurocode 7 |
 | **Sizing the support** | The program checks the support you give it. It does not look for the force, the length or the angle needed for a factor of safety; it only optimizes the spacing of one pattern | Try values, or use the sensitivity analysis |
@@ -505,9 +508,9 @@ every action is reachable from a menu and from the command search, every
 Python file carries its SPDX licence header, and no versioned file names the
 reference program or its company.
 
-At this commit: **1549 tests passed, 0 failed**, 1 skipped on purpose (it only
-runs when the installed core is not the pinned one), in 191 files; about
-45,000 lines of program and 38,000 of tests; the full suite takes about 10
+At this commit: **1897 tests passed, 0 failed**, 1 skipped on purpose (it only
+runs when the installed core is not the pinned one), in 223 files; about
+51,000 lines of program and 47,000 of tests; the full suite takes about 10
 minutes with 8 processes on the development PC.
 
 ---

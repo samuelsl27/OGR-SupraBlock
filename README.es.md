@@ -15,7 +15,7 @@ sensibilidad, probabilístico, de persistencia y de diseño de banco. Escrito en
 Python, legible, probado y libre.
 
 [![estado](https://img.shields.io/badge/versi%C3%B3n-0.1.1-orange)](#dónde-es-fiable-y-dónde-todavía-no)
-[![tests](https://img.shields.io/badge/tests-1549%20pasan-brightgreen)](#tests)
+[![tests](https://img.shields.io/badge/tests-1897%20pasan-brightgreen)](#tests)
 [![specs](https://img.shields.io/badge/specs-20%20de%2021%20hechas-blue)](#cómo-se-construye)
 [![validación](https://img.shields.io/badge/FS%20publicados-164%20de%20164-brightgreen)](#validación)
 [![licencia](https://img.shields.io/badge/licencia-AGPL--3.0--or--later-blue)](LICENSE)
@@ -304,8 +304,9 @@ modelos: la **Revisión 01** (2026-12-14), la **Revisión 02** (2026-12-19 y 20)
 la **Revisión 03** (2026-12-25). Durante una revisión no se cambia código: cada
 una mide una versión y acaba en especificaciones escritas. Las correcciones de
 las Revisiones 01 y 02 están en la versión 0.1.1. La Revisión 03 midió el cálculo
-de la propia 0.1.1. Lo que encontró **todavía no está corregido** y figura en la
-[siguiente sección](#dónde-es-fiable-y-dónde-todavía-no).
+de la propia 0.1.1. Uno de los fallos que encontró, el del vuelco con una anchura
+de berma dada, se corrigió antes de publicarla; los demás **todavía no están
+corregidos** y figuran en la [siguiente sección](#dónde-es-fiable-y-dónde-todavía-no).
 
 | Revisión 03 (versión 0.1.1) | Comparado | Resultado |
 |---|---|---|
@@ -367,6 +368,7 @@ diseño **del lado inseguro**.
 |---|---|---|
 | **Cuña con junta basal: la búsqueda** | Puede saltarse la cuña mayor, en 27 de 180 geometrías al azar. En un ejemplo publicado da un factor de seguridad infinito donde lo correcto es 0,879 | No dar por estable una cuña con junta basal con este resultado. Las cuñas de dos juntas no están afectadas |
 | **Cuña con junta basal: solo se da una** | Cada pareja de juntas da su cuña mayor, que puede no ser la peor: 7170 m³ con factor infinito mientras otra de 5710 m³ tiene 0,822. En 80 de las 180 geometrías el programa da 1 o más y hay otra cuña por debajo de 1 | Lo mismo |
+| **Cuña con grieta de tracción y longitud del talud dada** | La longitud se mide antes de que la grieta corte la cuña. Una cuña que cabría ya cortada puede salir más pequeña y, con cohesión, con un factor de seguridad demasiado alto: 6,51 donde lo correcto es 4,14 en una muestra de un ejemplo publicado. Pasa en 41 de 1368 geometrías al azar (7,6 % de mediana, como mucho casi el doble); ninguna pasó de menos de 1 a más de 1. La 0.1.0 hace lo mismo | Calcular también con «Longitud automática» marcada, que no limita las cuñas. Si la longitud en la cresta de esa cuña cabe en tu talud, su factor de seguridad es el correcto |
 | **El informe de una malla con «Optimizar el espaciado»** | Escribe la separación tecleada junto al factor de seguridad de la hallada: «2,00 m» con 1,816, cuando una malla de 2 × 2 m da 0,854 | Tomar la separación de la barra de estado o del diálogo de la malla, teclearla, quitar la optimización y volver a calcular antes de hacer el informe |
 | **Teclear un número con coma decimal** | La coma no entra, un aviso lo dice, y la cifra siguiente sí: «12,5» queda en 125 | Teclear el punto: 12.5 |
 | **«Presión de sostenimiento necesaria»** | El programa dice que esa presión lleva el bloque al factor de seguridad de diseño. No es la que hay que poner en la cara: pidiendo 1,5, da 1,43 como carga activa y 1,24 como pasiva | Poner la presión en el modelo y calcular el factor de seguridad |
@@ -380,6 +382,7 @@ diseño **del lado inseguro**.
 | **Activo o pasivo, y la eficiencia de orientación** | Los valores de fábrica (activo, coseno) piden de 2 a 4 veces más bulones que un cálculo pasivo sin eficiencia, que es lo que usa la bibliografía de taludes para bulones sin tesar | Elegir los dos a propósito en cada propiedad de bulón |
 | **Bulones que no aportan nada** | Una malla muy empinada (80° en una cuña de prueba) cuenta 55 bulones con 0 kN, y en el vuelco puede haber filas que no actúen. Para las mallas no hay aviso. Un bulón suelto puesto con un clic en el fondo puede quedar 100 m detrás de la cresta | Mirar la fuerza de cada bulón en el detalle del bloque y las coordenadas de los sueltos |
 | **Mallas cuya separación no divide la longitud del talud** | Se cuentan bulones enteros: un talud de 25 m de largo con un bulón cada 6 m lleva cinco, un 20 % más de fuerza por metro | Dar una longitud de talud múltiplo de la separación |
+| **Mallas de más de 600 bulones** | La ventana se para mientras enseña el resultado: unos 2 s con 600 bulones, 9 s con 1100 y de 20 a 30 s con 1600. El cálculo tarda menos de un segundo y no se ve afectado | Esperar, o calcular con la API |
 | **Gunita** | Solo se comprueba a corte directo, no a adherencia ni a flexión | Comprobarlas aparte |
 | **BS 8006** | Es una norma de suelos reforzados, no de bulones de roca. Los factores del material del refuerzo (fm) y de las consecuencias de la rotura (fn) se toman como 1, y el programa no lo dice | Incluir fm y fn en la capacidad del bulón, o usar el Eurocódigo 7 |
 | **Dimensionar el sostenimiento** | El programa comprueba el sostenimiento que se le da. No busca la fuerza, la longitud ni la inclinación que hacen falta para un factor de seguridad; solo optimiza la separación de una malla | Probar valores o usar el análisis de sensibilidad |
@@ -522,9 +525,9 @@ clave), toda acción se alcanza desde un menú y desde el buscador de órdenes,
 todo fichero Python lleva su cabecera SPDX de licencia, y ningún fichero
 versionado nombra al programa de referencia ni a su empresa.
 
-En este commit: **1549 tests pasan, 0 fallan**, 1 se salta a propósito (solo
-corre si el núcleo instalado no es el fijado), en 191 ficheros; unas 45 000
-líneas de programa y 38 000 de tests; la suite entera tarda unos 10 minutos
+En este commit: **1897 tests pasan, 0 fallan**, 1 se salta a propósito (solo
+corre si el núcleo instalado no es el fijado), en 223 ficheros; unas 51 000
+líneas de programa y 47 000 de tests; la suite entera tarda unos 10 minutos
 con 8 procesos en el PC de desarrollo.
 
 ---
