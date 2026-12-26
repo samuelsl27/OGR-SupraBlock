@@ -49,7 +49,7 @@ def _build():
 def test_rf1_the_version_is_written_once_and_the_package_takes_it():
     import ogr_suprablock
 
-    assert ogr_suprablock.__version__ == "0.1.0"
+    assert ogr_suprablock.__version__ == "0.1.1"
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert "version" not in pyproject["project"] and "version" in pyproject["project"]["dynamic"]
     assert pyproject["tool"]["setuptools"]["dynamic"]["version"] == {"attr": "ogr_suprablock.__version__"}

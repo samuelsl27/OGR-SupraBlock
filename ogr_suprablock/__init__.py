@@ -6,4 +6,4 @@ The version is written only here: the package takes it from this line (pyproject
 installers and the tag of a release must say the same (spec 021, RF-1, RF-3).
 """
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"

@@ -1,33 +1,25 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
-# OGR SupraBlock v0.1.1 (in preparation)
-
-Not released yet: these notes grow with each change until the release.
+# OGR SupraBlock v0.1.1
 
 [Español más abajo](#español)
 
 ## Where it is reliable and where it fails
 
 This version was reviewed against the reference program, published cases and an
-independent calculation of the support (Review 03, 2026-12-25). What the review
-found is **not corrected in 0.1.1** and will be in later versions. The
+independent calculation of the support (Review 03, 2026-12-25). One defect it
+found, in toppling with a given bench width, is corrected here; the rest is **not
+corrected in 0.1.1** and will be in later versions. The
 [README](https://github.com/samuelsl27/OGR-SupraBlock#where-it-is-reliable-and-where-not-yet)
 has the full list.
 
 **Reliable:** wedges of two joints and planar blocks, dry or with water, loads,
 seismic and a tension crack (164 of 164 published factors of safety within
-0.06 %); block toppling with the default bench width; the factor of safety with
+0.06 %); block toppling, with the bench width given or by default; the factor of safety with
 bolts, patterns, shotcrete and pressure (2,129 cases without a difference); the
 partial factors of Eurocode 7; the probabilistic and sensitivity analyses.
 
 **It fails, and can lead to an unsafe design, in these cases:**
 
-- **Toppling with a given bench width and a steep face.** This defect is new in
-  0.1.1. Columns are left out and the factor of safety comes out too high, often
-  more than twice (1.223 instead of 0.605 with a face at 85° and a bench of 8 m). It
-  has been seen from 68° up; the angle depends on the bench, the spacing and the
-  joints. Always tick «Use default bench width» in the toppling, and do not use the
-  toppling curve of the bench design with steep faces without repeating each angle
-  with the default bench width.
 - **Wedges with a basal joint.** The search can miss the largest wedge (an infinite
   factor of safety instead of 0.879 in a published example), and only the largest
   one is given, which may not be the worst. Do not accept as stable a wedge with a
@@ -331,27 +323,21 @@ in direct shear. The program checks a support, it does not size it.
 ### En qué es fiable y en qué falla
 
 Esta versión se ha revisado contra el programa de referencia, casos publicados y un
-cálculo independiente del sostenimiento (Revisión 03, 2026-12-25). Lo que encontró
-la revisión **no está corregido en la 0.1.1** y lo estará en versiones posteriores.
+cálculo independiente del sostenimiento (Revisión 03, 2026-12-25). Un fallo de los
+que encontró, el del vuelco con una anchura de berma dada, está corregido aquí; los
+demás **no están corregidos en la 0.1.1** y lo estarán en versiones posteriores.
 La lista completa está en el
 [README](https://github.com/samuelsl27/OGR-SupraBlock/blob/main/README.es.md#dónde-es-fiable-y-dónde-todavía-no).
 
 **Fiable:** cuñas de dos juntas y bloques planos, en seco o con agua, cargas, sismo y
 grieta de tracción (164 de 164 factores de seguridad publicados, a menos del 0,06 %);
-vuelco de bloques con la anchura de berma automática; el factor de seguridad con
+vuelco de bloques, con la anchura de berma dada o automática; el factor de seguridad con
 bulones, mallas, gunita y presión (2129 casos sin ninguna diferencia); los
 coeficientes parciales del Eurocódigo 7; y los análisis probabilístico y de
 sensibilidad.
 
 **Falla, y puede llevar a un diseño inseguro, en estos casos:**
 
-- **Vuelco con una anchura de berma dada y una cara empinada.** Este defecto es nuevo
-  en la 0.1.1. Faltan columnas y el factor de seguridad sale demasiado alto, a menudo
-  más del doble (1,223 en vez de 0,605 con la cara a 85° y una berma de 8 m). Se ha
-  visto desde 68°; el ángulo depende de la berma, la separación y las juntas. Marca
-  siempre «Anchura de berma automática» en el vuelco, y no uses la curva del vuelco
-  del diseño de banco en caras empinadas sin repetir cada ángulo con la berma
-  automática.
 - **Cuñas con junta basal.** La búsqueda puede saltarse la cuña mayor (factor de
   seguridad infinito en vez de 0,879 en un ejemplo publicado), y solo se da la mayor,
   que puede no ser la peor. No des por estable una cuña con junta basal. La 0.1.0

@@ -324,16 +324,17 @@ fail in any case.
 
 ## Where it is reliable, and where not yet
 
-This section describes **version 0.1.1**, with what Review 03 found in it. The
-findings will be corrected in later versions.
+This section describes **version 0.1.1**, with what Review 03 found in it. One
+defect, in toppling with a given bench width, was corrected before the release;
+the rest will be corrected in later versions.
 
 ### Reliable
 
 - **Wedges of two joints and planar blocks**, dry or with water, loads, seismic
   and a tension crack: they give the published factors of safety (164 of 164 in
   the verification manuals), with the forces and the geometry of each block.
-- **Block toppling with the default bench width**, and with the water given by a
-  water surface.
+- **Block toppling**, with the bench width given or by default, and with the water
+  given by a water surface.
 - **The factor of safety with bolts, patterns, shotcrete and pressure**: 2,129
   cases compared with an independent calculation, without a difference. Read
   also what [to use with care](#use-with-care): the factor is right, but some of
@@ -351,7 +352,6 @@ design **on the unsafe side**.
 
 | Situation | What happens | What to do |
 |---|---|---|
-| **Toppling with a given bench width and a steep face** (a defect introduced in 0.1.1) | Columns are left out and the factor of safety comes out too high, often more than twice. In a published slope 25 m high: 1.027 where 0.831 is right (face at 68°, bench of 3 m), 0.849 where 0.620 is right (76°, 4 m) and 1.223 where 0.605 is right (85°, 8 m). With other joints it has reached 2.62 instead of 0.44. It has been seen from 68° up, but the angle depends on the bench, the spacing and the joints. The toppling curve of the bench design has the same defect | Always tick «Use default bench width» in the toppling. Do not use the toppling curve of the bench design with steep faces without repeating each angle with the default bench width |
 | **Wedge with a basal joint: the search** | It can miss the largest wedge, in 27 of 180 random geometries. In a published example it gives an infinite factor of safety where 0.879 is right | Do not accept a wedge with a basal joint as stable on this result. Wedges of two joints are not affected |
 | **Wedge with a basal joint: only one wedge is given** | Each pair of joints gives its largest wedge, which may not be the worst: 7,170 m³ with an infinite factor of safety while another of 5,710 m³ has 0.822. In 80 of the 180 geometries the program gives 1 or more and another wedge is below 1 | The same |
 | **The report of a pattern with «Use intelligent support optimization»** | It prints the spacing that was typed next to the factor of safety of the spacing found: «2.00 m» with 1.816, when a pattern of 2 × 2 m gives 0.854 | Take the spacing from the status bar or the dialog of the pattern, type it, turn the optimization off and compute again before making the report |

@@ -24,8 +24,9 @@ stepped base; with Goodman and Bray (1976), y₁ = a₁ − b, a₁ − b more f
 joints hold the crest and a₂ + b less behind it, a₁ = Δx · tan(θ − α) and a₂ = Δx · tan(α − θu). Blocks are
 made while their height is positive.
 
-**The bench width** (RF-9; decision 4, changed by R02-05): with a given width B, no block is made behind the first
-whose rear top corner is behind the crest and stands B or more from it, in a straight line. That corner is nearer the
+**The bench width** (RF-9; decision 4, changed by R02-05 and R03-01): with a given width B, no block is made behind the
+first whose rear joint meets the surface behind the crest and whose rear top corner is behind the crest and stands B or
+more from it, in a straight line: the blocks that start on the face are always made, however steep it is. That corner is nearer the
 crest than the point where its joint meets the surface, for the top of the block cuts the surface in its middle: the
 joint can pass B and the block not reach it yet, and one more is made. The width is approximate, as the number of blocks
 is whole. The rule is the one that gives the number of blocks of the program of reference in every slope with a bench
@@ -252,8 +253,12 @@ def _heights(section_args: dict, generation: str, bench: float | None) -> tuple[
     crest_x = s.height / _tan(s.face_angle)
 
     def reaches_the_bench(i: int, height: float) -> bool:
-        """The rear top corner of block i is behind the crest, the bench width or more from it (R02-05, RF-1)."""
+        """The rear top corner of block i is behind the crest, the bench width or more from it (R02-05, RF-1). Never a
+        block whose rear joint meets the face or the crest: with a steep face its corner may be behind the crest in
+        plan and far below it, and the slope above it would be left out (R03-01, RF-1)."""
 
+        if (i + 1) * dx <= s.crest_u + _TOL * dx:
+            return False
         x, z = s.point(i, 1.0, height)
         return x > crest_x and math.hypot(x - crest_x, z - s.height) >= bench - _TOL * dx
 

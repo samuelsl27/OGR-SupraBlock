@@ -14,7 +14,10 @@
 > ayuda de la barra lo dicen. Ningún FS cambia; el fichero no cambia. **Cambiada por R02-05 (2026-12-22)**: con una
 > anchura de berma dada, los bloques paran detrás del primero cuya esquina trasera del techo está a esa distancia de la
 > cresta, en línea recta, y no del primero cuya junta corta la superficie a ella (RF-9 y decisión 4): en algunos taludes
-> hay un bloque más, como en la referencia. El fichero no cambia.
+> hay un bloque más, como en la referencia. El fichero no cambia. **Cambiada por R03-01 (2026-12-26)**: la anchura de
+> berma dada solo corta en columnas cuya junta trasera sale detrás de la cresta (RF-9 y decisión 4). Con la cara
+> empinada, la regla de R02-05 dejaba fuera columnas de la cara y daba un FS alto, del lado inseguro (1,223 en vez de
+> 0,605 en el tutorial 4 con la cara a 85°). El fichero no cambia.
 
 ## Dependencias
 
@@ -106,7 +109,7 @@ Formación:
 - **RF-6** (ubicuo): EL SISTEMA generará bloques rectangulares de ancho igual al espaciado de la familia, con la base perpendicular a la junta, cuyas esquinas inferiores del lado de la cara están sobre la línea de la base general que sale del pie (escalón b = espaciado · tan(base general − α)), desde el pie hacia el macizo hasta que la altura se anula.
 - **RF-7** (opcional): DONDE la generación sea por área igual, EL SISTEMA dará a cada bloque la altura con la que su cara superior corta la superficie del talud (la cara o, pasada la cresta, la cara superior) en la mitad de su ancho, de modo que el área de los bloques es la de la sección entre la superficie y la base escalonada (decisión 3).
 - **RF-8** (opcional): DONDE la generación sea de Goodman y Bray, EL SISTEMA dará al primer bloque la altura a₁ − b, sumará a₁ − b a cada bloque hasta el que contiene la cresta y restará a₂ + b a cada uno de los de detrás, con a₁ = espaciado · tan(cara − α) y a₂ = espaciado · tan(α − cara superior) (Goodman y Bray 1976; decisión 3).
-- **RF-9** (ubicuo): EL SISTEMA, con una anchura de berma dada, dejará de generar bloques detrás del primero cuya esquina trasera del techo (la del lado del macizo) está detrás de la cresta y a esa distancia de ella o más, en línea recta (R02-05); con la anchura automática, genera todos (decisión 4).
+- **RF-9** (ubicuo): EL SISTEMA, con una anchura de berma dada, dejará de generar bloques detrás del primero cuya junta trasera corta la superficie detrás de la cresta (R03-01) y cuya esquina trasera del techo (la del lado del macizo) está detrás de la cresta y a esa distancia de ella o más, en línea recta (R02-05); con la anchura automática, genera todos (decisión 4).
 - **RF-10** (ubicuo): EL SISTEMA clasificará cada bloque como «individual» si no toca a ninguno de sus vecinos (su altura no pasa del escalón y la del de abajo tampoco), «del pie» si es el más bajo de un grupo de bloques en contacto y «del grupo» en otro caso.
 
 Equilibrio y FS:
@@ -180,6 +183,7 @@ las vistas no son de esta spec (decisión 7): la página y la barra de estado no
 - Juntas de vuelco verticales (buzamiento 90°): base de los bloques horizontal; válido si se cumplen las condiciones de RF-5.
 - Cara superior que buza hacia el macizo (negativa en sección): válida mientras buce menos que la junta.
 - Talud en voladizo: válido mientras la cara no pase de la normal a la junta (RF-5).
+- Berma estrecha y cara empinada: se generan todos los bloques que nacen en la cara (R03-01).
 - Junta con cohesión: el FS es el primer F en que falla el pie, aunque al seguir subiendo F vuelva a sostenerse un momento (decisión 5).
 - Longitud automática: 25 m de talud (R01-25; antes, volúmenes y pesos por metro, como la plana).
 - Talud que no es talud (spec 002, RF-17): ninguna junta forma bloques, con ese motivo.
@@ -237,6 +241,10 @@ referencia, con la evidencia, que esta spec fija.
    bloques de la referencia en los 47 vuelcos con berma comparados (anchuras de 6 a 25 m, espaciados de 2,4 a 5 m,
    cara superior de hasta 10°); la de antes fallaba en tres. Medida en horizontal, como dice la ayuda, acierta los
    mismos 47, pero la desmienten 17 de 6500 muestras probabilísticas; la recta, una, que no explica ninguna regla.
+   **Cambiada por R03-01 (2026-12-26)**: solo cuentan los bloques cuya junta trasera corta la superficie detrás de la
+   cresta. Con la cara empinada, la esquina de un bloque del pie está detrás de la cresta en planta y muy por debajo de
+   ella, y la generación paraba allí: con el tutorial 4 y berma de 8 m, 5, 2, 1 y 1 bloques con la cara a 80, 82, 85 y
+   88°. La referencia da cinco en los cuatro, con los mismos FS y volúmenes que la regla corregida.
 5. **FS (RF-14; antes RF-11 y duda 2).** Se conservan los límites de la referencia, 0,1 y 25 (el tutorial
    6 da 0,1 en sus muestras), y el resultado dice si el FS quedó en uno («≥ 25», «≤ 0,1»: B11). Con juntas
    cohesivas el equilibrio del pie es discontinuo en F (la cohesión de un contacto aparece cuando su fuerza
