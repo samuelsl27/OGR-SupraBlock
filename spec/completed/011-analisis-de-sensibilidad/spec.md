@@ -15,6 +15,8 @@
 > cruce (RF-9; `stretches` en la curva, y `crossings` da sus extremos). La leyenda se parte en líneas que caben en el
 > gráfico.
 > **Cambiada por R02-17 (2026-12-24)**: la longitud adherida dada en % no es variable; en metros, como antes.
+> **Cambiada por R03-03 (2026-12-26)**: con junta basal un par forma varias cuñas; la curva sigue a la elegida por su código.
+> Si en algún punto sus códigos dan cuñas distintas, el punto toma la de menor FS.
 
 ## Dependencias
 
