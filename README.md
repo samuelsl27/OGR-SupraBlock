@@ -332,14 +332,13 @@ findings will be corrected in later versions.
 - **Wedges of two joints and planar blocks**, dry or with water, loads, seismic
   and a tension crack: they give the published factors of safety (164 of 164 in
   the verification manuals), with the forces and the geometry of each block.
-- **Block toppling** with the default bench width, or with a given one and a face
-  of up to about 80°, and with the water given by a water surface.
+- **Block toppling with the default bench width**, and with the water given by a
+  water surface.
 - **The factor of safety with bolts, patterns, shotcrete and pressure**: 2,129
   cases compared with an independent calculation, without a difference. Read
   also what [to use with care](#use-with-care): the factor is right, but some of
   what the program says around it can mislead.
-- **Eurocode 7 and BS 8006** partial factors, applied to every force the
-  standard names.
+- **Eurocode 7** partial factors, applied to every force the standard names.
 - **Probabilistic and sensitivity analyses**: the probabilities of failure agree
   with the published ones within the sampling error.
 - **Block-flexure toppling** reproduces the verification problems of the
@@ -352,7 +351,7 @@ design **on the unsafe side**.
 
 | Situation | What happens | What to do |
 |---|---|---|
-| **Toppling with a given bench width and a face steeper than about 80°** (a defect introduced in 0.1.1) | Columns are left out and the factor of safety comes out up to twice too high: 1.223 with one block where 0.605 with five is right (face at 85°, bench of 8 m). The toppling curve of the bench design is wrong at those angles too | Tick «Use default bench width», which gives the right factor. Do not use the toppling curve of the bench design with those faces |
+| **Toppling with a given bench width and a steep face** (a defect introduced in 0.1.1) | Columns are left out and the factor of safety comes out too high, often more than twice. In a published slope 25 m high: 1.027 where 0.831 is right (face at 68°, bench of 3 m), 0.849 where 0.620 is right (76°, 4 m) and 1.223 where 0.605 is right (85°, 8 m). With other joints it has reached 2.62 instead of 0.44. It has been seen from 68° up, but the angle depends on the bench, the spacing and the joints. The toppling curve of the bench design has the same defect | Always tick «Use default bench width» in the toppling. Do not use the toppling curve of the bench design with steep faces without repeating each angle with the default bench width |
 | **Wedge with a basal joint: the search** | It can miss the largest wedge, in 27 of 180 random geometries. In a published example it gives an infinite factor of safety where 0.879 is right | Do not accept a wedge with a basal joint as stable on this result. Wedges of two joints are not affected |
 | **Wedge with a basal joint: only one wedge is given** | Each pair of joints gives its largest wedge, which may not be the worst: 7,170 m³ with an infinite factor of safety while another of 5,710 m³ has 0.822. In 80 of the 180 geometries the program gives 1 or more and another wedge is below 1 | The same |
 | **The report of a pattern with «Use intelligent support optimization»** | It prints the spacing that was typed next to the factor of safety of the spacing found: «2.00 m» with 1.816, when a pattern of 2 × 2 m gives 0.854 | Take the spacing from the status bar or the dialog of the pattern, type it, turn the optimization off and compute again before making the report |
@@ -369,6 +368,7 @@ design **on the unsafe side**.
 | **Bolts that add nothing** | A very steep pattern (80° in a test wedge) counts 55 bolts with 0 kN, and in toppling some rows may not act. There is no warning for patterns. A spot bolt placed with a click on the background can end up 100 m behind the crest | Check the force of each bolt in the details of the block, and the coordinates of the spot bolts |
 | **Patterns whose spacing does not divide the slope length** | Whole bolts are counted: a slope 25 m long with bolts every 6 m takes five, 20 % more force per metre | Give a slope length that is a multiple of the spacing |
 | **Shotcrete** | Only its direct shear is checked, not its bond nor its bending | Check them apart |
+| **BS 8006** | It is a standard for reinforced soil, not for rock bolts. The factors of the reinforcement material (fm) and of the consequences of failure (fn) are taken as 1, and the program does not say so | Include fm and fn in the bolt capacity, or use Eurocode 7 |
 | **Sizing the support** | The program checks the support you give it. It does not look for the force, the length or the angle needed for a factor of safety; it only optimizes the spacing of one pattern | Try values, or use the sensitivity analysis |
 | **Minimum bench width in the planar failure** | Between 40° and 75° it comes out 0.3 to 1.6 m less than published, on the unsafe side: 7.15 m where 7.9 m is published, at 50° | Add that margin |
 | **«Percent filled» in toppling** | The toppling is computed dry, and the result says so: 0.80 where 0.715 is published | Give the water with a water surface |

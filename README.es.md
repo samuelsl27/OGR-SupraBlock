@@ -343,14 +343,14 @@ ella. Los fallos se corregirán en versiones posteriores.
 - **Cuñas de dos juntas y bloques planos**, en seco o con agua, cargas, sismo y
   grieta de tracción: dan los factores de seguridad publicados (164 de 164 en los
   manuales de verificación), con las fuerzas y la geometría de cada bloque.
-- **Vuelco de bloques** con la anchura de berma automática, o con una dada y una
-  cara de hasta unos 80°, y con el agua dada por una superficie freática.
+- **Vuelco de bloques con la anchura de berma automática**, y con el agua dada por
+  una superficie freática.
 - **El factor de seguridad con bulones, mallas, gunita y presión**: 2129 casos
   comparados con un cálculo independiente, sin ninguna diferencia. Lee también lo
   que hay que [usar con cuidado](#usar-con-cuidado): el factor es correcto, pero
   parte de lo que el programa dice alrededor de él puede engañar.
-- Los coeficientes parciales del **Eurocódigo 7 y de BS 8006**, aplicados a
-  cada fuerza que nombra la norma.
+- Los coeficientes parciales del **Eurocódigo 7**, aplicados a cada fuerza que
+  nombra la norma.
 - **Análisis probabilístico y de sensibilidad**: las probabilidades de rotura
   coinciden con las publicadas dentro del error del muestreo.
 - El **vuelco de bloques con flexión** reproduce los problemas de verificación del
@@ -364,7 +364,7 @@ diseño **del lado inseguro**.
 
 | Situación | Qué pasa | Qué hacer |
 |---|---|---|
-| **Vuelco con una anchura de berma dada y una cara de más de unos 80°** (defecto introducido en la 0.1.1) | Faltan columnas y el factor de seguridad sale hasta el doble: 1,223 con un bloque donde lo correcto es 0,605 con cinco (cara a 85°, berma de 8 m). La curva del vuelco del diseño de banco también sale mal con esos ángulos | Marcar «Anchura de berma automática», que da el factor correcto. No usar la curva del vuelco del diseño de banco en esas caras |
+| **Vuelco con una anchura de berma dada y una cara empinada** (defecto introducido en la 0.1.1) | Faltan columnas y el factor de seguridad sale demasiado alto, a menudo más del doble. En un talud publicado de 25 m: 1,027 donde lo correcto es 0,831 (cara a 68°, berma de 3 m), 0,849 donde es 0,620 (76°, 4 m) y 1,223 donde es 0,605 (85°, 8 m). Con otras juntas ha llegado a 2,62 en vez de 0,44. Se ha visto desde 68°, pero el ángulo depende de la berma, la separación y las juntas. La curva del vuelco del diseño de banco tiene el mismo defecto | Marcar siempre «Anchura de berma automática» en el vuelco. No usar la curva del vuelco del diseño de banco en caras empinadas sin repetir cada ángulo con la berma automática |
 | **Cuña con junta basal: la búsqueda** | Puede saltarse la cuña mayor, en 27 de 180 geometrías al azar. En un ejemplo publicado da un factor de seguridad infinito donde lo correcto es 0,879 | No dar por estable una cuña con junta basal con este resultado. Las cuñas de dos juntas no están afectadas |
 | **Cuña con junta basal: solo se da una** | Cada pareja de juntas da su cuña mayor, que puede no ser la peor: 7170 m³ con factor infinito mientras otra de 5710 m³ tiene 0,822. En 80 de las 180 geometrías el programa da 1 o más y hay otra cuña por debajo de 1 | Lo mismo |
 | **El informe de una malla con «Optimizar el espaciado»** | Escribe la separación tecleada junto al factor de seguridad de la hallada: «2,00 m» con 1,816, cuando una malla de 2 × 2 m da 0,854 | Tomar la separación de la barra de estado o del diálogo de la malla, teclearla, quitar la optimización y volver a calcular antes de hacer el informe |
@@ -381,6 +381,7 @@ diseño **del lado inseguro**.
 | **Bulones que no aportan nada** | Una malla muy empinada (80° en una cuña de prueba) cuenta 55 bulones con 0 kN, y en el vuelco puede haber filas que no actúen. Para las mallas no hay aviso. Un bulón suelto puesto con un clic en el fondo puede quedar 100 m detrás de la cresta | Mirar la fuerza de cada bulón en el detalle del bloque y las coordenadas de los sueltos |
 | **Mallas cuya separación no divide la longitud del talud** | Se cuentan bulones enteros: un talud de 25 m de largo con un bulón cada 6 m lleva cinco, un 20 % más de fuerza por metro | Dar una longitud de talud múltiplo de la separación |
 | **Gunita** | Solo se comprueba a corte directo, no a adherencia ni a flexión | Comprobarlas aparte |
+| **BS 8006** | Es una norma de suelos reforzados, no de bulones de roca. Los factores del material del refuerzo (fm) y de las consecuencias de la rotura (fn) se toman como 1, y el programa no lo dice | Incluir fm y fn en la capacidad del bulón, o usar el Eurocódigo 7 |
 | **Dimensionar el sostenimiento** | El programa comprueba el sostenimiento que se le da. No busca la fuerza, la longitud ni la inclinación que hacen falta para un factor de seguridad; solo optimiza la separación de una malla | Probar valores o usar el análisis de sensibilidad |
 | **Anchura mínima de berma en la rotura plana** | Entre 40 y 75° sale de 0,3 a 1,6 m menor que la publicada, del lado inseguro: 7,15 m donde lo publicado es 7,9 m, a 50° | Añadir ese margen |
 | **«Por llenado» en el vuelco** | El vuelco se calcula en seco, y el resultado lo dice: 0,80 donde lo publicado es 0,715 | Dar el agua con una superficie freática |

@@ -17,16 +17,17 @@ has the full list.
 seismic and a tension crack (164 of 164 published factors of safety within
 0.06 %); block toppling with the default bench width; the factor of safety with
 bolts, patterns, shotcrete and pressure (2,129 cases without a difference); the
-partial factors of Eurocode 7 and BS 8006; the probabilistic and sensitivity
-analyses.
+partial factors of Eurocode 7; the probabilistic and sensitivity analyses.
 
 **It fails, and can lead to an unsafe design, in these cases:**
 
-- **Toppling with a given bench width and a face steeper than about 80°.** This
-  defect is new in 0.1.1. Columns are left out and the factor of safety comes out
-  up to twice too high (1.223 instead of 0.605 with a face at 85°). Tick «Use
-  default bench width», and do not use the toppling curve of the bench design with
-  those faces.
+- **Toppling with a given bench width and a steep face.** This defect is new in
+  0.1.1. Columns are left out and the factor of safety comes out too high, often
+  more than twice (1.223 instead of 0.605 with a face at 85° and a bench of 8 m). It
+  has been seen from 68° up; the angle depends on the bench, the spacing and the
+  joints. Always tick «Use default bench width» in the toppling, and do not use the
+  toppling curve of the bench design with steep faces without repeating each angle
+  with the default bench width.
 - **Wedges with a basal joint.** The search can miss the largest wedge (an infinite
   factor of safety instead of 0.879 in a published example), and only the largest
   one is given, which may not be the worst. Do not accept as stable a wedge with a
@@ -46,8 +47,9 @@ analyses.
 (1.85 goes down to 0.50 with an earthquake of 0.02 g); bolts that add nothing
 without a warning; the defaults of the bolts (active, cosine efficiency), which ask
 for 2 to 4 times more bolts than a passive calculation; the minimum bench width of
-the planar failure, 0.3 to 1.6 m short between 40° and 75°; and shotcrete, checked
-only in direct shear. The program checks a support, it does not size it.
+the planar failure, 0.3 to 1.6 m short between 40° and 75°; BS 8006, a standard for
+reinforced soil whose factors fm and fn are taken as 1; and shotcrete, checked only
+in direct shear. The program checks a support, it does not size it.
 
 ## Corrections that change results
 
@@ -338,15 +340,18 @@ La lista completa está en el
 grieta de tracción (164 de 164 factores de seguridad publicados, a menos del 0,06 %);
 vuelco de bloques con la anchura de berma automática; el factor de seguridad con
 bulones, mallas, gunita y presión (2129 casos sin ninguna diferencia); los
-coeficientes parciales del Eurocódigo 7 y de BS 8006; y los análisis probabilístico y
-de sensibilidad.
+coeficientes parciales del Eurocódigo 7; y los análisis probabilístico y de
+sensibilidad.
 
 **Falla, y puede llevar a un diseño inseguro, en estos casos:**
 
-- **Vuelco con una anchura de berma dada y una cara de más de unos 80°.** Este
-  defecto es nuevo en la 0.1.1. Faltan columnas y el factor de seguridad sale hasta el
-  doble (1,223 en vez de 0,605 con la cara a 85°). Marca «Anchura de berma
-  automática» y no uses la curva del vuelco del diseño de banco en esas caras.
+- **Vuelco con una anchura de berma dada y una cara empinada.** Este defecto es nuevo
+  en la 0.1.1. Faltan columnas y el factor de seguridad sale demasiado alto, a menudo
+  más del doble (1,223 en vez de 0,605 con la cara a 85° y una berma de 8 m). Se ha
+  visto desde 68°; el ángulo depende de la berma, la separación y las juntas. Marca
+  siempre «Anchura de berma automática» en el vuelco, y no uses la curva del vuelco
+  del diseño de banco en caras empinadas sin repetir cada ángulo con la berma
+  automática.
 - **Cuñas con junta basal.** La búsqueda puede saltarse la cuña mayor (factor de
   seguridad infinito en vez de 0,879 en un ejemplo publicado), y solo se da la mayor,
   que puede no ser la peor. No des por estable una cuña con junta basal. La 0.1.0
@@ -367,8 +372,9 @@ de sensibilidad.
 margen (1,85 baja a 0,50 con un sismo de 0,02 g); los bulones que no aportan nada sin
 que se avise; los valores de fábrica de los bulones (activo, eficiencia coseno), que
 piden de 2 a 4 veces más bulones que un cálculo pasivo; la anchura mínima de berma de
-la rotura plana, de 0,3 a 1,6 m corta entre 40 y 75°; y la gunita, que solo se
-comprueba a corte directo. El programa comprueba un sostenimiento, no lo dimensiona.
+la rotura plana, de 0,3 a 1,6 m corta entre 40 y 75°; BS 8006, una norma de suelos
+reforzados cuyos factores fm y fn se toman como 1; y la gunita, que solo se comprueba
+a corte directo. El programa comprueba un sostenimiento, no lo dimensiona.
 
 ### Correcciones que cambian resultados
 
