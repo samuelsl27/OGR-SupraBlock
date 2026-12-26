@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-05: the tensioned bolts that would push a block upslope hold it instead.
 
 An active bolt is the support that «decreases the driving force» (the help of the program of reference, «Active and

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The regression of a scatter plot and the curves drawn over a histogram (spec 014, RF-8 to RF-11; plan, «El ajuste
 elige entre las D del núcleo», «Regresión por mínimos cuadrados»).
 

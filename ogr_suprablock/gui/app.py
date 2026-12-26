@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The controller of the program: its windows, its preferences and its look (spec 001, RF-5, RF-13,
 RF-16, RF-17, RF-20, RF-26, RF-33; plan, «Una ventana por proyecto dentro de un proceso»).
 

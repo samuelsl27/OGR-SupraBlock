@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The summary of the blocks of a probabilistic analysis (spec 012, RF-11, RF-13, RF-14, RF-17; plan, «El resumen»).
 
 The blocks **generated** are every combination of joints of every sample (decision 3: the definition of the help of the

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
-<!-- Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena -->
+<!-- Copyright (C) 2026 Samuel Sáez López -->
 <!--
   Windows Installer package of OGR SupraBlock (spec 021), for WiX Toolset v7, as OGR Data's (its spec 044).
   Build it through packaging/build.py, once per language (en-US.wxl, es-ES.wxl) with the same ProductCode;

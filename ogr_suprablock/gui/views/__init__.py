@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The views and the results in the window (spec 010): the tabs of the analyses with their 3D views and their 2D
 sections, the table of results, the stereonet, the legend and the dialogs of filters, columns and display options.
 

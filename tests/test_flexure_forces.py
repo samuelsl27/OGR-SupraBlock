@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 018, RF-8, RF-10: the forces a column needs from the one below, against the two tables of Amini, Majdi and
 Veshadi (2012) at F = 1 (requisitos no funcionales; decisions 1 and 3 of the spec).
 

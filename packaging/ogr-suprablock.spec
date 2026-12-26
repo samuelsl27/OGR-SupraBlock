@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 # PyInstaller spec of OGR SupraBlock (spec 021). Run it through packaging/build.py, which sets
 # OGR_SUPRABLOCK_ICON and checks the result. One folder (onedir): Qt and PySide6 stay as separate, replaceable shared
 # libraries (LGPL-3).

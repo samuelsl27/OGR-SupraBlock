@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """«About OGR SupraBlock», with the look of the ones of OGR InfraBlock and OGR Slip2D (spec 001, RF-31, decision 47)."""
 
 from __future__ import annotations

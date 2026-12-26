@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-16: the 2D section with its labels outside the blocks and off each other and off the heads of the arrows
 (RF-1, RF-4), its dimension lines out of the blocks (RF-4), its bolts and the level of the water given by an elevation
 (RF-2) and a simple outline of the ground with any upper face (RF-3).

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 013, RF-6, RF-15, RF-16, RF-19, RF-20: the persistence and the bench design by the API: read and change them in
 one step, the refusal with a tension crack, and the tables of the bench design in the units of the project."""
 

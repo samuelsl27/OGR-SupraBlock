@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The export of the 3D geometry without a window (spec 016, RF-12, RF-15, RF-17).
 
 :func:`geometry_export` writes the slope, the blocks (the one in view of each active failure, or every block of its

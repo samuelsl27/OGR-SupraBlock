@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-18: a phreatic surface the method of the water does not use is said (RF-4) and the method that uses it
 offered (RF-1); the drawing stops asking for points when it ends (RF-2); the coordinates proposed have the decimals of
 the project (RF-3). The slope of the tutorial with water of the review: 20 m high, its face dipping 70°."""

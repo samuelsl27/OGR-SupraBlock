@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 015, non-functional requirement: applying the mode filter or the scaling in a deterministic analysis keeps the
 400 ms of B2: the wedges of 190 pairs (20 orientations) and the planar blocks of the 20 joints, scaled and filtered,
 the shapes computed again each time (no cache); and the planar blocks per metre, scaled by scan.

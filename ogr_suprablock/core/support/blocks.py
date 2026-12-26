@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The bolts and the shotcrete on the blocks of the wedge and the planar failure (spec 009, RF-8, RF-10, RF-11,
 RF-19, RF-21; plan, «Bulones en la cuña y la plana»).
 

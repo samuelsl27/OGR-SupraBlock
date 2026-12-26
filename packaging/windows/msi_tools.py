@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Language transform and fix-ups of the OGR SupraBlock .msi (spec 021), with Windows' own msi.dll.
 
 The same as OGR Data's (its spec 044): only its names change.

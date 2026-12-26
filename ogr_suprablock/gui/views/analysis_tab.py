@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The tab of one failure and «All Analyses» (spec 010, RF-2 to RF-4, RF-17).
 
 The tab of a failure: its 3D view, its 2D section at its right («2D Section», shown by default) and the folding panel

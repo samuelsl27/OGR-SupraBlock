@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """OGR SupraBlock from Python, without a window (spec 017, H1, RF-1; decision 10).
 
 A front, as the window and the MCP server: it calls the operations of the API (``api.ops``) on a workspace of its

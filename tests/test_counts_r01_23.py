@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-23, RF-3: a count that can be one is written in the singular when it is one, in both languages.
 
 The review saw «1 familias nuevas» (mended by R01-19); the same was left in «1 values take the cap», «Wedge: 1 pairs»,

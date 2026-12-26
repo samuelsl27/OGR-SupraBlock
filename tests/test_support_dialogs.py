@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 009, RF-4, RF-7, RF-9, RF-10, RF-12, RF-14 to RF-18, RF-23: the menu «Support», its four dialogs, the box of
 the force couple and the status bar, off screen. The dialogs are opened as the window opens them and driven through
 their widgets; their values go through the API (RF-24)."""

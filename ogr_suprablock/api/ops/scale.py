@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The failure mode filter and the scaling of the blocks without a window (spec 015, RF-1, RF-7 to RF-9, RF-13, RF-14,
 RF-17; plan, «API»).
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The suite's checks that OGR-CoreBlock owns (spec 001, RF-2, RF-3).
 
 The forbidden names of rule 9 and the licence header of rule 4 live in one place for the three

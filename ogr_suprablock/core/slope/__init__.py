@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The slope: its data (``model``), its section of the project file (``section``) and the geometry
 the data make (``geometry``) (spec 002).
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-31, T7 (RF-4, RF-6): the distribution of the spacing beside it in «Joint Sets», and «Support > Bolt
 Statistics…», a table as «Joint Statistics…»; both only in a probabilistic analysis."""
 

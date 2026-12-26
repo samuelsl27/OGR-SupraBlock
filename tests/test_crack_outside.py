@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-34: a tension crack that does not truncate a block at its rear.
 
 A crack that does not go through the block (behind it, beside it, or through the air in front of it) leaves the block

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 021: the version, the self-test, the executable and the installers of the three systems, as declared.
 
 The executable and the installers themselves are built by ``packaging/build.py`` (which runs the self-test on the
@@ -497,12 +497,12 @@ def test_rf19_both_readmes_say_what_to_download():
 
 
 def test_the_publisher_is_the_author_and_no_institution_is_named():
-    """Spec 001, decision 47: nothing the user reads in an installer names the university (the licence header of the
-    sources is another matter: rule 4)."""
+    """Spec 001, decision 47: nothing the user reads in an installer names the university, nor does the licence
+    header of the sources (decision 48)."""
 
     build = _build()
     assert build.PUBLISHER == "Samuel Sáez López" == _setup()["AppPublisher"] == _package().get("Manufacturer")
-    welcome = (PACKAGING / "macos" / "welcome.html").read_text(encoding="utf-8").split("<body>", 1)[1]
+    welcome = (PACKAGING / "macos" / "welcome.html").read_text(encoding="utf-8")
     for text in (welcome, (PACKAGING / "README.txt").read_text(encoding="utf-8"), build.SUMMARY):
         assert "Cartagena" not in text and "UPCT" not in text
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 004, non-functional requirement: 190 pairs (20 orientations) of tetrahedral wedges in less than
 200 ms of calculation, inside the 400 ms of B2; with a basal joint, the 6 pairs of the default project in
 less than 400 ms.

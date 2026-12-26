@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 013, «Rendimiento»: the bench design of tutorial 6 (10 bench face angles × 500 samples × 3 failures, with the
 two analyses of the wedge and of the planar failure) in less than 60 s, with the processes in parallel (the pool started
 once before, as it stays started in the program).

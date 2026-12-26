@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 014, RF-4, RF-6 to RF-11, RF-13: the core of the charts without Qt: the variables of a result and their values,
 the rules that highlight data, the regression and the choice of the fitted distribution."""
 

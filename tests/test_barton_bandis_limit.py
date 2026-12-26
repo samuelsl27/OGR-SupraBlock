@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R01-04: the angle of Barton-Bandis, φr + JRC · log₁₀(JCS/σn), limited to 70° (Barton and Choubey 1977; Hoek 2007,
 ch. 4) by an option of the project settings, ticked by default; untick it to compute as Miller (1988) did.
 

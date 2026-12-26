@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-20, RF-1: BS 8006-1:2010, section 7 (reinforced slopes), the predefined standard of OGR-CoreBlock 009
 (RF-4, change of 2026-12-17), in this program: it gives the factor of safety of a closed form with the factors of
 its table 21, moves the number (rule 7), is named in both languages in the report and is kept in the project.

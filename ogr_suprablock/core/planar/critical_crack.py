@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The critical tension crack of a planar block: the distance from the crest that gives its lowest factor of safety
 (review R01-35, RF-1, RF-4).
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The window's side of the channel with the MCP server (spec 017, RF-5, RF-8; decisions 14, 15; spec 019).
 
 Spec 019: the channel and its queue are OGR-CoreBlock's (``ui.agent_bridge.AgentBridge``, C-017). The calls of the

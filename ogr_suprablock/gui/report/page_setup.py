@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """«File > Page Setup…» (review R02-25, RF-5): the header and the footer of a printed view.
 
 The foot is the project summary, as it was, or a text of the user, which may be empty (no foot). The report has its own

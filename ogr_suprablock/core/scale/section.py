@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The ``scale`` section of the project (spec 015, RF-16; plan, «Modelo de datos»)::
 
     {"wedge": {"trace_length": {"joint_1": {"active": false, "value": 10.0}, "joint_2": …, "tension_crack": …,

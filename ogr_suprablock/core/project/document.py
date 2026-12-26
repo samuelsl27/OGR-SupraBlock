@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """An open project: the model and its history, its file, and its results (spec 001, RF-11, RF-12,
 RF-15, RF-18, RF-19, RF-27).
 

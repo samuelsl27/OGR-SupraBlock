@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The ``sensitivity`` section of the project: the last sensitivity analysis of each failure, to repeat it (spec 011,
 RF-15; plan, «Sección `sensitivity`, formato 11»)::
 

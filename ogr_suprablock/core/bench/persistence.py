@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The persistence of the joints of a block (spec 013, RF-2, RF-4, RF-5; plan, «La persistencia se aplica en la
 geometría»).
 

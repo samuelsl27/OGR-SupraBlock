@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R02-24: the forces on the upper face of a toppling block, the export of everything, the dialog of the columns, the
 stretches of a sensitivity curve, its legend inside the chart and the blocks not formed in the charts of the cells.
 

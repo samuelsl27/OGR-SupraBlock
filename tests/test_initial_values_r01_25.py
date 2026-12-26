@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-25: the initial values that made extra work, and the automatic length that gave unsafe factors.
 
 The external values (rule 1) are those of the program of reference, computed by hand with the automatic length ticked

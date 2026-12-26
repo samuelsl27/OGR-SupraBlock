@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The limits the user scales the blocks to (spec 015, RF-7 to RF-12, RF-14; plan, «Dos secciones nuevas»; decisions
 1, 2 and 6).
 

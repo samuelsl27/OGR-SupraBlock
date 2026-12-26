@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Tables to CSV and to Excel (spec 010, RF-16, RF-25; decision 2).
 
 CSV: UTF-8 with a byte order mark (so that a spreadsheet reads the accents), a comma between fields, a decimal point

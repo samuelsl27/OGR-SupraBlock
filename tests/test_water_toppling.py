@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 007, RF-15, RF-16, RF-25, RF-26: the water of the toppling, joint by joint (decisions 2 and 3), against
 forces worked by hand and the toppling problem 11 of the verification manuals of slopes and of toppling (the
 programs of reference are not named: rule 9; their installed model gives the geometry, written here in numbers)."""

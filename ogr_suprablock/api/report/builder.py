@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The report of a project as one HTML document (spec 016, RF-2 to RF-8, RF-10; plan, «El informe es HTML hecho en la
 API»).
 

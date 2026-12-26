@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The forces a toppling block needs from the one below, as functions of their levers: the sliding of every block
 (spec 006, RF-11) and the flexure of a column of the block flexure toppling (spec 018, RF-8; plan, «Funciones de
 necesidad puras»).

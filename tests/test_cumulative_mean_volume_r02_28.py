@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R02-28, RF-4: the cumulative mean volume of the failed blocks of the bench design (specs 013 and 014)."""
 
 from __future__ import annotations

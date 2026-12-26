@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 018, decision 2: the combined modes of toppling and sliding of Aydan, Shimizu and Ichikawa (1989) never need
 more force than the larger of toppling and sliding, so the block of type 1 needs that larger one (RF-7) and the
 program does not use them.

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """``python -m ogr_suprablock [files…]``: open the program (spec 001, RF-5, RF-13, RF-14, RF-33), with the channel of
 the MCP server (spec 017, RF-8), its own taskbar identity on Windows (spec 020, RF-4) and the self-test of an
 executable (spec 021, RF-5). On macOS the files come from the Finder as an event, not as arguments (RF-23).

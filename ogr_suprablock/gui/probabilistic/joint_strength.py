@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """«Random Variables» of a joint property (review R02-19, RF-1, RF-2): its page in the common editor of OGR-CoreBlock
 016a (``add_page``), only in a probabilistic analysis.
 

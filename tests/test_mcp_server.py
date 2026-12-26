@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 017, RF-4, RF-7 to RF-11 (decisions 11 to 17): the MCP server, driven through the SDK's client in memory (the
 protocol, the schemas and the validation crossed without a process), and its command. Spec 019: the server is
 OGR-CoreBlock's; files are read from any folder and written only inside the working folder (RF-4, RF-9)."""

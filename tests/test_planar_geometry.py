@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 005, RF-2 to RF-6: the planar block of a joint on the slope.
 
 The numbers are external (rule 1): the closed section of Hoek and Bray (1981, ch. 7) and the batch

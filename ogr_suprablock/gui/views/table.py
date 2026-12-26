@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The table of results under the views (spec 010, RF-10 to RF-16, RF-25; plan, «Tabla virtual»).
 
 A virtual model over the table the API gives (``results_table``): the texts with the decimals of the display options,

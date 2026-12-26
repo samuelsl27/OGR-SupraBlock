@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The loads in the window (spec 008, RF-4, RF-6 to RF-9, RF-11, RF-14 to RF-16, RF-22; plan, «Ventana»).
 
 Four editors, each put in the ``EditorDialog`` of OGR-CoreBlock 016 (Apply, OK and Cancel, grey with the reason while a

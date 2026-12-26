@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The project file, ``.ogrsb`` (spec 001, RF-6 to RF-11; plan, «Fichero» and «Guardado atómico»).
 
 Strict JSON (RFC 8259: no ``NaN`` nor ``Infinity``), UTF-8 written as is, indented by 2, keys in the

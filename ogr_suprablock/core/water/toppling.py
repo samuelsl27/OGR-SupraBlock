@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The water of the toppling, joint by joint, in the section of the slope (spec 007, RF-15, RF-16, RF-25; decisions
 2 and 3; plan, «Vuelco»).
 

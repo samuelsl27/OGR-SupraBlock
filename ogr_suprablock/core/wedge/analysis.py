@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The wedge analysis: every wedge of the slope with its measures and its factor of safety, the critical
 one, and what forms none and why (spec 004, RF-4, RF-5, RF-9 to RF-15; plan, «Medidas y equilibrio en
 lote», «Presión necesaria del talud», «Resultado JSON»).

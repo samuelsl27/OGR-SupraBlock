@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The report without a window (spec 016, RF-4, RF-8 to RF-10, RF-15, RF-17, RF-18; plan, «API»).
 
 - :func:`report_options_get`: the ``report`` section as the file writes it;

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R02-25, RF-1: the plane of the tension crack drawn from a Fisher distribution, and format 29 (RF-6).
 
 The dispersion is checked with the closed form (rule 1): Fisher (1953), the probability of an angle to the mean

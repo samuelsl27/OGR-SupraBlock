@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-10 (spec 016, RF-19 to RF-23): the report of a probabilistic analysis gives its random variables, its
 wide tables are split by columns without a word cut, it shows no internal code, a heading or the name of a group is
 never left at the foot of a page, and the report window says it is preparing the report.

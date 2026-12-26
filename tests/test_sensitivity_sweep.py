@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 011, RF-2, RF-7, RF-9 to RF-11, RF-13: the sweep of a sensitivity analysis.
 
 Each point of a curve is the model with the datum changed, computed by the analyses of specs 004–009 for the block

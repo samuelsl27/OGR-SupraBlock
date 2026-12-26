@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 015, RF-1, RF-7 to RF-9, RF-14, RF-16: the ``mode_filter`` and ``scale`` sections, their checks, their
 fingerprints, what keeps the scaling and the persistence apart, and format version 14."""
 

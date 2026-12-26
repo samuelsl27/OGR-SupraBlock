@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-20, RF-2 and RF-3: the dialog of design standards says what each partial factor acts on in this program
 (the text ``factor_uses`` of OGR-CoreBlock 016, RF-34 to RF-36), in English and Spanish, under the table and in the
 tooltip of its row; the bolt editor too; and the shotcrete keeps its factor 1 with Eurocode 7, which says so.

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """«Slope > Geometry…» and «Slope > Properties…» (spec 002, RF-13 to RF-17b, RF-20; plan, «Diálogos
 con las piezas de OGR-CoreBlock 016», «Figura explicativa», «Resaltado»).
 

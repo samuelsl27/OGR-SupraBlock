@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 009, RF-8, RF-10, RF-11, RF-19 to RF-21: the bolts and the shotcrete on the blocks of the wedge and the planar
 failure, with closed solutions and against the point loads of spec 008; rule 7 (each datum moves the number)."""
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The MCP tools: one per operation of the API, made from the operation (spec 017, RF-4, RF-7 to RF-11; spec 019).
 
 Spec 019: the server is OGR-CoreBlock's (``automation.mcp.server``, C-017), made from this program

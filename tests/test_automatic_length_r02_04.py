@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R02-04: the automatic slope length is 25 units of length of the project (25 ft in an imperial one).
 
 The external values (rule 1) are those of the program of reference, computed by batch with 15 figures: its planar

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R02-21: with several joint sets, a joint is shown by its set and its number in it, in the results and in the report;
 its number in the project is what the filters and the exports read; the joints panel marks or hides the sets out of the
 analysis (RF-1 to RF-4).

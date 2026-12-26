@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The long texts of a chart in lines that fit (R02-24, RF-3b): the entries of the legend in the width of the axes and
 the notes below in that of the figure. matplotlib does not wrap a legend, and an entry with many data went out of the
 chart. The width is measured with the font it is drawn with, never counted in characters."""

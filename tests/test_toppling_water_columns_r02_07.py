@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R02-07: the water forces of each toppling block in the table of its blocks (RF-2), what the normal force on the base
 is (RF-2b), and that they are those of the literature.
 

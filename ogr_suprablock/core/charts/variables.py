@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What can be plotted of a result and its value in each row (spec 014, RF-6 to RF-8, RF-13; decision 4).
 
 The variables of a failure are the numeric columns of its table of results (spec 010: the factor of safety and every

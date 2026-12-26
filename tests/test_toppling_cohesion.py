@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """R01-33: the block toppling with cohesion and tension in the joints and the base.
 
 Three rules of the program of reference (its name is not written, rule 9), the ones its block flexure toppling already

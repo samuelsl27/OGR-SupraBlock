@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 002, RF-3, RF-5 to RF-8, RF-12, RF-17, RF-17b: the geometry the data of the slope make.
 
 Checked against hand calculation with published formulas (rule 1; spec 002, «Validación numérica»):

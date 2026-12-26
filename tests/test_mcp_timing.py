@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 017, non-functional requirement (decision 31): the MCP server starts in less than 2 s — from a new process,
 its modules imported and its tools and its guide made, ready to answer.
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 001, RF-3 (rule 2) and RF-33: every visible text goes through ``tr()`` and has its Spanish,
 no key is left over, and the language and the theme change without restarting."""
 

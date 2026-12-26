@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What the window does, the API does (spec 001, RF-35; as the inventory of OGR FEM2D).
 
 Every action of the window is either an operation of the API (:data:`MAPPED`) or something only an

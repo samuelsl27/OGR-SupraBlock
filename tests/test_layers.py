@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 001, RF-4: the layers go one way, ``core → api → {gui, mcp_server}``.
 
 Read in the code (every ``import``, relative ones resolved) and seen in ``sys.modules`` of a fresh

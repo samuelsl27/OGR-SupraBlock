@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The ponded water that enters the joints of the wedge and the planar failure (review R02-10, RF-2 to RF-4).
 
 The slope is pervious: the water of the joints and the ponded water are one, under one free surface, and the pressure at

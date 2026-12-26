@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 017, RF-13 (decision 27): a workbook of several sheets and a CSV of several tables, without dependencies.
 
 The workbook is read back with the standard library (its parts and their XML, ECMA-376), as spec 010 reads its own.

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 015, RF-8 to RF-12, RF-14, RF-15 (decisions 3, 7, 8 and 10): the wedges and the planar blocks scaled to the
 limits of the user, in the calculation of each failure, in each sample, with the persistence kept apart, and their
 columns."""

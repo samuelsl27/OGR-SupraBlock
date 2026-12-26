@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R02-25: the order «Dark Theme» (RF-2), the pictures, the colour and the font of the report (RF-3), the chart
 a spreadsheet draws in the workbook (RF-4) and the page of the printed views (RF-5). The Fisher distribution of the
 tension crack is in ``test_crack_fisher_r02_25``.

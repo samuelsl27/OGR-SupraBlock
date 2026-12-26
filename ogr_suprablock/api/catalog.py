@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What each operation of the API is and an example of each (spec 017, RF-2, RF-4, RF-5, RF-7; decisions 5, 12, 13,
 16; the catalogue of OGR InfraBlock's spec 015, adapted).
 

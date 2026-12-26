@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 011, «Rendimiento» (decision 3): one variable of 100 intervals of the wedge of tutorial 1 in less than 2.5 s.
 
 A timing test (C-001, RF-29): the runner runs it at the end, on its own.

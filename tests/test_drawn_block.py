@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-03: the block drawn in 3D and in 2D and exported is the one computed, for any block: scaled by the user
 (spec 015), reduced by the persistence (spec 013), cut by the tension crack, with a basal joint and, in a probabilistic
 analysis, with the values of its sample (spec 012).

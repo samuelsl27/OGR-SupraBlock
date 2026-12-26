@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """A project opened from the Finder of macOS (spec 021, RF-23).
 
 macOS hands a document to a program, open or just started, with a ``QFileOpenEvent`` to the application, not with an

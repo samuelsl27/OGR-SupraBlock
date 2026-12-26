@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The warnings of a toppling result, each said once (review R01-36, RF-2).
 
 The toppling writes its warnings once per joint (upslope toppling and point loads off the blocks, spec 008, RF-14 and

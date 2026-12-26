@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Values between the internal units and those of a unit system, when asked (spec 017, RF-4; decision 7).
 
 Every operation takes and gives internal units (kN, kPa, m, kN/m³, degrees); the conversion to the units of a project

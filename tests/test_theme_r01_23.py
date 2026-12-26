@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Review R01-23: the dark theme and the Spanish window.
 
 The colour scheme told to Qt with the theme (RF-2), the icons of the failures in the status bar and the magnifier of

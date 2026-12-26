@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """What the pieces of the views share (spec 010): the names of the failures, the letters and colours of the toppling
 modes and of the failure modes of the bolts (decision 11), the title of a view with its factor of safety (B5) and the
 icons of the status bar (RF-22)."""

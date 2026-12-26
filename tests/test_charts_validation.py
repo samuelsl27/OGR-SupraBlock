@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """Spec 014, «Validación numérica»: the charts against external references (rule 1).
 
 Each test says its source and its tolerance. The program of reference is not named (rule 9): «tutorial 6» is that of

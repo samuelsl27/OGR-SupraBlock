@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The views of one window and what keeps them together (spec 010; plan, «Estado de la vista por ventana»).
 
 The centre of the window: the tabs (``ViewArea``) with «All Analyses», a tab per active failure and the stereonet, and

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The tetrahedral wedge of a pair of joints on the slope (spec 004, RF-2 to RF-4, RF-8; plan,
 «La cuña máxima», «Límites por homotecia», «La grieta»).
 

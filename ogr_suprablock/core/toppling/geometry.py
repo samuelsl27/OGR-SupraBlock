@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 Samuel Sáez López — Universidad Politécnica de Cartagena
+# Copyright (C) 2026 Samuel Sáez López
 """The toppling blocks of a joint in the section of the slope (spec 006, RF-4 to RF-10, RF-17, RF-18; plan,
 «La sección en el marco de la base de los bloques», «Generación», «Tipos»).
 
