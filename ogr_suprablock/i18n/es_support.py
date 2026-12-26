@@ -124,6 +124,21 @@ ES: dict[str, str] = {
         "Espaciado aplicado en el último cálculo: todavía sin calcular",
     "The largest spacing with which every block reaches the design factor of safety":
         "El mayor espaciado con el que todos los bloques alcanzan el FS de diseño",
+    # R03-04: what the search gave, in the report, the API and the batch
+    "A spacing with which every block reaches the design factor of safety was found, and it is applied":
+        "Se encontró un espaciado con el que todos los bloques alcanzan el FS de diseño, y es el aplicado",
+    "The design factor of safety {design} is reached without bolts: the largest spacing searched, {spacing}, is applied":
+        "El FS de diseño {design} se alcanza sin bulones: se aplica el mayor espaciado buscado, {spacing}",
+    "No spacing of the bolt pattern reaches the design factor of safety {design}: the least, {spacing}, is applied, with "
+    "a factor of safety of {fs}":
+        "Ningún espaciado de la malla alcanza el FS de diseño {design}: se aplica el menor, {spacing}, con un FS de {fs}",
+    "This calculation searched no spacing: it uses the one given":
+        "Este cálculo no buscó ningún espaciado: usa el dado",
+    "The optimization finds the spacing of this pattern, and there is no result that belongs to the model: compute first":
+        "La optimización busca el espaciado de esta malla y no hay resultados del modelo actual: calcule antes",
+    "; it is prevented by block {block} of the analysis {analysis}, of {volume}":
+        "; lo impide el bloque {block} del análisis {analysis}, de {volume}",
+    "; it is prevented by the toppling: {joint}": "; lo impide el vuelco: {joint}",
     # the box of the force couple (RF-14)
     "Internal bolts act as a force couple": "Los bulones internos actúan como par",
     "Only with bolts: add them in «Support»": "Solo con bulones: añádelos en «Sostenimiento»",

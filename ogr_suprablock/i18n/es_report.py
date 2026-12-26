@@ -145,6 +145,7 @@ ES.update({
     "Use shear capacity": "Usar la capacidad a corte", "Bolt property": "Propiedad del bulón",
     "Orientation": "Orientación", "Installation face": "Cara de instalación",
     "Intelligent support optimization": "Optimización inteligente del sostenimiento", "Pattern": "Malla",
+    "Search of the spacing": "Búsqueda del espaciado",  # R03-04
     "Thickness": "Espesor", "Simple bolt force": "Fuerza simple", "Mechanically anchored": "Anclado mecánicamente",
     "Grouted dowel": "Bulón inyectado", "Cable bolt": "Cable", "Split set": "Split set", "Swellex": "Swellex",
     "Cosine tension/shear": "Coseno tracción/corte", "Linear tension/shear": "Lineal tracción/corte",

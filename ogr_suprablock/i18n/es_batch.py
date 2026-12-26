@@ -14,6 +14,7 @@ ES: dict[str, str] = {
     "Project": "Proyecto",
     "Project File": "Fichero del proyecto",
     "State": "Estado",
+    "Bolt Pattern Spacing": "Espaciado de la malla",  # R03-04
     "Results File": "Fichero de resultados",
     "Warnings": "Avisos",
     "{failure}: Minimum Factor of Safety": "{failure}: factor de seguridad mínimo",
