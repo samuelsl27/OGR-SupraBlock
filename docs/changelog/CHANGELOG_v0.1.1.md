@@ -5,6 +5,50 @@ Not released yet: these notes grow with each change until the release.
 
 [Español más abajo](#español)
 
+## Where it is reliable and where it fails
+
+This version was reviewed against the reference program, published cases and an
+independent calculation of the support (Review 03, 2026-12-25). What the review
+found is **not corrected in 0.1.1** and will be in later versions. The
+[README](https://github.com/samuelsl27/OGR-SupraBlock#where-it-is-reliable-and-where-not-yet)
+has the full list.
+
+**Reliable:** wedges of two joints and planar blocks, dry or with water, loads,
+seismic and a tension crack (164 of 164 published factors of safety within
+0.06 %); block toppling with the default bench width; the factor of safety with
+bolts, patterns, shotcrete and pressure (2,129 cases without a difference); the
+partial factors of Eurocode 7 and BS 8006; the probabilistic and sensitivity
+analyses.
+
+**It fails, and can lead to an unsafe design, in these cases:**
+
+- **Toppling with a given bench width and a face steeper than about 80°.** This
+  defect is new in 0.1.1. Columns are left out and the factor of safety comes out
+  up to twice too high (1.223 instead of 0.605 with a face at 85°). Tick «Use
+  default bench width», and do not use the toppling curve of the bench design with
+  those faces.
+- **Wedges with a basal joint.** The search can miss the largest wedge (an infinite
+  factor of safety instead of 0.879 in a published example), and only the largest
+  one is given, which may not be the worst. Do not accept as stable a wedge with a
+  basal joint. Version 0.1.0 has the same defect.
+- **The report of a pattern with «Use intelligent support optimization».** It prints
+  the spacing that was typed next to the factor of safety of the spacing found. Type
+  the spacing found, turn the optimization off and compute again before making the
+  report. Version 0.1.0 has the same defect.
+- **A decimal comma.** Typing «12,5» leaves 125: the comma does not go in and the 5
+  does. Type 12.5.
+- **«Required Support Pressure»** is not the pressure to put on the face: asking for
+  1.5, it can leave the block at 1.24. Put the pressure in the model and compute.
+- **Pure flexural toppling**, of columns without joints at their base, is not
+  modelled: 1.068 with block-flexure where 0.76 is published.
+
+**With care:** toppling held by bolts, whose high factor may hide a small margin
+(1.85 goes down to 0.50 with an earthquake of 0.02 g); bolts that add nothing
+without a warning; the defaults of the bolts (active, cosine efficiency), which ask
+for 2 to 4 times more bolts than a passive calculation; the minimum bench width of
+the planar failure, 0.3 to 1.6 m short between 40° and 75°; and shotcrete, checked
+only in direct shear. The program checks a support, it does not size it.
+
 ## Corrections that change results
 
 - **A bolt that gets shorter no longer pushes the block** (review R02-02). With
@@ -281,6 +325,50 @@ Not released yet: these notes grow with each change until the release.
   the shared libraries, and this program's own copies are gone.
 
 ## Español
+
+### En qué es fiable y en qué falla
+
+Esta versión se ha revisado contra el programa de referencia, casos publicados y un
+cálculo independiente del sostenimiento (Revisión 03, 2026-12-25). Lo que encontró
+la revisión **no está corregido en la 0.1.1** y lo estará en versiones posteriores.
+La lista completa está en el
+[README](https://github.com/samuelsl27/OGR-SupraBlock/blob/main/README.es.md#dónde-es-fiable-y-dónde-todavía-no).
+
+**Fiable:** cuñas de dos juntas y bloques planos, en seco o con agua, cargas, sismo y
+grieta de tracción (164 de 164 factores de seguridad publicados, a menos del 0,06 %);
+vuelco de bloques con la anchura de berma automática; el factor de seguridad con
+bulones, mallas, gunita y presión (2129 casos sin ninguna diferencia); los
+coeficientes parciales del Eurocódigo 7 y de BS 8006; y los análisis probabilístico y
+de sensibilidad.
+
+**Falla, y puede llevar a un diseño inseguro, en estos casos:**
+
+- **Vuelco con una anchura de berma dada y una cara de más de unos 80°.** Este
+  defecto es nuevo en la 0.1.1. Faltan columnas y el factor de seguridad sale hasta el
+  doble (1,223 en vez de 0,605 con la cara a 85°). Marca «Anchura de berma
+  automática» y no uses la curva del vuelco del diseño de banco en esas caras.
+- **Cuñas con junta basal.** La búsqueda puede saltarse la cuña mayor (factor de
+  seguridad infinito en vez de 0,879 en un ejemplo publicado), y solo se da la mayor,
+  que puede no ser la peor. No des por estable una cuña con junta basal. La 0.1.0
+  tiene el mismo defecto.
+- **El informe de una malla con «Optimizar el espaciado».** Escribe la separación
+  tecleada junto al factor de seguridad de la hallada. Teclea la separación hallada,
+  quita la optimización y vuelve a calcular antes de hacer el informe. La 0.1.0 tiene
+  el mismo defecto.
+- **La coma decimal.** Al teclear «12,5» queda 125: la coma no entra y el 5 sí.
+  Teclea 12.5.
+- **«Presión de sostenimiento necesaria»** no es la presión que hay que poner en la
+  cara: pidiendo 1,5, puede dejar el bloque en 1,24. Pon la presión en el modelo y
+  calcula.
+- **El vuelco por flexión pura**, de columnas sin juntas en la base, no está
+  modelado: 1,068 con el de bloques con flexión donde lo publicado es 0,76.
+
+**Con cuidado:** el vuelco sostenido con bulones, cuyo factor alto puede esconder poco
+margen (1,85 baja a 0,50 con un sismo de 0,02 g); los bulones que no aportan nada sin
+que se avise; los valores de fábrica de los bulones (activo, eficiencia coseno), que
+piden de 2 a 4 veces más bulones que un cálculo pasivo; la anchura mínima de berma de
+la rotura plana, de 0,3 a 1,6 m corta entre 40 y 75°; y la gunita, que solo se
+comprueba a corte directo. El programa comprueba un sostenimiento, no lo dimensiona.
 
 ### Correcciones que cambian resultados
 
