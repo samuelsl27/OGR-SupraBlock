@@ -16,7 +16,7 @@
 > **Cambiada por R03-02 y R03-03 (aprobadas por la propietaria el 2026-12-26)**, las dos a la vez, solo con junta basal:
 > - **Se dan todas las cuñas de cada par con la basal, no solo la mayor** (RF-6, RF-10, RF-11, decisión 13): la mayor de
 >   cada código de bloque removible, cada una en su fila, y manda la de menor FS. La mayor de todas no es la peor en la
->   mayoría de las geometrías medidas: en un caso, 7090 m³ estables sin límite tapaban 6837 m³ con FS 0,773.
+>   mayoría de las geometrías medidas: en un caso, 7170 m³ con FS infinito tapaban 5710 m³ con 0,822.
 > - **La mayor de cada código es exacta** (RF-6b, decisión 14). La búsqueda anterior, por pasos de 5°, se la saltaba en 27 de
 >   180 geometrías. Con grieta, también.
 > - **Los proyectos anteriores con junta basal avisan al abrirse** de que los resultados pueden cambiar y de que se dan más

@@ -9,9 +9,9 @@ These notes are open: the version is not published yet.
 
 - **With a basal joint, every wedge is given, not only the largest** (review
   R03-03). Two joints and a basal joint cut several blocks out of the slope, and
-  the largest is often not the worst. The program gave only that one: 7,090 m³,
-  stable whatever the forces, while another wedge of 6,837 m³ of the same joints has a
-  factor of safety of 0.773. In 80 of 180 random geometries it gave 1 or more and
+  the largest is often not the worst. The program gave only one: in an example,
+  7,170 m³ with an infinite factor of safety, while another wedge of 5,710 m³ of the
+  same joints has 0.822. In 80 of 180 random geometries it gave 1 or more and
   another wedge was below 1. Now each pair gives the largest wedge of each block
   code, one row each, and the one with the least factor of safety is the critical
   one. The table shows the code and the shape of each. A wedge that the basal joint
@@ -44,9 +44,9 @@ Estas notas están abiertas: la versión aún no está publicada.
 
 - **Con junta basal se dan todas las cuñas, no solo la mayor** (revisión R03-03).
   Dos juntas y una basal separan del talud varios bloques, y el mayor muchas veces
-  no es el peor. El programa solo daba ese: 7090 m³, estables con cualquier fuerza,
-  mientras otra cuña de 6837 m³ de las mismas juntas tiene un factor de seguridad
-  de 0,773. En 80 de 180 geometrías al azar daba 1 o más y había otra cuña por debajo
+  no es el peor. El programa solo daba uno: en un ejemplo, 7170 m³ con un factor de
+  seguridad infinito, mientras otra cuña de 5710 m³ de las mismas juntas tiene
+  0,822. En 80 de 180 geometrías al azar daba 1 o más y había otra cuña por debajo
   de 1. Ahora cada par da la cuña mayor de cada código de bloque, una fila cada una, y
   la crítica es la de menor factor de seguridad. La tabla dice el código y la forma
   de cada una. La cuña que la basal no toca se da sin ella. El filtro de tamaño
