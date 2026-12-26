@@ -13,6 +13,10 @@ ES: dict[str, str] = {
     "There is no conversion from format version {found}": "No hay conversión desde la versión {found} del formato",
     "Converted from format {old} to {new}; it will be saved in {new}":
         "Convertido del formato {old} al {new}; se guardará en el {new}",
+    "The wedges with a basal joint of this file were computed with an earlier version, which gave only the largest of each "
+    "pair of joints and sometimes missed it: every one of them is now given, and the factor of safety may be lower":
+        "Las cuñas con junta basal de este fichero se calcularon con una versión anterior, que solo daba la mayor de cada "
+        "par de juntas y a veces se la saltaba: ahora se dan todas, y el factor de seguridad puede ser menor",
     "The slope length is automatic: the planar failure and the toppling are now computed with {length} of slope, no "
     "longer per metre; the results saved are computed again":
         "La longitud del talud es automática: la plana y el vuelco se calculan ahora con {length} de talud, ya no por "

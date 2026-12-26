@@ -56,8 +56,11 @@ def _joints(basal_dip, first=(45.0, 125.0)):
 
 
 def _wedge(basal_dip, slope=None, options=BASAL):
+    """The largest wedge of joints 1 and 2, which is that of the program of reference in these models: since review R03-03
+    the pair gives one of each block code."""
+
     data = wedge_results(slope or _slope(), _joints(basal_dip), options)
-    return next(w for w in data["wedges"] if w["joints"] == [1, 2])
+    return max((w for w in data["wedges"] if w["joints"] == [1, 2]), key=lambda w: w["volume"])
 
 
 def _shape(basal_dip, slope=None):
@@ -225,8 +228,10 @@ def test_every_basal_wedge_with_a_crack_fits_and_its_crack_does_not_cross_its_sl
     for wedge in data["wedges"]:
         first, second = wedge["joints"]
         shape = basal_wedge(slope, geometry, first, second, 1, normals[first - 1], normals[second - 1],
-                            upward(40.0, 180.0), False)
+                            upward(40.0, 180.0), False, wedge["block_codes"][0][1])
         points = _vertices(shape.normals, shape.ds)
+        volume = ConvexHull(points).volume
+        assert abs(volume - wedge["volume"]) <= 1e-6 * volume, (wedge["joints"], wedge["block_codes"])
         crest, back = np.array(geometry.crest), np.array(geometry.back_vector)
         along = points @ crest
         assert (along * crest[2] - points[:, 2]).max() <= 15.0 + 1e-6 and (points @ back).max() <= 7.5 + 1e-6

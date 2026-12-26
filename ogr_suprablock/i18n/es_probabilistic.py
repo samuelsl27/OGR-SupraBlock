@@ -166,6 +166,10 @@ ES: dict[str, str] = {
     "Statistics with the factor of safety capped at": "Estadísticas con el factor de seguridad recortado a",
     "There is no probabilistic result of the model: compute it first":
         "No hay resultado probabilístico del modelo: calcúlalo primero",
+    "With a basal joint, a pair of joints may form several wedges: it counts once per sample, with the least of their "
+    "factors of safety, and so fails once however many of them do.":
+        "Con junta basal, un par de juntas puede formar varias cuñas: cuenta una vez por muestra, con el menor de sus "
+        "factores de seguridad, y por eso falla una sola vez aunque fallen varias.",
     "The blocks generated are every combination of joints of every sample. With a cap, the greater factors of safety and "
     "those of the blocks stable without limit count as the cap in the mean, the deviation, the maximum and the "
     "reliability indices; without it, the latter are left out. The probabilities do not change.":

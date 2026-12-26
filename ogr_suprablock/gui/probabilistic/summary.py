@@ -174,6 +174,9 @@ class SummaryWindow(QDialog):
                         "factors of safety and those of the blocks stable without limit count as the cap in the mean, "
                         "the deviation, the maximum and the reliability indices; without it, the latter are left out. "
                         "The probabilities do not change."))
+        if any(s.get("by_combination") for s in found.values()):  # R03-03, RF-6
+            notes.append(tr("With a basal joint, a pair of joints may form several wedges: it counts once per sample, with "
+                            "the least of their factors of safety, and so fails once however many of them do."))
         self.note.setText("\n".join(notes))
 
     def text(self) -> str:

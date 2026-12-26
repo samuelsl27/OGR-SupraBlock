@@ -15,6 +15,10 @@ and the deviation over the design factor: β = (μ − FS_d)/σ and β_LN = ln((
 is OGR-CoreBlock 010's (``fs_statistics``, ``value_statistics``): nothing is counted here but which factor each block
 has.
 
+With a basal joint, a pair of joints with an orientation of the basal joint set may form several wedges (review R03-03).
+They are **one** combination of the sample (RF-11b): it counts once as generated and once as valid, with the least factor
+of safety of its wedges, and so fails once however many of them do.
+
 A block left out for being under the minimum size (review R01-12, RF-1) is a **valid block that does not fail**: it
 counts among the valid and the stable ones (``discarded`` says how many), not in the statistics of the factor.
 
@@ -58,13 +62,43 @@ def factor(row: Mapping) -> float:
     return float(fs)
 
 
-def factors(data: Mapping, analysis: str) -> np.ndarray:
-    """The factor of each block generated: that of each valid one, NaN for each invalid one (RF-11, RF-12)."""
+def by_combination(data: Mapping) -> bool:
+    """Whether the rows of a result are the wedges with a basal joint, several of which may be of one combination."""
+
+    return data.get("block_shape") == "basal_joint" and data.get("combinations") is not None
+
+
+def _combinations(row: Mapping):
+    """The combinations of its sample a wedge with a basal joint is of: its joints with each basal orientation."""
+
+    sample, joints = row.get("sample"), tuple(row["joints"])
+    return {(sample, joints, basal) for basal, _code in row["block_codes"]}
+
+
+def _valid_factors(data: Mapping, analysis: str) -> tuple[list[float], int]:
+    """The factor of each valid block and how many blocks are left out only for their size (RF-11, RF-11b, R01-12)."""
 
     rows = data.get(ROWS_KEY[analysis]) or []
+    small = [row for row in data.get("excluded") or () if row.get("excluded_by") == "minimum_size"]
+    if not by_combination(data):
+        return [factor(r) for r in rows], len(small)
+    least: dict[tuple, float] = {}
+    for row in rows:
+        fs = factor(row)
+        for key in _combinations(row):
+            least[key] = min(fs, least.get(key, math.inf))
+    discarded = {key for row in small for key in _combinations(row)} - least.keys()
+    return list(least.values()), len(discarded)
+
+
+def factors(data: Mapping, analysis: str) -> np.ndarray:
+    """The factor of each block generated: that of each valid one, NaN for each invalid one (RF-11, RF-12); with a basal
+    joint, the least of each combination (RF-11b)."""
+
+    found, _ = _valid_factors(data, analysis)
     generated = int(data["probabilistic"]["generated"])
-    out = np.full(max(generated, len(rows)), np.nan)
-    out[:len(rows)] = [factor(r) for r in rows]
+    out = np.full(max(generated, len(found)), np.nan)
+    out[:len(found)] = found
     return out
 
 
@@ -76,7 +110,8 @@ def _number(value) -> float | None:
 def summary(data: Mapping, analysis: str, cap: float | None = None) -> dict:
     """The counts, the probabilities, the statistics of the factor and the reliability indices of a probabilistic
     result of ``analysis`` (RF-11, RF-13, RF-17); with ``cap``, the statistics of the factors capped (RF-14) and
-    how many take it (``capped``). A value that is not defined (no valid block, fewer than two finite ones) is None."""
+    how many take it (``capped``). ``by_combination``: the blocks are the combinations of joints with a basal joint, each with
+    the least factor of its wedges (RF-11b). A value that is not defined (no valid block, fewer than two finite ones) is None."""
 
     from ogr_coreblock.statistics import fs_statistics, reliability_index, value_statistics
 
@@ -90,8 +125,8 @@ def summary(data: Mapping, analysis: str, cap: float | None = None) -> dict:
            "probability_of_failure": _number(found.probability_of_failure[0]),
            "probability_of_sliding": _number(found.probability_of_sliding[0]), "cap": None}
     # review R01-12, RF-1: the blocks under the minimum size are valid blocks that do not fail
-    discarded = sum(1 for row in data.get("excluded") or () if row.get("excluded_by") == "minimum_size")
-    out["discarded"] = discarded
+    _, discarded = _valid_factors(data, analysis)
+    out["discarded"], out["by_combination"] = discarded, by_combination(data)
     if discarded:
         out["valid"] += discarded
         out["invalid"] -= discarded

@@ -94,6 +94,8 @@ TEXTS = {
     "probabilities": "Probability of failure = {failure}, probability of sliding = {sliding} (FS < {design}, whole "
                      "result)",
     "reliability": "Reliability index: normal = {normal}, lognormal = {lognormal}",
+    "by_combination": "They count each pair of joints with its basal joint once per sample, with its least FS; the chart "
+                      "takes every wedge",
     "filtered": "Filter «{name}» applied: {shown} of {total} blocks",
     "infinite": "Stable blocks (FS ∞) not drawn: {count} ({fraction} of the blocks)",
     "capped": "Factor of safety capped at {cap}: {count} values take the cap",
@@ -313,11 +315,12 @@ def _probability_lines(source: _Source, var: Variable, cap: float | None) -> lis
 
     found = summary(source.data, source.analysis, cap)
     translate = source.translate
+    counted = [translate(TEXTS["by_combination"])] if found["by_combination"] else []  # R03-03, RF-6
     return [translate(TEXTS["probabilities"]).format(failure=source.number(found["probability_of_failure"]),
                                                      sliding=source.number(found["probability_of_sliding"]),
                                                      design=f"{found['design_fs']:g}"),
             translate(TEXTS["reliability"]).format(normal=source.number(found["reliability_normal"]),
-                                                   lognormal=source.number(found["reliability_lognormal"]))]
+                                                   lognormal=source.number(found["reliability_lognormal"])), *counted]
 
 
 def _plotted(source: _Source, key: str, cap, path: str = "variable") -> tuple[Variable, float | None, np.ndarray,

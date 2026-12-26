@@ -29,6 +29,7 @@ from ogr_suprablock.core.messages import Said, Term, say
 from ogr_suprablock.core.project.compute import ANALYSES
 from ogr_suprablock.core.project.document import State
 from ogr_suprablock.core.views.columns import (
+    BASAL_KEYS,
     BOLT_KEYS,
     COLUMNS,
     JOINT_NUMBER_NOTE,
@@ -298,7 +299,12 @@ def _column_keys(project, analysis: str, columns) -> list[str]:
     if columns == "all":
         return [c.key for c in COLUMNS[analysis]]
     if columns is None:
-        return list(_views(project).columns[analysis])
+        keys = list(_views(project).columns[analysis])
+        if analysis == "wedge" and project.section("settings").block_shape == "basal_joint":
+            # R03-03, RF-2: which of the wedges of the pair each row is, after its joints
+            at = max((keys.index(k) + 1 for k in ("joint_1", "joint_2") if k in keys), default=len(keys))
+            keys[at:at] = [k for k in BASAL_KEYS if k not in keys]
+        return keys
     for key in columns:
         if column(analysis, key) is None:
             raise ApiError(say("views.unknown_column", path="columns", analysis=analysis, found=key))

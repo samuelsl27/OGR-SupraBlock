@@ -198,6 +198,26 @@ def _joint_text(row, context, role: str):
     return None if number is None else joint_text(number, context)
 
 
+#: the shapes of a wedge with a basal joint (R03-03, RF-2), by the ``form`` of its row
+FORM_NAMES = {"joints": "Joints 1 and 2 only", "meet": "Joints 1 and 2 meet", "apart": "Joints 1 and 2 do not meet",
+              "socket": "Socket wedge", "one_joint": "One joint and the basal joint"}
+BLOCK_CODE_NOTE = ("The side of joint 1, joint 2 and the basal joint on which the block is: 0 above, 1 below. Several codes "
+                   "give the same wedge when a joint is no face of it")
+#: the columns that say which of the wedges of a pair a row is, shown by themselves with a basal joint
+BASAL_KEYS = ("basal_joint", "block_code", "block_shape")
+
+
+def _block_code(row, _context):
+    """The codes of a wedge with a basal joint, a digit per joint (0 above it, 1 below: Goodman and Shi 1985)."""
+
+    found = sorted({code for _basal, code in row.get("block_codes") or ()})
+    return Literal(" / ".join(f"{code:03b}" for code in found)) if found else None
+
+
+def _block_shape(row, _context):
+    return Text(FORM_NAMES[row["form"]]) if row.get("block_codes") and row.get("form") else None
+
+
 def _joint_set(role: str) -> Callable[[Mapping, Mapping], Any]:
     """The name of the set of a joint (review R02-21, RF-1b), a text of the user."""
 
@@ -383,6 +403,8 @@ def _wedge_columns() -> tuple[Column, ...]:
         c("joint_1", "Joint 1", "text", lambda r, x: _joint_text(r, x, "joint_1"), True),
         c("joint_2", "Joint 2", "text", lambda r, x: _joint_text(r, x, "joint_2"), True),
         c("basal_joint", "Basal Joint", "text", lambda r, x: _joint_text(r, x, "basal")),
+        c("block_code", "Block Code", "text", _block_code, note=BLOCK_CODE_NOTE),  # R03-03, RF-2
+        c("block_shape", "Block Shape", "text", _block_shape),
         c("joint_1_set", "Joint 1 Set", "text", _joint_set("joint_1")),  # review R02-21, RF-1b
         c("joint_1_in_set", "Joint 1 Number in Set", "id", _joint_in_set("joint_1")),
         c("joint_2_set", "Joint 2 Set", "text", _joint_set("joint_2")),
@@ -755,7 +777,8 @@ def probabilistic_columns(data: Mapping | None, translate: Callable[[str], str] 
 TEXTS = ("Joint {number}", "Basal joint {number}", TOPPLING_ROW, JOINT_OF_SET, TOPPLING_ROW_OF_SET, JOINT_NUMBER_NOTE,
          "Yes", "No", *_TYPES.values(), *_MODES.values(),
          *SCALING_NAMES.values(), *_KINDS.values(), HELD_TEXT, *BOLT_TEXTS.values(), "Pattern {number}",
-         "Spot bolt {number}", *BOLT_FAILURES.values(), *BOLT_KINDS.values(), DEFORMATION_TEXT)  # R02-12
+         "Spot bolt {number}", *BOLT_FAILURES.values(), *BOLT_KINDS.values(), DEFORMATION_TEXT,  # R02-12
+         *FORM_NAMES.values(), BLOCK_CODE_NOTE)  # R03-03
 
 
 def column(analysis: str, key: str) -> Column | None:

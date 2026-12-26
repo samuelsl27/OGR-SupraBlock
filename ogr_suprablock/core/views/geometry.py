@@ -110,7 +110,7 @@ def _numbered(slope, joints) -> dict:
 
 
 def wedge_polyhedron(project, wedge: Mapping) -> Polyhedron:
-    """The wedge of a row of the wedge result (its joints and its basal joint) built again (decision 12) as the
+    """The wedge of a row of the wedge result (its joints, its basal joint and its block code: R03-03) built again (decision 12) as the
     calculation built it: with the limits, the persistence, the tension crack and the scaling of the user (review
     R01-03, RF-1). ``project`` is the model of the row: that of its sample in a probabilistic result
     (:func:`block_polyhedron`)."""
@@ -119,7 +119,7 @@ def wedge_polyhedron(project, wedge: Mapping) -> Polyhedron:
 
     slope, joints = project.section("slope"), project.section("joints")
     shape = wedge_shape(project, tuple(wedge["joints"]), wedge.get("basal"), _numbered(slope, joints),
-                        slope_geometry(slope))
+                        slope_geometry(slope), wedge.get("block_codes") or ())
     if isinstance(shape, Said):
         return Polyhedron(np.zeros((0, 3)), (), ())
     result = block(shape.normals[None], shape.ds[None], shape.layout)

@@ -45,6 +45,10 @@ MESSAGES: dict[str, str] = {
     "file.automatic_length_units": "The slope length is automatic: the planar failure and the toppling are now "
                                    "computed with {length} of slope, 25 in the unit of length of the project, no "
                                    "longer with {old}; the results saved are computed again",
+    # reviews R03-02 and R03-03
+    "file.basal_wedges": "The wedges with a basal joint of this file were computed with an earlier version, which gave only "
+                         "the largest of each pair of joints and sometimes missed it: every one of them is now given, and "
+                         "the factor of safety may be lower",
     "example.unknown": "There is no example «{key}»; there are: {keys}",  # R02-22, RF-5
     "file.cannot_read": "{name} cannot be opened: {reason}",
     "file.cannot_write": "{name} cannot be saved: {reason}",

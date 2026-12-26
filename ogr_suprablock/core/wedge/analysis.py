@@ -60,7 +60,7 @@ from ogr_suprablock.core.support.section import SUPPORT
 from ogr_suprablock.core.water.blocks import WEDGE_LAW, BlockWater, block_water
 from ogr_suprablock.core.water.model import Water, water_problems
 from ogr_suprablock.core.water.section import WATER
-from ogr_suprablock.core.wedge.basal import basal_wedge
+from ogr_suprablock.core.wedge.basal import basal_wedge, basal_wedges, form_of, once_for_all
 from ogr_suprablock.core.wedge.basal import limits_problem as basal_limits
 from ogr_suprablock.core.wedge.geometry import (
     BASAL,
@@ -146,12 +146,13 @@ def max_angle(limit: bool) -> float | None:
 
 @dataclass(frozen=True)
 class _Candidate:
-    """A wedge to measure: its joints (numbers), its basal orientation (row from 1, or None) and its
-    shape."""
+    """A wedge to measure: its joints (numbers), its basal orientation (row from 1, or None), its shape and, with a basal
+    joint, the (row, code) of the basal joints that give it (R03-03)."""
 
     joints: tuple[int, int]
     basal: int | None
     shape: WedgeShape
+    codes: tuple[tuple[int, int], ...] = ()
 
 
 def _finite(value) -> float | None:
@@ -464,7 +465,8 @@ def _brief_data(candidate, roles, equilibrium, i: int, faces, volume: float, wei
     the mode filter and the minimum size need to leave it out (specs 015 and R01-12)."""
 
     mode, on = _mode_of(equilibrium, i, roles, faces, held)
-    return {"joints": list(candidate.joints), "basal": candidate.basal, "fs": float(equilibrium.fs[i]), "mode": mode,
+    return {"joints": list(candidate.joints), "basal": candidate.basal, "block_codes": [list(c) for c in candidate.codes],
+            "fs": float(equilibrium.fs[i]), "mode": mode,
             "sliding_on": on, "held_by_support": held, "volume": volume, "weight": weight,
             "sliding": {"trend": _finite(equilibrium.trend[i]), "plunge": _finite(equilibrium.plunge[i])}}
 
@@ -523,6 +525,9 @@ def _wedge_data(candidate, roles, result, n, equilibrium, strengths, i, faces, w
         favoured.append("active_bolts")
     return {
         "joints": list(candidate.joints), "basal": candidate.basal, "code": shape.code,
+        # R03-03, RF-2: the codes that give it, each with its basal orientation (none without the basal joint set), and
+        # its shape
+        "block_codes": [list(c) for c in candidate.codes], "form": form_of(roles, area, edges, shape.socket),
         "fs": fs, "mode": mode, "sliding_on": on,
         # review R01-05, RF-1: its active bolts would push it where no other force does: they hold it
         "held_by_support": held,
@@ -569,16 +574,19 @@ def _unscaled(slope, geometry, joints, combos, normals, options) -> tuple[list[_
         problem = basal_limits(slope)
         basal = joints.basal_set().orientations
         for pair in combos.wedge:
+            found = []
             for row, orientation in enumerate(basal, start=1):
                 if problem is not None:
                     skipped.append(_skipped(pair, row, say(problem)))
                     continue
-                shape = basal_wedge(slope, geometry, pair[0], pair[1], row, normals[pair[0]], normals[pair[1]],
-                                    upward(orientation.dip, orientation.dip_direction), options.socket_wedges)
-                if isinstance(shape, Said):
-                    skipped.append(_skipped(pair, row, shape))
+                shapes = basal_wedges(slope, geometry, pair[0], pair[1], row, normals[pair[0]], normals[pair[1]],
+                                      upward(orientation.dip, orientation.dip_direction), options.socket_wedges)
+                if isinstance(shapes, Said):
+                    skipped.append(_skipped(pair, row, shapes))
                 else:
-                    candidates.append(_Candidate(pair, row, shape))
+                    found += [(row, shape) for shape in shapes]
+            candidates += [_Candidate(pair, codes[0][0] if BASAL in shape.roles else None, shape, codes)
+                           for codes, shape in once_for_all(found)]  # R03-03, RF-1, RF-4
         return candidates, skipped
     shapes = tetrahedra(slope, geometry, [(a, b, normals[a], normals[b]) for a, b in combos.wedge], options.persistence)
     for pair, shape in zip(combos.wedge, shapes):
@@ -644,6 +652,8 @@ def wedge_results(slope: Slope, joints: Joints, options: WedgeOptions = WedgeOpt
     normals = {n.number: upward(n.dip, n.dip_direction) for n in combos.numbers}
     candidates, skipped = _cached_shapes(slope, geometry, joints, combos, normals, options)
     skipped = [_skipped(s.joints, None, s.reason) for s in combos.wedge_skipped] + skipped
+    if options.block_shape == "basal_joint":  # R03-03, RF-6: what is tried, which may form several wedges
+        summary["combinations"] = len(combos.wedge_skipped) + len(combos.wedge) * len(joints.basal_set().orientations)
     groups: dict[tuple[str, ...], list[int]] = {}
     for index, candidate in enumerate(candidates):
         groups.setdefault(candidate.shape.roles, []).append(index)
@@ -652,7 +662,7 @@ def wedge_results(slope: Slope, joints: Joints, options: WedgeOptions = WedgeOpt
         for index, data in zip(indices, _measure([candidates[i] for i in indices], slope, geometry, joints,
                                                  numbers, options)):
             wedges[index] = data
-    order = sorted(range(len(candidates)), key=lambda i: (candidates[i].joints, candidates[i].basal or 0))
+    order = sorted(range(len(candidates)), key=lambda i: (candidates[i].joints, candidates[i].codes[:1]))
     wedges = [wedges[i] for i in order]
     for number, wedge in enumerate(wedges, start=1):
         wedge["id"] = number  # numbered before the filter: the number of a wedge does not change with it (decision 9)
@@ -700,10 +710,12 @@ def shape_options(project) -> WedgeOptions:
 
 
 def wedge_shape(project, joints: tuple[int, int], basal: int | None = None, numbers: Mapping | None = None,
-                geometry=None) -> WedgeShape | Said:
+                geometry=None, codes=()) -> WedgeShape | Said:
     """One wedge of ``project`` built as :func:`wedge_results` builds it (review R01-03, RF-1): of the joints ``joints``
     (their numbers, spec 003) and the orientation ``basal`` of the basal joint set (row from 1) or None, with its
-    limits, its persistence, its tension crack and the scaling of the user; or why it forms none. ``numbers``: the
+    limits, its persistence, its tension crack and the scaling of the user; or why it forms none. ``codes``: the
+    ``block_codes`` of its row, the (basal orientation, code) that say which wedge with a basal joint it is (R03-03);
+    without them (a result saved before) it is the largest one. ``numbers``: the
     numbered joints of the slope (number → its orientation) and ``geometry`` that of the slope (spec 002), when the
     caller has them."""
 
@@ -715,10 +727,11 @@ def wedge_shape(project, joints: tuple[int, int], basal: int | None = None, numb
     first, second = joints
     n1 = upward(numbers[first].dip, numbers[first].dip_direction)
     n2 = upward(numbers[second].dip, numbers[second].dip_direction)
-    if basal is not None:
-        orientation = project.section("joints").basal_set().orientations[basal - 1]
-        shape = basal_wedge(slope, geometry, first, second, basal, n1, n2,
-                            upward(orientation.dip, orientation.dip_direction), options.socket_wedges)
+    row, code = codes[0] if codes else (basal, None)
+    if row is not None:
+        orientation = project.section("joints").basal_set().orientations[row - 1]
+        shape = basal_wedge(slope, geometry, first, second, row, n1, n2,
+                            upward(orientation.dip, orientation.dip_direction), options.socket_wedges, code)
     else:
         shape = tetrahedra(slope, geometry, [(first, second, n1, n2)], options.persistence)[0]
     if isinstance(shape, Said):

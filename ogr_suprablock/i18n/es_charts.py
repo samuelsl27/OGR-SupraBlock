@@ -148,6 +148,8 @@ ES: dict[str, str] = {
         "Mejor ajuste: ninguna candidata está definida para estos valores",
     "All the values are equal: no distribution is fitted": "Todos los valores son iguales: no se ajusta ninguna "
                                                            "distribución",
+    "They count each pair of joints with its basal joint once per sample, with its least FS; the chart takes every wedge":
+        "Cuentan cada par de juntas con su junta basal una vez por muestra, con su menor FS; la gráfica toma todas las cuñas",
     "Probability of failure = {failure}, probability of sliding = {sliding} (FS < {design}, whole result)":
         "Probabilidad de rotura = {failure}, probabilidad de deslizamiento = {sliding} (FS < {design}, resultado "
         "entero)",

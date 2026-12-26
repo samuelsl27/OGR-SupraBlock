@@ -291,6 +291,8 @@ class SupraBlockApp:
                 if "automatic_length" in summary:  # review R01-25, RF-5; R02-04, RF-4: the results change, said longer
                     said = summary["automatic_length"]
                     texts.append(text_of(say(said["code"], **said["fields"])))
+                if "basal_wedges" in summary:  # reviews R03-02, RF-4 and R03-03, RF-7
+                    texts.append(text_of(say(summary["basal_wedges"]["code"])))
                 if texts:
                     window.statusBar().showMessage(" ".join(texts), 15000 * len(texts))
                 window.changed()

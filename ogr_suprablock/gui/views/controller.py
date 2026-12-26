@@ -1099,11 +1099,13 @@ class ViewsController(QObject):
 
 
 def signature(row):
-    """What says that a row is still the same block after a calculation: its id and its joints (plan)."""
+    """What says that a row is still the same block after a calculation: its id, its joints (plan) and, with a basal
+    joint, its block codes (R03-03)."""
 
     if row is None:
         return None
-    return row.get("id"), tuple(row.get("joints") or ()), row.get("basal"), row.get("joint")
+    return row.get("id"), tuple(row.get("joints") or ()), row.get("basal"), row.get("joint"), \
+        tuple(map(tuple, row.get("block_codes") or ()))
 
 
 def least(found):

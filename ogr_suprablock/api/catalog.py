@@ -330,7 +330,8 @@ PARAMETERS: dict[str, str] = {
     # settings_set (specs 001, 004–006, 009, 012, 018; R01-04)
     "design_standard": "The design standard: {name, predefined, factors (the fifteen partial factors)}.",
     "user_standards": "The design standards of the user, each as design_standard.",
-    "wedge_shape": "The shape of the wedge: «wedge» (tetrahedral) or «basal_joint» (with the basal joint set).",
+    "wedge_shape": "The shape of the wedge: «wedge» (tetrahedral) or «basal_joint» (with the basal joint set: every "
+                   "wedge of each pair of joints, one row each).",
     "socket_wedges": "Whether the socket wedges are included.",
     "orientation_definition": "How the planar joints are oriented: «true_dip» or «apparent_dip».",
     "block_generation": "The toppling blocks: «equal_area» or «goodman_bray».",

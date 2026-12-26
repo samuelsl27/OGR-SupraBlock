@@ -136,7 +136,25 @@ def project_open(workspace: Workspace, path: str | Path, compute: bool | None = 
             project.section("slope").automatic_length, "length", project.units)).as_dict()
     elif changed is not None:  # review R02-04, RF-4
         summary["automatic_length"] = say("file.automatic_length_units", length=changed[0], old=changed[1]).as_dict()
+    if _only_the_largest_basal_wedges(loaded):
+        summary["basal_wedges"] = say("file.basal_wedges").as_dict()
     return summary
+
+
+def _only_the_largest_basal_wedges(loaded) -> bool:
+    """Reviews R03-02, RF-4 and R03-03, RF-7: a file with the wedge result of a version that gave only the largest wedge of
+    each pair with a basal joint: the result does not say how many combinations it tried. One without the limits it needs
+    had no wedge and has none."""
+
+    if "settings" not in loaded.project.sections or "wedge" not in loaded.project.section("settings").active():
+        return False
+    if loaded.project.section("settings").block_shape != "basal_joint":
+        return False
+    result = loaded.results.get("wedge")
+    data = None if result is None else result.data
+    if not data or data.get("block_shape") != "basal_joint" or data.get("combinations") is not None:
+        return False
+    return (data.get("reason") or {}).get("code") != "wedge.basal_needs_limits"
 
 
 def _automatic_length_changed(version: int, project) -> bool:
