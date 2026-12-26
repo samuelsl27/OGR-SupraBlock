@@ -166,7 +166,9 @@ def test_a_change_of_the_basal_joint_set_is_one_step_and_moves_the_result():
         assert window.document.history.steps()[-1] == "Joint orientations"
         assert len(window.document.project.section("joints").basal_set().orientations) == 2
         after = window.document.results["wedge"].data
-        assert after != before and {w["basal"] for w in after["wedges"]} | {s["basal"] for s in after["skipped"]} == {1, 2}
+        # R03-03: a wedge the basal joint does not touch says in its codes which basal joints give it
+        tried = {row for w in after["wedges"] for row, _ in w["block_codes"]} | {s["basal"] for s in after["skipped"]}
+        assert after != before and tried == {1, 2}
         # the sets of spec 003 did not change
         assert len(window.document.project.section("joints").families[0].orientations) == 4
 

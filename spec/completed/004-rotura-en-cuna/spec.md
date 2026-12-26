@@ -13,6 +13,15 @@
 > aplicándose antes de la grieta. Una grieta más allá de la berma reduce la cuña igual (decisión de la propietaria,
 > 2026-12-25; cambia ahí la R01-34); solo la que no llega a la cuña de antes de la berma la deja sin grieta.
 
+> **Cambiada por R03-02 y R03-03 (aprobadas por la propietaria el 2026-12-26)**, las dos a la vez, solo con junta basal:
+> - **Se dan todas las cuñas de cada par con la basal, no solo la mayor** (RF-6, RF-10, RF-11, decisión 13): la mayor de
+>   cada código de bloque removible, cada una en su fila, y manda la de menor FS. La mayor de todas no es la peor en la
+>   mayoría de las geometrías medidas: en un caso, 7170 m³ con FS infinito tapaban 5710 m³ con 0,822.
+> - **La mayor de cada código es exacta** (RF-6b, decisión 14). La búsqueda anterior, por pasos de 5°, se la saltaba en 27 de
+>   180 geometrías. Con grieta, también.
+> - **Los proyectos anteriores con junta basal avisan al abrirse** de que los resultados pueden cambiar y de que se dan más
+>   cuñas (RF-20). El formato del fichero no cambia.
+
 ## Dependencias
 
 > **Se comprueban antes de empezar cualquier fase de esta spec** (clarificación,
@@ -105,15 +114,16 @@ Forma y formación:
 - **RF-3** (ubicuo): EL SISTEMA aceptará como cuña el bloque acotado y no vacío de las dos juntas, la cara del talud y la cara superior, solo si es finito y removible hacia las caras libres según la teoría de bloques (Goodman y Shi 1985), con el criterio de OGR-CoreBlock 004.
 - **RF-4** (no deseado): SI un par no forma cuña admisible, ENTONCES EL SISTEMA no le calculará FS y guardará el motivo: juntas paralelas (spec 003), ninguna traza en la cara alcanza la cresta, la línea de intersección no aflora en la cara del talud, no es removible, la grieta no la corta (RF-8), el talud no es un talud (spec 002, RF-17) o, con junta basal, lo de RF-6.
 - **RF-5** (no deseado): SI ningún par forma cuña, ENTONCES EL SISTEMA dirá en la barra de estado «Wedge: no wedge is formed» / «Cuña: no se forma ninguna cuña» con el motivo más frecuente en su consejo, y la API dará la lista de motivos (la vista de cuña de la spec 010 lo repetirá en su título).
-- **RF-6** (opcional): DONDE la forma sea «junta basal», EL SISTEMA formará con cada par de la spec 003 y cada orientación de la familia basal (RF-18) la mayor cuña acotada por las tres juntas, cada una desplazada paralela a sí misma, la cara del talud y la cara superior que quepa en el talud: sus vértices a no más de H por debajo de la cresta (medido en vertical, en la misma posición a lo largo de la cresta), a no más de la anchura de berma detrás de la cresta y con una extensión a lo largo de la cresta no mayor que la longitud; de los códigos de las tres juntas que dan bloque finito y removible, la de mayor volumen (manual de teoría de cuñas pentaédricas, §1). Con junta basal, la longitud y la anchura de berma deben darse (sin ellas la cuña crece sin límite) y la grieta no se considera todavía: SI falta alguna o hay grieta, ENTONCES EL SISTEMA no calculará la cuña y dirá por qué.
+- **RF-6** (opcional): DONDE la forma sea «junta basal», EL SISTEMA formará con cada par de la spec 003 y cada orientación de la familia basal (RF-18) la mayor cuña acotada por las tres juntas, cada una desplazada paralela a sí misma, la cara del talud y la cara superior que quepa en el talud: sus vértices a no más de H por debajo de la cresta (medido en vertical, en la misma posición a lo largo de la cresta), a no más de la anchura de berma detrás de la cresta y con una extensión a lo largo de la cresta no mayor que la longitud; la mayor **de cada código** de las tres juntas que da bloque finito y removible, cada una como una cuña distinta (R03-03; antes, solo la de mayor volumen de todas). CUANDO dos códigos den la misma cuña (la basal o una junta no es cara de ella), EL SISTEMA la dará una vez, con sus códigos; si la basal no es cara, la dará sin basal (es la cuña de las dos juntas) y una sola vez aunque la den varias orientaciones basales. Con junta basal, la longitud y la anchura de berma deben darse (sin ellas la cuña crece sin límite): SI falta alguna, ENTONCES EL SISTEMA no calculará la cuña y dirá por qué. Con grieta de tracción, lo de R01-21, cuña a cuña: la mayor de cada código cuya cara del talud no corta la grieta; sin grieta, si su grieta no la alcanza y ninguna mayor del mismo código cabe ya cortada por la suya.
+- **RF-6b** (ubicuo; R03-02): EL SISTEMA dará para cada código la cuña mayor con un volumen que no sea menor que el de una búsqueda con paso de 0,05° en más de un 0,1 %, con grieta y sin ella, y la misma en el determinista, la sensibilidad y el probabilístico; la búsqueda sin grieta no tardará más de 150 ms por par.
 - **RF-7** (opcional): DONDE se incluyan las cuñas de encaje, EL SISTEMA aceptará cuñas que no cortan la cresta (la arista de la cara del talud con la cara superior no es parte de la cuña); si no se incluyen, tomará la mayor cuña de RF-6 que corta la cresta, y lo marcará en el resultado.
 - **RF-8** (ubicuo): EL SISTEMA cortará la cuña tetraédrica, después de la longitud y antes de la anchura de berma de RF-2b (R02-29), con la grieta de tracción de la spec 002, un plano sin resistencia por el punto situado a su distancia de la cresta sobre la traza de la junta 1 en la cara superior; la aceptará solo si deja detrás el vértice trasero (juntas 1 y 2 con la cara superior) y del lado de la cara los otros tres; SI su área es menor que el área mínima con esa casilla marcada, ENTONCES EL SISTEMA calculará la cuña sin grieta, y SI no la corta así, ENTONCES no hay bloque («No se forma ningún bloque: la grieta no corta la cuña»).
 
 Cálculo y resultados:
 
 - **RF-9** (ubicuo): EL SISTEMA calculará el FS de cada cuña con el equilibrio de OGR-CoreBlock 006, con su peso y la resistencia de la propiedad de cada junta (OGR-CoreBlock 005), con los valores de cálculo de la norma de diseño (RF-17); las specs 007 (agua), 008 (cargas y sismo) y 009 (sostenimiento) suman sus fuerzas a ese mismo equilibrio.
-- **RF-10** (ubicuo): EL SISTEMA dará de cada cuña: identificador, juntas que la forman (y la basal), código de semiespacios, FS, modo (estable sin límite, se separa, se levanta, desliza por la junta 1, por la 2, por la basal o por la intersección de dos de ellas), volumen, peso, altura de la cuña (la de RF-2 escalada; con junta basal, la mayor distancia vertical entre la junta basal y la cresta), área de cada junta, de la cara del talud, de la cara superior y de la grieta, fuerza normal, tensión normal y resistencia al corte (kPa: τ(σn) de su propiedad con los valores de cálculo; 0 en la junta que la cuña deja) en cada junta (decisión 12), fuerza motora, fuerza resistente, presión de sostenimiento necesaria, dirección de deslizamiento (inmersión y dirección), línea de intersección de las juntas 1 y 2 (inmersión, dirección y longitud dentro de la cuña), longitud de traza (la mayor de sus trazas en la cara del talud y en la cara superior) y persistencia (la mayor distancia entre dos puntos de su cara) de cada junta, los seis ángulos entre trazas (J1/J2, J1/cresta y J2/cresta en la cara del talud y en la cara superior), la anchura de berma (la dada o, automática, la de la cuña), la retroexcavación (la distancia horizontal de la cresta al vértice más alejado detrás de ella, perpendicular a la cresta), el factor de escala y el límite que lo dio, y si es de encaje.
-- **RF-11** (ubicuo): EL SISTEMA marcará como crítica la cuña de menor FS (a igualdad, la primera en el orden de los pares) y dará su FS como el FS mínimo de la rotura; la dibujará la spec 010.
+- **RF-10** (ubicuo): EL SISTEMA dará de cada cuña: identificador, juntas que la forman (y la basal), código de semiespacios (con junta basal, los que dan esa cuña y su forma: las juntas 1 y 2 se cortan o no, de encaje, sin basal; R03-03), FS, modo (estable sin límite, se separa, se levanta, desliza por la junta 1, por la 2, por la basal o por la intersección de dos de ellas), volumen, peso, altura de la cuña (la de RF-2 escalada; con junta basal, la mayor distancia vertical entre la junta basal y la cresta), área de cada junta, de la cara del talud, de la cara superior y de la grieta, fuerza normal, tensión normal y resistencia al corte (kPa: τ(σn) de su propiedad con los valores de cálculo; 0 en la junta que la cuña deja) en cada junta (decisión 12), fuerza motora, fuerza resistente, presión de sostenimiento necesaria, dirección de deslizamiento (inmersión y dirección), línea de intersección de las juntas 1 y 2 (inmersión, dirección y longitud dentro de la cuña), longitud de traza (la mayor de sus trazas en la cara del talud y en la cara superior) y persistencia (la mayor distancia entre dos puntos de su cara) de cada junta, los seis ángulos entre trazas (J1/J2, J1/cresta y J2/cresta en la cara del talud y en la cara superior), la anchura de berma (la dada o, automática, la de la cuña), la retroexcavación (la distancia horizontal de la cresta al vértice más alejado detrás de ella, perpendicular a la cresta), el factor de escala y el límite que lo dio, y si es de encaje.
+- **RF-11** (ubicuo): EL SISTEMA marcará como crítica la cuña de menor FS (a igualdad, la primera en el orden de los pares, de la basal y del código) y dará su FS como el FS mínimo de la rotura; la dibujará la spec 010.
 - **RF-12** (ubicuo): EL SISTEMA calculará la presión de sostenimiento necesaria de cada cuña como (FS de diseño · fuerza motora − fuerza resistente) / área de la cara del talud de la cuña, y dará 0 si la cuña ya alcanza el FS de diseño o es estable sin límite (decisión 2).
 - **RF-13** (ubicuo): EL SISTEMA distinguirá las cuñas infinitamente estables (ningún modo de movimiento posible, OGR-CoreBlock 006) de las que tienen FS finito, y las dará como «Stable without limit» / «Estable sin límite» en lugar de con un número (B11; spec 012).
 - **RF-14** (estado): MIENTRAS alguna junta de la cuña tenga cohesión o resistencia a tracción, EL SISTEMA lo señalará en el resultado de esa cuña (B11); el sostenimiento pasivo lo señalará la spec 009.
@@ -128,6 +138,7 @@ Junta basal y fichero (de la spec 003, decisiones 1, 3 y 14 de su reevaluación)
 
 - **RF-18** (estado): MIENTRAS la forma sea «junta basal», EL SISTEMA mostrará en el diálogo de orientaciones de la spec 003 la familia «Basal joint set» / «Familia basal», que no se borra, ni se excluye, ni se renombra, con una orientación 40/180 con la primera propiedad por defecto; sus orientaciones se editan como las de cualquier familia y no entran en las combinaciones de la spec 003.
 - **RF-19** (ubicuo): EL SISTEMA guardará los ajustes de esta spec y la familia basal en la versión 4 del formato del proyecto; SI se abre un fichero de una versión anterior, ENTONCES EL SISTEMA le dará los valores por defecto (cuña tetraédrica, sin cuñas de encaje, FS de diseño 1, norma «Ninguna», análisis de cuña activo y la familia basal por defecto) y dirá que lo convirtió.
+- **RF-20** (evento; R03-02, R03-03): CUANDO se abra un proyecto con junta basal cuyo resultado de cuña calculó una versión que solo daba la mayor, EL SISTEMA dirá, en la ventana y en la API, que ahora se dan todas las cuñas de cada par y que los resultados pueden cambiar. Se reconoce por el propio resultado guardado (no lleva las combinaciones probadas), así que el formato no cambia.
 
 ## Requisitos no funcionales
 
@@ -143,6 +154,9 @@ cálculo por lotes del programa de referencia, con 15 cifras, a 1e-6 relativo.
 | Ejemplos de Priest (1993) | Problemas 6 y 7 del manual de verificación de cuñas | Volúmenes 45,20 y 81,74 m³ y áreas de las cuatro caras (el FS, con agua y carga, en las specs 007 y 008) |
 | Cuñas de Kovari y Fritz (1976) y Kumsar et al. (2000) | Problemas 1–4 del manual de verificación | Inmersión de la intersección 35,645 / 37,852 / 40,301°; FS estáticos 1,6325, 0,7123 y 2,0203 con la geometría de su talud |
 | Norma de diseño | EN 1997-1 (Frank et al. 2004), solución cerrada | Con c = 0, DA1-C2 da FS / 1,25 (tan φ / 1,25) y DA2 FS / 1,1 |
+| Junta basal: la mayor de cada código (R03-02) | Búsqueda independiente con paso de 0,05° (todas las ternas de planos, volumen por Lawrence 1991, removibilidad por programación lineal) | 27 geometrías al azar: ningún código con menos del 99,9 % de su volumen |
+| Junta basal: todas las cuñas (R03-03) | Programa de referencia y cálculo independiente | Menor FS 0,8666 / 0,8757 / 0,8788 (con sus volúmenes), 0,7734, 0,8219, 0,8055 y 0,5276; y 0,676, 0,588 y 1,010 en el caso en que la referencia se deja tres |
+| Junta basal: las quince formas | Manual de teoría de los tipos de cuña con junta basal | Cada forma sale con algún código |
 | Junta basal | Casos construidos a mano (decisión 5) | Prisma de juntas verticales sobre una basal horizontal: V = min(B, L/2)² · H, limitado por la berma y por la longitud; toda cuña cabe en el talud y llega a un límite; cuña de encaje con y sin la casilla |
 
 - Lo que necesita agua, cargas o sismo (problemas 2, 5–7 con sus fuerzas, tutorial 3 con agua) se valida
@@ -189,7 +203,8 @@ Lista de OGR-GUI que aplica: Diálogo, Texto.
 - La resistencia de las juntas, el equilibrio, la removibilidad y las normas (OGR-CoreBlock 004–006, 009).
 - Agua, cargas, sismo y sostenimiento (specs 007–009); vistas, tabla y dibujo de la crítica (spec 010).
 - Persistencia finita y diseño de banco (spec 013); escalado por el usuario y filtro de modos (spec 015).
-- La grieta de tracción en las cuñas con junta basal (las once formas con grieta del manual de tipos): una spec posterior, con casos de validación.
+- La grieta de tracción en las cuñas con junta basal (las once formas con grieta del manual de tipos): una spec posterior, con casos de validación (hecha: R01-21).
+- Las roturas en las que se mueven a la vez varias de las cuñas de un par con la basal (R03-03).
 - Cuñas formadas por más de tres juntas (bloques generales); el «hundimiento» por la intersección de las juntas 1 y 2 sin la basal (manual de cuñas pentaédricas, §3.2.8).
 
 ## Criterios de finalización
@@ -259,6 +274,25 @@ código, con la evidencia, que esta spec fija.
     τ(σn) de la propiedad con los valores de cálculo de la norma (OGR-CoreBlock 005 y 009), 0 en la junta
     sin contacto, con la clave `shear_strength`, la misma que la rotura plana (spec 005). Hallado al validar
     la spec 005 (regla 6).
+13. **Todas las cuñas de un par con la basal (RF-6; R03-03, decisión de la propietaria del 2026-12-26; sustituye lo que
+    la decisión 5 decía de cuál se toma).** Dos juntas y una basal parten el talud en varios bloques removibles, uno por
+    código. Se dan todos y manda el de menor FS; se descartó dar solo el de menor FS, y dejar solo el mayor con un aviso.
+    El filtro de tamaño mínimo (R01-12) se aplica a cada una: así se quitan las esquirlas. En el probabilístico, el par con
+    su basal sigue siendo una combinación de cada muestra y falla una vez como mucho (spec 012, RF-11).
+14. **La búsqueda es exacta, no por pasos (RF-6b; R03-02).** Sin grieta, la cuña de cada código depende solo de la
+    dirección θ en que está el vértice de las tres juntas, en el plano perpendicular a la cresta. La forma del bloque
+    solo cambia en los ángulos en que cuatro de los cinco planos pasan por un punto, que tienen solución cerrada (diez como
+    mucho). Entre dos seguidos los vértices son lineales en la posición del vértice: el volumen es un cúbico de raíz
+    cúbica cóncava (Brunn–Minkowski) y la medida que lo limita, convexa; el cociente tiene un solo máximo, que se halla
+    sin riesgo de saltárselo. Con grieta el tamaño no se puede sacar por homotecia y la posición tiene dos variables: las
+    rectas en que cuatro de los seis planos concurren parten el plano en celdas convexas, y en cada una se maximiza el
+    mismo cúbico dentro de los límites. Se descartó la rejilla fija: la de 0,25° cumple la tolerancia en lo medido, pero
+    tarda 238 ms por par, y ninguna rejilla cae en los picos, que están justo en los ángulos en que cambia la forma.
+15. **La grieta que no alcanza una cuña (R01-34, R01-21) se mira cuña a cuña**: si la grieta que toca a la mayor de un
+    código sin grieta no entra en ella, esa cuña se da sin grieta, a la última cifra, como antes la mayor de todas; salvo
+    que otra mayor del mismo código quepa en el talud una vez cortada por su grieta: entonces es esa (R03-02, RF-2), igual
+    que en la cuña de dos juntas la grieta corta antes que la berma (R02-29). Pasa en 9 de 213 códigos medidos al azar; en
+    el peor, 5018 m³ en vez de 424.
 
 ## Cambio del 2026-12-11 (spec 009, su decisión 3)
 

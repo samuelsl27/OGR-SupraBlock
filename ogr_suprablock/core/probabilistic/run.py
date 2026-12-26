@@ -63,8 +63,11 @@ def _context(project) -> dict:
 
 def tried(data: Mapping, analysis: str) -> int:
     """The combinations a result of ``analysis`` tried: the blocks formed, those the mode filter excluded (spec 015,
-    RF-2: generated and invalid) and those that formed none."""
+    RF-2: generated and invalid) and those that formed none. With a basal joint a combination may form several wedges
+    (R03-03): the result says how many it tried."""
 
+    if data.get("combinations") is not None:
+        return int(data["combinations"])
     return len(data.get(ROWS_KEY[analysis]) or []) + len(data.get("excluded") or []) + len(data.get("skipped") or [])
 
 

@@ -99,6 +99,8 @@ class WedgeShape:
     scaling_by: str = ""
     #: the tension crack does not go through the wedge, which is the one without it (review R01-34, RF-1, RF-2)
     crack_outside: bool = False
+    #: the codes of the two joints and a basal joint that give this wedge (R03-03, RF-4); none without a basal joint
+    codes: tuple[int, ...] = ()
 
     @property
     def layout(self) -> BlockLayout:

@@ -76,7 +76,7 @@ def test_one_wedge_is_built_as_the_calculation_builds_it():
         data = wedge_results(project.section("slope"), project.section("joints"), options)
         assert data["wedges"]
         for row in data["wedges"]:
-            shape = wedge_shape(project, tuple(row["joints"]), row.get("basal"))
+            shape = wedge_shape(project, tuple(row["joints"]), row.get("basal"), codes=row["block_codes"])
             assert abs(shape.height - row["height"]) <= 1e-12 * row["height"]
             assert shape.scaling == row["scaling"] and shape.scaling_by == row["scaling_by"]
             assert shape.crack == row["tension_crack"]
@@ -169,7 +169,8 @@ def test_the_scaled_wedge_drawn_is_the_one_computed():
         for row in rows:
             solid = _drawn(scaled_project, "wedge", row)
             _same_volume(solid, row, (label, row["joints"], row.get("basal")))
-            same = next(w for w in whole if w["joints"] == row["joints"] and w.get("basal") == row.get("basal"))
+            # R03-03: a pair has a wedge of each block code
+            same = next(w for w in whole if (w["joints"], w["block_codes"]) == (row["joints"], row["block_codes"]))
             _same_volume(_drawn(project, "wedge", same), same, (label, "whole"))
             _similar(solid, _drawn(project, "wedge", same), row["scaling"], (label, row["joints"]))
 

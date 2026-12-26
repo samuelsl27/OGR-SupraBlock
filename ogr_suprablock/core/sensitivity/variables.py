@@ -97,12 +97,15 @@ def bolt_parameter_name(prop, key: str) -> Term:
 @dataclass(frozen=True)
 class Block:
     """A block by its joints (RF-2): ``joints`` the pair of a wedge and ``basal`` its basal orientation (row from 1, None
-    for a tetrahedral wedge); ``joint`` the joint of a planar block or of a toppling joint."""
+    for a tetrahedral wedge and for one the basal joint does not touch); ``codes`` the (basal orientation, block code) that
+    give a wedge of the analysis with a basal joint, one of the several of its pair (R03-03); ``joint`` the joint of a planar
+    block or of a toppling joint."""
 
     analysis: str
     joints: tuple[int, ...] = ()
     basal: int | None = None
     joint: int | None = None
+    codes: tuple[tuple[int, int], ...] = ()
 
     def numbers(self) -> tuple[int, ...]:
         """The numbered joints of the block (spec 003, RF-7)."""
@@ -110,14 +113,18 @@ class Block:
         return tuple(self.joints) if self.analysis == "wedge" else (self.joint,)
 
     def as_dict(self) -> dict:
-        return {"joints": list(self.joints), "basal": self.basal, "joint": self.joint}
+        out = {"joints": list(self.joints), "basal": self.basal, "joint": self.joint}
+        if self.codes:
+            out["block_codes"] = [list(c) for c in self.codes]
+        return out
 
 
 def block_of(analysis: str, row: Mapping) -> Block:
     """The block of a row of a result (specs 004–006)."""
 
     if analysis == "wedge":
-        return Block("wedge", tuple(int(j) for j in row["joints"]), row.get("basal"))
+        return Block("wedge", tuple(int(j) for j in row["joints"]), row.get("basal"),
+                     codes=tuple((int(basal), int(code)) for basal, code in row.get("block_codes") or ()))
     return Block(analysis, joint=int(row["joint"]))
 
 
@@ -128,8 +135,13 @@ def rows_of(analysis: str, data: Mapping) -> list:
 
 
 def find(data: Mapping, block: Block) -> Mapping | None:
-    """The row of ``block`` in a result, None when it is not formed."""
+    """The row of ``block`` in a result, None when it is not formed. A wedge with a basal joint is followed by its codes
+    (R03-03): when they no longer give one wedge but several, it is that of the least factor of safety."""
 
+    if block.codes:
+        rows = [row for row in rows_of(block.analysis, data) if tuple(row["joints"]) == block.joints
+                and any(tuple(c) in block.codes for c in row.get("block_codes") or ())]
+        return min(rows, key=lambda row: row["fs"], default=None)
     return next((row for row in rows_of(block.analysis, data) if block_of(block.analysis, row) == block), None)
 
 

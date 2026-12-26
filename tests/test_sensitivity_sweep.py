@@ -58,7 +58,7 @@ def test_each_wedge_with_a_basal_joint_is_the_same_computed_alone():
     for wedge in every:
         pair = tuple(wedge["joints"])
         alone = wedge_results(slope, TUTORIAL_1_JOINTS, replace(options, only=(pair,)))["wedges"]
-        [same] = [w for w in alone if w["basal"] == wedge["basal"]]
+        [same] = [w for w in alone if w["block_codes"] == wedge["block_codes"]]  # R03-03: one of each block code
         _same(same["fs"], wedge["fs"])
         _same(same["volume"], wedge["volume"])
 

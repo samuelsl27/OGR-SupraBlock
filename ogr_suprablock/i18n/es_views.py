@@ -72,6 +72,17 @@ ES: dict[str, str] = {
     "Joint 1": "Junta 1",
     "Joint 2": "Junta 2",
     "Basal Joint": "Junta basal",
+    "Block Code": "Código de bloque",
+    "Block Shape": "Forma del bloque",
+    "The side of joint 1, joint 2 and the basal joint on which the block is: 0 above, 1 below. Several codes give the same "
+    "wedge when a joint is no face of it":
+        "El lado de la junta 1, la junta 2 y la junta basal en que está el bloque: 0 encima, 1 debajo. Varios códigos dan la "
+        "misma cuña cuando una junta no es cara de ella",
+    "Joints 1 and 2 only": "Solo juntas 1 y 2",
+    "Joints 1 and 2 meet": "Juntas 1 y 2 se cortan",
+    "Joints 1 and 2 do not meet": "Juntas 1 y 2 no se cortan",
+    "Socket wedge": "Cuña de encaje",
+    "One joint and the basal joint": "Una junta y la junta basal",
     "Scale Factor": "Factor de escala",
     "Block Volume": "Volumen del bloque",
     "Block Weight": "Peso del bloque",

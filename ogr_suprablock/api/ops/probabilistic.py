@@ -73,7 +73,9 @@ def probabilistic_summary(workspace: Workspace, project_id: str, analysis: str |
     ``analysis``): the counts, the probabilities, the statistics of the factors capped (``cap``, and ``capped``: how many
     take it), the reliability indices, the method, the samples and the seed used. Without ``cap``, that of 100 in the
     wedge and the planar failure and none in the toppling, whose search has its own limit; a ``cap`` is of the toppling
-    only when it is the ``analysis`` asked for. With ``uncapped``, the statistics of the finite factors."""
+    only when it is the ``analysis`` asked for. With ``uncapped``, the statistics of the finite factors. With a
+    basal joint a pair of joints may form several wedges: it counts once per sample, with the least of their factors, and
+    fails once however many of them do (``by_combination``)."""
 
     from ogr_suprablock.core.probabilistic.summary import DEFAULT_CAP, default_cap, summary
 

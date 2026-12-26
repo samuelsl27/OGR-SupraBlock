@@ -219,6 +219,9 @@ RESULT_TEXTS: dict[str, str] = {
     "scaling": "Blocks scaled to: {limits}",
     "sampling": "Sampling: {method}, {samples} samples, seed {seed}",
     "sampling_one": "Sampling: {method}, 1 sample, seed {seed}",  # review R01-23, RF-3
+    # R03-03, RF-6
+    "by_combination": "With a basal joint, a pair of joints may form several wedges: it counts once per sample, with the "
+                      "least of their factors of safety, and so fails once however many of them do.",
     "generated": "Blocks generated", "valid": "Valid blocks", "failed_blocks": "Failed blocks",
     # review R02-09, RF-1b: the statistics with the cap of the wedge and the planar failure
     "mean_fs_capped": "Mean FS (capped at {cap})", "std_fs_capped": "Standard deviation of FS (capped at {cap})",

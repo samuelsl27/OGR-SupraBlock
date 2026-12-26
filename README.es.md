@@ -109,6 +109,9 @@ instantánea de lo que imprime hoy el código.
 
 Cuñas tetraédricas y cuñas sobre una **junta basal** (pentaédricas, con o sin
 cuñas de zócalo), con o sin grieta de tracción, berma y longitud del talud.
+Con junta basal, un par de juntas puede formar varias cuñas: el programa las da
+todas, cada una con su código de bloque y su forma, y la crítica es la de menor
+factor de seguridad.
 Para cada cuña: factor de seguridad, modo de rotura (deslizamiento sobre una
 junta, sobre las dos, caída), volumen, peso, áreas y fuerzas normales de cada
 cara, fuerzas motora y resistente y la **presión de sostenimiento necesaria**
@@ -364,10 +367,13 @@ publicarla; los demás se corregirán en versiones posteriores.
 Son defectos y límites conocidos de la versión 0.1.1. Todos pueden llevar a un
 diseño **del lado inseguro**.
 
+La versión 0.1.1 falla además en las **cuñas con junta basal**: solo da la mayor de
+cada par de juntas y a veces se la salta, así que con esa versión no se debe dar por
+estable ninguna. El código de este repositorio ya las da todas, y la próxima versión
+lo llevará ([notas](docs/changelog/CHANGELOG_v0.1.2.md)).
+
 | Situación | Qué pasa | Qué hacer |
 |---|---|---|
-| **Cuña con junta basal: la búsqueda** | Puede saltarse la cuña mayor, en 27 de 180 geometrías al azar. En un ejemplo publicado da un factor de seguridad infinito donde lo correcto es 0,879 | No dar por estable una cuña con junta basal con este resultado. Las cuñas de dos juntas no están afectadas |
-| **Cuña con junta basal: solo se da una** | Cada pareja de juntas da su cuña mayor, que puede no ser la peor: 7170 m³ con factor infinito mientras otra de 5710 m³ tiene 0,822. En 80 de las 180 geometrías el programa da 1 o más y hay otra cuña por debajo de 1 | Lo mismo |
 | **Cuña con grieta de tracción y longitud del talud dada** | La longitud se mide antes de que la grieta corte la cuña. Una cuña que cabría ya cortada puede salir más pequeña y, con cohesión, con un factor de seguridad demasiado alto: 6,51 donde lo correcto es 4,14 en una muestra de un ejemplo publicado. Pasa en 41 de 1368 geometrías al azar (7,6 % de mediana, como mucho casi el doble); ninguna pasó de menos de 1 a más de 1. La 0.1.0 hace lo mismo | Calcular también con «Longitud automática» marcada, que no limita las cuñas. Si la longitud en la cresta de esa cuña cabe en tu talud, su factor de seguridad es el correcto |
 | **El informe de una malla con «Optimizar el espaciado»** | Escribe la separación tecleada junto al factor de seguridad de la hallada: «2,00 m» con 1,816, cuando una malla de 2 × 2 m da 0,854 | Tomar la separación de la barra de estado o del diálogo de la malla, teclearla, quitar la optimización y volver a calcular antes de hacer el informe |
 | **Teclear un número con coma decimal** | La coma no entra, un aviso lo dice, y la cifra siguiente sí: «12,5» queda en 125 | Teclear el punto: 12.5 |

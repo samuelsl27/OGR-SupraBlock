@@ -168,6 +168,8 @@ def results_summary(ctx: Context) -> str | None:
             if modes:
                 body.append(html.paragraph(modes, "note"))
         if probabilistic is not None:
+            if found["by_combination"]:  # R03-03, RF-6
+                body.append(html.paragraph(t(RESULT_TEXTS["by_combination"]), "note"))
             if found["infinite"]:
                 body.append(html.paragraph(t(RESULT_TEXTS[_counted(f"infinite{kind}", found["infinite"])]).format(
                     count=found["infinite"]), "note"))
