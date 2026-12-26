@@ -22,6 +22,10 @@
 > (`bonded_percent`, mayor que 0 y hasta 100; formato 28), y todo el programa la resuelve con cada longitud. «Elegir en la
 > vista…», en el diálogo de mallas (RF-7), fija la cara y los desfases con un clic: allí queda un bulón de la primera
 > fila.
+> **Cambiada por R03-04 (aprobada por la propietaria el 2026-12-26)**: con la optimización marcada, la separación
+> tecleada no es la del cálculo, y solo la ventana decía cuál era. Ahora `support_get` da la separación aplicada en el
+> cálculo y el resultado de la búsqueda (RF-25, RF-26, decisión 13). El informe es de la 016 (RF-24 a RF-27) y los lotes y la guía del
+> MCP, de la 017. Ni la búsqueda ni el fichero cambian.
 
 ## Dependencias
 
@@ -215,6 +219,12 @@ Resultados, normas, historial y API:
   es malo, y están en el menú «Support» / «Sostenimiento» y en el buscador de órdenes.
 - **RF-24** (ubicuo): EL SISTEMA dará en la API el sostenimiento del proyecto y lo cambiará con una operación por
   diálogo; la ventana usa la API y da el mismo resultado.
+- **RF-25** (ubicuo; R03-04): EL SISTEMA dará en la API, junto al sostenimiento, la separación horizontal y vertical con
+  la que se calcularon los resultados del modelo actual, malla por malla (`applied_spacings`), y de una malla con la
+  optimización marcada, si se encontró una separación que cumple, el FS de diseño, el menor FS de cada rotura y, si no
+  se encontró, el bloque que lo impide (`optimization`).
+- **RF-26** (no deseado; R03-04): SI ningún resultado es del modelo actual, ENTONCES EL SISTEMA no dará una separación
+  aplicada ni hallada: dirá que falta calcular.
 
 ## Requisitos no funcionales
 
@@ -362,6 +372,11 @@ evidencia, que esta spec fija. Prototipos en el borrador de la sesión (no versi
 12. **Los bulones de cada bloque en el resultado (RF-19).** Los resultados se guardan con el proyecto: con más de 5000
     bulones en todos los bloques de una rotura, cada bulón se da solo para el bloque crítico (los demás, sus sumas y su
     número). La 010 recalcula los de otro bloque si los dibuja.
+13. **La separación aplicada sale del resultado, no del modelo (RF-25; R03-04).** Cada rotura guarda el sostenimiento
+    con que se calculó (RF-19): de ahí se lee. El modelo guarda la separación tecleada, que con la optimización
+    marcada no interviene en el cálculo. Caso medido: tecleada 2 × 2 m y hallada 0,5 × 0,333 m, con FS plana 1,816;
+    con 2 × 2 m el FS es 0,854. Donde la casilla está marcada y no hay búsqueda (varias mallas, RF-18, o
+    probabilístico, spec 012), la aplicada es la tecleada, y así sale también del resultado.
 
 ## Recibido de la spec 005 (2026-12-08)
 

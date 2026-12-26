@@ -15,6 +15,9 @@
 > **Cambiada por R02-25 (2026-12-24)**: el informe lleva imágenes PNG o JPEG del usuario tras la sección que elija, con su
 > pie, guardadas en el proyecto (hasta 10 MB cada una), y un color y una fuente propios; las vistas impresas, la cabecera
 > y el pie de «Configurar página…» (`report_image_add`, `report_image_delete`, `report_options_set`). Formato 29.
+> **Cambiada por R03-04 (aprobada por la propietaria el 2026-12-26)**: la separación de una malla optimizada es la del
+> cálculo. El informe escribía la tecleada junto al FS de la hallada, del lado inseguro: «2,00 m» con 1,816, cuando con
+> 2 × 2 m el FS es 0,854 (RF-24 a RF-27, decisión 16).
 
 ## Dependencias
 
@@ -184,6 +187,21 @@ El informe probabilístico y las tablas (R01-10, 2026-12-16):
 - **RF-23** (estado): MIENTRAS prepara el informe, EL SISTEMA lo dirá en la barra de estado de la ventana del informe,
   que se enseña antes de prepararlo, con el puntero de espera.
 
+La malla optimizada (R03-04, 2026-12-26):
+
+- **RF-24** (evento): CUANDO el informe describa una malla con la optimización marcada y haya resultados del modelo
+  actual, EL SISTEMA escribirá como «Espaciado horizontal» y «Espaciado vertical» los aplicados en ese cálculo, en la
+  unidad del proyecto y con los decimales que hagan falta para no redondearlos, hasta cuatro (decisión 16).
+- **RF-25** (ubicuo): EL SISTEMA dará aparte, bajo «Search of the spacing» / «Búsqueda del espaciado», los datos de la
+  búsqueda (patrón, intervalo, relación horizontal/vertical y FS de diseño) y su resultado: se encontró una separación
+  que cumple, el FS de diseño se alcanza sin bulones, ninguna cumple, o no hubo búsqueda y se usa la dada. No
+  escribirá la separación tecleada que el cálculo no usó.
+- **RF-26** (no deseado): SI ninguna separación alcanza el FS de diseño, ENTONCES EL SISTEMA lo dirá en el resumen de
+  resultados, junto al FS mínimo de cada rotura, con la separación aplicada, el FS alcanzado y el bloque o la junta de
+  vuelco que lo impide.
+- **RF-27** (no deseado): SI ningún resultado es del modelo actual, ENTONCES EL SISTEMA no escribirá ningún espaciado
+  de la malla optimizada y dirá que hay que calcular antes.
+
 ## Requisitos no funcionales
 
 - Validación (regla 1):
@@ -195,6 +213,9 @@ El informe probabilístico y las tablas (R01-10, 2026-12-16):
     del bloque a 1e-6 m; en un proyecto imperial, a 1e-6 ft con el factor 0,3048. El OBJ se relee línea a línea y da
     los mismos vértices.
   - (c) El PDF lo abre un lector de PDF independiente (el de Qt, `QPdfDocument`) con las páginas del documento.
+  - (d) R03-04: el FS que escribe el informe con una malla optimizada es, a 1e-9 y en las tres roturas, el de una malla
+    fija con la separación que escribe. En el tutorial 9 de la referencia, las separaciones publicadas de sus cuatro
+    pasos (3 × 3, 2,5 × 2,5, 3 × 2 y 2 × 1,333 m) con sus FS publicados.
 - Rendimiento: el informe del proyecto por defecto, sin figuras, se genera en < 3 s.
 - Idiomas: EN/ES completos, sin claves internas ni textos sin traducir.
 - Formatos: PDF legible y con texto seleccionable; DXF R12 (AC1009) ASCII, que abren los programas de CAD libres;
@@ -280,6 +301,10 @@ Decisiones de la revisión de los ficheros generados (2026-12-13, la propietaria
 15. **Figuras en el idioma del informe**: las vistas se dibujan un momento en el idioma del informe para capturarlas
     (como el tema claro de la decisión 10) y vuelven al de la ventana. Las gráficas guardan los textos con los que se
     calcularon.
+16. **Los decimales del espaciado de una malla optimizada (RF-24; R03-04).** Con los dos decimales de fábrica, 1,3333 m
+    sale «1.33 m» y 0,6667 m sale «0.67 m», que ya es más de lo calculado. Se escriben los decimales de las opciones y, si
+    con ellos se redondea, los que falten hasta cuatro (la décima de milímetro). Con una relación que no da un número
+    exacto (0,5 / 1,5), el espaciado vertical exacto es el horizontal entre la relación, y los dos están en el informe.
 
 ## Criterios de finalización
 

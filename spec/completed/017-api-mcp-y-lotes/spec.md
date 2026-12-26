@@ -12,6 +12,9 @@
 > herramientas: listan y abren los modelos de ejemplo instalados.
 > **Cambiada por R02-23 (2026-12-24)**: «Cálculo por lotes» tiene una línea para teclear o pegar la ruta de una carpeta o de
 > un proyecto; Intro la añade a la cola.
+> **Cambiada por R03-04 (aprobada por la propietaria el 2026-12-26)**: el resumen de los lotes da la separación de las
+> mallas aplicada en el cálculo y avisa si la optimización no encontró ninguna que cumpla, y la guía del MCP dice dónde se
+> lee la separación aplicada (RF-13, RF-13b, RF-7b, decisión 20).
 
 ## Dependencias
 
@@ -95,6 +98,7 @@ API:
 Servidor MCP:
 
 - **RF-7** (ubicuo): EL SISTEMA tendrá un servidor MCP por stdio (orden `ogr-suprablock-mcp`) con una herramienta por operación de la API, con descripciones en inglés que dicen unidades, valores por defecto y efectos, y una guía como recurso (decisiones 11, 12).
+- **RF-7b** (ubicuo; R03-04): EL SISTEMA dirá en la guía del servidor y en sus instrucciones que, con la optimización de una malla marcada, la separación del cálculo es la de `applied_spacings` de `support_get`, no la escrita en la malla.
 - **RF-8** (opcional): DONDE el programa esté abierto, EL SISTEMA hará que las llamadas MCP actúen sobre su ventana: el usuario ve cada cambio y puede deshacerlo; una herramienta dice a dónde va la siguiente llamada (decisiones 14, 15).
 - **RF-9** (ubicuo): EL SISTEMA limitará el servidor MCP a una carpeta de trabajo dada al arrancar para abrir y guardar ficheros, y rechazará rutas fuera de ella (decisión 13).
 - **RF-10** (estado): MIENTRAS un cálculo largo (cálculo, incluido el probabilístico y el banco; sensibilidad; lote) esté en marcha por MCP, EL SISTEMA devolverá un identificador de tarea que se consulta y se cancela (decisión 16).
@@ -104,6 +108,7 @@ Cálculo por lotes:
 
 - **RF-12** (ubicuo): EL SISTEMA tendrá «Batch compute» / «Cálculo por lotes» en el menú Archivo, en la API y en MCP, con una cola de proyectos a la que se añaden y quitan ficheros, el formato de salida (CSV o Excel) y la carpeta de salida (decisiones 18, 25).
 - **RF-13** (ubicuo): EL SISTEMA escribirá por proyecto un fichero de resultados con una sección por rotura activa y una fila por bloque (por muestra en probabilístico) con las columnas de los resultados de las specs 004–006 y sus unidades, y un resumen con el FS mínimo o la probabilidad de cada rotura de cada proyecto (decisiones 19, 20).
+- **RF-13b** (ubicuo; R03-04): EL SISTEMA dará en el resumen de los lotes, por proyecto, la separación de cada malla aplicada en el cálculo, con su unidad («N/A» sin mallas o sin resultados), y en sus avisos lo que diga la optimización: que ninguna separación alcanza el FS de diseño y qué bloque lo impide, o que se alcanza sin bulones.
 - **RF-14** (ubicuo): EL SISTEMA escribirá «N/A» en los valores que no se forman o no aplican (sin bloque, sin junta basal) y nunca un cero en su lugar (decisión 19).
 - **RF-15** (ubicuo): EL SISTEMA no modificará los ficheros de proyecto de la cola (decisión 22).
 - **RF-16** (estado): MIENTRAS el lote esté en marcha, EL SISTEMA mostrará el progreso por fichero, los terminados y los avisos (no se pudo leer, no se formó bloque, error de cálculo), y permitirá cancelar entre ficheros (decisiones 21, 23, 25).
@@ -292,7 +297,9 @@ Lista de OGR-GUI que aplica: Diálogo (cola del lote), Acción y entrada de men�
 20. **El resumen** (RF-13): `batch summary.xlsx` (o `.csv`) en la carpeta de salida, una fila por proyecto: proyecto,
     fichero, estado, tipo de análisis (determinista o probabilístico) y, por cada rotura (cuña, plana, vuelco), el FS
     mínimo y su bloque crítico en determinista o la probabilidad de rotura en probabilístico («N/A» si la rotura no
-    está activa o no forma bloque), el fichero de resultados y los avisos.
+    está activa o no forma bloque), el fichero de resultados y los avisos. **R03-04**: antes del fichero de resultados,
+    «Bolt Pattern Spacing» / «Espaciado de la malla», la separación aplicada («0.50 m × 0.3333 m»; con varias mallas,
+    una detrás de otra). Va como texto con su unidad porque cada proyecto de la cola puede llevar otra.
 21. **Estados y errores** (RF-16, RF-17): «Computed», «Calculation failed» (un análisis falló: se escribe lo demás y su
     motivo), «Not opened» (no se pudo leer, también un formato posterior: el motivo de la 001), «Not written» (no se
     pudo escribir su fichero), «Not computed» (tras Cancelar) y «Duplicate». Un proyecto que falla queda anotado y el
