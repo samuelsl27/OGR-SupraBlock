@@ -5,6 +5,52 @@ Not released yet: these notes grow with each change until the release.
 
 [Español más abajo](#español)
 
+## Where it is reliable and where it fails
+
+This version was reviewed against the reference program, published cases and an
+independent calculation of the support (Review 03, 2026-12-25). What the review
+found is **not corrected in 0.1.1** and will be in later versions. The
+[README](https://github.com/samuelsl27/OGR-SupraBlock#where-it-is-reliable-and-where-not-yet)
+has the full list.
+
+**Reliable:** wedges of two joints and planar blocks, dry or with water, loads,
+seismic and a tension crack (164 of 164 published factors of safety within
+0.06 %); block toppling with the default bench width; the factor of safety with
+bolts, patterns, shotcrete and pressure (2,129 cases without a difference); the
+partial factors of Eurocode 7; the probabilistic and sensitivity analyses.
+
+**It fails, and can lead to an unsafe design, in these cases:**
+
+- **Toppling with a given bench width and a steep face.** This defect is new in
+  0.1.1. Columns are left out and the factor of safety comes out too high, often
+  more than twice (1.223 instead of 0.605 with a face at 85° and a bench of 8 m). It
+  has been seen from 68° up; the angle depends on the bench, the spacing and the
+  joints. Always tick «Use default bench width» in the toppling, and do not use the
+  toppling curve of the bench design with steep faces without repeating each angle
+  with the default bench width.
+- **Wedges with a basal joint.** The search can miss the largest wedge (an infinite
+  factor of safety instead of 0.879 in a published example), and only the largest
+  one is given, which may not be the worst. Do not accept as stable a wedge with a
+  basal joint. Version 0.1.0 has the same defect.
+- **The report of a pattern with «Use intelligent support optimization».** It prints
+  the spacing that was typed next to the factor of safety of the spacing found. Type
+  the spacing found, turn the optimization off and compute again before making the
+  report. Version 0.1.0 has the same defect.
+- **A decimal comma.** Typing «12,5» leaves 125: the comma does not go in and the 5
+  does. Type 12.5.
+- **«Required Support Pressure»** is not the pressure to put on the face: asking for
+  1.5, it can leave the block at 1.24. Put the pressure in the model and compute.
+- **Pure flexural toppling**, of columns without joints at their base, is not
+  modelled: 1.068 with block-flexure where 0.76 is published.
+
+**With care:** toppling held by bolts, whose high factor may hide a small margin
+(1.85 goes down to 0.50 with an earthquake of 0.02 g); bolts that add nothing
+without a warning; the defaults of the bolts (active, cosine efficiency), which ask
+for 2 to 4 times more bolts than a passive calculation; the minimum bench width of
+the planar failure, 0.3 to 1.6 m short between 40° and 75°; BS 8006, a standard for
+reinforced soil whose factors fm and fn are taken as 1; and shotcrete, checked only
+in direct shear. The program checks a support, it does not size it.
+
 ## Corrections that change results
 
 - **A bolt that gets shorter no longer pushes the block** (review R02-02). With
@@ -32,6 +78,43 @@ Not released yet: these notes grow with each change until the release.
   the lowest factor of safety). Without a crack, with an
   automatic bench width or with a basal joint nothing changes. A saved project
   keeps its results until it is computed again.
+- **In the toppling, a bolt acts on the first block it enters** (reviews R02-01
+  and R02-03). A spot bolt, and each row of a pattern, acted on the block under
+  its head, although it may enter another one first. Near the edge of two blocks
+  the factor of safety came out too high, on the unsafe side (0.888 instead of
+  0.742 with a spot bolt and 1.248 instead of 1.069 with a pattern of 3 × 2.5 m).
+  The 2D section and the 3D view draw the force on that block, and a spot bolt
+  that enters no block is left out and said.
+- **The toppling gives the first failure of the toe** (review R02-03). Without
+  cohesion, the search of the factor of safety could step over a narrow range in
+  which the toe already fails and give a higher one, on the unsafe side, also
+  without bolts (0.791 instead of 0.732 in a published example with water).
+- **With a given bench width, the last block of the toppling is formed** (review
+  R02-05). The block under the bench could be left out. The volume and the weight
+  come out larger (6209 m³ instead of 5496 m³ in an example), usually with the
+  same factor of safety; in one joint of a published example it goes down from
+  5.77 to 5.09.
+- **The automatic slope length is 25 units of length of the project** (review
+  R02-04): 25 ft in imperial units, where it was 25 m. In an imperial project
+  with the automatic length, the volumes, weights and areas of the planar failure
+  and the toppling were 3.28 times larger; with loads or bolts, the factor of
+  safety may change too. An imperial project of 0.1.0 says so when it opens.
+  Metric projects do not change.
+- **The failure modes of the toppling blocks at the limit state** (review
+  R02-06). Blocks at their own limit could be counted as sliding or toppling
+  because of the rounding of the search. The volumes by failure mode change; the
+  factor of safety does not.
+- **The statistics of the factor of safety are capped at 100** (review R02-09).
+  The mean, the deviation, the maximum and the reliability indices of the wedge
+  and the planar failure count as 100 the larger and the infinite factors, as the
+  program of reference does: a single wedge of almost no volume moved the mean.
+  The probabilistic summary and the report say the cap and how many factors take
+  it, and the dialogs of the histogram and of the cumulative plot come with it
+  ticked. It can be removed or changed (`cap` and `uncapped` in the API and the
+  MCP server). The tables, the minimum factor and the probabilities do not change.
+- **The wedges of almost no volume are computed** (review R02-09), since
+  OGR-CoreBlock v0.1.23: until now they were lost. A published example gives its
+  2300 wedges, three more than before.
 
 ## New
 
@@ -135,6 +218,35 @@ Not released yet: these notes grow with each change until the release.
   program, of OGR-CoreBlock and of OGR-GUI, the licence, the author and
   the site of the suite, as in the other programs of the suite.
   The site opens in the browser only when you click its link.
+- **The force diagram of the bolts** (review R02-11). *Results > Show Force
+  Diagrams* draws on each bolt of the block in view the tensile force available
+  along it, each stretch in the colour of its failure mode, in the 3D view and in
+  the 2D section, in the three failures. Off by default. The bolts now take the
+  colour of their property and are drawn thicker along the bonded length.
+- **The support of each block** (review R02-12). The details of the wedge or the
+  planar block in view, and the report, give the bolts that act on it, one by one,
+  with their failure mode, capacity, efficiency and force, and the traces, the
+  force and the weight of the shotcrete. *Results > Export Block Bolts…* writes
+  them to CSV or Excel (`block_bolts` and `block_bolts_export` in the API and the
+  MCP server).
+- **The loads and the support as variables** (review R02-13). The sensitivity
+  analysis also takes the pressure on each face, the point loads, the thickness
+  and the strength of the shotcrete, and the length and the spacings of each bolt
+  pattern. In a probabilistic analysis, the pressures and the seismic coefficients
+  can have a distribution.
+- **The water forces of each toppling block** (review R02-07): on the base, the
+  rear face, the front face and the top, in the table of blocks, the report and
+  the exports. The heading of the normal force says that it is the effective one.
+- **Warnings about bolts that do not hold, or hold too much** (reviews R02-08,
+  R02-15 and R02-16): the spot bolts that go through no wedge or planar block;
+  those that end before the rock under the toppling blocks; and the joints whose
+  internal bolts act as a force couple, whose factor of safety may be too high.
+- **«Bolts with their tensile capacity alone»** (review R02-15), in the toppling
+  settings and off by default, to compare with programs that do so. It leaves out
+  the pullout, the plate and the anchor, so the factor of safety may be too high:
+  do not use it to design.
+- **The optimization of a bolt pattern takes a fifth of the time** (review
+  R02-14) with thousands of wedges. No number changes.
 
 ## Small improvements
 
@@ -216,6 +328,54 @@ Not released yet: these notes grow with each change until the release.
 
 ## Español
 
+### En qué es fiable y en qué falla
+
+Esta versión se ha revisado contra el programa de referencia, casos publicados y un
+cálculo independiente del sostenimiento (Revisión 03, 2026-12-25). Lo que encontró
+la revisión **no está corregido en la 0.1.1** y lo estará en versiones posteriores.
+La lista completa está en el
+[README](https://github.com/samuelsl27/OGR-SupraBlock/blob/main/README.es.md#dónde-es-fiable-y-dónde-todavía-no).
+
+**Fiable:** cuñas de dos juntas y bloques planos, en seco o con agua, cargas, sismo y
+grieta de tracción (164 de 164 factores de seguridad publicados, a menos del 0,06 %);
+vuelco de bloques con la anchura de berma automática; el factor de seguridad con
+bulones, mallas, gunita y presión (2129 casos sin ninguna diferencia); los
+coeficientes parciales del Eurocódigo 7; y los análisis probabilístico y de
+sensibilidad.
+
+**Falla, y puede llevar a un diseño inseguro, en estos casos:**
+
+- **Vuelco con una anchura de berma dada y una cara empinada.** Este defecto es nuevo
+  en la 0.1.1. Faltan columnas y el factor de seguridad sale demasiado alto, a menudo
+  más del doble (1,223 en vez de 0,605 con la cara a 85° y una berma de 8 m). Se ha
+  visto desde 68°; el ángulo depende de la berma, la separación y las juntas. Marca
+  siempre «Anchura de berma automática» en el vuelco, y no uses la curva del vuelco
+  del diseño de banco en caras empinadas sin repetir cada ángulo con la berma
+  automática.
+- **Cuñas con junta basal.** La búsqueda puede saltarse la cuña mayor (factor de
+  seguridad infinito en vez de 0,879 en un ejemplo publicado), y solo se da la mayor,
+  que puede no ser la peor. No des por estable una cuña con junta basal. La 0.1.0
+  tiene el mismo defecto.
+- **El informe de una malla con «Optimizar el espaciado».** Escribe la separación
+  tecleada junto al factor de seguridad de la hallada. Teclea la separación hallada,
+  quita la optimización y vuelve a calcular antes de hacer el informe. La 0.1.0 tiene
+  el mismo defecto.
+- **La coma decimal.** Al teclear «12,5» queda 125: la coma no entra y el 5 sí.
+  Teclea 12.5.
+- **«Presión de sostenimiento necesaria»** no es la presión que hay que poner en la
+  cara: pidiendo 1,5, puede dejar el bloque en 1,24. Pon la presión en el modelo y
+  calcula.
+- **El vuelco por flexión pura**, de columnas sin juntas en la base, no está
+  modelado: 1,068 con el de bloques con flexión donde lo publicado es 0,76.
+
+**Con cuidado:** el vuelco sostenido con bulones, cuyo factor alto puede esconder poco
+margen (1,85 baja a 0,50 con un sismo de 0,02 g); los bulones que no aportan nada sin
+que se avise; los valores de fábrica de los bulones (activo, eficiencia coseno), que
+piden de 2 a 4 veces más bulones que un cálculo pasivo; la anchura mínima de berma de
+la rotura plana, de 0,3 a 1,6 m corta entre 40 y 75°; BS 8006, una norma de suelos
+reforzados cuyos factores fm y fn se toman como 1; y la gunita, que solo se comprueba
+a corte directo. El programa comprueba un sostenimiento, no lo dimensiona.
+
 ### Correcciones que cambian resultados
 
 - **Un bulón que se acorta ya no empuja el bloque** (revisión R02-02). Con la
@@ -243,6 +403,42 @@ Not released yet: these notes grow with each change until the release.
   más bajo). Sin grieta, con la berma
   automática o con junta basal no cambia nada. Un proyecto guardado conserva sus
   resultados hasta que se vuelve a calcular.
+- **En el vuelco, un bulón actúa sobre el primer bloque que atraviesa**
+  (revisiones R02-01 y R02-03). Un bulón suelto, y cada fila de una malla,
+  actuaban sobre el bloque que hay bajo su cabeza, aunque entraran antes en otro.
+  Cerca del borde de dos bloques el factor de seguridad salía demasiado alto, del
+  lado inseguro (0,888 en vez de 0,742 con un bulón suelto y 1,248 en vez de 1,069
+  con una malla de 3 × 2,5 m). La sección 2D y la vista 3D dibujan la fuerza en
+  ese bloque, y un bulón suelto que no entra en ninguno se deja fuera y se dice.
+- **El vuelco da la primera rotura del pie** (revisión R02-03). Sin cohesión, la
+  búsqueda del factor de seguridad podía saltarse un intervalo estrecho en el que
+  el pie ya falla y dar uno más alto, del lado inseguro, también sin bulones
+  (0,791 en vez de 0,732 en un ejemplo publicado con agua).
+- **Con una anchura de berma dada, se forma el último bloque del vuelco**
+  (revisión R02-05). El bloque que queda bajo la berma podía faltar. El volumen y
+  el peso salen mayores (6209 m³ en vez de 5496 m³ en un ejemplo), casi siempre
+  con el mismo factor de seguridad; en una junta de un ejemplo publicado baja de
+  5,77 a 5,09.
+- **La longitud automática del talud son 25 unidades de longitud del proyecto**
+  (revisión R02-04): 25 pies en unidades imperiales, donde eran 25 m. En un
+  proyecto imperial con la longitud automática, los volúmenes, pesos y áreas de la
+  rotura plana y del vuelco eran 3,28 veces mayores; con cargas o bulones puede
+  cambiar también el factor de seguridad. Un proyecto imperial de la 0.1.0 lo dice
+  al abrirse. Los proyectos métricos no cambian.
+- **Los modos de rotura de los bloques de vuelco en el estado límite** (revisión
+  R02-06). Los bloques en su propio límite podían contarse como deslizamiento o
+  vuelco por el redondeo de la búsqueda. Cambian los volúmenes por modo; el factor
+  de seguridad, no.
+- **Tope de 100 en las estadísticas del FS** (revisión R02-09). La media, la
+  desviación, el máximo y los índices de fiabilidad de la cuña y la plana cuentan
+  como 100 los factores mayores y los infinitos, como el programa de referencia:
+  una sola cuña casi sin volumen movía la media. El resumen probabilístico y el
+  informe dicen el tope y cuántos lo toman, y los diálogos del histograma y de la
+  acumulada lo traen marcado. Se puede quitar o cambiar (`cap` y `uncapped` en la
+  API y el servidor MCP). Las tablas, el FS mínimo y las probabilidades no cambian.
+- **Se calculan las cuñas casi sin volumen** (revisión R02-09), desde
+  OGR-CoreBlock v0.1.23: hasta ahora se perdían. Un ejemplo publicado da sus 2300
+  cuñas, tres más que antes.
 
 ### Nuevo
 
@@ -350,6 +546,37 @@ Not released yet: these notes grow with each change until the release.
   del programa, de OGR-CoreBlock y de OGR-GUI, la licencia, el autor y el
   sitio de la suite, como en los demás programas de la suite. El
   sitio se abre en el navegador solo al pulsar su enlace.
+- **El diagrama de fuerza de los bulones** (revisión R02-11). *Resultados >
+  Mostrar diagramas de fuerza* dibuja sobre cada bulón del bloque en vista la
+  fuerza de tracción disponible a lo largo de él, cada tramo con el color de su
+  modo de fallo, en la vista 3D y en la sección 2D, en las tres roturas. Apagado
+  por defecto. Los bulones toman ahora el color de su propiedad y se dibujan más
+  gruesos en la longitud adherida.
+- **El sostenimiento de cada bloque** (revisión R02-12). Los detalles de la cuña o
+  del bloque plano en vista, y el informe, dan los bulones que actúan sobre él, uno
+  a uno, con su modo de fallo, capacidad, eficiencia y fuerza, y las trazas, la
+  fuerza y el peso de la gunita. *Resultados > Exportar bulones del bloque…* los
+  escribe en CSV o Excel (`block_bolts` y `block_bolts_export` en la API y el
+  servidor MCP).
+- **Las cargas y el sostenimiento como variables** (revisión R02-13). El análisis
+  de sensibilidad admite también la presión en cada cara, las cargas puntuales, el
+  espesor y la resistencia de la gunita, y la longitud y los espaciados de cada
+  malla. En un análisis probabilístico, las presiones y los coeficientes sísmicos
+  pueden tener una distribución.
+- **Las fuerzas del agua de cada bloque de vuelco** (revisión R02-07): en la base,
+  la cara trasera, la delantera y el techo, en la tabla de bloques, el informe y
+  las exportaciones. La cabecera de la fuerza normal dice que es la efectiva.
+- **Avisos de los bulones que no sostienen, o que sostienen de más** (revisiones
+  R02-08, R02-15 y R02-16): los bulones sueltos que no atraviesan ninguna cuña ni
+  bloque plano; los que acaban antes de la roca bajo los bloques de vuelco; y las
+  juntas cuyos bulones internos actúan como par, cuyo factor de seguridad puede
+  ser demasiado alto.
+- **«Bulones solo con su capacidad a tracción»** (revisión R02-15), en los ajustes
+  del vuelco y apagada por defecto, para comparar con programas que lo hacen así.
+  Deja fuera el arrancamiento, la placa y el anclaje, así que el factor de
+  seguridad puede ser demasiado alto: no la uses para diseñar.
+- **La optimización de una malla tarda la quinta parte** (revisión R02-14) con
+  miles de cuñas. No cambia ningún número.
 
 ### Mejoras pequeñas
 
@@ -424,16 +651,6 @@ Not released yet: these notes grow with each change until the release.
 - Al girar las vistas 3D con el ratón, el talud sigue al cursor también en
   vertical: arrastrar hacia abajo lo enseña más desde arriba, y hacia arriba, más
   desde abajo. Iba al revés.
-- **Tope de 100 en las estadísticas del FS** (revisión R02-09). La media, la
-  desviación, el máximo y los índices de fiabilidad de la cuña y la plana cuentan
-  como 100 los factores mayores y los infinitos, como el programa de referencia:
-  una sola cuña casi sin volumen movía la media. El resumen probabilístico y el
-  informe dicen el tope y cuántos lo toman, y los diálogos del histograma y de la
-  acumulada lo traen marcado. Se puede quitar o cambiar (`cap` y `uncapped` en la
-  API y el servidor MCP). Las tablas, el FS mínimo y las probabilidades no cambian.
-- Las cuñas casi sin volumen que antes se perdían se calculan desde
-  OGR-CoreBlock v0.1.23, con el FS de la referencia; un test lo fija (revisión
-  R02-09).
 
 ### Por dentro
 
