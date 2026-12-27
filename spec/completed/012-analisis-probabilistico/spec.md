@@ -22,6 +22,8 @@
 > **Cambiada por R02-25 (2026-12-24)**: la grieta de tracción sortea su plano con Fisher (1953), como las juntas
 > (`slope.tension_crack.orientation`); las distribuciones del buzamiento y de la dirección se guardan sin usarlas. La
 > huella del probabilístico la toma solo si se usa (formato 29).
+> **Cambiada por R03-35 (2026-12-27)**: la huella del probabilístico toma la separación tecleada de la malla con la
+> optimización marcada, que es la que usan las muestras (decisión 10): cambiarla deja los resultados sin actualizar.
 
 ## Dependencias
 

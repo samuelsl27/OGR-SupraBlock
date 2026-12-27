@@ -17,10 +17,11 @@ The bonded length of a bolt bonded along its whole length is infinite: the file 
 ``bonded_percent`` is the bonded length as a percentage of that of each bolt, or ``null`` when it is the one in m of the
 parameters (R02-17; format version 28); the fingerprint takes it only when given, so older results stay up to date.
 The fingerprint of the model leaves out what no result uses: names and colours, the shotcrete not applied, the
-spacing of an optimized pattern (the optimization finds it) and the optimization of one that is not, and the
-distributions of the bolt properties (review R01-31: the fingerprint of the probabilistic analysis takes them). The
-section appeared in format version 9: a file of an earlier version takes the defaults, without support
-(``fileformat``); the statistics of the properties, in version 21.
+spacing of the only pattern when it is optimized (the optimization finds it; with several there is no search and the
+one typed counts, R03-35) and the optimization of one that is not, and the distributions of the bolt properties (review
+R01-31: the fingerprint of the probabilistic analysis takes them, and the spacing typed of the only pattern when it is
+optimized, which that analysis uses: R03-35). The section appeared in format version 9: a file of an earlier version
+takes the defaults, without support (``fileformat``); the statistics of the properties, in version 21.
 """
 
 from __future__ import annotations
@@ -171,7 +172,8 @@ class SupportSection:
                 del prop["bonded_percent"]
         for pattern in data["patterns"]:
             if pattern["optimize"]:
-                del pattern["horizontal_spacing"], pattern["vertical_spacing"]
+                if value.optimized() is not None:  # R03-35: with several there is no search, and the one typed is used
+                    del pattern["horizontal_spacing"], pattern["vertical_spacing"]
             else:
                 for name in ("layout", "interval", "ratio"):
                     del pattern[name]

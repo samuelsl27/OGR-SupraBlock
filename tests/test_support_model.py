@@ -185,8 +185,9 @@ def test_a_wrong_field_of_the_support_is_refused_by_its_path():
 
 
 def test_the_fingerprint_leaves_out_what_no_result_uses():
-    """Names and colours, the shotcrete not applied, the spacing of an optimized pattern and the optimization of one
-    that is not are not in the fingerprint of the model; what is used is."""
+    """Names and colours, the shotcrete not applied, the spacing of the only pattern when it is optimized and the
+    optimization of one that is not are not in the fingerprint of the model; what is used is: also the spacing typed of
+    an optimized pattern among several, with which there is no search (R03-35)."""
 
     project = default_project("metric_kpa")
     base = model_fingerprint(project.with_section("support", SOME))
@@ -199,7 +200,10 @@ def test_the_fingerprint_leaves_out_what_no_result_uses():
                                SOME.bolt_properties[1:]))
     plain, optimized = SOME.patterns
     assert not changed(replace(SOME, patterns=(replace(plain, ratio=3.0, interval=1.0), optimized)))
-    assert not changed(replace(SOME, patterns=(plain, replace(optimized, horizontal_spacing=9.0))))
+    assert changed(replace(SOME, patterns=(plain, replace(optimized, horizontal_spacing=9.0))))
+    alone = [model_fingerprint(project.with_section("support", replace(SOME, patterns=(
+        replace(optimized, horizontal_spacing=spacing),)))) for spacing in (2.0, 9.0)]
+    assert alone[0] == alone[1]
     off = replace(SOME, shotcrete=replace(SOME.shotcrete, apply=False))
     assert model_fingerprint(project.with_section("support", replace(off, shotcrete=replace(off.shotcrete,
                                                                                             thickness=0.5)))) == \

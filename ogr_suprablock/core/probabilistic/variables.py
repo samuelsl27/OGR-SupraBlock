@@ -612,6 +612,9 @@ def fingerprint_data(project) -> dict | None:
     bolts = {p.key: written(p.distributions) for p in project.section("support").bolt_properties if p.distributions}
     if bolts:  # review R01-31: without any, the fingerprint of format 20
         found["bolts"] = bolts
+    pattern = project.section("support").optimized()
+    if pattern is not None:  # R03-35: the samples do no search and use the spacing typed (``sample_project``)
+        found["typed_spacing"] = [float(pattern.horizontal_spacing), float(pattern.vertical_spacing)]
     return found
 
 
