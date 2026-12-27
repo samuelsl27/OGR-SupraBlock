@@ -26,6 +26,9 @@
 > tecleada no es la del cálculo, y solo la ventana decía cuál era. Ahora `support_get` da la separación aplicada en el
 > cálculo y el resultado de la búsqueda (RF-25, RF-26, decisión 13). El informe es de la 016 (RF-24 a RF-27) y los lotes y la guía del
 > MCP, de la 017. Ni la búsqueda ni el fichero cambian.
+> **Cambiada por R03-35 (aprobada por la propietaria el 2026-12-27)**: cambiar la separación tecleada de una malla con la
+> optimización marcada deja los resultados sin actualizar cuando el cálculo la usa: con varias mallas o en probabilístico,
+> donde no hay búsqueda (RF-27, decisión 14). Antes seguían como actuales con el FS de la separación anterior.
 
 ## Dependencias
 
@@ -225,6 +228,10 @@ Resultados, normas, historial y API:
   se encontró, el bloque que lo impide (`optimization`).
 - **RF-26** (no deseado; R03-04): SI ningún resultado es del modelo actual, ENTONCES EL SISTEMA no dará una separación
   aplicada ni hallada: dirá que falta calcular.
+- **RF-27** (evento; R03-35): CUANDO cambie la separación tecleada de una malla y el cálculo la use tal como está escrita
+  (sin la optimización marcada, con varias mallas o en un análisis probabilístico), EL SISTEMA dará los resultados por no
+  actualizados, también los guardados en un fichero; MIENTRAS la búsqueda se haga (una malla con la optimización marcada,
+  determinista), esa separación no cuenta.
 
 ## Requisitos no funcionales
 
@@ -377,6 +384,13 @@ evidencia, que esta spec fija. Prototipos en el borrador de la sesión (no versi
     marcada no interviene en el cálculo. Caso medido: tecleada 2 × 2 m y hallada 0,5 × 0,333 m, con FS plana 1,816;
     con 2 × 2 m el FS es 0,854. Donde la casilla está marcada y no hay búsqueda (varias mallas, RF-18, o
     probabilístico, spec 012), la aplicada es la tecleada, y así sale también del resultado.
+14. **La separación tecleada entra en la huella cuando el cálculo la usa (RF-27; R03-35).** La huella la dejaba fuera
+    siempre que la optimización estuviera marcada. Con varias mallas la lleva la sección `support`; en probabilístico,
+    los datos del probabilístico (`typed_spacing`), porque la sección no sabe qué análisis se hace. Las demás huellas no
+    cambian: los resultados guardados de otros modelos siguen actuales, y los de estos dos casos se recalculan al
+    abrirlos. Caso medido, de 0,5 × 0,5 a 5 × 5 m (cuña, plana y vuelco): con dos mallas seguían 4,739, 2,145 y 25
+    donde son 1,128, 0,824 y 0,802; en probabilístico con 20 muestras, 2,930, 1,484 y 4,488 donde son 1,107, 0,816 y
+    0,772. El fichero no cambia.
 
 ## Recibido de la spec 005 (2026-12-08)
 
