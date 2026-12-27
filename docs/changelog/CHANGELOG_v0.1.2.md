@@ -30,6 +30,17 @@ These notes are open: the version is not published yet.
   of failure can go up a lot with a basal joint: from 0.32 to 0.81 with the joints
   of a new project, varying the angle of the slope face and the friction.
 
+- **Changing the spacing of a bolt pattern always asks for a new calculation**
+  (review R03-35). With «Use intelligent support optimization» ticked, the program
+  took the spacing typed as unused. But a probabilistic analysis, or a model with
+  several patterns, does no search and uses it: after changing it, the results of the
+  old spacing were still shown as up to date, and «Compute» did not redo them. In an
+  example, from 0.5 to 5 m, a probabilistic analysis kept a least factor of safety of
+  1.484 in the planar failure, where 0.816 is right. Now the results go out of date
+  and are computed again, also when a project saved in one of these two cases is
+  opened. **Check the results and reports made in these two cases with earlier
+  versions.**
+
 **Projects with a basal joint of earlier versions** say when they open that every
 wedge is now given and that the factor of safety may be lower. The project file does
 not change. Wedges of two joints, planar blocks and toppling do not change.
@@ -81,6 +92,17 @@ Estas notas están abiertas: la versión aún no está publicada.
   seguridad. Lo dicen el resumen, el informe y las gráficas. La probabilidad de
   rotura puede subir mucho con junta basal: de 0,32 a 0,81 con las juntas de un
   proyecto nuevo, variando el ángulo de la cara del talud y el rozamiento.
+
+- **Cambiar la separación de una malla de bulones pide siempre calcular de nuevo**
+  (revisión R03-35). Con «Optimizar el espaciado» marcada, el programa daba la
+  separación tecleada por no usada. Pero un análisis probabilístico, o un modelo con
+  varias mallas, no hace la búsqueda y la usa: al cambiarla, los resultados de la
+  separación anterior seguían como actuales, y «Calcular» no los rehacía. En un
+  ejemplo, de 0,5 a 5 m, un probabilístico conservaba un factor de seguridad mínimo
+  de 1,484 en la rotura plana, donde lo correcto es 0,816. Ahora los resultados
+  quedan sin actualizar y se recalculan, también al abrir un proyecto guardado en uno
+  de estos dos casos. **Conviene revisar los resultados y los informes hechos en
+  estos dos casos con versiones anteriores.**
 
 **Los proyectos con junta basal de versiones anteriores** dicen al abrirse que ahora se
 dan todas las cuñas y que el factor de seguridad puede ser menor. El fichero de
