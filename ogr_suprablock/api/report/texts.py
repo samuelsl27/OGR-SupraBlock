@@ -176,6 +176,8 @@ SUPPORT_LABELS: dict[str, str] = {
     "horizontal": "Along the crest from its mid-point", "vertical": "From the crest along the face",
     "thickness": "Thickness", "strength": "Shear strength", "unit_weight": "Unit weight",
     "passive_bolt": "Passive", "efficiency_off": "Not applied",
+    # R03-04, RF-2: the data of the search of the spacing
+    "search": "Search of the spacing", "interval": "Horizontal spacing interval", "ratio": "Horizontal/vertical ratio",
 }
 BOLT_PARAMETER_NAMES: dict[str, str] = {
     "tensile_capacity": "Tensile capacity", "plate_capacity": "Plate capacity", "anchor_capacity": "Anchor capacity",

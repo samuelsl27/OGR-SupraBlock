@@ -62,7 +62,9 @@ CHANGED = {"chart_cumulative": (("bins",), True), "chart_scatter": ((), True),
            "results_export": ((), True),
            # R02-25: the pictures, the colour and the font of the report; the chart in the workbook
            "report_options_get": ((), True), "report_options_set": (("fields",), True), "chart_export": ((), True),
-           "sensitivity_export": ((), True)}
+           "sensitivity_export": ((), True),
+           # R03-04: the summary gives the spacing of the bolt patterns applied in the calculation
+           "batch_run": ((), True)}
 
 
 def _without_added(name: str, tool: dict) -> dict:

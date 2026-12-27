@@ -34,6 +34,24 @@ These notes are open: the version is not published yet.
 wedge is now given and that the factor of safety may be lower. The project file does
 not change. Wedges of two joints, planar blocks and toppling do not change.
 
+## Corrections to the report
+
+- **The report of an optimized bolt pattern gives the spacing it was computed with**
+  (review R03-04). With «Use intelligent support optimization» ticked, it printed
+  the spacing typed beside the factor of safety of the one found: «2.00 m» with
+  1.816, when a pattern of 2 × 2 m gives 0.854. Now it prints the one found, 0.50 ×
+  0.3333 m, and apart, under «Search of the spacing», the interval, the ratio, the
+  design factor of safety and whether a spacing that reaches it was found. If none
+  does, it says so beside each factor of safety, with the block that prevents it. If
+  the model has changed since the calculation, it gives no spacing. Factors of
+  safety do not change. **Check the reports of optimized patterns made with earlier
+  versions**: open the project, compute and make them again.
+- The spacing applied is also in `support_get` (`applied_spacings` and
+  `optimization`), in a new column of the summary of the batch, «Bolt Pattern
+  Spacing», and in the guide of the MCP server. The new column goes before «Results
+  File»: a script that reads the summary by the position of its columns has to be
+  changed.
+
 ---
 
 ## Español
@@ -68,3 +86,21 @@ Estas notas están abiertas: la versión aún no está publicada.
 dan todas las cuñas y que el factor de seguridad puede ser menor. El fichero de
 proyecto no cambia. Las cuñas de dos juntas, los bloques planos y el vuelco no
 cambian.
+
+### Correcciones del informe
+
+- **El informe de una malla optimizada da la separación con la que se calculó**
+  (revisión R03-04). Con «Optimizar el espaciado» marcada, escribía la separación
+  tecleada junto al factor de seguridad de la hallada: «2,00 m» con 1,816, cuando una
+  malla de 2 × 2 m da 0,854. Ahora escribe la hallada, 0,50 × 0,3333 m, y aparte, en
+  «Búsqueda del espaciado», el intervalo, la relación, el factor de seguridad de
+  diseño y si se encontró una que lo alcance. Si ninguna lo alcanza, lo dice junto a
+  cada factor de seguridad, con el bloque que lo impide. Si el modelo ha cambiado
+  desde el cálculo, no da ninguna separación. Los factores de seguridad no cambian.
+  **Conviene revisar los informes de mallas optimizadas hechos con versiones
+  anteriores**: abrir el proyecto, calcular y volver a hacerlos.
+- La separación aplicada está también en `support_get` (`applied_spacings` y
+  `optimization`), en una columna nueva del resumen de los lotes, «Espaciado de la
+  malla», y en la guía del servidor MCP. La columna nueva va antes de «Fichero de
+  resultados»: un programa propio que lea el resumen por la posición de sus columnas
+  hay que cambiarlo.

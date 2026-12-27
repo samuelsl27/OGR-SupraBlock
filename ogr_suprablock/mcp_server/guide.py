@@ -37,6 +37,8 @@ Rules that change the number:
   (mid_height, toe, crack_base), follows each wedge and planar block and leaves the toppling dry.
   A joint property's water acts only with its «apply».
 - The seismic load is a fraction of g (seismic_load_set horizontal=0.1: horizontal, towards the slope).
+- A bolt pattern with optimize=true is computed with the spacing the search finds, not with the one written in
+  it: report support_get «applied_spacings», and read its «optimization» (found or not).
 - The required support pressure brings the block to the design factor of safety (settings_set design_fs).
 - Every edit is computed at once by this server (compute=false to leave it; compute to compute).
 - compute, sensitivity_run, critical_crack and batch_run may answer a job: poll job_get, stop with
@@ -82,7 +84,11 @@ quantity, units|project_id, to='units'|'internal')` converts when you need it.
   strength.
 * Water (`phreatic_surface_set`, `water_pressure`), loads (`pressure_loads_set`, `seismic_load_set`, `point_loads_set`,
   `force_application_set`), support (`bolt_properties_set`, `bolt_patterns_set` with its optimization,
-  `spot_bolts_set`, `shotcrete_set`). A bolt property in use takes distributions of the parameters of its type
+  `spot_bolts_set`, `shotcrete_set`). With `optimize` on, a pattern is computed with the spacing the search finds: its
+  `horizontal_spacing` and `vertical_spacing` in `support_get` stay as they were written and are not used. The spacing
+  applied is in `applied_spacings` of `support_get` (null until there is a result of the model), one per pattern, and in
+  the summary of `batch_run`; `optimization` says whether it meets the design factor of safety (`found`) and, if none
+  does, the block that prevents it (`governing`). A bolt property in use takes distributions of the parameters of its type
   (`statistics.distributions`: `tensile_capacity`, `plate_capacity`, `anchor_capacity`, `bond_strength`,
   `bonded_length`, `shear_capacity`), which reach all its bolts; they are also variables of `sensitivity_run`
   (`bolt.<key>.<parameter>`). The bonded length of a grouted dowel is in m, or with `bonded_percent` (over 0, up to
@@ -117,7 +123,8 @@ agent started: a calculation the user started in the window goes on.
 ## Batch
 `batch_run(paths, output_folder, kind='xlsx'|'csv')`: every .ogrsb of the paths (files or folders) computed apart; a
 file of results per project in the folder of output (a sheet or section per active failure, a row per block, every
-column with its unit, «N/A» where a value does not exist) and a summary with a row per project. No project changes.
+column with its unit, «N/A» where a value does not exist) and a summary with a row per project, with the spacing of its
+bolt patterns applied in the calculation. No project changes.
 For a parametric study (a table of dips, say), edit a project with the operations above and read results_table after
 each change, or save each case and batch them.
 

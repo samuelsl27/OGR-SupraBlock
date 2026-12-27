@@ -14,6 +14,7 @@ from ogr_coreblock.strength import MODELS, WAVINESS
 from ogr_coreblock.support import BOLT_PARAMETERS, BOLT_TYPES
 
 from ogr_suprablock.api import units as unit_systems
+from ogr_suprablock.api.ops.support import applied_spacings, search_of, search_text, written_spacing
 from ogr_suprablock.api.report import html
 from ogr_suprablock.api.report.context import Context
 from ogr_suprablock.api.report.texts import (
@@ -34,6 +35,7 @@ from ogr_suprablock.api.report.texts import (
     WATER_LABELS,
 )
 from ogr_suprablock.core.project.sections import SECTIONS
+from ogr_suprablock.core.support.model import SQUARE
 
 #: the quantity of the unit of a parameter of a strength model (OGR-CoreBlock 005 gives its unit in kPa or degrees)
 _UNIT_QUANTITY = {"kPa": "stress", "°": "angle", "": "dimensionless"}
@@ -586,17 +588,39 @@ def bolt_patterns(ctx: Context) -> str | None:
         return None
     t = ctx.t
     names = {p["key"]: p["name"] for p in support["bolt_properties"]}
+    applied = applied_spacings(ctx.document)
     body = []
     for number, pattern in enumerate(support["patterns"], start=1):
         body.append(html.heading(2, t(SUPPORT_LABELS["pattern"]).format(number=number)))
         rows = _bolt_rows(ctx, pattern, names)
+        spacings = ("horizontal_spacing", "vertical_spacing")
+        if not pattern["optimize"]:
+            rows += [(t(SUPPORT_LABELS[k]), ctx.number(pattern[k], "length")) for k in spacings]
+        else:  # R03-04, RF-1, RF-4: the spacing of the calculation, never the one typed
+            rows += [(t(SUPPORT_LABELS[k]), "—" if applied is None else
+                      written_spacing(ctx.project, applied[number - 1][k])) for k in spacings]
         rows += [(t(SUPPORT_LABELS[k]), ctx.number(pattern[k], "length"))
-                 for k in ("horizontal_spacing", "vertical_spacing", "horizontal_offset", "vertical_offset")]
+                 for k in ("horizontal_offset", "vertical_offset")]
         rows.append((t(SUPPORT_LABELS["optimize"]), ctx.yes(pattern["optimize"])))
-        if pattern["optimize"]:
-            rows.append((t(SUPPORT_LABELS["layout"]), ctx.choice(pattern["layout"])))
         body.append(html.pairs(rows))
+        if pattern["optimize"]:
+            body.append(_spacing_search(ctx, pattern))
     return "".join(body)
+
+
+def _spacing_search(ctx: Context, pattern: dict) -> str:
+    """R03-04, RF-2 to RF-4: the data of the search of the spacing, apart from the spacing applied, and what it gave."""
+
+    t = ctx.t
+    found = search_of(ctx.document)
+    ratio = 1.0 if pattern["layout"] == SQUARE else pattern["ratio"]
+    rows = [(t(SUPPORT_LABELS["layout"]), ctx.choice(pattern["layout"])),
+            (t(SUPPORT_LABELS["interval"]), written_spacing(ctx.project, pattern["interval"])),
+            (t(SUPPORT_LABELS["ratio"]), f"{ratio:.10g}"),
+            (t(SETTINGS_LABELS["design_fs"]), ctx.number(found["design_fs"], "safety_factor"))]
+    return (html.heading(3, t(SUPPORT_LABELS["search"])) + html.pairs(rows)
+            + html.paragraph(search_text(ctx.document, t),
+                             "warning" if found["state"] in ("not_found", "not_computed") else "note"))
 
 
 def spot_bolts(ctx: Context) -> str | None:

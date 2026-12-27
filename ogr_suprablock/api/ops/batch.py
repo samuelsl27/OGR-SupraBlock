@@ -26,6 +26,7 @@ from typing import Callable, Sequence
 from ogr_suprablock.api.ops.compute import compute as compute_op
 from ogr_suprablock.api.ops.project import project_close, project_open
 from ogr_suprablock.api.ops.results import NAMES, TITLES, current_data, results_table
+from ogr_suprablock.api.ops.support import applied_spacings, search_of, search_text, written_spacings
 from ogr_suprablock.api.workspace import ApiError, Workspace
 from ogr_suprablock.core.messages import ProjectError, Said, say
 from ogr_suprablock.core.project.compute import CalculationCancelled, Cancelled, Progress, active_analyses
@@ -39,7 +40,8 @@ KINDS = ("xlsx", "csv")
 STATES = {"computed": "Computed", "failed": "Calculation failed", "not_opened": "Not opened",
           "not_written": "Not written", "not_computed": "Not computed", "duplicate": "Duplicate"}
 #: decision 20: the columns of the summary (texts of the interface); «{failure}» is the name of each failure
-COLUMNS = ("Project", "Project File", "State", "Analysis", "Results File", "Warnings")
+#: (R03-04: the spacing of the patterns the project was computed with goes before the file of its results)
+COLUMNS = ("Project", "Project File", "State", "Analysis", "Bolt Pattern Spacing", "Results File", "Warnings")
 FAILURE_COLUMNS = ("{failure}: Minimum Factor of Safety", "{failure}: Critical Block",
                    "{failure}: Probability of Failure")
 #: the kinds of analysis (texts of the interface)
@@ -181,6 +183,11 @@ def _results(own: Workspace, project_id: str, entry: dict, translate: Translate)
             entry["warnings"].append(f"{name}: {reason}")
         entry["failures"][analysis] = found
         sheets.append((name, translate(TITLES[analysis]), header, rows))
+    entry["applied_spacings"] = applied_spacings(document)  # R03-04, RF-5
+    entry["spacing_text"] = "; ".join(written_spacings(project, s) for s in entry["applied_spacings"] or ())
+    search = search_of(document)
+    if search is not None and search["state"] in ("not_found", "without_bolts"):
+        entry["warnings"].append(search_text(document, translate))
     entry["state"] = "failed" if failed else "computed"
     return sheets
 
@@ -207,7 +214,7 @@ def _summary_rows(entries: list[dict], translate: Translate) -> tuple[list, list
                     na if found["critical"] is None else found["critical"],
                     na if found["probability_of_failure"] is None else found["probability_of_failure"]]
         why = list(entry["warnings"]) + ([entry["reason"]] if entry.get("reason") else [])
-        row += [entry["results"] or na, "; ".join(why)]
+        row += [entry["spacing_text"] or na, entry["results"] or na, "; ".join(why)]
         rows.append(row)
     return header, rows
 
@@ -221,7 +228,8 @@ def batch_run(workspace: Workspace, paths: Sequence[str], output_folder: str | N
     ``kind`` says: a row per block (per block of each sample in a probabilistic analysis) with every column of the
     table of results and the units in the header, in the units of the project; «N/A» where a value does not exist or
     does not apply. «<output_folder>/batch summary.xlsx» (or .csv): a row per project with its state, the least factor
-    of safety and its block or the probability of failure of each failure, its file of results and its warnings. No
+    of safety and its block or the probability of failure of each failure, the spacing of its bolt patterns applied in
+    the calculation (that of the search when it is optimized), its file of results and its warnings. No
     project changes; a project that does not open or fails is noted with its reason and the batch goes on; the same
     file twice is computed once. A cancelled batch leaves the rest «Not computed» and writes the summary."""
 
@@ -245,7 +253,7 @@ def batch_run(workspace: Workspace, paths: Sequence[str], output_folder: str | N
     stopped = False
     for index, path in enumerate(files):
         entry = {"name": path.stem, "path": str(path), "state": "not_computed", "results": None, "reason": None,
-                 "analysis_type": None, "failures": {}, "warnings": []}
+                 "analysis_type": None, "failures": {}, "warnings": [], "applied_spacings": None, "spacing_text": ""}
         entries.append(entry)
         key = _key(path)
         if key in seen:

@@ -30,6 +30,7 @@ from ogr_suprablock.api.ops.results import (
     results_table,
     toppling_blocks,
 )
+from ogr_suprablock.api.ops.support import search_of, search_text
 from ogr_suprablock.api.report import html
 from ogr_suprablock.api.report.context import Context
 from ogr_suprablock.api.report.inputs import mode_filter_text, scale_text
@@ -111,6 +112,7 @@ def results_summary(ctx: Context) -> str | None:
     if not analyses:
         return None
     t = ctx.t
+    search = search_of(ctx.document)
     body = []
     for analysis in analyses:
         name = _name(ctx, analysis)
@@ -152,6 +154,8 @@ def results_summary(ctx: Context) -> str | None:
                   ctx.number(data.get("min_fs"), "safety_factor")),
                  (t(RESULT_TEXTS["critical"]), str(data.get("critical")))]
         body.append(html.pairs(rows))
+        if search is not None and search["state"] == "not_found":  # R03-04, RF-3: beside the factor of safety
+            body.append(html.paragraph(search_text(ctx.document, t), "warning"))
         critical = _critical_row(analysis, data)
         if critical is not None:
             body.append(html.paragraph(favourable_line(ctx, critical), "note"))

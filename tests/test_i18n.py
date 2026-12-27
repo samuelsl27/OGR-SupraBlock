@@ -232,6 +232,10 @@ def used_keys() -> set[str]:
     keys |= set(result_ops.MODES_TEXTS.values())
     # R02-12: the table of the bolts of a block
     keys |= set(result_ops.BLOCK_BOLT_TEXTS.values())
+    # R03-04: what the search of the spacing of a bolt pattern gave
+    from ogr_suprablock.api.ops.support import SEARCH_TEXTS
+
+    keys |= set(SEARCH_TEXTS.values())
     # R02-22: the texts of the example models, those of their files
     from ogr_suprablock.core import examples
 
