@@ -145,3 +145,5 @@ actualización sobre la 0.1.0 publicada y `check_installers.py --scope user` en 
   - Hecho cuando: falla con un programa que se cierra y con una pantalla sin la cuña, y pasa con ella.
   - Hecha el 2026-12-28. `test_rf26_*` de `tests/test_packaging.py`. Medido con las capturas de la 0.1.1 en macOS: de 3274 a
     6564 píxeles del color de la cuña con el 3D dibujado, y de 71 a 203 sin él; el mínimo exigido es 1500.
+  - Probada en Mac (2026-12-28, macOS 15.8 y 26.7, máquinas de GitHub): rechaza el `.pkg` publicado de la 0.1.1, que se cierra,
+    y acepta el de esta rama con el núcleo corregido (de 7351 a 7394 píxeles).
