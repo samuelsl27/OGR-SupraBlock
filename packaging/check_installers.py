@@ -24,7 +24,8 @@ the current version in build/release (or --exe / --msi), each in turn:
    association, entry, while the program's settings stay (RF-14).
 
 macOS: ``installer -pkg`` to /Applications, the app's version, icon and
-``.ogrsb`` type (Launch Services), ``--self-test``, then its ``uninstall.sh``.
+``.ogrsb`` type (Launch Services), ``--self-test``, the program open on the
+screen with its first project drawn (RF-26), then its ``uninstall.sh``.
 Linux: ``apt-get install`` of the .deb (``dnf install`` of the .rpm when
 ``dnf`` is there), the files of RF-22, the ``.ogrsb`` MIME type and its default
 application, ``--self-test`` without a screen, then removal.
@@ -535,6 +536,60 @@ def _out(command: list[str]) -> str:
     return subprocess.run(command, capture_output=True, text=True).stdout.strip()
 
 
+#: how many pixels of the colour of the wedge there are at least on the screen with the first project drawn (RF-26):
+#: on the captures of the 0.1.1 on macOS, 3300 or more with the 3D view drawn, 200 or fewer without it
+DRAWN_PIXELS = 1500
+
+
+def drawn_pixels(picture: Path) -> int:
+    """How many pixels of a capture have the orange of the wedge, in the light or in the shade."""
+
+    from PySide6.QtGui import QImage
+
+    image = QImage(str(picture)).convertToFormat(QImage.Format.Format_RGB32)
+    data = bytes(image.constBits())  # blue, green, red, nothing
+    return sum(1 for b, g, r in zip(data[0::4], data[1::4], data[2::4])
+               if r > 100 and b < 40 and 42 * r <= 100 * g <= 62 * r)
+
+
+def screenshot(path: Path) -> None:
+    run(["screencapture", "-x", str(path)], "screencapture")
+
+
+def check_on_screen(command: list[str], work: Path, starts: int = 2, seconds: float = 40.0) -> None:
+    """Open the program with a screen and its first project, and see it stay open with the 3D drawn (RF-26).
+
+    ``--self-test`` has no screen: the 0.1.1 passed it on macOS and ended by itself 5 to 18 s after opening,
+    every time, when the 3D view was painted."""
+
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONHOME", "QT_QPA_PLATFORM")}
+    env["OGR_SETTINGS_DIR"] = str(work / "settings")
+    for start in range(1, starts + 1):
+        picture, log = work / f"screen-{start}.png", work / f"screen-{start}.txt"
+        with log.open("wb") as said:
+            process = subprocess.Popen(command, cwd=work, env=env, stdout=said, stderr=subprocess.STDOUT)
+            try:
+                try:
+                    process.wait(seconds)
+                except subprocess.TimeoutExpired:
+                    pass  # still open, as it should
+                if process.poll() is not None:
+                    print(log_tail(log))
+                    raise CheckFailed(f"start {start}: the program ended by itself (exit {process.returncode}) (RF-26)")
+                screenshot(picture)
+            finally:
+                if process.poll() is None:
+                    process.terminate()
+                    try:
+                        process.wait(20)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait()
+        drawn = drawn_pixels(picture)
+        check(drawn >= DRAWN_PIXELS,
+              f"start {start}: open on the screen after {seconds:g} s, with the 3D drawn ({drawn} pixels of it) (RF-26)")
+
+
 def check_pkg(pkg: Path, version: str, work: Path) -> None:
     print(f"\n{pkg.name}")
     app = Path("/Applications") / f"{APP}.app"
@@ -568,6 +623,7 @@ def check_pkg(pkg: Path, version: str, work: Path) -> None:
     check(build.BUNDLE_ID in _out(["pkgutil", "--pkgs"]), "the Installer has its receipt")
     build.self_test(app / "Contents" / "MacOS" / APP)
     check(True, "installed program passes --self-test (RF-5)")
+    check_on_screen([str(app / "Contents" / "MacOS" / APP)], work)
     run(_root([str(app / "Contents" / "Resources" / "uninstall.sh")]), "uninstall.sh")
     check(not app.exists(), "uninstall.sh removed the app (RF-14)")
     check(build.BUNDLE_ID not in _out(["pkgutil", "--pkgs"]), "and the Installer's receipt")

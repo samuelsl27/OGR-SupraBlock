@@ -19,6 +19,8 @@
 > `.pkg` para macOS y un `.deb` y un `.rpm` para Linux, como los de OGR InfraBlock (su spec 016). Cambian RF-2, RF-3,
 > RF-11, RF-14, RF-16 a RF-19 y son nuevos RF-21 a RF-25; el cambio lo cierran las tareas T9 a T14. La versión la sube la
 > coordinación de la 0.1.1, no este cambio.
+> **Cambiada el 2026-12-28** (revisión R03-53): RF-26 nuevo, el programa de macOS se abre con pantalla antes de publicarlo.
+> La 0.1.1 pasó todas las comprobaciones, que eran sin pantalla, y se cerraba sola en Mac al dibujar el 3D. Tarea T15.
 
 ## Dependencias
 
@@ -198,6 +200,12 @@ macOS y Linux (cambio del 2026-12-25):
 - **RF-25** (evento): CUANDO se lance a mano el flujo de la versión, EL SISTEMA
   hará lo mismo que con la etiqueta (compilar y comprobar los seis archivos en
   sus sistemas) y no publicará nada: los archivos quedan en la ejecución.
+- **RF-26** (evento): CUANDO se compruebe el `.pkg` (RF-17), EL SISTEMA abrirá
+  dos veces el programa instalado, con pantalla y con el proyecto inicial, y
+  exigirá que a los 40 s siga abierto y que el 3D esté dibujado: que en la
+  captura de la pantalla esté el color de la cuña. (Cambio del 2026-12-28,
+  revisión R03-53. En Linux no se hace todavía: no hay pantalla en su
+  comprobación.)
 
 ## Requisitos no funcionales
 

@@ -138,3 +138,10 @@ actualización sobre la 0.1.0 publicada y `check_installers.py --scope user` en 
   corrida. Alternados tres veces con el código anterior a este cambio (cdb2ab2), ese falla en dos de las tres rondas en
   los tres tests; la `v0.1.1`, en una en el servidor MCP y en el arranque y en ninguna en el histograma.
 - Sigue sin comprobar lo del último párrafo de la validación.
+
+## Cambio del 2026-12-28 (revisión R03-53): el programa de macOS, abierto con pantalla
+
+- [x] **T15** `check_installers.py` abre el programa instalado del `.pkg` y exige que siga abierto con el 3D dibujado. — RF-26
+  - Hecho cuando: falla con un programa que se cierra y con una pantalla sin la cuña, y pasa con ella.
+  - Hecha el 2026-12-28. `test_rf26_*` de `tests/test_packaging.py`. Medido con las capturas de la 0.1.1 en macOS: de 3274 a
+    6564 píxeles del color de la cuña con el 3D dibujado, y de 71 a 203 sin él; el mínimo exigido es 1500.

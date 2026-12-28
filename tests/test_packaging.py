@@ -10,7 +10,9 @@ sources, the wizard images and the language transform of the .msi.
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import re
@@ -606,3 +608,56 @@ def test_rf23_a_file_from_the_finder_opens_and_the_untouched_start_window_closes
                     opener.deleteLater()
     main = (ROOT / "ogr_suprablock" / "__main__.py").read_text(encoding="utf-8")
     assert "FileOpenFilter(app, start)" in main
+
+
+# ------------------------------------------------------------ RF-26: the program of macOS, open on a screen
+
+
+def _checker():
+    path = list(sys.path)
+    try:
+        return _module("ogr_suprablock_check_installers", PACKAGING / "check_installers.py")
+    finally:
+        sys.path[:] = path  # it puts packaging/windows there
+
+
+def _capture(path, colour):
+    from PySide6.QtGui import QColor, QImage
+
+    image = QImage(200, 100, QImage.Format.Format_RGB32)
+    image.fill(QColor("#fafafa"))
+    for x in range(50):
+        for y in range(40):
+            image.setPixelColor(x, y, QColor(colour))
+    assert image.save(str(path), "PNG")
+
+
+def test_rf26_the_wedge_is_told_from_the_rest_of_the_window():
+    checker = _checker()
+    with tempfile.TemporaryDirectory() as folder:
+        picture = Path(folder) / "screen.png"
+        # the wedge in the light and in the shade; the row chosen, the joints of the table and the context are not it
+        for colour, drawn in (("#e47e00", 2000), ("#804400", 2000), ("#ffdd66", 0), ("#e69f00", 0), ("#d8d2c8", 0)):
+            _capture(picture, colour)
+            assert checker.drawn_pixels(picture) == drawn, colour
+
+
+def test_rf26_a_program_that_ends_or_draws_nothing_does_not_pass():
+    checker = _checker()
+    stays = [sys.executable, "-c", "import time; time.sleep(60)"]
+    ends = [sys.executable, "-c", "raise SystemExit(11)"]
+    with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+        for command, colour, passes in ((stays, "#e47e00", True), (stays, "#fafafa", False), (ends, "#e47e00", False)):
+            checker.screenshot = lambda path, colour=colour: _capture(path, colour)
+            try:
+                checker.check_on_screen(command, Path(folder), starts=1, seconds=1.0 if command is stays else 30.0)
+                passed = True
+            except checker.CheckFailed:
+                passed = False
+            assert passed is passes, (command, colour)
+
+
+def test_rf26_the_check_of_the_pkg_opens_the_installed_program_on_the_screen():
+    text = (PACKAGING / "check_installers.py").read_text(encoding="utf-8")
+    body = text.split("def check_pkg(")[1].split("\ndef ")[0]
+    assert body.index("build.self_test(") < body.index("check_on_screen(") < body.rindex('"uninstall.sh")])')

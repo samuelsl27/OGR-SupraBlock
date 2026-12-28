@@ -5,6 +5,13 @@
 
 These notes are open: the version is not published yet.
 
+## On macOS
+
+- **The program no longer closes by itself on a Mac** (review R03-53). The 0.1.1 ended
+  a few seconds after opening, every time, when it drew the 3D view of a new project.
+  A project with a single view could open. Windows and Linux were not affected.
+  Results do not change.
+
 ## Corrections that change results
 
 - **With a basal joint, every wedge is given, not only the largest** (review
@@ -68,6 +75,13 @@ not change. Wedges of two joints, planar blocks and toppling do not change.
 ## Español
 
 Estas notas están abiertas: la versión aún no está publicada.
+
+### En macOS
+
+- **El programa ya no se cierra solo en Mac** (revisión R03-53). La 0.1.1 se cerraba a los
+  pocos segundos de abrirse, siempre, al dibujar el 3D de un proyecto nuevo. Un proyecto
+  con una sola vista sí podía abrirse. Windows y Linux no estaban afectados. Los
+  resultados no cambian.
 
 ### Correcciones que cambian los resultados
 
