@@ -72,6 +72,12 @@ the two cases with persistence below.
   the spacing that was typed next to the factor of safety of the spacing found. Type
   the spacing found, turn the optimization off and compute again before making the
   report. Version 0.1.0 has the same defect.
+- **Changing the spacing of a pattern with «Use intelligent support optimization», in a
+  probabilistic analysis or with several patterns** (*added on 2026-12-28*). After the
+  change, the results of the old spacing are still shown as up to date, and «Compute»
+  does not redo them: 1.484 where 0.816 is right, from 0.5 to 5 m. Turn the optimization
+  of the pattern off, type its spacing and compute. In a probabilistic analysis the box
+  is greyed out: do it in a deterministic one and go back.
 - **A decimal comma.** Typing «12,5» leaves 125: the comma does not go in and the 5
   does. Type 12.5.
 - **«Required Support Pressure»** is not the pressure to put on the face: asking for
@@ -433,6 +439,12 @@ sensibilidad, salvo en los dos casos con persistencia de más abajo.
   tecleada junto al factor de seguridad de la hallada. Teclea la separación hallada,
   quita la optimización y vuelve a calcular antes de hacer el informe. La 0.1.0 tiene
   el mismo defecto.
+- **Cambiar el espaciado de una malla con «Optimizar el espaciado», en un análisis
+  probabilístico o con varias mallas** (*añadido el 2026-12-28*). Después del cambio se
+  siguen viendo como actuales los resultados del espaciado anterior, y «Calcular» no los
+  rehace: 1,484 donde lo correcto es 0,816, al pasar de 0,5 a 5 m. Quita la optimización
+  de la malla, teclea su espaciado y calcula. En un análisis probabilístico la casilla
+  sale en gris: hazlo en uno determinista y vuelve.
 - **La coma decimal.** Al teclear «12,5» queda 125: la coma no entra y el 5 sí.
   Teclea 12.5.
 - **«Presión de sostenimiento necesaria»** no es la presión que hay que poner en la
