@@ -3,6 +3,22 @@
 
 [Español más abajo](#español)
 
+> **Before installing on macOS or Linux** (added on 2026-12-28, after the release).
+> None of these faults affects the calculation, and the Windows version has none of them.
+>
+> - **macOS:** the program closes by itself between 5 and 18 seconds after it starts
+>   with a new project. Use it on Windows. On a Mac, a project with a single analysis
+>   can be opened with a double click when the program is closed.
+> - **Ubuntu 24.04 and 26.04, Debian 13, Fedora 45 and openSUSE Tumbleweed:** the 3D
+>   view is not drawn, and the program blames the graphics driver. Run
+>   `sudo mv /opt/ogr-suprablock/_internal/libstdc++.so.6{,.bak}` and open it again.
+> - **Ubuntu 20.04, RHEL 9 and equivalents:** the package installs and the program does
+>   not start. It needs glibc 2.35 or later (`ldd --version`).
+> - **openSUSE:** `zypper` stops because the package is not signed, and you have to
+>   accept it.
+>
+> [Which systems were tried and what to do](https://opengeorock.org/docs/suprablock/verification/known-limitations.html#systems).
+
 ## Where it is reliable and where it fails
 
 This version was reviewed against the reference program, published cases and an
@@ -207,7 +223,7 @@ in direct shear. The program checks a support, it does not size it.
   | Windows 10/11 (x64) | `OGR-SupraBlock-0.1.1-windows-x64.zip`, portable |
   | macOS 14.4+ (Apple Silicon) | `OGR-SupraBlock-0.1.1-macos-arm64.pkg` |
   | Debian, Ubuntu (x86_64) | `ogr-suprablock_0.1.1_amd64.deb` |
-  | Fedora, RHEL, openSUSE (x86_64) | `ogr-suprablock-0.1.1-1.x86_64.rpm` |
+  | Fedora, openSUSE (x86_64) | `ogr-suprablock-0.1.1-1.x86_64.rpm` |
 
   They are not signed: the first time, Windows SmartScreen asks for confirmation
   (*More info → Run anyway*) and macOS may refuse to open the package (System
@@ -326,6 +342,22 @@ in direct shear. The program checks a support, it does not size it.
   the shared libraries, and this program's own copies are gone.
 
 ## Español
+
+> **Antes de instalar en macOS o Linux** (añadido el 2026-12-28, después de publicar).
+> Ninguno de estos fallos afecta al cálculo, y la versión de Windows no los tiene.
+>
+> - **macOS:** el programa se cierra solo entre 5 y 18 segundos después de arrancar con
+>   un proyecto nuevo. Úsalo en Windows. En un Mac, un proyecto con un solo análisis se
+>   puede abrir con doble clic si el programa está cerrado.
+> - **Ubuntu 24.04 y 26.04, Debian 13, Fedora 45 y openSUSE Tumbleweed:** la vista 3D no
+>   se dibuja, y el programa culpa al controlador gráfico. Ejecuta
+>   `sudo mv /opt/ogr-suprablock/_internal/libstdc++.so.6{,.bak}` y vuelve a abrirlo.
+> - **Ubuntu 20.04, RHEL 9 y equivalentes:** el paquete se instala y el programa no
+>   arranca. Necesita glibc 2.35 o posterior (`ldd --version`).
+> - **openSUSE:** `zypper` se para porque el paquete no lleva firma, y hay que
+>   aceptarlo.
+>
+> [En qué sistemas se probó y qué hacer](https://opengeorock.org/es/docs/suprablock/verification/known-limitations.html#systems).
 
 ### En qué es fiable y en qué falla
 
@@ -536,7 +568,7 @@ a corte directo. El programa comprueba un sostenimiento, no lo dimensiona.
   | Windows 10/11 (x64) | `OGR-SupraBlock-0.1.1-windows-x64.zip`, portátil |
   | macOS 14.4+ (Apple Silicon) | `OGR-SupraBlock-0.1.1-macos-arm64.pkg` |
   | Debian, Ubuntu (x86_64) | `ogr-suprablock_0.1.1_amd64.deb` |
-  | Fedora, RHEL, openSUSE (x86_64) | `ogr-suprablock-0.1.1-1.x86_64.rpm` |
+  | Fedora, openSUSE (x86_64) | `ogr-suprablock-0.1.1-1.x86_64.rpm` |
 
   No están firmados: la primera vez, Windows SmartScreen pide confirmación (*Más
   información → Ejecutar de todas formas*) y macOS puede negarse a abrir el paquete
