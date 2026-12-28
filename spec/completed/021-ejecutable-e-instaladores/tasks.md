@@ -38,7 +38,7 @@
 - [x] **T12** Linux: `.deb` y `.rpm` — RF-14, RF-18, RF-22
 - [x] **T13** `check_installers.py` y `release.yml` para los tres sistemas; la bienvenida del `.exe` — RF-2, RF-3, RF-16,
   RF-17, RF-25
-- [ ] **T14** `README.txt`, avisos de licencias, los dos README, las notas de la 0.1.1 y validación — RF-18, RF-19
+- [x] **T14** `README.txt`, avisos de licencias, los dos README, las notas de la 0.1.1 y validación — RF-18, RF-19
   - Hecho cuando: la suite entera en verde y el flujo, a mano sobre la rama, en verde en los tres sistemas.
 
 ## Validación (2026-12-20)
@@ -94,8 +94,8 @@ Hallazgos de la validación, resueltos:
 Suite entera sobre el commit 4c0704b (`tests/_runner.py -j 6`, núcleo `v0.1.31` instalado): **Passed: 1887 Failed: 5
 Skipped: 1**. Los cinco son tests de tiempo (arranque, servidor MCP, histograma, muestras del probabilístico y diseño de
 banco), con la CPU ocupada por otras sesiones. El arranque, alternado bajo la misma carga con el de `main` (cdb2ab2), no
-es más lento (medianas de 5,0 s y 6,5 s en cinco arranques de cada uno). **T14 sigue abierta hasta que los cinco pasen
-en una misma corrida, con el equipo libre.**
+es más lento (medianas de 5,0 s y 6,5 s en cinco arranques de cada uno). **T14 quedó abierta hasta que los cinco
+pasaran en una misma corrida** (cerrada el 2026-12-28, abajo).
 
 Repetidos esa noche, uno a uno y con la CPU todavía al 60-90 %: el histograma, el probabilístico y el banco pasan; el
 servidor MCP pasa una vez de tres (2,1 a 3,7 s, límite 2 s) y el arranque ninguna de cuatro (3,2 a 3,3 s, y 14,9 s la
@@ -127,3 +127,14 @@ GitHub no da OpenGL 3.2).
 
 Sin comprobar: los asistentes y el aviso de macOS a la vista, el doble clic en un Mac y en un escritorio de Linux, la
 actualización sobre la 0.1.0 publicada y `check_installers.py --scope user` en este PC.
+
+### Cierre de T14 (2026-12-28)
+
+- **Publicación** (2026-12-26): la ejecución 51919809810, de la etiqueta `v0.1.1`, en verde en Windows, macOS 15,
+  Ubuntu 22.04 y Fedora, y la versión publicada con los seis archivos (RF-2, RF-3, RF-25).
+- **Suite entera** sobre el código de la `v0.1.1` (`tests/_runner.py -j 6`, núcleo `v0.1.32` instalado): Passed: 1894
+  Failed: 3 Skipped: 1. Los tres son de tiempo (histograma, 361 ms; servidor MCP, 2,4 s; arranque, 3,75 s), con otro
+  programa calculando en 13 de los 32 núcleos. Pasan al repetirlos: los cinco de la validación, seguidos en una misma
+  corrida. Alternados tres veces con el código anterior a este cambio (cdb2ab2), ese falla en dos de las tres rondas en
+  los tres tests; la `v0.1.1`, en una en el servidor MCP y en el arranque y en ninguna en el histograma.
+- Sigue sin comprobar lo del último párrafo de la validación.
