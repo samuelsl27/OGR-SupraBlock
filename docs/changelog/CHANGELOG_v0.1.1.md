@@ -24,15 +24,18 @@
 This version was reviewed against the reference program, published cases and an
 independent calculation of the support (Review 03, 2026-12-25). One defect it
 found, in toppling with a given bench width, is corrected here; the rest is **not
-corrected in 0.1.1** and will be in later versions. The
+corrected in 0.1.1** and will be in later versions. The faults marked *added
+on 2026-12-28* were found after the release. The
 [README](https://github.com/samuelsl27/OGR-SupraBlock#where-it-is-reliable-and-where-not-yet)
 has the full list.
 
 **Reliable:** wedges of two joints and planar blocks, dry or with water, loads,
 seismic and a tension crack (164 of 164 published factors of safety within
 0.06 %); block toppling, with the bench width given or by default; the factor of safety with
-bolts, patterns, shotcrete and pressure (2,129 cases without a difference); the
-partial factors of Eurocode 7; the probabilistic and sensitivity analyses.
+bolts, patterns, shotcrete and pressure (2,129 cases without a difference), except
+with active bolts on a joint oblique to the slope, as said below; the
+partial factors of Eurocode 7; the probabilistic and sensitivity analyses, except for
+the two cases with persistence below.
 
 **It fails, and can lead to an unsafe design, in these cases:**
 
@@ -47,6 +50,24 @@ partial factors of Eurocode 7; the probabilistic and sensitivity analyses.
   median of 7.6 %). Compute also with «Use default length» ticked: if the crest length
   of that wedge fits in your slope, its factor is the right one. Version 0.1.0 does
   the same.
+- **Active bolts with orientation efficiency on a joint oblique to the slope**
+  (*added on 2026-12-28*). A new bolt is active and has it. The efficiency is measured
+  with the direction in which the block would slide without the bolts, and comes out
+  too high: with a joint 7° away from the slope, 1.672 where 1.620 is right; with 18°,
+  1.593 where 1.381 is right. It also happens in wedges that slide on one plane without
+  the bolts and along the line of intersection with them (2.749 where 2.102 is right).
+  Compute also with the bolts as passive, which are not affected, and do not rely on a
+  small margin. Version 0.1.0 does the same.
+- **Persistence in the planar failure, with small spacing, trace length and an oblique
+  joint** (*added on 2026-12-28*). With the true dip, the block is reduced too much and
+  the probability of failure comes out too low: 0.49 where 0.83 is right, with a joint
+  20° away from the slope and no bolts. Do not combine «Trace length» with small spacing
+  in the planar failure. Version 0.1.0 does the same.
+- **The probability of failure of wedges held by a pattern, with persistence** (*added
+  on 2026-12-28*). Every wedge is centred under a column of bolts, although on site it
+  may fall between two. In one example the program gives 0.04; the mean over 16 positions
+  of the pattern is 0.55, and between two columns it is 0.83. There is no warning. Repeat
+  with «Horizontal offset» at half the spacing and keep the higher probability.
 - **The report of a pattern with «Use intelligent support optimization».** It prints
   the spacing that was typed next to the factor of safety of the spacing found. Type
   the spacing found, turn the optimization off and compute again before making the
@@ -365,15 +386,17 @@ Esta versión se ha revisado contra el programa de referencia, casos publicados 
 cálculo independiente del sostenimiento (Revisión 03, 2026-12-25). Un fallo de los
 que encontró, el del vuelco con una anchura de berma dada, está corregido aquí; los
 demás **no están corregidos en la 0.1.1** y lo estarán en versiones posteriores.
+Los marcados como *añadido el 2026-12-28* se encontraron después de publicarla.
 La lista completa está en el
 [README](https://github.com/samuelsl27/OGR-SupraBlock/blob/main/README.es.md#dónde-es-fiable-y-dónde-todavía-no).
 
 **Fiable:** cuñas de dos juntas y bloques planos, en seco o con agua, cargas, sismo y
 grieta de tracción (164 de 164 factores de seguridad publicados, a menos del 0,06 %);
 vuelco de bloques, con la anchura de berma dada o automática; el factor de seguridad con
-bulones, mallas, gunita y presión (2129 casos sin ninguna diferencia); los
+bulones, mallas, gunita y presión (2129 casos sin ninguna diferencia), salvo con
+bulones activos y una junta oblicua al talud, como se dice más abajo; los
 coeficientes parciales del Eurocódigo 7; y los análisis probabilístico y de
-sensibilidad.
+sensibilidad, salvo en los dos casos con persistencia de más abajo.
 
 **Falla, y puede llevar a un diseño inseguro, en estos casos:**
 
@@ -388,6 +411,24 @@ sensibilidad.
   7,6 % de mediana). Calcula también con «Longitud automática» marcada: si
   la longitud en la cresta de esa cuña cabe en tu talud, su factor es el correcto. La
   0.1.0 hace lo mismo.
+- **Bulones activos con eficiencia por orientación y una junta oblicua al talud**
+  (*añadido el 2026-12-28*). Un bulón nuevo es activo y la tiene. La eficiencia se mide
+  con la dirección en que deslizaría el bloque sin los bulones, y sale demasiado alta:
+  con una junta desviada 7° del talud, 1,672 donde lo correcto es 1,620; con 18°, 1,593
+  donde lo correcto es 1,381. También pasa en cuñas que deslizan por un plano sin los
+  bulones y por la línea de intersección con ellos (2,749 donde lo correcto es 2,102).
+  Calcula también con los bulones como pasivos, que no están afectados, y no te fíes de
+  un margen pequeño. La 0.1.0 hace lo mismo.
+- **Persistencia en la rotura plana, con espaciado pequeño, longitud de traza y una
+  junta oblicua** (*añadido el 2026-12-28*). Con el buzamiento real, el bloque se reduce
+  de más y la probabilidad de rotura sale demasiado baja: 0,49 donde lo correcto es
+  0,83, con una junta desviada 20° del talud y sin bulones. No combines la longitud de
+  traza con el espaciado pequeño en la rotura plana. La 0.1.0 hace lo mismo.
+- **La probabilidad de rotura de las cuñas sostenidas con una malla, con persistencia**
+  (*añadido el 2026-12-28*). Cada cuña queda centrada bajo una columna de bulones, aunque
+  en obra puede caer entre dos. En un ejemplo, el programa da 0,04; la media de 16
+  posiciones de la malla es 0,55, y entre dos columnas es 0,83. No hay ningún aviso.
+  Repite el cálculo con «Desfase horizontal» a la mitad del espaciado y quédate con la probabilidad más alta.
 - **El informe de una malla con «Optimizar el espaciado».** Escribe la separación
   tecleada junto al factor de seguridad de la hallada. Teclea la separación hallada,
   quita la optimización y vuelve a calcular antes de hacer el informe. La 0.1.0 tiene
