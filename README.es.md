@@ -341,7 +341,15 @@ caso.
 
 Esta sección describe la **versión 0.1.1**, con lo que la Revisión 03 encontró en
 ella. Un fallo, el del vuelco con una anchura de berma dada, se corrigió antes de
-publicarla; los demás se corregirán en versiones posteriores.
+publicarla; los demás se corregirán en versiones posteriores. Recoge también lo que
+encontraron las comprobaciones del 28 de diciembre de 2026; el código de este
+repositorio tiene aún esos defectos. La
+[página de limitaciones conocidas](https://opengeorock.org/es/docs/suprablock/verification/known-limitations.html)
+da más detalle de cada uno.
+
+> **En macOS, la versión 0.1.1 se cierra sola** a los pocos segundos de abrirse con un
+> proyecto nuevo, y en la mayoría de los sistemas Linux actuales no dibuja la vista 3D:
+> ver [macOS y Linux](#macos-y-linux).
 
 ### Fiable
 
@@ -351,13 +359,16 @@ publicarla; los demás se corregirán en versiones posteriores.
 - **Vuelco de bloques**, con la anchura de berma dada o automática, y con el agua
   dada por una superficie freática.
 - **El factor de seguridad con bulones, mallas, gunita y presión**: 2129 casos
-  comparados con un cálculo independiente, sin ninguna diferencia. Lee también lo
-  que hay que [usar con cuidado](#usar-con-cuidado): el factor es correcto, pero
+  comparados con un cálculo independiente, sin ninguna diferencia. La excepción son los
+  bulones activos con una junta oblicua al talud ([dónde falla](#dónde-falla)), que aquel
+  cálculo no vio porque partía del mismo supuesto. Lee también lo que hay que [usar con cuidado](#usar-con-cuidado): el factor es correcto, pero
   parte de lo que el programa dice alrededor de él puede engañar.
 - Los coeficientes parciales del **Eurocódigo 7**, aplicados a cada fuerza que
   nombra la norma.
 - **Análisis probabilístico y de sensibilidad**: las probabilidades de rotura
-  coinciden con las publicadas dentro del error del muestreo.
+  coinciden con las publicadas dentro del error del muestreo. Con persistencia, unos
+  15 000 bloques coinciden con un cálculo independiente; las excepciones están en
+  [dónde falla](#dónde-falla).
 - El **vuelco de bloques con flexión** reproduce los problemas de verificación del
   programa de referencia y queda a menos del 4,1 % de los elementos finitos de
   media.
@@ -375,11 +386,57 @@ lo llevará ([notas](docs/changelog/CHANGELOG_v0.1.2.md)).
 | Situación | Qué pasa | Qué hacer |
 |---|---|---|
 | **Cuña con grieta de tracción y longitud del talud dada** | La longitud se mide antes de que la grieta corte la cuña. Una cuña que cabría ya cortada puede salir más pequeña y, con cohesión, con un factor de seguridad demasiado alto: 6,51 donde lo correcto es 4,14 en una muestra de un ejemplo publicado. Pasa en 41 de 1368 geometrías al azar (7,6 % de mediana, como mucho casi el doble); ninguna pasó de menos de 1 a más de 1. La 0.1.0 hace lo mismo | Calcular también con «Longitud automática» marcada, que no limita las cuñas. Si la longitud en la cresta de esa cuña cabe en tu talud, su factor de seguridad es el correcto |
+| **Bulones activos con eficiencia de orientación y una junta oblicua al talud** (un bulón nuevo es activo y la lleva) | La eficiencia se mide con la dirección en que deslizaría el bloque sin los bulones, y sale demasiado alta. Con una junta desviada 7° del talud, 1,672 donde lo correcto es 1,620; con 18°, 1,593 donde lo correcto es 1,381. También en cuñas que deslizan por un plano sin los bulones y por la línea de intersección con ellos: 2,749 donde lo correcto es 2,102. La 0.1.0 hace lo mismo | Calcular también con los bulones como pasivos, que no están afectados, y no fiarse de un margen pequeño |
+| **Persistencia en la rotura plana, con espaciado pequeño, longitud de traza y una junta oblicua** (buzamiento real) | El bloque se reduce de más y la probabilidad de rotura sale demasiado baja: 0,49 donde lo correcto es 0,83, con una junta desviada 20° del talud y sin bulones. Con 1° ya se nota. La 0.1.0 hace lo mismo | No combinar «Longitud de traza» con el espaciado pequeño en la rotura plana |
+| **Probabilidad de rotura de cuñas sostenidas con una malla, con persistencia** | Cada cuña se centra bajo una columna de bulones, aunque en obra puede caer entre dos. En un ejemplo el programa da 0,04; la media de 16 posiciones de la malla es 0,55, y entre dos columnas es 0,83. No hay aviso | Repetir con «Desfase horizontal» a la mitad de la separación y quedarse con la probabilidad más alta |
 | **El informe de una malla con «Optimizar el espaciado»** | Escribe la separación tecleada junto al factor de seguridad de la hallada: «2,00 m» con 1,816, cuando una malla de 2 × 2 m da 0,854. El código de este repositorio ya escribe la hallada, y la próxima versión lo llevará ([notas](docs/changelog/CHANGELOG_v0.1.2.md)) | Tomar la separación de la barra de estado o del diálogo de la malla, teclearla, quitar la optimización y volver a calcular antes de hacer el informe |
 | **Cambiar la separación de una malla con «Optimizar el espaciado», en probabilístico o con varias mallas** | El cálculo usa la separación tecleada, pero al cambiarla los resultados de la anterior siguen como actuales, y «Calcular» no los rehace: 1,484 donde lo correcto es 0,816, de 0,5 a 5 m. El código de este repositorio ya vuelve a calcular, y la próxima versión lo llevará ([notas](docs/changelog/CHANGELOG_v0.1.2.md)) | Quitar la optimización de la malla, teclear su separación y calcular. En probabilístico la casilla está en gris: hacerlo en determinista y volver |
 | **Teclear un número con coma decimal** | La coma no entra, un aviso lo dice, y la cifra siguiente sí: «12,5» queda en 125 | Teclear el punto: 12.5 |
 | **«Presión de sostenimiento necesaria»** | El programa dice que esa presión lleva el bloque al factor de seguridad de diseño. No es la que hay que poner en la cara: pidiendo 1,5, da 1,43 como carga activa y 1,24 como pasiva | Poner la presión en el modelo y calcular el factor de seguridad |
 | **Vuelco por flexión pura** (columnas continuas, sin juntas en la base) | No existe ese modelo. Con el de bloques con flexión, un talud publicado da 1,068 donde lo publicado es 0,76 | No usar el programa para esta rotura |
+
+### macOS y Linux
+
+Los paquetes de la 0.1.1 se instalaron y se abrieron en máquinas virtuales con dos
+versiones de macOS y nueve sistemas Linux. Ninguno de estos fallos afecta al cálculo.
+
+| Sistema | Qué pasa | Qué hacer |
+|---|---|---|
+| **macOS** | El programa se cierra solo entre 5 y 18 segundos después de arrancar con un proyecto nuevo: 8 de 8 veces en macOS 26 y, desde el código fuente, 8 de 8 en macOS 15. Un proyecto con un solo análisis sigue abierto | Usarlo en Windows. En un Mac, abrir con doble clic un proyecto con un solo análisis, con el programa cerrado, o calcular con la API de Python |
+| **Ubuntu 24.04 y 26.04, Debian 13, Fedora 45, openSUSE Tumbleweed** | El programa calcula, pero no dibuja la vista 3D y culpa al controlador gráfico. La causa es una copia antigua de `libstdc++` en el paquete. En Ubuntu 22.04 y Debian 12 la vista se dibuja | `sudo mv /opt/ogr-suprablock/_internal/libstdc++.so.6{,.bak}` y volver a abrirlo. No se han probado los controladores propios de NVIDIA |
+| **Ubuntu 20.04, RHEL 9 y equivalentes** | El paquete se instala y el programa no arranca: necesita glibc 2.35 o posterior | Comprobarlo con `ldd --version` antes de instalar |
+| **openSUSE** | `zypper` se para porque el paquete no lleva firma | Aceptarlo cuando lo pregunte |
+
+En un escritorio Linux, la ventana puede salir además con un icono genérico.
+
+### Informe, impresión y ventana
+
+Ninguno de estos fallos cambia el cálculo.
+
+- **Imprimir el informe con «Imprimir…»**: el pie tapa el número de página y, en 10 de 19
+  impresiones a 600 ppp, alguna cifra salió con los signos encimados: «18.66» se lee
+  «1866». Se vio con la impresora de PDF de Windows; no se ha probado una de papel. **Hay
+  que usar «Exportar PDF…» e imprimir ese archivo**, que sale bien.
+- **Informe**: el índice puede dar la página anterior (76 de 186 informes), y una fila, o un
+  título y su tabla, pueden quedar repartidos entre dos páginas. Cuanto mayor es la ventana,
+  menor sale la letra de las figuras (3,6 puntos a 1920 × 1080): conviene hacerla más
+  pequeña antes de abrir el informe. Salen todos los bulones: con 950 son 62 páginas y 30 s,
+  y con 3700, 210 páginas y casi 2 minutos. Cada opción que se cambia tarda de 5 a 9 s.
+- **Imprimir una vista** con el tema oscuro da un fondo negro: hay que pasar al claro. En
+  blanco y negro apenas se distinguen los bloques estables de los que vuelcan, y la
+  estereográfica impresa no lleva su tabla de planos.
+- **Unidades**: en los proyectos en unidades imperiales, los filtros con nombre comparan en
+  m³, m y kN, la separación hallada para una malla se da en metros, y algunos mensajes de
+  error citan el valor en metros o kN. El rango de los contornos de agua fijado a mano no
+  cambia con las unidades.
+- **Mensajes**: cuando el vuelco impide que una malla optimizada llegue al factor de
+  seguridad de diseño, el aviso puede nombrar otra junta; hay que buscarla en la tabla de
+  resultados. Con persistencia, el resultado del vuelco lista variables que no usa.
+- **Pantalla**: a 1366 × 768 algunos diálogos dejan los botones medio tapados por la barra de
+  tareas («Geometría del talud», también a 1600 × 900 y a 1920 × 1080 con una escala del
+  125 %), y en un modelo probabilístico la tabla de resultados suele abrirse sin ninguna fila
+  completa: hay que arrastrar su borde de arriba. En la sección 2D, los bulones y las fuerzas
+  externas comparten el color.
 
 ### Usar con cuidado
 
@@ -387,6 +444,7 @@ lo llevará ([notas](docs/changelog/CHANGELOG_v0.1.2.md)).
 |---|---|---|
 | **Vuelco sostenido con bulones** | Un factor alto puede esconder poco margen, porque la fuerza del bulón se toma constante. En un ejemplo publicado con 1,85, un 5 % menos de fuerza de bulón da 1,31; un sismo de 0,02 g, 0,50; y la misma malla desplazada por la cara, 0,94 | Repetir el cálculo con menos fuerza de bulón, con la malla desplazada y con algo de sismo |
 | **Activo o pasivo, y la eficiencia de orientación** | Los valores de fábrica (activo, coseno) piden de 2 a 4 veces más bulones que un cálculo pasivo sin eficiencia, que es lo que usa la bibliografía de taludes para bulones sin tesar | Elegir los dos a propósito en cada propiedad de bulón |
+| **Persistencia en la rotura plana, con espaciado grande** | Con «Longitud automática» el talud mide 25 m y la persistencia se compara con la mayor dimensión del plano, aunque la nota de la ventana diga otra cosa. Si no llega nunca a 25 m, no se forma ningún bloque y la probabilidad es 0 | No leer ese 0 como un talud estable: dar la longitud del talud, o elegir «Longitud de traza» |
 | **Bulones que no aportan nada** | Una malla muy empinada (80° en una cuña de prueba) cuenta 55 bulones con 0 kN, y en el vuelco puede haber filas que no actúen. Para las mallas no hay aviso. Un bulón suelto puesto con un clic en el fondo puede quedar 100 m detrás de la cresta | Mirar la fuerza de cada bulón en el detalle del bloque y las coordenadas de los sueltos |
 | **Mallas cuya separación no divide la longitud del talud** | Se cuentan bulones enteros: un talud de 25 m de largo con un bulón cada 6 m lleva cinco, un 20 % más de fuerza por metro | Dar una longitud de talud múltiplo de la separación |
 | **Mallas de más de 600 bulones** | La ventana se para mientras enseña el resultado: unos 2 s con 600 bulones, 9 s con 1100 y de 20 a 30 s con 1600. El cálculo tarda menos de un segundo y no se ve afectado | Esperar, o calcular con la API |
@@ -442,6 +500,10 @@ Programas listos para usar en Windows, macOS y Linux, sin instalar Python, en la
 | macOS 14.4+ (Apple Silicon) | `OGR-SupraBlock-<versión>-macos-arm64.pkg` | El Instalador de macOS; la aplicación queda en Aplicaciones |
 | Debian, Ubuntu (x86_64) | `ogr-suprablock_<versión>_amd64.deb` | `sudo apt install ./ogr-suprablock_<versión>_amd64.deb` |
 | Fedora, RHEL, openSUSE (x86_64) | `ogr-suprablock-<versión>-1.x86_64.rpm` | `sudo dnf install ./ogr-suprablock-<versión>-1.x86_64.rpm` |
+
+**Antes de instalar en macOS o en Linux**, lee [qué falla allí](#macos-y-linux): en macOS
+el programa se cierra solo, y en la mayoría de los sistemas Linux actuales la vista 3D
+necesita una orden más. Los paquetes de Linux necesitan glibc 2.35 o posterior.
 
 Una vez instalado (en Windows con el `.exe` o con el `.msi`, no con los dos), OGR
 SupraBlock está en el menú del sistema con su icono y los proyectos `.ogrsb` se

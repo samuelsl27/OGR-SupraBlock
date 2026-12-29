@@ -329,7 +329,14 @@ fail in any case.
 
 This section describes **version 0.1.1**, with what Review 03 found in it. One
 defect, in toppling with a given bench width, was corrected before the release;
-the rest will be corrected in later versions.
+the rest will be corrected in later versions. It also has what the checks of 28
+December 2026 found; the code of this repository still has those defects. The
+[page of known limitations](https://opengeorock.org/docs/suprablock/verification/known-limitations.html)
+gives more detail on each one.
+
+> **On macOS, version 0.1.1 closes by itself** a few seconds after it opens with a new
+> project, and on most current Linux systems it does not draw the 3D view: see
+> [macOS and Linux](#macos-and-linux).
 
 ### Reliable
 
@@ -339,12 +346,16 @@ the rest will be corrected in later versions.
 - **Block toppling**, with the bench width given or by default, and with the water
   given by a water surface.
 - **The factor of safety with bolts, patterns, shotcrete and pressure**: 2,129
-  cases compared with an independent calculation, without a difference. Read
+  cases compared with an independent calculation, without a difference. The exception
+  is active bolts on a joint oblique to the slope ([where it fails](#where-it-fails)),
+  which that calculation missed because it started from the same assumption. Read
   also what [to use with care](#use-with-care): the factor is right, but some of
   what the program says around it can mislead.
 - **Eurocode 7** partial factors, applied to every force the standard names.
 - **Probabilistic and sensitivity analyses**: the probabilities of failure agree
-  with the published ones within the sampling error.
+  with the published ones within the sampling error. With persistence, about 15,000
+  blocks agree with an independent calculation; the exceptions are in
+  [where it fails](#where-it-fails).
 - **Block-flexure toppling** reproduces the verification problems of the
   reference program and stays within 4.1 % of finite elements on average.
 
@@ -362,11 +373,55 @@ and the next version will have it
 | Situation | What happens | What to do |
 |---|---|---|
 | **Wedge with a tension crack and a given slope length** | The length is measured before the crack cuts the wedge. A wedge that would fit once cut can come out smaller and, with cohesion, with too high a factor of safety: 6.51 where 4.14 is right in one sample of a published example. It happens in 41 of 1,368 random geometries (median 7.6 %, at most almost double); none of them went from below 1 to above it. Version 0.1.0 does the same | Compute also with «Use default length» ticked, which does not limit the wedges. If the crest length of that wedge fits in your slope, its factor of safety is the right one |
+| **Active bolts with orientation efficiency on a joint oblique to the slope** (a new bolt is active and has it) | The efficiency is measured with the direction in which the block would slide without the bolts, and comes out too high. With a joint 7° away from the slope, 1.672 where 1.620 is right; with 18°, 1.593 where 1.381 is right. Also in wedges that slide on one plane without the bolts and along the line of intersection with them: 2.749 where 2.102 is right. Version 0.1.0 does the same | Compute also with the bolts as passive, which are not affected, and do not rely on a small margin |
+| **Persistence in the planar failure, with small spacing, trace length and an oblique joint** (true dip) | The block is reduced too much and the probability of failure comes out too low: 0.49 where 0.83 is right, with a joint 20° away from the slope and no bolts. Even 1° has some effect. Version 0.1.0 does the same | Do not combine «Trace length» with small spacing in the planar failure |
+| **Probability of failure of wedges held by a pattern, with persistence** | Every wedge is centred under a column of bolts, although on site it may fall between two. In one example the program gives 0.04; the mean over 16 positions of the pattern is 0.55, and between two columns it is 0.83. There is no warning | Repeat with «Horizontal offset» at half the spacing and keep the higher probability |
 | **The report of a pattern with «Use intelligent support optimization»** | It prints the spacing that was typed next to the factor of safety of the spacing found: «2.00 m» with 1.816, when a pattern of 2 × 2 m gives 0.854. The code of this repository already prints the spacing found, and the next version will have it ([notes](docs/changelog/CHANGELOG_v0.1.2.md)) | Take the spacing from the status bar or the dialog of the pattern, type it, turn the optimization off and compute again before making the report |
 | **Changing the spacing of a pattern with «Use intelligent support optimization», in a probabilistic analysis or with several patterns** | The calculation uses the spacing typed, but after changing it the results of the old one are still shown as up to date, and «Compute» does not redo them: 1.484 where 0.816 is right, from 0.5 to 5 m. The code of this repository already computes again, and the next version will have it ([notes](docs/changelog/CHANGELOG_v0.1.2.md)) | Turn the optimization of the pattern off, type its spacing and compute. In a probabilistic analysis the box is greyed out: do it in a deterministic one and go back |
 | **Typing a number with a decimal comma** | The comma does not go in, a note says so, and the next figure does: «12,5» becomes 125 | Type the point: 12.5 |
 | **«Required Support Pressure»** | The program says that this pressure brings the block to the design factor of safety. It is not the pressure to put on the face: asking for 1.5, it gives 1.43 as an active load and 1.24 as a passive one | Put the pressure in the model and compute the factor of safety |
 | **Pure flexural toppling** (continuous columns, without joints at their base) | There is no such model. With block-flexure, a published slope gives 1.068 where 0.76 is published | Do not use the program for this failure |
+
+### macOS and Linux
+
+The packages of 0.1.1 were installed and opened on virtual machines with two versions of
+macOS and nine Linux systems. None of these faults affects the calculation.
+
+| System | What happens | What to do |
+|---|---|---|
+| **macOS** | The program closes by itself between 5 and 18 seconds after it starts with a new project: 8 of 8 times on macOS 26 and, from the source code, 8 of 8 on macOS 15. A project with a single analysis stays open | Use it on Windows. On a Mac, open a project with a single analysis by double click, with the program closed, or compute with the Python API |
+| **Ubuntu 24.04 and 26.04, Debian 13, Fedora 45, openSUSE Tumbleweed** | The program computes but does not draw the 3D view, and blames the graphics driver. The cause is an old copy of `libstdc++` in the package. On Ubuntu 22.04 and Debian 12 the view is drawn | `sudo mv /opt/ogr-suprablock/_internal/libstdc++.so.6{,.bak}` and open it again. NVIDIA's own drivers have not been tried |
+| **Ubuntu 20.04, RHEL 9 and equivalents** | The package installs and the program does not start: it needs glibc 2.35 or later | Check it with `ldd --version` before installing |
+| **openSUSE** | `zypper` stops because the package is not signed | Accept it when it asks |
+
+The window may also show a generic icon on a Linux desktop.
+
+### Report, printing and window
+
+None of these faults changes the calculation.
+
+- **Printing the report with «Print…»**: the footer covers the page number and, in 10 of 19
+  prints at 600 dpi, some figure came out with its characters on top of each other:
+  «18.66» reads as «1866». It was seen with the PDF printer of Windows; no paper printer
+  has been tried. **Use «Export PDF…» and print that file**, which comes out right.
+- **Report**: the table of contents may give the page before (76 of 186 reports), and
+  a row, or a heading and its table, may be split between two pages. The larger the window,
+  the smaller the lettering of the figures (3.6 points at 1920 × 1080): make it smaller
+  before opening the report. Every bolt is listed: 950 bolts take 62 pages and 30 s, and
+  3,700, 210 pages and almost 2 minutes. Each option that is changed takes 5 to 9 s.
+- **Printing a view** with the dark theme gives a black background: switch to the light
+  one. In black and white, stable and toppling blocks can hardly be told apart, and the
+  printed stereonet does not carry its table of planes.
+- **Units**: in imperial projects the named filters compare in m³, m and kN, the spacing
+  found for a pattern is given in metres, and some error messages quote the value in metres
+  or kN. The range of the water contours fixed by hand does not change with the units.
+- **Messages**: when toppling keeps an optimized pattern below the design factor of
+  safety, the notice can name another joint; look for it in the results table. With persistence, the
+  result of toppling lists variables that it does not use.
+- **Screen**: at 1366 × 768 some dialogs leave their buttons half under the task bar
+  («Slope Geometry» also at 1600 × 900 and at 1920 × 1080 with a scale of 125 %), and in a
+  probabilistic model the results table usually opens with no complete row: drag its upper
+  edge. In the 2D section, bolts and external forces share their colour.
 
 ### Use with care
 
@@ -374,6 +429,7 @@ and the next version will have it
 |---|---|---|
 | **Toppling held by bolts** | A high factor of safety may hide a small margin, because the bolt force is taken as constant. In a published example with 1.85, 5 % less bolt force gives 1.31; an earthquake of 0.02 g, 0.50; and the same pattern moved along the face, 0.94 | Repeat the calculation with less bolt force, with the pattern moved and with some seismic load |
 | **Active or passive, and the orientation efficiency** | The defaults (active, cosine) ask for 2 to 4 times more bolts than a passive calculation without efficiency, which is what the slope literature uses for untensioned bolts | Choose both on purpose in each bolt property |
+| **Persistence in the planar failure, with large spacing** | With «Use default length» the slope is 25 m long and the persistence is compared with the largest dimension of the plane, although the note of the window says otherwise. If it never reaches 25 m, no block is formed and the probability is 0 | Do not read that 0 as a stable slope: give the slope length, or choose «Trace length» |
 | **Bolts that add nothing** | A very steep pattern (80° in a test wedge) counts 55 bolts with 0 kN, and in toppling some rows may not act. There is no warning for patterns. A spot bolt placed with a click on the background can end up 100 m behind the crest | Check the force of each bolt in the details of the block, and the coordinates of the spot bolts |
 | **Patterns whose spacing does not divide the slope length** | Whole bolts are counted: a slope 25 m long with bolts every 6 m takes five, 20 % more force per metre | Give a slope length that is a multiple of the spacing |
 | **Patterns of more than 600 bolts** | The window stops while it shows the result: about 2 s with 600 bolts, 9 s with 1,100 and 20 to 30 s with 1,600. The calculation itself takes less than a second and is not affected | Wait, or compute with the API |
@@ -429,6 +485,10 @@ Ready-to-run programs for Windows, macOS and Linux, without installing Python, o
 | macOS 14.4+ (Apple Silicon) | `OGR-SupraBlock-<version>-macos-arm64.pkg` | The macOS Installer; the app goes to Applications |
 | Debian, Ubuntu (x86_64) | `ogr-suprablock_<version>_amd64.deb` | `sudo apt install ./ogr-suprablock_<version>_amd64.deb` |
 | Fedora, RHEL, openSUSE (x86_64) | `ogr-suprablock-<version>-1.x86_64.rpm` | `sudo dnf install ./ogr-suprablock-<version>-1.x86_64.rpm` |
+
+**Before installing on macOS or Linux**, read [what fails there](#macos-and-linux): on
+macOS the program closes by itself, and on most current Linux systems the 3D view needs
+one more command. The Linux packages need glibc 2.35 or later.
 
 Once installed (on Windows with the `.exe` or the `.msi`, not both), OGR
 SupraBlock is in the menu of the system with its icon and `.ogrsb` projects open
