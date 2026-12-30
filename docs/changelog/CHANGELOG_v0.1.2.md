@@ -11,6 +11,11 @@ These notes are open: the version is not published yet.
   a few seconds after opening, every time, when it drew the 3D view of a new project.
   A project with a single view could open. Windows and Linux were not affected.
   Results do not change.
+- **The 3D view no longer misses faces or lines on a Mac.** Those that go out of the
+  view, or go on behind the viewer, could be left undrawn without any warning: a whole
+  slope, part of a block or a bolt, also in the images of the report. Checked on
+  macOS 26 and 15 in machines that draw by software, not on a Mac with a graphics card.
+  Windows and Linux were not affected. Results do not change.
 
 ## Corrections that change results
 
@@ -82,6 +87,11 @@ Estas notas están abiertas: la versión aún no está publicada.
   pocos segundos de abrirse, siempre, al dibujar el 3D de un proyecto nuevo. Un proyecto
   con una sola vista sí podía abrirse. Windows y Linux no estaban afectados. Los
   resultados no cambian.
+- **A la vista 3D ya no le faltan caras ni líneas en Mac.** Las que se salen de la vista,
+  o siguen por detrás del observador, podían no dibujarse, sin avisar: un talud entero,
+  parte de un bloque o un perno, también en las imágenes del informe. Comprobado en macOS
+  26 y 15 en máquinas que dibujan por software, no en un Mac con tarjeta gráfica.
+  Windows y Linux no estaban afectados. Los resultados no cambian.
 
 ### Correcciones que cambian los resultados
 
