@@ -343,7 +343,7 @@ Esta sección describe la **versión 0.1.1**, con lo que la Revisión 03 encontr
 ella. Un fallo, el del vuelco con una anchura de berma dada, se corrigió antes de
 publicarla; los demás se corregirán en versiones posteriores. Recoge también lo que
 encontraron las comprobaciones del 28 de diciembre de 2026; el código de este
-repositorio tiene aún esos defectos. La
+repositorio tiene aún esos defectos, salvo el de macOS, que ya está corregido. La
 [página de limitaciones conocidas](https://opengeorock.org/es/docs/suprablock/verification/known-limitations.html)
 da más detalle de cada uno.
 
@@ -402,7 +402,7 @@ versiones de macOS y nueve sistemas Linux. Ninguno de estos fallos afecta al cá
 
 | Sistema | Qué pasa | Qué hacer |
 |---|---|---|
-| **macOS** | El programa se cierra solo entre 5 y 18 segundos después de arrancar con un proyecto nuevo: 8 de 8 veces en macOS 26 y, desde el código fuente, 8 de 8 en macOS 15. Un proyecto con un solo análisis sigue abierto | Usarlo en Windows. En un Mac, abrir con doble clic un proyecto con un solo análisis, con el programa cerrado, o calcular con la API de Python |
+| **macOS** | El programa se cierra solo entre 5 y 18 segundos después de arrancar con un proyecto nuevo: 8 de 8 veces en macOS 26 y, desde su código fuente, 8 de 8 en macOS 15. Un proyecto con un solo análisis sigue abierto. Ya está corregido en el código de este repositorio, y la próxima versión lo llevará ([notas](docs/changelog/CHANGELOG_v0.1.2.md)) | Usarlo en Windows. En un Mac, abrir con doble clic un proyecto con un solo análisis, con el programa cerrado, o calcular con la API de Python |
 | **Ubuntu 24.04 y 26.04, Debian 13, Fedora 45, openSUSE Tumbleweed** | El programa calcula, pero no dibuja la vista 3D y culpa al controlador gráfico. La causa es una copia antigua de `libstdc++` en el paquete. En Ubuntu 22.04 y Debian 12 la vista se dibuja | `sudo mv /opt/ogr-suprablock/_internal/libstdc++.so.6{,.bak}` y volver a abrirlo. No se han probado los controladores propios de NVIDIA |
 | **Ubuntu 20.04, RHEL 9 y equivalentes** | El paquete se instala y el programa no arranca: necesita glibc 2.35 o posterior | Comprobarlo con `ldd --version` antes de instalar |
 | **openSUSE** | `zypper` se para porque el paquete no lleva firma | Aceptarlo cuando lo pregunte |

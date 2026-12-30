@@ -330,7 +330,8 @@ fail in any case.
 This section describes **version 0.1.1**, with what Review 03 found in it. One
 defect, in toppling with a given bench width, was corrected before the release;
 the rest will be corrected in later versions. It also has what the checks of 28
-December 2026 found; the code of this repository still has those defects. The
+December 2026 found; the code of this repository still has those defects, except
+the one of macOS, which is already corrected. The
 [page of known limitations](https://opengeorock.org/docs/suprablock/verification/known-limitations.html)
 gives more detail on each one.
 
@@ -389,7 +390,7 @@ macOS and nine Linux systems. None of these faults affects the calculation.
 
 | System | What happens | What to do |
 |---|---|---|
-| **macOS** | The program closes by itself between 5 and 18 seconds after it starts with a new project: 8 of 8 times on macOS 26 and, from the source code, 8 of 8 on macOS 15. A project with a single analysis stays open | Use it on Windows. On a Mac, open a project with a single analysis by double click, with the program closed, or compute with the Python API |
+| **macOS** | The program closes by itself between 5 and 18 seconds after it starts with a new project: 8 of 8 times on macOS 26 and, from its source code, 8 of 8 on macOS 15. A project with a single analysis stays open. It is already corrected in the code of this repository, and the next version will have it ([notes](docs/changelog/CHANGELOG_v0.1.2.md)) | Use it on Windows. On a Mac, open a project with a single analysis by double click, with the program closed, or compute with the Python API |
 | **Ubuntu 24.04 and 26.04, Debian 13, Fedora 45, openSUSE Tumbleweed** | The program computes but does not draw the 3D view, and blames the graphics driver. The cause is an old copy of `libstdc++` in the package. On Ubuntu 22.04 and Debian 12 the view is drawn | `sudo mv /opt/ogr-suprablock/_internal/libstdc++.so.6{,.bak}` and open it again. NVIDIA's own drivers have not been tried |
 | **Ubuntu 20.04, RHEL 9 and equivalents** | The package installs and the program does not start: it needs glibc 2.35 or later | Check it with `ldd --version` before installing |
 | **openSUSE** | `zypper` stops because the package is not signed | Accept it when it asks |
